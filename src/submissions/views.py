@@ -11,6 +11,8 @@ from datarequests import services as request_services
 from datarequests.models import AnswerType, Level
 from tenancy.models import Entity
 
+from review.services import open_comments
+
 from . import services
 
 
@@ -35,6 +37,7 @@ def entity_detail(request, entity_id):
         "can_submit": bool(decide(user, Action.SUBMIT_ENTITY, entity, period)) if period else False,
         "can_reopen": bool(decide(user, Action.REOPEN_ENTITY, entity, period)) if period else False,
         "reason_form": ReasonForm(),
+        "review_open": open_comments(period, entity).count() if period else 0,
     }
     return render(request, "submissions/entity_detail.html", context)
 

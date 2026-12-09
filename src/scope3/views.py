@@ -163,6 +163,12 @@ def entity(request, entity_id):
         else:
             initial = {"currency": entity.local_currency, "supplier_country": services.default_country(entity)}
         rows = list(services.lines(entity, period))
+        from review.services import open_counts
+
+        counts = open_counts(entity, period)
+        for line in rows:
+            line.open_comments = counts.get(("spend_line", line.id), 0)
+            line.review_target = f"spend_line:{line.id}"
         totals = {}
         for line in rows:
             totals[line.currency] = totals.get(line.currency, 0) + line.amount
@@ -175,6 +181,7 @@ def entity(request, entity_id):
                 "edit_line": edit_line,
                 "line_form": SpendLineForm(group=entity.group, initial=initial) if can_edit else None,
                 "can_edit": can_edit,
+                "can_comment": bool(decide(user, Action.COMMENT, entity, period)),
                 "can_submit": bool(decide(user, Action.SUBMIT_SCOPE3, entity, period)),
                 "can_reopen": bool(decide(user, Action.REOPEN_SCOPE3, entity, period)),
                 "submit_form": SubmitForm(),

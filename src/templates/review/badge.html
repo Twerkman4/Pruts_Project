@@ -1,0 +1,1 @@
+<a href="{% url 'review:entity' entity.id %}{% if can_comment %}?target={{ target }}{% endif %}">{% if n %}<span class="badge locked">{% t "review.badge" count=n %}</span>{% elif can_comment %}{% t "review.comment_link" %}{% endif %}</a>

@@ -12,6 +12,7 @@ from tenancy.models import Entity, ReportingGroup
 
 from . import services
 from .models import CalculationRun
+from review.services import approved_run_id
 
 SPECIAL_SOURCES = {"guarantees_of_origin", "supplier_factor"}
 
@@ -71,6 +72,7 @@ def overview(request, group_id):
         "group": group,
         "period": period,
         "run": run,
+        "approved_run_id": approved_run_id(period) if period else None,
         "runs": CalculationRun.objects.filter(group=group).select_related("started_by")[:20],
         "can_run": bool(decide(request.user, Action.RUN_CALCULATION, group)) and period is not None,
     }
@@ -115,6 +117,15 @@ def entity_results(request, entity_id):
             run.emissions.filter(entity=entity).select_related("site", "entered_by", "factor__library_version", "spend_line__spend_category")
         )
         energy = list(run.energy.filter(entity=entity).select_related("site"))
-        context.update({"summary": _summary_view(emissions, energy), "rows": _rows(emissions),
+        from review.services import open_counts
+
+        counts = open_counts(entity, period)
+        rows = _rows(emissions)
+        for row in rows:
+            row["comments"] = counts.get(("result", row["r"].id), 0)
+            row["target"] = f"result:{row['r'].id}"
+        context["can_comment"] = bool(decide(request.user, Action.COMMENT, entity, period))
+        context["approved_run_id"] = approved_run_id(period)
+        context.update({"summary": _summary_view(emissions, energy), "rows": rows,
                         "energy_rows": [{"r": e, "quantity": fmt(e.quantity), "mwh": fmt(e.mwh), "renewable": fmt(e.renewable_mwh)} for e in energy]})
     return render(request, "calculations/entity.html", context)
