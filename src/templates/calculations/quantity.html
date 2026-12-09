@@ -1,0 +1,1 @@
+{% if row.r.spend_line %}{{ row.quantity }} {{ row.r.unit }}{% if row.rate %}<br><span class="helptext">{% t "calc.exchange_rate" rate=row.rate currency=row.r.unit usd=row.usd %}</span>{% endif %}{% else %}{{ row.quantity }} {% t "unit."|add:row.r.unit %}{% endif %}

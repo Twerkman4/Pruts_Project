@@ -17,12 +17,12 @@
   <tr><th>{% t "entity.col.question" %}</th><th>{% t "entity.col.where" %}</th><th>{% t "calc.col.quantity" %}</th><th>{% t "calc.col.scope" %}</th><th>{% t "calc.col.method" %}</th><th>{% t "calc.col.factor" %}</th><th>{% t "calc.col.source" %}</th><th>{% t "calc.col.tonnes" %}</th><th>{% t "calc.col.quality" %}</th><th>{% t "calc.col.entered" %}</th></tr>
   {% for row in rows %}
   <tr>
-    <td>{% t "q."|add:row.r.question_key|add:".title" %}{% if row.r.kind %} · {% t "kind."|add:row.r.kind %}{% endif %}</td>
-    <td>{% if row.r.site %}{{ row.r.site.name }}{% else %}{% t "entity.whole_entity" %}{% endif %}</td>
-    <td>{{ row.quantity }} {% t "unit."|add:row.r.unit %}</td>
+    <td>{% include "calculations/what.html" %}</td>
+    <td>{% if row.r.spend_line %}{{ row.r.spend_line.supplier_country }}{% elif row.r.site %}{{ row.r.site.name }}{% else %}{% t "entity.whole_entity" %}{% endif %}</td>
+    <td>{% include "calculations/quantity.html" %}</td>
     <td>{{ row.r.scope }}</td>
     <td>{% t "calc.method."|add:row.r.method %}</td>
-    <td>{% if row.factor %}{{ row.factor }} {{ row.r.factor_unit }}{% if row.r.factor_basis and row.r.factor.id %}<br><span class="helptext">{{ row.r.factor_basis }}</span>{% endif %}{% endif %}</td>
+    <td>{% if row.factor %}{{ row.factor }} {{ row.r.factor_unit }}{% if row.r.factor_basis and row.r.factor.id %}<br><span class="helptext">{{ row.r.factor_basis }}{% if row.r.factor.price_basis %} · {% t "calc.price_basis."|add:row.r.factor.price_basis %}{% endif %}</span>{% endif %}{% endif %}</td>
     <td>{{ row.source }}</td>
     <td>{% if row.r.status == "ok" %}{{ row.tonnes }}{% else %}<span class="badge locked">{% t "calc.status."|add:row.r.status %}</span>{% endif %}</td>
     <td>{% t "calc.quality."|add:row.r.data_quality %}</td>

@@ -30,6 +30,7 @@
     {% endif %}
     {% if g.can_view_dma %}<a href="{% url 'materiality:overview' g.group.id %}">{% t "nav.dma" %}</a>{% endif %}
     {% if g.can_view_dma %}<a href="{% url 'datarequests:overview' g.group.id %}">{% t "nav.data_request" %}</a>{% endif %}
+    {% if g.can_view_dma %}<a href="{% url 'scope3:overview' g.group.id %}">{% t "nav.scope3" %}</a>{% endif %}
     {% if g.can_view_dma %}<a href="{% url 'calculations:overview' g.group.id %}">{% t "nav.emissions" %}</a>{% endif %}
     {% if g.can_view_log %}<a href="{% url 'audit:audit_log' g.group.id %}">{% t "nav.audit_log" %}</a>{% endif %}
   </nav>

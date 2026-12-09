@@ -9,6 +9,7 @@ urlpatterns = [
     path("dma/", include("materiality.urls")),
     path("data-request/", include("datarequests.urls")),
     path("emissions/", include("calculations.urls")),
+    path("scope3/", include("scope3.urls")),
 ]
 
 handler403 = "core.views.permission_denied"

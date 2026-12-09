@@ -14,6 +14,7 @@
   </p>
   {% if data_request %}<p>{% t "entity.deadline" %} <strong>{{ data_request.deadline|date:"j M Y" }}</strong></p>{% endif %}
   {% if data_request %}<p><a href="{% url 'calculations:entity' entity.id %}">{% t "entity.results_link" %}</a></p>{% endif %}
+  {% if data_request %}<p><a href="{% url 'scope3:entity' entity.id %}">{% t "entity.scope3_link" %}</a></p>{% endif %}
 </div>
 
 <h2>{% t "entity.questions_title" %}</h2>
