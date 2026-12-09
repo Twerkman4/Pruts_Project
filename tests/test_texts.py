@@ -19,7 +19,7 @@ def used_keys():
     for path in SRC.rglob("*.py"):
         content = path.read_text(encoding="utf-8")
         keys |= set(re.findall(r'\bt\(\s*"([a-z0-9_.]+)"', content))
-        keys |= set(re.findall(r'"((?:access|period\.error|submission\.error|attachment\.error|dma|datarequest\.error|site\.error|answer\.error|calc\.error)\.[a-z0-9_.]+)"', content))
+        keys |= set(re.findall(r'"((?:access|period\.error|submission\.error|attachment\.error|dma|datarequest\.error|site\.error|answer\.error|calc\.error|scope3\.error)\.[a-z0-9_.]+)"', content))
     return keys, prefixes
 
 
@@ -38,6 +38,7 @@ def test_dynamic_prefixes_cover_all_choices():
     from calculations.models import Method, Status
     from datarequests.models import AnswerLabel, SiteType
     from materiality.models import Actuality, Effect, IROType, TimeHorizon, ValueChainLocation
+    from scope3.models import CategoryStatus, LineLabel
 
     for prefix, choices in [
         ("role.", Role),
@@ -52,22 +53,36 @@ def test_dynamic_prefixes_cover_all_choices():
         ("answer.label.", AnswerLabel),
         ("calc.method.", Method),
         ("calc.status.", Status),
+        ("scope3.status.", CategoryStatus),
+        ("scope3.label.", LineLabel),
     ]:
+        for value in choices.values:
+            assert f"{prefix}{value}" in TEXTS
+    from scope3.models import NUMBERS, method_for
+
+    for number in NUMBERS:
+        assert f"scope3.category.{number}" in TEXTS and f"scope3.method.{method_for(number)}" in TEXTS
+    for item in json.loads((SRC / "scope3" / "proposed_spend_categories.json").read_text(encoding="utf-8"))["categories"]:
+        assert f"scope3.proposal.{item['key']}" in TEXTS
+    for prefix, choices in []:
         for value in choices.values:
             assert f"{prefix}{value}" in TEXTS
 
 
-def test_form_labels_exist(db):
+def test_form_labels_exist(fx):
     from accounts.forms import CodeForm, LoginForm, PasswordChangeForm
     from core.forms import ReasonForm
     from datarequests.forms import AnswerForm, EvidenceForm as AnswerEvidenceForm, SiteForm, StartRequestForm
     from datarequests.models import Question
     from materiality.forms import EntitySpecificTopicForm, EvidenceForm, IROForm, ItemForm, ThresholdForm
     from tenancy.forms import EntityForm, PeriodForm, PeriodStatusForm, UserCreateForm
+    from scope3.forms import CategoryStatusForm, RenameForm, SpendCategoryForm, SpendLineForm, SubmitForm
 
     answer_forms = [AnswerForm(question=q) for q in Question.objects.exclude(answer_type="sites")]
     for form in answer_forms + [SiteForm(), StartRequestForm(), AnswerEvidenceForm()] + [CodeForm(), LoginForm(), ReasonForm(), EntityForm(), PeriodForm(), PeriodStatusForm(), UserCreateForm(),
-                 EntitySpecificTopicForm(), EvidenceForm(), IROForm(), ItemForm(), ThresholdForm()]:
+                 EntitySpecificTopicForm(), EvidenceForm(), IROForm(), ItemForm(), ThresholdForm(),
+                 CategoryStatusForm(number=1), RenameForm(), SpendCategoryForm(), SubmitForm(),
+                 SpendLineForm(group=fx.groups["northwind"])]:
         for field in form.fields.values():
             assert field.label
     PasswordChangeForm(user=None)
