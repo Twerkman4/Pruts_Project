@@ -43,6 +43,7 @@ INSTALLED_APPS = [
     "attachments",
     "factors",
     "materiality",
+    "datarequests",
 ]
 
 MIDDLEWARE = [
