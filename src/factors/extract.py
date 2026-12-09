@@ -14,6 +14,8 @@ from pathlib import Path
 REFERENCE = Path(__file__).resolve().parents[2] / "reference" / "factors"
 CO2EF_MAP = REFERENCE / "co2emissiefactoren-2026.map.json"
 AIB_MAP = REFERENCE / "aib-residual-mix-2025.map.json"
+CO2EF_WTT_MAP = REFERENCE / "co2emissiefactoren-2026-wtt.map.json"
+CORNERSTONE_MAP = REFERENCE / "cornerstone-eeio-v1-2026.map.json"
 
 
 def sha256_of(path: Path) -> str:
@@ -120,11 +122,67 @@ def _library(spec, source, factors):
     }
 
 
+def extract_cornerstone(map_path: Path = CORNERSTONE_MAP) -> dict:
+    """Sectors, locations, the purchaser-price factors of one year and the exchange rates of that year."""
+    import openpyxl
+
+    spec = json.loads(map_path.read_text(encoding="utf-8"))
+    source = map_path.parent / spec["file"]
+    workbook = openpyxl.load_workbook(source, read_only=True, data_only=True)
+
+    sectors = [[r[0], r[1], r[2]] for r in workbook["Sector Descriptions"].iter_rows(values_only=True, min_row=2) if r[0]]
+    locations = [[r[0], r[1], r[4] == "Yes"] for r in workbook["Locations"].iter_rows(values_only=True, min_row=2) if r[0]]
+
+    sheet = workbook[spec["factor_sheet"]]
+    header = next(sheet.iter_rows(values_only=True, max_row=1))
+    if list(header[:5]) != ["Code", "Name", "Location", "Location Name", "Total GHGs"]:
+        raise ValueError(f"Unexpected header in {spec['factor_sheet']}: {header[:5]}")
+    factors = {}
+    for r in sheet.iter_rows(values_only=True, min_row=2):
+        if not r[0]:
+            continue
+        per_location = factors.setdefault(r[2], {})
+        if r[0] in per_location:
+            raise ValueError(f"Two factors for {r[0]} {r[2]}")
+        per_location[r[0]] = str(_decimal(r[4]))
+
+    rates_sheet = workbook["Exchange Rates"]
+    header = next(rates_sheet.iter_rows(values_only=True, max_row=1))
+    column = list(header).index(spec["exchange_rate_year_column"])
+    rates = {}
+    for r in rates_sheet.iter_rows(values_only=True, min_row=2):
+        if not r[2] or r[column] is None:
+            continue
+        value = str(_decimal(r[column]))
+        if rates.setdefault(r[2], value) != value:
+            raise ValueError(f"Two different exchange rates for {r[2]}")
+
+    data = _library(spec, source, [])
+    del data["factors"]
+    data.update(
+        {
+            "price_basis": spec["price_basis"],
+            "gwp_set": spec["gwp_set"],
+            "blocked_sectors": spec["blocked_sectors"],
+            "sectors": sectors,
+            "locations": locations,
+            "factors_kg_co2e_per_usd": {loc: dict(sorted(v.items())) for loc, v in sorted(factors.items())},
+            "exchange_rates_per_usd": dict(sorted(rates.items())),
+        }
+    )
+    return data
+
+
 def extract_path(map_path: Path) -> Path:
     return map_path.with_name(map_path.name.replace(".map.json", ".extract.json"))
 
 
 def write_extracts():
-    for map_path, extractor in [(CO2EF_MAP, extract_co2emissiefactoren), (AIB_MAP, extract_aib_residual_mix)]:
+    for map_path, extractor in [
+        (CO2EF_MAP, extract_co2emissiefactoren),
+        (AIB_MAP, extract_aib_residual_mix),
+        (CO2EF_WTT_MAP, extract_co2emissiefactoren),
+        (CORNERSTONE_MAP, extract_cornerstone),
+    ]:
         data = extractor(map_path)
         extract_path(map_path).write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")

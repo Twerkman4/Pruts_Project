@@ -1,0 +1,18 @@
+{
+  "_comment": "Well-to-tank (chain) parts of the CO2emissiefactoren.nl 2026 list, for scope 3 category 3 (fuel- and energy-related activities). Same file as co2emissiefactoren-2026.map.json; only the column differs. Approved by the owner on 9 December 2026.",
+  "name": "CO2emissiefactoren.nl (well-to-tank)",
+  "version": "2026 (downloaded 2026-12-09)",
+  "source": "CO2emissiefactoren.nl, Factoren 2026, Excel export",
+  "source_url": "https://co2emissiefactoren.nl/factoren/2026/download/",
+  "file": "co2emissiefactoren-2026-downloaded-2026-12-09.xlsx",
+  "published_on": "2026-01-01",
+  "year": 2026,
+  "factors": [
+    {"code": "wtt.natural_gas", "label": "Aardgas (G-gas)", "column": 3, "basis": "chain emissions (WTT)", "file_unit": "Nm3", "unit": "m3", "location": "NL", "gwp_set": ""},
+    {"code": "wtt.lpg", "label": "LPG", "column": 3, "basis": "chain emissions (WTT)", "file_unit": "liter", "unit": "litre", "location": "NL", "gwp_set": ""},
+    {"code": "wtt.diesel", "label": "Diesel B7", "column": 3, "basis": "chain emissions (WTT)", "file_unit": "liter", "unit": "litre", "location": "NL", "gwp_set": ""},
+    {"code": "wtt.petrol", "label": "Benzine E10", "column": 3, "basis": "chain emissions (WTT)", "file_unit": "liter", "unit": "litre", "location": "NL", "gwp_set": ""},
+    {"code": "wtt.electricity", "label": "Stroom (onbekend) gridmix", "column": 3, "basis": "chain emissions of energy carriers", "file_unit": "kWh", "unit": "kWh", "location": "NL", "gwp_set": ""},
+    {"code": "wtt.heat", "label": "Gemiddelde Warmtenetten", "column": 3, "basis": "chain emissions", "file_unit": "GJ", "unit": "GJ", "location": "NL", "gwp_set": ""}
+  ]
+}

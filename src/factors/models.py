@@ -63,3 +63,56 @@ class EmissionFactor(models.Model):
 
     def __str__(self):
         return f"{self.code} {self.location} {self.year}: {self.value} {self.unit}"
+
+
+class EeioSector(models.Model):
+    """A sector of a spend-based (EEIO) factor library, with the description from the source file."""
+
+    library_version = models.ForeignKey(FactorLibraryVersion, on_delete=models.PROTECT, related_name="eeio_sectors")
+    code = models.CharField(max_length=10)
+    name = models.CharField(max_length=200)
+    description = models.TextField(blank=True)
+    has_factors = models.BooleanField(default=True, help_text="False when the source file has no factors for this sector")
+    is_blocked = models.BooleanField(default=False, help_text="Energy and fuel sectors: already in scope 1 and 2")
+
+    class Meta:
+        ordering = ["code"]
+        constraints = [models.UniqueConstraint(fields=["library_version", "code"], name="unique_eeio_sector")]
+
+    def __str__(self):
+        return f"{self.code} {self.name}"
+
+
+class EeioLocation(models.Model):
+    """A country of a spend-based (EEIO) factor library (ISO 3166-1 alpha-3)."""
+
+    library_version = models.ForeignKey(FactorLibraryVersion, on_delete=models.PROTECT, related_name="eeio_locations")
+    code = models.CharField(max_length=3)
+    name = models.CharField(max_length=100)
+    has_country_factors = models.BooleanField()
+
+    class Meta:
+        ordering = ["name"]
+        constraints = [models.UniqueConstraint(fields=["library_version", "code"], name="unique_eeio_location")]
+
+    def __str__(self):
+        return f"{self.code} {self.name}"
+
+
+class ExchangeRate(models.Model):
+    """Local currency units per US dollar, as published with a spend-based factor library."""
+
+    library_version = models.ForeignKey(FactorLibraryVersion, on_delete=models.PROTECT, related_name="exchange_rates")
+    currency = models.CharField(max_length=3)
+    year = models.PositiveSmallIntegerField()
+    units_per_usd = models.DecimalField(max_digits=24, decimal_places=12)
+
+    class Meta:
+        ordering = ["currency"]
+        constraints = [
+            models.UniqueConstraint(fields=["library_version", "currency", "year"], name="unique_exchange_rate"),
+            models.CheckConstraint(condition=models.Q(units_per_usd__gt=0), name="exchange_rate_positive"),
+        ]
+
+    def __str__(self):
+        return f"{self.currency} {self.year}: {self.units_per_usd} per USD"

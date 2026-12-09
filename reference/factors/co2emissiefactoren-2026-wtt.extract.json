@@ -1,0 +1,66 @@
+{
+  "name": "CO2emissiefactoren.nl (well-to-tank)",
+  "version": "2026 (downloaded 2026-12-09)",
+  "source": "CO2emissiefactoren.nl, Factoren 2026, Excel export",
+  "source_url": "https://co2emissiefactoren.nl/factoren/2026/download/",
+  "file": "co2emissiefactoren-2026-downloaded-2026-12-09.xlsx",
+  "file_sha256": "18f5fa5610babb2cf3f2b743206a062b481e2fd2f87a9607e148a06584e004f2",
+  "published_on": "2026-01-01",
+  "year": 2026,
+  "factors": [
+    {
+      "code": "wtt.natural_gas",
+      "name": "Aardgas (G-gas)",
+      "location": "NL",
+      "unit": "m3",
+      "value": "0.355",
+      "basis": "chain emissions (WTT)",
+      "gwp_set": ""
+    },
+    {
+      "code": "wtt.lpg",
+      "name": "LPG",
+      "location": "NL",
+      "unit": "litre",
+      "value": "0.167",
+      "basis": "chain emissions (WTT)",
+      "gwp_set": ""
+    },
+    {
+      "code": "wtt.diesel",
+      "name": "Diesel B7",
+      "location": "NL",
+      "unit": "litre",
+      "value": "0.788",
+      "basis": "chain emissions (WTT)",
+      "gwp_set": ""
+    },
+    {
+      "code": "wtt.petrol",
+      "name": "Benzine E10",
+      "location": "NL",
+      "unit": "litre",
+      "value": "0.655",
+      "basis": "chain emissions (WTT)",
+      "gwp_set": ""
+    },
+    {
+      "code": "wtt.electricity",
+      "name": "Stroom (onbekend) gridmix",
+      "location": "NL",
+      "unit": "kWh",
+      "value": "0.044",
+      "basis": "chain emissions of energy carriers",
+      "gwp_set": ""
+    },
+    {
+      "code": "wtt.heat",
+      "name": "Gemiddelde Warmtenetten",
+      "location": "NL",
+      "unit": "GJ",
+      "value": "6.14",
+      "basis": "chain emissions",
+      "gwp_set": ""
+    }
+  ]
+}

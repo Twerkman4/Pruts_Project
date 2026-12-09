@@ -1,0 +1,15 @@
+{
+  "_comment": "Cornerstone EEIO v1-2026 (CC BY 4.0, https://doi.org/10.5281/zenodo.24951731). The tool uses sheet 2026PUR (purchaser price, column 'Total GHGs', kg CO2e per USD of 2026) and the 2026 exchange rates (local currency per USD). Purchaser price and the blocked sectors are tool decisions approved by the owner on 9 December 2026: energy and fuel sectors are already in scope 1 and 2.",
+  "name": "Cornerstone EEIO",
+  "version": "v1-2026 (Final Version)",
+  "source": "Cornerstone Sustainability Data Initiative, Spend-based GHG Emission Factors v1-2026",
+  "source_url": "https://doi.org/10.5281/zenodo.24951731",
+  "file": "Cornerstone_EEIO_v1-2026_Spend-based_GHG_Emission_Factors.xlsx",
+  "published_on": "2026-12-08",
+  "year": 2026,
+  "factor_sheet": "2026PUR",
+  "price_basis": "purchaser",
+  "gwp_set": "IPCC AR6",
+  "exchange_rate_year_column": "2026",
+  "blocked_sectors": ["221100", "221200", "211000", "212100", "324110", "324190", "424700"]
+}
