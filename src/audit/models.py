@@ -13,6 +13,7 @@ class AuditAction(models.TextChoices):
     ROLE_REMOVED = "role_removed", "Role removed"
     SUBMIT = "submit", "Submit"
     REOPEN = "reopen", "Reopen"
+    APPROVE = "approve", "Approve"
     PASSWORD_CHANGED = "password_changed", "Password changed"
     PASSWORD_RESET = "password_reset", "Password reset"
     TWO_FACTOR_CONFIRMED = "two_factor_confirmed", "Two-factor confirmed"
