@@ -47,6 +47,15 @@ Each decision has a date, the choice, and the reason. The owner approved all dec
 - Emission factors belong to a `FactorLibraryVersion`. After release, the database refuses any change to the version and its factors.
 - Loading the Cornerstone file comes in a later step.
 
+## 2026-12-09 · Double materiality assessment (step 03)
+
+- **Topic list:** ESRS 1 Appendix A of Delegated Regulation (EU) 2026/1563, copied verbatim into `reference/esrs1-appendix-a-2026-1563.json` and loaded by a data migration. 10 topics, 37 sub-topics. The shared S1/S2 row is split into two topics, so own workforce and workers in the value chain are assessed separately. A released catalogue is read-only in the database.
+- **Scores:** impact and financial materiality, each 1 to 5, per sub-topic. IROs support the scores and have no score of their own. A sub-topic is material when at least one score reaches its threshold (default 3 for both). The tool calculates this; nobody types it.
+- **Scale descriptions** are in the language file (`dma.scale.*`), based on the ESRS 1 criteria (scale, scope, irremediable character and likelihood for impacts; size and likelihood for financial effects). They are a tool convention, not regulatory text. At approval they are stored with the result.
+- **Who:** only the group admin edits, approves and reopens. Group reviewer and auditor read. Entity roles have no access.
+- **Approval:** needs two scores and a justification for every item. Approval stores thresholds, scale, catalogue hash and all results, and locks the assessment. Reopen needs a reason.
+- **Group-level evidence:** `Attachment.entity` is now optional; an attachment belongs to a group or an entity. DMA evidence can only change while the DMA can be edited.
+
 ## Open · Hosting
 
 - EU only. Not needed for step 02 (everything runs locally and in CI). Proposal: Scaleway (Amsterdam or Paris), with managed PostgreSQL and S3-compatible object storage for evidence files. Decide before the first test environment.
