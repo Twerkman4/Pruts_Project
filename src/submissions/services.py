@@ -56,4 +56,7 @@ def reopen_entity(actor, entity, reason, period=None):
     record(
         AuditAction.REOPEN, actor=actor, obj=submission, old=old, new={"status": submission.status}, reason=reason.strip()
     )
+    from review.services import reset_after_reopen
+
+    reset_after_reopen(actor, entity, period, reason.strip())
     return submission
