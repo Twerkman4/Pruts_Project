@@ -1,0 +1,140 @@
+{
+  "name": "CO2emissiefactoren.nl",
+  "version": "2026 (downloaded 2026-12-09)",
+  "source": "CO2emissiefactoren.nl, Factoren 2026, Excel export",
+  "source_url": "https://co2emissiefactoren.nl/factoren/2026/download/",
+  "file": "co2emissiefactoren-2026-downloaded-2026-12-09.xlsx",
+  "file_sha256": "18f5fa5610babb2cf3f2b743206a062b481e2fd2f87a9607e148a06584e004f2",
+  "published_on": "2026-01-01",
+  "year": 2026,
+  "factors": [
+    {
+      "code": "fuel.natural_gas",
+      "name": "Aardgas (G-gas)",
+      "location": "NL",
+      "unit": "m3",
+      "value": "1.779",
+      "basis": "combustion (TTW)",
+      "gwp_set": "",
+      "mj_per_unit": "31.65",
+      "biogenic": "0"
+    },
+    {
+      "code": "fuel.lpg",
+      "name": "LPG",
+      "location": "NL",
+      "unit": "litre",
+      "value": "1.625",
+      "basis": "combustion (TTW)",
+      "gwp_set": "",
+      "mj_per_unit": "24.23",
+      "biogenic": "0"
+    },
+    {
+      "code": "fuel.diesel",
+      "name": "Diesel B7",
+      "location": "NL",
+      "unit": "litre",
+      "value": "2.462",
+      "basis": "combustion (TTW)",
+      "gwp_set": "",
+      "mj_per_unit": "35.9",
+      "biogenic": "0.176"
+    },
+    {
+      "code": "fuel.petrol",
+      "name": "Benzine E10",
+      "location": "NL",
+      "unit": "litre",
+      "value": "2.139",
+      "basis": "combustion (TTW)",
+      "gwp_set": "",
+      "mj_per_unit": "31.31",
+      "biogenic": "0.149"
+    },
+    {
+      "code": "electricity.location",
+      "name": "Stroom (onbekend) gridmix",
+      "location": "NL",
+      "unit": "kWh",
+      "value": "0.2",
+      "basis": "production emissions",
+      "gwp_set": "",
+      "mj_per_unit": "3.6"
+    },
+    {
+      "code": "electricity.untracked",
+      "name": "Grijze Stroom",
+      "location": "NL",
+      "unit": "kWh",
+      "value": "0.401",
+      "basis": "production emissions",
+      "gwp_set": "",
+      "mj_per_unit": "3.6"
+    },
+    {
+      "code": "heat.district",
+      "name": "Gemiddelde Warmtenetten",
+      "location": "NL",
+      "unit": "GJ",
+      "value": "34.31",
+      "basis": "production emissions",
+      "gwp_set": "",
+      "mj_per_unit": "1000"
+    },
+    {
+      "code": "refrigerant.r32",
+      "name": "R32",
+      "location": "",
+      "unit": "kg",
+      "value": "771",
+      "basis": "GWP100",
+      "gwp_set": "IPCC AR6"
+    },
+    {
+      "code": "refrigerant.r134a",
+      "name": "R134a",
+      "location": "",
+      "unit": "kg",
+      "value": "1530",
+      "basis": "GWP100",
+      "gwp_set": "IPCC AR6"
+    },
+    {
+      "code": "refrigerant.r404a",
+      "name": "R404a",
+      "location": "",
+      "unit": "kg",
+      "value": "4728",
+      "basis": "GWP100",
+      "gwp_set": "IPCC AR6"
+    },
+    {
+      "code": "refrigerant.r407c",
+      "name": "R407c",
+      "location": "",
+      "unit": "kg",
+      "value": "1908",
+      "basis": "GWP100",
+      "gwp_set": "IPCC AR6"
+    },
+    {
+      "code": "refrigerant.r410a",
+      "name": "R410a",
+      "location": "",
+      "unit": "kg",
+      "value": "2256",
+      "basis": "GWP100",
+      "gwp_set": "IPCC AR6"
+    },
+    {
+      "code": "refrigerant.r1234yf",
+      "name": "1234yf",
+      "location": "",
+      "unit": "kg",
+      "value": "0.501",
+      "basis": "GWP100",
+      "gwp_set": "IPCC AR6"
+    }
+  ]
+}

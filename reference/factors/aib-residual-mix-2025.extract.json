@@ -1,0 +1,322 @@
+{
+  "name": "AIB European Residual Mixes",
+  "version": "2025 results, version 1.0 (2026-05-26)",
+  "source": "Association of Issuing Bodies (AIB), European Residual Mixes 2025 results",
+  "source_url": "https://www.aib-net.org/sites/default/files/assets/eecs/Residual%20Mix/AIB_2025_Residual_Mix_Final%20Results_%2026052026.pdf",
+  "file": "aib-european-residual-mixes-2025-v1.0.pdf",
+  "file_sha256": "91b0b5786f8ba508a30fe4956eeae75d45a9ac6a5d4a66905a6c0c431172273d",
+  "published_on": "2026-05-26",
+  "year": 2025,
+  "factors": [
+    {
+      "code": "electricity.residual_mix",
+      "name": "Residual mix BA",
+      "location": "BA",
+      "unit": "kWh",
+      "value": "0.76097",
+      "basis": "direct CO2 only",
+      "gwp_set": "",
+      "source_value": "760.97 g CO2/kWh"
+    },
+    {
+      "code": "electricity.residual_mix",
+      "name": "Residual mix BE",
+      "location": "BE",
+      "unit": "kWh",
+      "value": "0.17101",
+      "basis": "direct CO2 only",
+      "gwp_set": "",
+      "source_value": "171.01 g CO2/kWh"
+    },
+    {
+      "code": "electricity.residual_mix",
+      "name": "Residual mix BG",
+      "location": "BG",
+      "unit": "kWh",
+      "value": "0.37181",
+      "basis": "direct CO2 only",
+      "gwp_set": "",
+      "source_value": "371.81 g CO2/kWh"
+    },
+    {
+      "code": "electricity.residual_mix",
+      "name": "Residual mix CY",
+      "location": "CY",
+      "unit": "kWh",
+      "value": "0.50363",
+      "basis": "direct CO2 only",
+      "gwp_set": "",
+      "source_value": "503.63 g CO2/kWh"
+    },
+    {
+      "code": "electricity.residual_mix",
+      "name": "Residual mix CZ",
+      "location": "CZ",
+      "unit": "kWh",
+      "value": "0.58981",
+      "basis": "direct CO2 only",
+      "gwp_set": "",
+      "source_value": "589.81 g CO2/kWh"
+    },
+    {
+      "code": "electricity.residual_mix",
+      "name": "Residual mix DE",
+      "location": "DE",
+      "unit": "kWh",
+      "value": "0.70147",
+      "basis": "direct CO2 only",
+      "gwp_set": "",
+      "source_value": "701.47 g CO2/kWh"
+    },
+    {
+      "code": "electricity.residual_mix",
+      "name": "Residual mix DK",
+      "location": "DK",
+      "unit": "kWh",
+      "value": "0.4489",
+      "basis": "direct CO2 only",
+      "gwp_set": "",
+      "source_value": "448.90 g CO2/kWh"
+    },
+    {
+      "code": "electricity.residual_mix",
+      "name": "Residual mix EE",
+      "location": "EE",
+      "unit": "kWh",
+      "value": "0.46735",
+      "basis": "direct CO2 only",
+      "gwp_set": "",
+      "source_value": "467.35 g CO2/kWh"
+    },
+    {
+      "code": "electricity.residual_mix",
+      "name": "Residual mix ES",
+      "location": "ES",
+      "unit": "kWh",
+      "value": "0.23828",
+      "basis": "direct CO2 only",
+      "gwp_set": "",
+      "source_value": "238.28 g CO2/kWh"
+    },
+    {
+      "code": "electricity.residual_mix",
+      "name": "Residual mix FI",
+      "location": "FI",
+      "unit": "kWh",
+      "value": "0.35245",
+      "basis": "direct CO2 only",
+      "gwp_set": "",
+      "source_value": "352.45 g CO2/kWh"
+    },
+    {
+      "code": "electricity.residual_mix",
+      "name": "Residual mix FR",
+      "location": "FR",
+      "unit": "kWh",
+      "value": "0.01711",
+      "basis": "direct CO2 only",
+      "gwp_set": "",
+      "source_value": "17.11 g CO2/kWh"
+    },
+    {
+      "code": "electricity.residual_mix",
+      "name": "Residual mix GB",
+      "location": "GB",
+      "unit": "kWh",
+      "value": "0.28064",
+      "basis": "direct CO2 only",
+      "gwp_set": "",
+      "source_value": "280.64 g CO2/kWh"
+    },
+    {
+      "code": "electricity.residual_mix",
+      "name": "Residual mix GR",
+      "location": "GR",
+      "unit": "kWh",
+      "value": "0.3652",
+      "basis": "direct CO2 only",
+      "gwp_set": "",
+      "source_value": "365.20 g CO2/kWh"
+    },
+    {
+      "code": "electricity.residual_mix",
+      "name": "Residual mix HR",
+      "location": "HR",
+      "unit": "kWh",
+      "value": "0.4324",
+      "basis": "direct CO2 only",
+      "gwp_set": "",
+      "source_value": "432.40 g CO2/kWh"
+    },
+    {
+      "code": "electricity.residual_mix",
+      "name": "Residual mix HU",
+      "location": "HU",
+      "unit": "kWh",
+      "value": "0.4535",
+      "basis": "direct CO2 only",
+      "gwp_set": "",
+      "source_value": "453.50 g CO2/kWh"
+    },
+    {
+      "code": "electricity.residual_mix",
+      "name": "Residual mix IE",
+      "location": "IE",
+      "unit": "kWh",
+      "value": "0.36874",
+      "basis": "direct CO2 only",
+      "gwp_set": "",
+      "source_value": "368.74 g CO2/kWh"
+    },
+    {
+      "code": "electricity.residual_mix",
+      "name": "Residual mix IS",
+      "location": "IS",
+      "unit": "kWh",
+      "value": "0.45236",
+      "basis": "direct CO2 only",
+      "gwp_set": "",
+      "source_value": "452.36 g CO2/kWh"
+    },
+    {
+      "code": "electricity.residual_mix",
+      "name": "Residual mix IT",
+      "location": "IT",
+      "unit": "kWh",
+      "value": "0.4202",
+      "basis": "direct CO2 only",
+      "gwp_set": "",
+      "source_value": "420.2 g CO2/kWh"
+    },
+    {
+      "code": "electricity.residual_mix",
+      "name": "Residual mix LT",
+      "location": "LT",
+      "unit": "kWh",
+      "value": "0.55026",
+      "basis": "direct CO2 only",
+      "gwp_set": "",
+      "source_value": "550.26 g CO2/kWh"
+    },
+    {
+      "code": "electricity.residual_mix",
+      "name": "Residual mix LU",
+      "location": "LU",
+      "unit": "kWh",
+      "value": "0.42228",
+      "basis": "direct CO2 only",
+      "gwp_set": "",
+      "source_value": "422.28 g CO2/kWh"
+    },
+    {
+      "code": "electricity.residual_mix",
+      "name": "Residual mix LV",
+      "location": "LV",
+      "unit": "kWh",
+      "value": "0.37151",
+      "basis": "direct CO2 only",
+      "gwp_set": "",
+      "source_value": "371.51 g CO2/kWh"
+    },
+    {
+      "code": "electricity.residual_mix",
+      "name": "Residual mix ME",
+      "location": "ME",
+      "unit": "kWh",
+      "value": "0.34329",
+      "basis": "direct CO2 only",
+      "gwp_set": "",
+      "source_value": "343.29 g CO2/kWh"
+    },
+    {
+      "code": "electricity.residual_mix",
+      "name": "Residual mix MT",
+      "location": "MT",
+      "unit": "kWh",
+      "value": "0.42767",
+      "basis": "direct CO2 only",
+      "gwp_set": "",
+      "source_value": "427.67 g CO2/kWh"
+    },
+    {
+      "code": "electricity.residual_mix",
+      "name": "Residual mix NO",
+      "location": "NO",
+      "unit": "kWh",
+      "value": "0.43093",
+      "basis": "direct CO2 only",
+      "gwp_set": "",
+      "source_value": "430.93 g CO2/kWh"
+    },
+    {
+      "code": "electricity.residual_mix",
+      "name": "Residual mix PL",
+      "location": "PL",
+      "unit": "kWh",
+      "value": "0.72696",
+      "basis": "direct CO2 only",
+      "gwp_set": "",
+      "source_value": "726.96 g CO2/kWh"
+    },
+    {
+      "code": "electricity.residual_mix",
+      "name": "Residual mix PT",
+      "location": "PT",
+      "unit": "kWh",
+      "value": "0.39286",
+      "basis": "direct CO2 only",
+      "gwp_set": "",
+      "source_value": "392.86 g CO2/kWh"
+    },
+    {
+      "code": "electricity.residual_mix",
+      "name": "Residual mix RO",
+      "location": "RO",
+      "unit": "kWh",
+      "value": "0.24502",
+      "basis": "direct CO2 only",
+      "gwp_set": "",
+      "source_value": "245.02 g CO2/kWh"
+    },
+    {
+      "code": "electricity.residual_mix",
+      "name": "Residual mix RS",
+      "location": "RS",
+      "unit": "kWh",
+      "value": "1.00153",
+      "basis": "direct CO2 only",
+      "gwp_set": "",
+      "source_value": "1,001.53 g CO2/kWh"
+    },
+    {
+      "code": "electricity.residual_mix",
+      "name": "Residual mix SE",
+      "location": "SE",
+      "unit": "kWh",
+      "value": "0.20856",
+      "basis": "direct CO2 only",
+      "gwp_set": "",
+      "source_value": "208.56 g CO2/kWh"
+    },
+    {
+      "code": "electricity.residual_mix",
+      "name": "Residual mix SI",
+      "location": "SI",
+      "unit": "kWh",
+      "value": "0.63445",
+      "basis": "direct CO2 only",
+      "gwp_set": "",
+      "source_value": "634.45 g CO2/kWh"
+    },
+    {
+      "code": "electricity.residual_mix",
+      "name": "Residual mix SK",
+      "location": "SK",
+      "unit": "kWh",
+      "value": "0.3507",
+      "basis": "direct CO2 only",
+      "gwp_set": "",
+      "source_value": "350.70 g CO2/kWh"
+    }
+  ]
+}

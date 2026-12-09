@@ -1,0 +1,130 @@
+"""Read factor values from the official files in reference/factors/.
+
+The values are copied exactly from the source file. The map file says which row and column the tool uses.
+Extracts are stored as JSON next to the source, so the database migration does not need Excel or PDF libraries.
+A test reads the original files again and checks that the extract still matches.
+"""
+
+import hashlib
+import json
+import re
+from decimal import Decimal
+from pathlib import Path
+
+REFERENCE = Path(__file__).resolve().parents[2] / "reference" / "factors"
+CO2EF_MAP = REFERENCE / "co2emissiefactoren-2026.map.json"
+AIB_MAP = REFERENCE / "aib-residual-mix-2025.map.json"
+
+
+def sha256_of(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def _decimal(value) -> Decimal:
+    """Excel stores numbers as binary floats; str() gives the shortest text that is the same number, which is the typed value."""
+    if isinstance(value, bool) or value is None:
+        raise ValueError(f"Not a number: {value!r}")
+    return Decimal(str(value))
+
+
+def extract_co2emissiefactoren(map_path: Path = CO2EF_MAP) -> dict:
+    import openpyxl
+
+    spec = json.loads(map_path.read_text(encoding="utf-8"))
+    source = map_path.parent / spec["file"]
+    workbook = openpyxl.load_workbook(source, read_only=True, data_only=True)
+    rows = {}
+    for row in workbook.worksheets[0].iter_rows(values_only=True):
+        if row and isinstance(row[0], str):
+            label = row[0].strip()
+            if label in rows:
+                rows[label] = None  # the same label twice: refuse to guess
+            else:
+                rows[label] = row
+    factors = []
+    for item in spec["factors"]:
+        row = rows.get(item["label"])
+        if row is None:
+            raise ValueError(f"Row '{item['label']}' not found once in {source.name}")
+        unit_in_file = next(c for c in row[1:] if isinstance(c, str) and c != "Link")
+        if unit_in_file != item["file_unit"]:
+            raise ValueError(f"Unit of '{item['label']}' is {unit_in_file}, expected {item['file_unit']}")
+        factor = {
+            "code": item["code"],
+            "name": item["label"],
+            "location": item["location"],
+            "unit": item["unit"],
+            "value": str(_decimal(row[item["column"]])),
+            "basis": item["basis"],
+            "gwp_set": item["gwp_set"],
+        }
+        if "mj_column" in item:
+            factor["mj_per_unit"] = str(_decimal(row[item["mj_column"]]))
+        if "biogenic_column" in item:
+            factor["biogenic"] = str(_decimal(row[item["biogenic_column"]]))
+        factors.append(factor)
+    return _library(spec, source, factors)
+
+
+ROW = re.compile(r"^([A-Z]{2})\d?\s+(.*)$")
+
+
+def extract_aib_residual_mix(map_path: Path = AIB_MAP) -> dict:
+    import pdfplumber
+
+    spec = json.loads(map_path.read_text(encoding="utf-8"))
+    source = map_path.parent / spec["file"]
+    factors = []
+    with pdfplumber.open(source) as pdf:
+        for page_number in spec["pages"]:
+            for line in (pdf.pages[page_number - 1].extract_text() or "").splitlines():
+                match = ROW.match(line.strip())
+                if not match:
+                    continue
+                country, rest = match.groups()
+                tokens = rest.split()
+                if tokens and all(t == "NA" for t in tokens):
+                    continue
+                if len(tokens) != 17 or not tokens[0].endswith("%"):
+                    continue
+                grams = Decimal(tokens[-2].replace(",", ""))
+                factors.append(
+                    {
+                        "code": spec["code"],
+                        "name": f"Residual mix {country}",
+                        "location": country,
+                        "unit": spec["unit"],
+                        "value": str(grams / 1000),
+                        "basis": spec["basis"],
+                        "gwp_set": "",
+                        "source_value": f"{tokens[-2]} g CO2/kWh",
+                    }
+                )
+    countries = [f["location"] for f in factors]
+    if len(countries) != len(set(countries)):
+        raise ValueError("A country appears twice in the residual mix table")
+    return _library(spec, source, factors)
+
+
+def _library(spec, source, factors):
+    return {
+        "name": spec["name"],
+        "version": spec["version"],
+        "source": spec["source"],
+        "source_url": spec["source_url"],
+        "file": spec["file"],
+        "file_sha256": sha256_of(source),
+        "published_on": spec["published_on"],
+        "year": spec["year"],
+        "factors": factors,
+    }
+
+
+def extract_path(map_path: Path) -> Path:
+    return map_path.with_name(map_path.name.replace(".map.json", ".extract.json"))
+
+
+def write_extracts():
+    for map_path, extractor in [(CO2EF_MAP, extract_co2emissiefactoren), (AIB_MAP, extract_aib_residual_mix)]:
+        data = extractor(map_path)
+        extract_path(map_path).write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
