@@ -1,0 +1,58 @@
+{
+  "_comment": "Fictional test data only. No real company or personal data. Password and keys are for local tests only.",
+  "password": "Fixture-Only-Password-2026",
+  "tenants": [
+    {
+      "key": "main",
+      "name": "Demo Manufacturing Tenant",
+      "groups": [
+        {
+          "key": "northwind",
+          "name": "Northwind Industrial Group",
+          "country": "NL",
+          "reporting_currency": "EUR",
+          "consolidation_approach": "financial_control",
+          "entities": [
+            {"key": "A", "name": "Northwind Machining B.V.", "country": "NL", "local_currency": "EUR", "legal_identifier": "NL-TEST-0001"},
+            {"key": "B", "name": "Northwind Antriebe GmbH", "country": "DE", "local_currency": "EUR", "legal_identifier": "DE-TEST-0002"}
+          ],
+          "periods": [
+            {"key": "fy2026", "name": "FY2026", "start_date": "2026-01-01", "end_date": "2026-12-31", "status": "open", "esrs_version": "Delegated Regulation (EU) 2026/1563"}
+          ]
+        }
+      ],
+      "users": [
+        {"key": "admin", "email": "admin@northwind.example", "full_name": "Ada Admin", "roles": [{"role": "group_admin", "group": "northwind"}]},
+        {"key": "reviewer", "email": "reviewer@northwind.example", "full_name": "Rui Reviewer", "roles": [{"role": "group_reviewer", "group": "northwind"}]},
+        {"key": "auditor", "email": "auditor@audit-firm.example", "full_name": "Aud Itor", "roles": [{"role": "auditor", "group": "northwind", "valid_until": "2027-06-30"}]},
+        {"key": "manager_a", "email": "manager.a@northwind.example", "full_name": "Mia Manager", "roles": [{"role": "entity_manager", "group": "northwind", "entity": "A"}]},
+        {"key": "user_a", "email": "user.a@northwind.example", "full_name": "Uma User", "roles": [{"role": "entity_user", "group": "northwind", "entity": "A"}]},
+        {"key": "manager_b", "email": "manager.b@northwind.example", "full_name": "Ben Manager", "roles": [{"role": "entity_manager", "group": "northwind", "entity": "B"}]},
+        {"key": "user_b", "email": "user.b@northwind.example", "full_name": "Bo User", "roles": [{"role": "entity_user", "group": "northwind", "entity": "B"}]},
+        {"key": "dual", "email": "dual@northwind.example", "full_name": "Dee Dual", "roles": [{"role": "entity_manager", "group": "northwind", "entity": "A"}, {"role": "entity_user", "group": "northwind", "entity": "B"}]}
+      ]
+    },
+    {
+      "key": "other",
+      "name": "Other Test Tenant",
+      "groups": [
+        {
+          "key": "othergroup",
+          "name": "Other Group",
+          "country": "BE",
+          "reporting_currency": "EUR",
+          "consolidation_approach": "operational_control",
+          "entities": [
+            {"key": "X", "name": "Other Entity N.V.", "country": "BE", "local_currency": "EUR"}
+          ],
+          "periods": [
+            {"key": "fy2026", "name": "FY2026", "start_date": "2026-01-01", "end_date": "2026-12-31", "status": "open", "esrs_version": "Delegated Regulation (EU) 2026/1563"}
+          ]
+        }
+      ],
+      "users": [
+        {"key": "other_admin", "email": "admin@other.example", "full_name": "Oli Other", "roles": [{"role": "group_admin", "group": "othergroup"}]}
+      ]
+    }
+  ]
+}
