@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}{% t "users.title" %}{% endblock %}
+{% block content %}
+<h1>{% t "users.title" %}</h1>
+<p class="help">{% t "users.help" %}</p>
+{% if temporary_password %}
+<div class="card">
+  <strong>{% t "users.created" email=created_user.email %}</strong>
+  <p>{% t "users.temporary_password" %} <code class="secret">{{ temporary_password }}</code></p>
+  <p class="helptext">{% t "users.temporary_password_help" %}</p>
+  <a href="{% url 'tenancy:user_detail' group.id created_user.id %}">{% t "users.assign_role_now" %}</a>
+</div>
+{% endif %}
+<table>
+  <tr><th>{% t "users.col.email" %}</th><th>{% t "users.col.name" %}</th><th></th></tr>
+  {% for u in users %}
+  <tr><td>{{ u.email }}</td><td>{{ u.full_name }}</td><td><a href="{% url 'tenancy:user_detail' group.id u.id %}">{% t "users.manage" %}</a></td></tr>
+  {% endfor %}
+</table>
+<h2>{% t "users.add" %}</h2>
+<form method="post" class="card">{% csrf_token %}
+  {% include "form_fields.html" %}
+  <button type="submit">{% t "users.add" %}</button>
+</form>
+{% endblock %}

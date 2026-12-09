@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}{% t "entities.edit_title" %}{% endblock %}
+{% block content %}
+<h1>{% t "entities.edit_title" %}: {{ entity.name }}</h1>
+<p class="help">{% t "entities.edit_help" %}</p>
+<form method="post" class="card">{% csrf_token %}
+  {% include "form_fields.html" %}
+  <button type="submit">{% t "action.save" %}</button>
+</form>
+<a href="{% url 'tenancy:entity_list' group.id %}">{% t "nav.back" %}</a>
+{% endblock %}
