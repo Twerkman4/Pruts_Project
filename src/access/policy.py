@@ -23,6 +23,10 @@ class Action(StrEnum):
     MANAGE_USERS = "manage_users"
     MANAGE_PERIODS = "manage_periods"
     VIEW_AUDIT_LOG = "view_audit_log"
+    VIEW_DMA = "view_dma"
+    EDIT_DMA = "edit_dma"
+    APPROVE_DMA = "approve_dma"
+    REOPEN_DMA = "reopen_dma"
 
 
 GROUP_LEVEL_ACTIONS = {
@@ -31,7 +35,12 @@ GROUP_LEVEL_ACTIONS = {
     Action.MANAGE_USERS,
     Action.MANAGE_PERIODS,
     Action.VIEW_AUDIT_LOG,
+    Action.VIEW_DMA,
+    Action.EDIT_DMA,
+    Action.APPROVE_DMA,
+    Action.REOPEN_DMA,
 }
+DMA_ACTIONS = {Action.VIEW_DMA, Action.EDIT_DMA, Action.APPROVE_DMA, Action.REOPEN_DMA}
 ENTITY_LEVEL_ACTIONS = {
     Action.VIEW_ENTITY_DATA,
     Action.EDIT_ENTITY_DATA,
@@ -114,6 +123,8 @@ def decide(user, action: Action, target, period: ReportingPeriod | None = None) 
         return ALLOW if Role.GROUP_ADMIN in group_roles else deny("access.group_admin_required")
     if action == Action.VIEW_AUDIT_LOG:
         return ALLOW if group_roles & {Role.GROUP_ADMIN, Role.AUDITOR} else deny("access.audit_log_not_allowed")
+    if action in DMA_ACTIONS:
+        return _decide_dma(action, group, group_roles, period)
 
     # Entity-level actions.
     if action == Action.VIEW_ENTITY_DATA:
@@ -145,6 +156,29 @@ def decide(user, action: Action, target, period: ReportingPeriod | None = None) 
         return ALLOW if Role.ENTITY_MANAGER in entity_roles else deny("access.entity_manager_required")
 
     raise ValueError(f"Unknown action {action}")
+
+
+def _decide_dma(action, group, group_roles, period):
+    """DMA rules (SPEC 5.2): the group admin edits, approves and reopens; group roles read; entity roles nothing."""
+    if not group_roles:
+        return deny("access.dma_group_role_required")
+    if action == Action.VIEW_DMA:
+        return ALLOW
+    if Role.GROUP_ADMIN not in group_roles:
+        return deny("access.read_only_role") if group_roles else deny("access.group_admin_required")
+    if period is None:
+        return deny("access.dma_no_period")
+    if period.status == PeriodStatus.CLOSED:
+        return deny("access.dma_period_closed")
+    from materiality.models import AssessmentStatus, MaterialityAssessment
+
+    status = MaterialityAssessment.objects.filter(period=period).values_list("status", flat=True).first()
+    approved = status == AssessmentStatus.APPROVED
+    if action in {Action.EDIT_DMA, Action.APPROVE_DMA}:
+        return deny("access.dma_approved") if approved else ALLOW
+    if action == Action.REOPEN_DMA:
+        return ALLOW if approved else deny("access.dma_not_approved")
+    raise ValueError(f"Unknown DMA action {action}")
 
 
 def require(user, action: Action, target, period: ReportingPeriod | None = None) -> Decision:
