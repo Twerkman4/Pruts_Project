@@ -45,6 +45,7 @@ INSTALLED_APPS = [
     "materiality",
     "datarequests",
     "calculations",
+    "scope3",
 ]
 
 MIDDLEWARE = [
