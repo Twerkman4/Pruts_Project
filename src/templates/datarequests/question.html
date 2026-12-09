@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}{% t "q."|add:question.key|add:".title" %}{% endblock %}
+{% block content %}
+<p><a href="{% url 'submissions:entity_detail' entity.id %}">{% t "nav.back" %}</a></p>
+<h1>{% t "q."|add:question.key|add:".title" %}</h1>
+<p class="help">{{ entity.name }}{% if site %} · {{ site.name }}{% endif %}</p>
+{% include "datarequests/question_help.html" %}
+
+<h2>{% t "answer.list_title" %}</h2>
+<table>
+  <tr><th>{% t "answer.col.what" %}</th><th>{% t "answer.col.value" %}</th><th>{% t "answer.col.label" %}</th><th>{% t "answer.col.evidence" %}</th>{% if can_edit %}<th></th>{% endif %}</tr>
+  {% for a, files in answers %}
+  <tr>
+    <td>{% if a.kind %}{% t "kind."|add:a.kind %}{% else %}{% t "q."|add:question.key|add:".title" %}{% endif %}</td>
+    <td>{% if a.value is not None %}{{ a.value.normalize }} {% t "unit."|add:a.unit %}{% endif %}{% if a.text %}{% if a.value is not None %} · {% endif %}{{ a.text }}{% endif %}</td>
+    <td>{% t "answer.label."|add:a.label %}{% if a.reason %}<br><span class="helptext">{{ a.reason }}</span>{% endif %}
+      <br><span class="helptext">{% t "answer.entered" name=a.entered_by.full_name %} {{ a.entered_at|date:"j M Y H:i" }}</span></td>
+    <td>
+      {% for f in files %}
+        <div>{{ f.original_name }}{% if can_edit %}
+          <form method="post" action="{% url 'datarequests:evidence_delete' f.id %}" style="display:inline;margin:0">{% csrf_token %}<button type="submit" class="secondary" style="margin:0 0 0 6px">{% t "action.delete" %}</button></form>{% endif %}</div>
+      {% empty %}{% if question.evidence_required and a.label != "not_applicable" %}<span class="badge locked">{% t "entity.q_evidence_missing" %}</span>{% else %}–{% endif %}{% endfor %}
+      {% if can_edit and a.label != "not_applicable" %}
+      <form method="post" action="{% url 'datarequests:evidence_add' a.id %}" enctype="multipart/form-data" style="margin:6px 0 0">{% csrf_token %}
+        {% with form=evidence_form %}{% include "form_fields.html" %}{% endwith %}
+        <button type="submit" class="secondary">{% t "answer.evidence_add" %}</button>
+      </form>{% endif %}
+    </td>
+    {% if can_edit %}<td><form method="post" action="{% url 'datarequests:answer_delete' a.id %}" style="margin:0">{% csrf_token %}<button type="submit" class="secondary" style="margin:0">{% t "action.delete" %}</button></form></td>{% endif %}
+  </tr>
+  {% empty %}<tr><td colspan="5">{% t "answer.none" %}</td></tr>{% endfor %}
+</table>
+
+{% if can_edit %}
+<form method="post" class="card">{% csrf_token %}
+  <h2 style="margin-top:0">{% t "answer.form_title" %}</h2>
+  <p class="helptext">{% t "answer.form_help" %}</p>
+  {% include "form_fields.html" %}
+  <button type="submit">{% t "action.save" %}</button>
+</form>
+{% endif %}
+{% endblock %}

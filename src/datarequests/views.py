@@ -1,0 +1,276 @@
+"""Data request screens (SPEC 5.3). Every view asks the central access policy; services check again before changing anything."""
+
+from django.contrib import messages
+from django.contrib.contenttypes.models import ContentType
+from django.http import Http404
+from django.shortcuts import get_object_or_404, redirect, render
+from django.views.decorators.http import require_POST
+
+from access.policy import Action, current_period, decide, require
+from attachments import services as attachment_services
+from attachments.models import Attachment
+from core.texts import t
+from tenancy.models import Entity, ReportingGroup
+
+from . import services
+from .forms import AnswerForm, EvidenceForm, SiteForm, StartRequestForm
+from .models import Answer, AnswerType, Level, RequestedQuestion, Site
+
+
+def _group_url(group):
+    return redirect("datarequests:overview", group_id=group.id)
+
+
+def _entity_url(entity):
+    return redirect("submissions:entity_detail", entity_id=entity.id)
+
+
+# Group ---------------------------------------------------------------------------------------------
+
+def entity_progress(data_request, entity):
+    statuses = services.entity_status(data_request, entity)
+    return {
+        "entity": entity,
+        "done": sum(1 for s in statuses if s.complete),
+        "total": len(statuses),
+        "evidence_missing": sum(s.evidence_missing for s in statuses),
+    }
+
+
+def overview(request, group_id):
+    group = get_object_or_404(ReportingGroup, pk=group_id)
+    require(request.user, Action.VIEW_GROUP, group)
+    period = current_period(group)
+    data_request = services.request_for(period)
+    from materiality.models import MaterialityAssessment
+    from submissions.models import EntitySubmission, SubmissionStatus
+
+    assessment = MaterialityAssessment.objects.filter(period=period).first() if period else None
+    context = {
+        "group": group,
+        "period": period,
+        "assessment": assessment,
+        "data_request": data_request,
+        "can_manage": bool(decide(request.user, Action.MANAGE_DATA_REQUEST, group)) and period is not None,
+        "start_form": StartRequestForm(),
+    }
+    if data_request:
+        locked = set(
+            EntitySubmission.objects.filter(period=period, status=SubmissionStatus.SUBMITTED).values_list("entity_id", flat=True)
+        )
+        progress = []
+        for entity in group.entities.filter(is_active=True).order_by("name"):
+            row = entity_progress(data_request, entity)
+            row["submitted"] = entity.id in locked
+            progress.append(row)
+        context.update(
+            {
+                "progress": progress,
+                "requested": data_request.requested_questions.select_related("question"),
+                "needs_update": services.needs_update(data_request),
+            }
+        )
+    return render(request, "datarequests/overview.html", context)
+
+
+@require_POST
+def start(request, group_id):
+    group = get_object_or_404(ReportingGroup, pk=group_id)
+    require(request.user, Action.MANAGE_DATA_REQUEST, group)
+    period = current_period(group)
+    form = StartRequestForm(data=request.POST)
+    if period is None:
+        messages.error(request, t("datarequest.error.no_period"))
+    elif not form.is_valid():
+        messages.error(request, t("datarequest.error.deadline_required"))
+    else:
+        try:
+            services.start_request(request.user, group, period, form.cleaned_data["deadline"])
+            messages.success(request, t("datarequest.started"))
+        except services.DataRequestError as exc:
+            messages.error(request, t(str(exc)))
+    return _group_url(group)
+
+
+@require_POST
+def update(request, group_id):
+    group = get_object_or_404(ReportingGroup, pk=group_id)
+    require(request.user, Action.MANAGE_DATA_REQUEST, group)
+    data_request = services.current_request(group)
+    if data_request is None:
+        raise Http404
+    try:
+        services.update_request(request.user, data_request)
+        messages.success(request, t("datarequest.updated"))
+    except services.DataRequestError as exc:
+        messages.error(request, t(str(exc)))
+    return _group_url(group)
+
+
+# Entity --------------------------------------------------------------------------------------------
+
+def _entity_and_request(user, entity_id, action=Action.VIEW_ENTITY_DATA):
+    entity = get_object_or_404(Entity.objects.select_related("group"), pk=entity_id)
+    require(user, action, entity)
+    data_request = services.current_request(entity.group)
+    if data_request is None:
+        raise Http404
+    return entity, data_request
+
+
+def _sub_topics(codes):
+    from materiality.models import SubTopic
+
+    names = dict(SubTopic.objects.filter(code__in=codes).values_list("code", "name"))
+    return [(code, names.get(code, "")) for code in codes]
+
+
+def question(request, entity_id, rq_id, site_id=None):
+    entity, data_request = _entity_and_request(request.user, entity_id)
+    rq = get_object_or_404(RequestedQuestion.objects.select_related("question"), pk=rq_id, request=data_request)
+    q = rq.question
+    period = data_request.period
+    can_edit = bool(decide(request.user, Action.EDIT_ENTITY_DATA, entity, period)) and rq.is_required
+    context = {
+        "entity": entity,
+        "data_request": data_request,
+        "rq": rq,
+        "question": q,
+        "sub_topics": _sub_topics(q.sub_topic_codes),
+        "can_edit": can_edit,
+    }
+    if q.answer_type == AnswerType.SITES:
+        context.update({"sites": entity.sites.all(), "site_form": SiteForm()})
+        return render(request, "datarequests/sites.html", context)
+
+    site = None
+    if q.level == Level.SITE:
+        if site_id is None:
+            raise Http404
+        site = get_object_or_404(Site, pk=site_id, entity=entity)
+    elif site_id is not None:
+        raise Http404
+
+    form = AnswerForm(data=request.POST or None, question=q)
+    if request.method == "POST":
+        require(request.user, Action.EDIT_ENTITY_DATA, entity, period)
+        if form.is_valid():
+            data = form.cleaned_data
+            try:
+                services.save_answer(
+                    request.user,
+                    entity,
+                    rq,
+                    site=site,
+                    kind=data.get("kind", ""),
+                    value=data.get("value"),
+                    text=data.get("text", ""),
+                    label=data["label"],
+                    reason=data.get("reason", ""),
+                )
+                messages.success(request, t("answer.saved"))
+                return redirect(request.path)
+            except services.DataRequestError as exc:
+                form.add_error(None, t(str(exc)))
+    answers = Answer.objects.filter(requested_question=rq, entity=entity, site=site).order_by("kind", "id")
+    answer_type = ContentType.objects.get_for_model(Answer)
+    evidence = {}
+    for a in Attachment.objects.filter(linked_type=answer_type, linked_id__in=[str(a.id) for a in answers]).order_by("id"):
+        evidence.setdefault(a.linked_id, []).append(a)
+    context.update(
+        {
+            "site": site,
+            "form": form,
+            "evidence_form": EvidenceForm(),
+            "answers": [(a, evidence.get(str(a.id), [])) for a in answers],
+        }
+    )
+    return render(request, "datarequests/question.html", context)
+
+
+def _back_to_question(answer):
+    rq = answer.requested_question
+    if answer.site_id:
+        return redirect("datarequests:question_site", entity_id=answer.entity_id, rq_id=rq.id, site_id=answer.site_id)
+    return redirect("datarequests:question", entity_id=answer.entity_id, rq_id=rq.id)
+
+
+@require_POST
+def answer_delete(request, answer_id):
+    answer = get_object_or_404(Answer.objects.select_related("entity__group", "requested_question__request__period"), pk=answer_id)
+    require(request.user, Action.EDIT_ENTITY_DATA, answer.entity, answer.requested_question.request.period)
+    back = _back_to_question(answer)
+    try:
+        services.delete_answer(request.user, answer)
+        messages.success(request, t("answer.deleted"))
+    except services.DataRequestError as exc:
+        messages.error(request, t(str(exc)))
+    return back
+
+
+@require_POST
+def evidence_add(request, answer_id):
+    answer = get_object_or_404(Answer.objects.select_related("entity__group", "requested_question__request__period"), pk=answer_id)
+    period = answer.requested_question.request.period
+    require(request.user, Action.EDIT_ENTITY_DATA, answer.entity, period)
+    form = EvidenceForm(data=request.POST, files=request.FILES)
+    if form.is_valid():
+        try:
+            attachment_services.store_attachment(request.user, answer.entity, form.cleaned_data["file"], period=period, linked=answer)
+            messages.success(request, t("answer.evidence_added"))
+        except attachment_services.AttachmentTooLarge as exc:
+            messages.error(request, t(str(exc)))
+    else:
+        messages.error(request, t("answer.error.evidence_missing"))
+    return _back_to_question(answer)
+
+
+@require_POST
+def evidence_delete(request, attachment_id):
+    attachment = get_object_or_404(
+        Attachment.objects.select_related("entity__group", "period"),
+        pk=attachment_id,
+        linked_type=ContentType.objects.get_for_model(Answer),
+    )
+    if attachment.entity is None:
+        raise Http404
+    require(request.user, Action.EDIT_ENTITY_DATA, attachment.entity, attachment.period)
+    answer = get_object_or_404(Answer, pk=attachment.linked_id, entity=attachment.entity)
+    attachment_services.delete_attachment(request.user, attachment)
+    messages.success(request, t("answer.evidence_deleted"))
+    return _back_to_question(answer)
+
+
+@require_POST
+def site_add(request, entity_id):
+    entity = get_object_or_404(Entity.objects.select_related("group"), pk=entity_id)
+    require(request.user, Action.EDIT_ENTITY_DATA, entity)
+    form = SiteForm(data=request.POST)
+    if form.is_valid():
+        data = form.cleaned_data
+        try:
+            services.add_site(request.user, entity, data["name"], data["site_type"], data["country"])
+            messages.success(request, t("site.added"))
+        except services.DataRequestError as exc:
+            messages.error(request, t(str(exc)))
+    else:
+        messages.error(request, t("site.error.form"))
+    return _sites_page(entity)
+
+
+@require_POST
+def site_toggle(request, site_id):
+    site = get_object_or_404(Site.objects.select_related("entity__group"), pk=site_id)
+    require(request.user, Action.EDIT_ENTITY_DATA, site.entity)
+    services.update_site(request.user, site, is_active=not site.is_active)
+    messages.success(request, t("site.activated" if site.is_active else "site.deactivated"))
+    return _sites_page(site.entity)
+
+
+def _sites_page(entity):
+    data_request = services.current_request(entity.group)
+    if data_request is not None:
+        rq = data_request.requested_questions.filter(question__answer_type=AnswerType.SITES).first()
+        if rq is not None:
+            return redirect("datarequests:question", entity_id=entity.id, rq_id=rq.id)
+    return _entity_url(entity)

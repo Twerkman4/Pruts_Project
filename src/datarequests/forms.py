@@ -1,0 +1,60 @@
+from django import forms
+
+from core.forms import TextLabelsMixin
+from core.texts import t
+
+from .models import AnswerLabel, AnswerType, SiteType
+
+
+class StartRequestForm(TextLabelsMixin, forms.Form):
+    text_prefix = "form.datarequest"
+    deadline = forms.DateField(widget=forms.DateInput(attrs={"type": "date"}))
+
+
+class SiteForm(TextLabelsMixin, forms.Form):
+    text_prefix = "form.site"
+    name = forms.CharField(max_length=200)
+    site_type = forms.ChoiceField()
+    country = forms.CharField(max_length=2, min_length=2)
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["site_type"].choices = [(v, t(f"site.type.{v}")) for v in SiteType.values]
+
+
+class AnswerForm(TextLabelsMixin, forms.Form):
+    """Fields depend on the question. The value is kept as text so the service can parse it as an exact decimal."""
+
+    text_prefix = "form.answer"
+    kind = forms.ChoiceField()
+    value = forms.CharField(max_length=40, required=False)
+    text = forms.CharField(max_length=300, required=False)
+    label = forms.ChoiceField()
+    reason = forms.CharField(widget=forms.Textarea(attrs={"rows": 3}), max_length=2000, required=False)
+
+    def __init__(self, *args, question, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["label"].choices = [(v, t(f"answer.label.{v}")) for v in AnswerLabel.values]
+        if question.kinds:
+            self.fields["kind"].choices = [
+                (k["key"], f'{t(f"kind.{k["key"]}")} ({t(f"unit.{k["unit"]}")})') for k in question.kinds
+            ]
+            self.fields["kind"].required = False
+        else:
+            del self.fields["kind"]
+        if question.answer_type == AnswerType.NUMBER:
+            self.fields["value"].label = t("form.answer.value.label_unit", unit=t(f"unit.{question.unit}")) if not question.kinds else t(
+                "form.answer.value.label"
+            )
+            if question.text_required:
+                self.fields["text"].label = t(f"q.{question.key}.text_label")
+            else:
+                del self.fields["text"]
+        else:
+            del self.fields["value"]
+            self.fields["text"].label = t(f"q.{question.key}.text_label")
+
+
+class EvidenceForm(TextLabelsMixin, forms.Form):
+    text_prefix = "form.evidence"
+    file = forms.FileField()

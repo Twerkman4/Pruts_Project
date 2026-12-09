@@ -12,17 +12,48 @@
     {% if submission.is_locked %}<span class="badge locked">{% t "entity.status_submitted" %}</span>
     {% else %}<span class="badge">{% t "entity.status_in_progress" %}</span>{% endif %}
   </p>
+  {% if data_request %}<p>{% t "entity.deadline" %} <strong>{{ data_request.deadline|date:"j M Y" }}</strong></p>{% endif %}
 </div>
-<h2>{% t "entity.note_title" %}</h2>
-<p class="helptext">{% t "entity.note_help" %}</p>
-{% if can_edit %}
-<form method="post" action="{% url 'submissions:note_save' entity.id %}" class="card">{% csrf_token %}
-  {% with form=note_form %}{% include "form_fields.html" %}{% endwith %}
-  <button type="submit">{% t "action.save" %}</button>
-</form>
+
+<h2>{% t "entity.questions_title" %}</h2>
+{% if not data_request %}
+  <div class="card">{% t "entity.no_data_request" %}</div>
 {% else %}
-<div class="card">{% if note and note.text %}{{ note.text|linebreaksbr }}{% else %}{% t "entity.note_empty" %}{% endif %}</div>
+<p class="helptext">{% t "entity.questions_help" %}</p>
+<p>{% t "entity.questions_done" done=done_count total=statuses|length %}</p>
+<table>
+  <tr><th>{% t "entity.col.question" %}</th><th>{% t "entity.col.where" %}</th><th>{% t "entity.col.status" %}</th></tr>
+  {% for s in statuses %}
+    {% if s.question.answer_type == answer_type_sites %}
+    <tr>
+      <td>{% t "q."|add:s.question.key|add:".title" %}</td>
+      <td><a href="{% url 'datarequests:question' entity.id s.requested_question.id %}">{% t "entity.sites_link" count=s.sites_count %}</a></td>
+      <td>{% if s.complete %}<span class="badge ok">{% t "entity.q_done" %}</span>{% else %}<span class="badge">{% t "entity.q_open" %}</span>{% endif %}</td>
+    </tr>
+    {% elif s.question.level == level_site %}
+      {% if s.blocked %}
+      <tr><td>{% t "q."|add:s.question.key|add:".title" %}</td><td>{% t "entity.add_site_first" %}</td><td><span class="badge">{% t "entity.q_open" %}</span></td></tr>
+      {% endif %}
+      {% for slot in s.slots %}
+      <tr>
+        <td>{% t "q."|add:s.question.key|add:".title" %}</td>
+        <td><a href="{% url 'datarequests:question_site' entity.id s.requested_question.id slot.site.id %}">{{ slot.site.name }}</a></td>
+        <td>{% include "datarequests/slot_status.html" %}</td>
+      </tr>
+      {% endfor %}
+    {% else %}
+      {% for slot in s.slots %}
+      <tr>
+        <td>{% t "q."|add:s.question.key|add:".title" %}</td>
+        <td><a href="{% url 'datarequests:question' entity.id s.requested_question.id %}">{% t "entity.whole_entity" %}</a></td>
+        <td>{% include "datarequests/slot_status.html" %}</td>
+      </tr>
+      {% endfor %}
+    {% endif %}
+  {% endfor %}
+</table>
 {% endif %}
+
 {% if can_submit %}
 <form method="post" action="{% url 'submissions:submit' entity.id %}" class="card">{% csrf_token %}
   <p>{% t "entity.submit_help" %}</p>

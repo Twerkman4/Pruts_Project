@@ -1,0 +1,17 @@
+<div class="card">
+  <h2 style="margin-top:0">{% t "question.what" %}</h2>
+  <p>{% t "q."|add:question.key|add:".what" %}</p>
+  <h2>{% t "question.why" %}</h2>
+  <p>{% t "q."|add:question.key|add:".why" %}</p>
+  <h2>{% t "question.where" %}</h2>
+  <p>{% t "q."|add:question.key|add:".where" %}</p>
+  <h2>{% t "question.example" %}</h2>
+  <p>{% t "q."|add:question.key|add:".example" %}</p>
+  <p class="helptext">
+    {% t "question.esrs" %} {{ question.esrs_references|join:", " }}.
+    {% if sub_topics %}{% t "question.sub_topics" %} {% for code, name in sub_topics %}{{ code }} {{ name }}{% if not forloop.last %}; {% endif %}{% endfor %}.
+    {% else %}{% t "question.always" %}{% endif %}
+  </p>
+  {% if question.evidence_required %}<p class="helptext">{% t "question.evidence_required" %}</p>{% endif %}
+  {% if not rq.is_required %}<p><span class="badge locked">{% t "question.no_longer_required" %}</span></p>{% endif %}
+</div>

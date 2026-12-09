@@ -19,7 +19,7 @@ def used_keys():
     for path in SRC.rglob("*.py"):
         content = path.read_text(encoding="utf-8")
         keys |= set(re.findall(r'\bt\(\s*"([a-z0-9_.]+)"', content))
-        keys |= set(re.findall(r'"((?:access|period\.error|submission\.error|attachment\.error|dma)\.[a-z0-9_.]+)"', content))
+        keys |= set(re.findall(r'"((?:access|period\.error|submission\.error|attachment\.error|dma|datarequest\.error|site\.error|answer\.error)\.[a-z0-9_.]+)"', content))
     return keys, prefixes
 
 
@@ -35,6 +35,7 @@ def test_dynamic_prefixes_cover_all_choices():
     from audit.models import AuditAction
     from tenancy.models import PeriodStatus
 
+    from datarequests.models import AnswerLabel, SiteType
     from materiality.models import Actuality, Effect, IROType, TimeHorizon, ValueChainLocation
 
     for prefix, choices in [
@@ -46,6 +47,8 @@ def test_dynamic_prefixes_cover_all_choices():
         ("dma.effect.", Effect),
         ("dma.value_chain.", ValueChainLocation),
         ("dma.time_horizon.", TimeHorizon),
+        ("site.type.", SiteType),
+        ("answer.label.", AnswerLabel),
     ]:
         for value in choices.values:
             assert f"{prefix}{value}" in TEXTS
@@ -54,11 +57,13 @@ def test_dynamic_prefixes_cover_all_choices():
 def test_form_labels_exist(db):
     from accounts.forms import CodeForm, LoginForm, PasswordChangeForm
     from core.forms import ReasonForm
-    from submissions.forms import NoteForm
+    from datarequests.forms import AnswerForm, EvidenceForm as AnswerEvidenceForm, SiteForm, StartRequestForm
+    from datarequests.models import Question
     from materiality.forms import EntitySpecificTopicForm, EvidenceForm, IROForm, ItemForm, ThresholdForm
     from tenancy.forms import EntityForm, PeriodForm, PeriodStatusForm, UserCreateForm
 
-    for form in [CodeForm(), LoginForm(), ReasonForm(), NoteForm(), EntityForm(), PeriodForm(), PeriodStatusForm(), UserCreateForm(),
+    answer_forms = [AnswerForm(question=q) for q in Question.objects.exclude(answer_type="sites")]
+    for form in answer_forms + [SiteForm(), StartRequestForm(), AnswerEvidenceForm()] + [CodeForm(), LoginForm(), ReasonForm(), EntityForm(), PeriodForm(), PeriodStatusForm(), UserCreateForm(),
                  EntitySpecificTopicForm(), EvidenceForm(), IROForm(), ItemForm(), ThresholdForm()]:
         for field in form.fields.values():
             assert field.label
