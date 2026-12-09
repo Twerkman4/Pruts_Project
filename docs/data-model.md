@@ -53,13 +53,23 @@ Group-level evidence (for example workshop minutes) uses `Attachment` with an em
 | RequestedQuestion | A question in the request | request, question, required yes/no, reason codes (material sub-topics or "always"), no longer required at |
 | Answer | One answer of an entity | requested question, entity, site (site-level questions), kind, value (exact decimal, 6 places, not negative), unit (fixed by the question), text (supplier or NACE code), label (measured / estimated / not applicable), reason (required unless measured), entered by/at |
 
-Evidence for an answer is an `Attachment` linked to the answer. The step 02 placeholder `EntityNote` was removed.
+Evidence for an answer is an `Attachment` linked to the answer. Question catalogue v2 adds E9 (supplier emission factor).
+
+## Emission calculation (step 05)
+
+| Table | What it is | Key fields |
+| --- | --- | --- |
+| FactorLibraryVersion (extended) | A released factor source | name, version, source, source URL, file name, file hash, published on |
+| EmissionFactor (extended) | One factor | code (for example fuel.natural_gas), location (country, empty = all countries), unit, value, basis (combustion (TTW), production emissions, GWP100, direct CO2 only), GWP set, MJ per unit, biogenic part, value as printed in the source |
+| CalculationRun | One calculation for a group and period (append-only) | group, period, data request, libraries used (name, version, hash), submitted entities, started by/at |
+| EmissionResult | One line per answer and method (append-only) | run, entity, site, answer, question, kind, scope, category, method (direct / location-based / market-based), quantity, unit, factor, factor value and unit, source, basis, kg CO2e (12 decimals), status (ok / factor missing / unit mismatch / guarantees exceed purchase), data quality, entered by/at |
+| EnergyResult | Energy per answer (append-only) | run, entity, site, answer, carrier, quantity, unit, MWh, renewable MWh, status | The step 02 placeholder `EntityNote` was removed.
 
 ## Roles
 
 | Role | Scope | Can |
 | --- | --- | --- |
-| Group admin | Group | Fill in, approve and reopen the DMA; start and update the data request; manage entities, users, roles and periods; read all entities; reopen a submitted entity (with reason); view the audit log |
+| Group admin | Group | Fill in, approve and reopen the DMA; start and update the data request; run the emission calculation; manage entities, users, roles and periods; read all entities; reopen a submitted entity (with reason); view the audit log |
 | Group reviewer | Group | Read all entities, the DMA and the data request progress; change nothing |
 | External auditor | Group, until end date | Read all entities, the DMA and the audit log; change nothing |
 | Entity manager | One entity | Read and answer the questions of that entity, add sites; submit when everything is complete |
