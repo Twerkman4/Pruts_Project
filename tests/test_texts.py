@@ -19,13 +19,14 @@ def used_keys():
     for path in SRC.rglob("*.py"):
         content = path.read_text(encoding="utf-8")
         keys |= set(re.findall(r'\bt\(\s*"([a-z0-9_.]+)"', content))
-        keys |= set(re.findall(r'"((?:access|period\.error|submission\.error|attachment\.error)\.[a-z0-9_]+)"', content))
+        keys |= set(re.findall(r'"((?:access|period\.error|submission\.error|attachment\.error|dma)\.[a-z0-9_.]+)"', content))
     return keys, prefixes
 
 
 def test_every_used_key_exists():
     keys, _ = used_keys()
-    missing = sorted(k for k in keys if k not in TEXTS)
+    # A key used as a prefix (for example "dma.iro_type" + "." + value) is fine when keys with that prefix exist.
+    missing = sorted(k for k in keys if k not in TEXTS and not any(x.startswith(k.rstrip(".") + ".") for x in TEXTS))
     assert not missing, missing
 
 
@@ -34,7 +35,18 @@ def test_dynamic_prefixes_cover_all_choices():
     from audit.models import AuditAction
     from tenancy.models import PeriodStatus
 
-    for prefix, choices in [("role.", Role), ("audit_action.", AuditAction), ("period_status.", PeriodStatus)]:
+    from materiality.models import Actuality, Effect, IROType, TimeHorizon, ValueChainLocation
+
+    for prefix, choices in [
+        ("role.", Role),
+        ("audit_action.", AuditAction),
+        ("period_status.", PeriodStatus),
+        ("dma.iro_type.", IROType),
+        ("dma.actuality.", Actuality),
+        ("dma.effect.", Effect),
+        ("dma.value_chain.", ValueChainLocation),
+        ("dma.time_horizon.", TimeHorizon),
+    ]:
         for value in choices.values:
             assert f"{prefix}{value}" in TEXTS
 
@@ -43,12 +55,20 @@ def test_form_labels_exist(db):
     from accounts.forms import CodeForm, LoginForm, PasswordChangeForm
     from core.forms import ReasonForm
     from submissions.forms import NoteForm
+    from materiality.forms import EntitySpecificTopicForm, EvidenceForm, IROForm, ItemForm, ThresholdForm
     from tenancy.forms import EntityForm, PeriodForm, PeriodStatusForm, UserCreateForm
 
-    for form in [CodeForm(), LoginForm(), ReasonForm(), NoteForm(), EntityForm(), PeriodForm(), PeriodStatusForm(), UserCreateForm()]:
+    for form in [CodeForm(), LoginForm(), ReasonForm(), NoteForm(), EntityForm(), PeriodForm(), PeriodStatusForm(), UserCreateForm(),
+                 EntitySpecificTopicForm(), EvidenceForm(), IROForm(), ItemForm(), ThresholdForm()]:
         for field in form.fields.values():
             assert field.label
     PasswordChangeForm(user=None)
+
+
+def test_scale_has_all_scores():
+    for side in ["impact", "financial"]:
+        for n in range(1, 6):
+            assert f"dma.scale.{side}.{n}" in TEXTS
 
 
 def test_texts_are_plain_and_short():
