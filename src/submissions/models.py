@@ -31,18 +31,3 @@ class EntitySubmission(models.Model):
     def __str__(self):
         return f"{self.entity} / {self.period}"
 
-
-class EntityNote(models.Model):
-    """Placeholder for entity data in step 02. It proves isolation and locking until real datapoints exist."""
-
-    entity = models.ForeignKey(Entity, on_delete=models.PROTECT, related_name="notes")
-    period = models.ForeignKey(ReportingPeriod, on_delete=models.PROTECT, related_name="notes")
-    text = models.TextField(blank=True)
-    updated_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.PROTECT, related_name="+")
-    updated_at = models.DateTimeField(auto_now=True)
-
-    class Meta:
-        constraints = [models.UniqueConstraint(fields=["entity", "period"], name="one_note_per_entity_period")]
-
-    def __str__(self):
-        return f"Note {self.entity} / {self.period}"

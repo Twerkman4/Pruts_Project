@@ -6,12 +6,13 @@ from django.urls import reverse
 from access.policy import AccessDenied
 from audit.models import AuditAction, AuditLogEntry
 from submissions.models import SubmissionStatus
-from submissions.services import ReasonRequired, reopen_entity, save_note, submit_entity
+from datarequests.services import add_site
+from submissions.services import ReasonRequired, reopen_entity, submit_entity
 
 
 @pytest.fixture
 def submitted(fx):
-    save_note(fx.users["user_a"], fx.entities["A"], "before submit")
+    add_site(fx.users["user_a"], fx.entities["A"], "Before submit", "production", "NL")
     return submit_entity(fx.users["manager_a"], fx.entities["A"])
 
 
@@ -19,14 +20,14 @@ def test_submit_locks(fx, submitted):
     assert submitted.status == SubmissionStatus.SUBMITTED
     for role in ["user_a", "manager_a"]:
         with pytest.raises(AccessDenied):
-            save_note(fx.users[role], fx.entities["A"], "after submit")
+            add_site(fx.users[role], fx.entities["A"], f"After submit {role}", "office", "NL")
 
 
 def test_locked_over_http(fx, client_for, submitted):
     for role in ["user_a", "manager_a"]:
-        response = client_for(fx.users[role]).post(reverse("submissions:note_save", args=[fx.entities["A"].id]), {"text": "x"})
+        response = client_for(fx.users[role]).post(reverse("datarequests:site_add", args=[fx.entities["A"].id]), {"name": "Plant X", "site_type": "office", "country": "NL"})
         assert response.status_code == 403
-    assert fx.entities["A"].notes.get().text == "before submit"
+    assert list(fx.entities["A"].sites.values_list("name", flat=True)) == ["Before submit"]
 
 
 def test_submit_twice_refused(fx, submitted):
@@ -54,8 +55,8 @@ def test_reopen_with_reason_unlocks_and_is_logged(fx, client_for, submitted):
     assert entry.reason == "Correction of gas volume"
     assert entry.actor == fx.users["admin"]
     assert entry.old_value == {"status": "submitted"} and entry.new_value == {"status": "in_progress"}
-    save_note(fx.users["user_a"], fx.entities["A"], "after reopen")
-    assert fx.entities["A"].notes.get().text == "after reopen"
+    add_site(fx.users["user_a"], fx.entities["A"], "After reopen", "office", "NL")
+    assert fx.entities["A"].sites.count() == 2
 
 
 def test_reopen_without_reason_over_http_is_refused(fx, client_for, submitted):
@@ -65,4 +66,4 @@ def test_reopen_without_reason_over_http_is_refused(fx, client_for, submitted):
 
 
 def test_lock_of_a_does_not_lock_b(fx, submitted):
-    save_note(fx.users["user_b"], fx.entities["B"], "B is still open")
+    add_site(fx.users["user_b"], fx.entities["B"], "B is still open", "office", "DE")

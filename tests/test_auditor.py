@@ -12,7 +12,7 @@ def test_auditor_reads_everything_changes_nothing(fx, client_for):
     client = client_for(fx.users["auditor"])
     for key in ["A", "B"]:
         assert client.get(reverse("submissions:entity_detail", args=[fx.entities[key].id])).status_code == 200
-        assert client.post(reverse("submissions:note_save", args=[fx.entities[key].id]), {"text": "x"}).status_code == 403
+        assert client.post(reverse("datarequests:site_add", args=[fx.entities[key].id]), {"name": "Plant X", "site_type": "office", "country": "NL"}).status_code == 403
     assert client.get(reverse("audit:audit_log", args=[fx.groups["northwind"].id])).status_code == 200
 
 
