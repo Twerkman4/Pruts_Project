@@ -1,6 +1,6 @@
 # SPEC: CSRD-rapportagetool
 
-**Status:** concept v0.7 · **Eigenaar:** Thimo · **Laatst bijgewerkt:** 9 december 2026
+**Status:** concept v0.8 · **Eigenaar:** Thimo · **Laatst bijgewerkt:** 9 december 2026
 **Taal van dit document:** Nederlands (werkdocument). **Taal van de tool:** Engels (zie sectie 2 en 8).
 
 > Dit document is de enige bron van waarheid voor de tool. Wat hier niet staat, bouwen we niet.
@@ -33,7 +33,7 @@ Een eenvoudige webtool waarmee een groep en haar entiteiten samen het CSRD-duurz
 | Rapportagestandaard | Vereenvoudigde ESRS: Gedelegeerde Verordening (EU) 2026/1563 van 3 juli 2026 | Gepubliceerd in het Official Journal op 21 september 2026. Geldt voor boekjaren vanaf 1 januari 2027; voor boekjaar 2026 mag de oude of de nieuwe versie |
 | Emissieberekening | GHG Protocol: Corporate Standard (revised edition 2004), Scope 2 Guidance (2015), Scope 3 Standard | Besloten 9 december 2026: Scope 2 Guidance 2015 tot de herziening definitief is (in oktober 2026 nog in consultatie). Scope 3: **[OPEN]** bij de scope 3-stap |
 | Factoren scope 1 en 2 | CO2emissiefactoren.nl, lijst 2026 (Nederland); AIB European Residual Mixes 2025, versie 1.0 van 26 mei 2026 (restmix Europa) | Besloten 9 december 2026, zie sectie 6.4. Andere landen: **[OPEN]** (TODO) |
-| Spend-based factoren | Cornerstone_EEIO_v1-2026_Spend-based_GHG_Emission_Factors.xlsx | Geanalyseerd: kg CO2e/USD, jaren 2017-2026 (dollarjaar = datajaar), producenten- en afnemersprijs, landspecifiek (o.a. NLD, DEU), GWP IPCC AR6, eigen wisselkoerstabel, NAICS-koppeling, 405 sectoren |
+| Spend-based factoren | Cornerstone_EEIO_v1-2026_Spend-based_GHG_Emission_Factors.xlsx | Geanalyseerd: kg CO2e/USD, jaren 2017-2026 (dollarjaar = datajaar), producenten- en afnemersprijs, landspecifiek (o.a. NLD, DEU), GWP IPCC AR6, eigen wisselkoerstabel, NAICS-koppeling, 405 sectoren. Gebruikt: blad 2026PUR en koersen 2026 (zie 6.3) |
 
 **Regel voor taalgebruik:** de tool gebruikt de **officiële Engelse termen** uit de ESRS en het GHG Protocol (de Engelse tekst van de standaarden is de brontekst) en legt ze in plain English uit. De woordenlijst (bijlage A) is leidend. Een term heeft in de hele tool altijd dezelfde schrijfwijze (bijvoorbeeld altijd "double materiality", nooit "dual materiality assessment" op een andere plek).
 
@@ -118,7 +118,7 @@ Onderwerpen volgens de ESRS-structuur: ESRS 2 (algemeen), E1 klimaat, E2 vervuil
 | 1 | Leveranciersspecifiek: hoeveelheid van de factuur (kWh, m³, liter) × leveranciersspecifieke factor | Energie, brandstof, gas. De hoeveelheid staat op de factuur, dus **verplicht invoeren** |
 | 2 | Marktgebaseerd (scope 2): garanties van oorsprong of contractspecifieke factor | Als leveranciersfactor ontbreekt |
 | 3 | Locatiegebaseerd (scope 2): netgemiddelde factor | **Altijd naast** marktgebaseerd tonen (dual reporting) |
-| 4 | Spend-based: uitgave × EEIO-factor (Cornerstone) | Scope 3 waar geen fysieke data is, vooral categorie 1 (gekochte goederen en diensten) |
+| 4 | Spend-based: uitgave × EEIO-factor (Cornerstone) | Scope 3 waar geen fysieke data is: categorie 1, 2, 4, 5, 6, 7 en 8 (zie 6.2) |
 
 - De tool kiest automatisch het hoogst haalbare niveau per regel.
 - Bij elke regel staat welk niveau is gebruikt, met een **datakwaliteitslabel**: *gemeten* · *berekend uit hoeveelheid* · *geschatte hoeveelheid* · *geschat (spend-based)*. *Geschatte hoeveelheid* geldt als de entiteit een hoeveelheid als *estimated* heeft ingevuld (besloten 9 december 2026).
@@ -126,21 +126,38 @@ Onderwerpen volgens de ESRS-structuur: ESRS 2 (algemeen), E1 klimaat, E2 vervuil
 
 ### 6.2 Scope 3
 
-- Alle 15 categorieën van het GHG Protocol staan in de tool, met per categorie status: *relevant / niet relevant (met reden) / nog niet berekend*.
-- **Fase 1:** categorie 1 (gekochte goederen en diensten) via spend-based; overige categorieën **[OPEN]**.
-- Nieuw verwachtingsbeheer: de tool maakt zichtbaar welk deel van de scope 3 is berekend en met welke kwaliteit.
+*Akkoord opdrachtgever, 9 december 2026 (step 06).*
 
-### 6.3 Spend-based met Cornerstone
+- Alle 15 categorieën van het GHG Protocol staan in de tool, per periode, met per categorie een status: *relevant / niet relevant (met reden) / nog niet berekend*. De groepsadmin zet de status; elke wijziging staat in de audit trail.
+- Hoe de tool elke categorie behandelt:
 
-- **Invoer:** één upload (CSV of Excel) met grootboek- of inkoopdata: minimaal datum, bedrag, valuta, grootboekrekening of omschrijving, leverancier.
-- **Taal van de invoerdata:** de tool is Engels, maar grootboekomschrijvingen en leveranciersnamen in de upload kunnen Nederlands of een andere taal zijn. De mapping moet daar goed mee omgaan (bijvoorbeeld "brandstof", "huur", "reiskosten"). De gebruiker ziet het voorstel in het Engels, met de originele omschrijving ernaast.
-- **Mapping:** de tool stelt per grootboekrekening een EEIO-categorie voor. De gebruiker bevestigt of past aan. De mapping wordt bewaard en volgend jaar hergebruikt.
-- **Berekening:** uitgave (in de valuta van de factor) × factor = kg CO₂e.
-- **Te beslissen na lezen van het bestand [OPEN]:**
-  - Valuta en prijsjaar van de factoren, en hoe we omrekenen (wisselkoers, prijsindexatie).
-  - Regio-afhankelijkheid (de factoren zijn mogelijk VS-gebaseerd; dit moet zichtbaar in de uitleg).
-  - Producentenprijs versus afnemersprijs, en welke posten (btw, marges) buiten de uitgave blijven.
-  - Welke gassen en GWP-set (bijvoorbeeld AR5/AR6) gebruikt worden.
+| Categorie | Methode in de tool | Standaardstatus |
+|---|---|---|
+| 1 gekochte goederen en diensten, 2 kapitaalgoederen, 4 inkomend transport (ook uitgaand transport dat de entiteit zelf betaalt), 5 afval, 6 zakenreizen, 7 woon-werkverkeer (vergoede reiskosten), 8 gehuurde bedrijfsmiddelen | Spend-based met Cornerstone (6.3) | relevant |
+| 3 brandstof- en energiegerelateerde activiteiten | Uit de energieantwoorden (vragen E1, E3, E4, E5, E7) × ketenfactor (well-to-tank) van CO2emissiefactoren.nl 2026. Voorlopig alleen Nederland; andere landen "factor missing" | relevant |
+| 9, 10, 11, 12 (transport dat de klant betaalt, verwerking, gebruik en afvalfase van verkochte producten) en 13 (verhuurde bedrijfsmiddelen) | Geen berekening in deze fase, alleen een status. Een methode volgt later | nog niet berekend |
+| 14 franchises, 15 investeringen | Buiten de tool; alleen een status | nog niet berekend |
+
+- Categorieën 9–15 kunnen niet op *relevant* staan, omdat de tool ze niet berekent; kies *niet relevant* (met reden) of *nog niet berekend*.
+- Staat categorie 3 niet op *relevant*, dan rekent de tool die niet uit.
+- De tool maakt zichtbaar welk deel van scope 3 is berekend, per categorie, met het aantal regels zonder resultaat.
+
+### 6.3 Scope 3 spend-based: handmatige invoer van bedragen
+
+*Akkoord opdrachtgever, 9 december 2026 (step 06). Vervangt het eerdere voorstel met een grootboekupload en AI-mapping.*
+
+- **Korte lijst uitgavencategorieën (groep):** de groepsadmin beheert een lijst met uitgavencategorieën. Elke uitgavencategorie hoort bij precies één scope 3-categorie (1, 2, 4, 5, 6, 7 of 8) en één Cornerstone-sector. De tool heeft een voorstel voor een maakbedrijf (32 categorieën) dat met één knop wordt toegevoegd. De naam kan later veranderen; scope 3-categorie en sector niet (uitzetten en een nieuwe maken).
+- **Geblokkeerde sectoren (geen dubbeltelling met scope 1, 2 en categorie 3):** 211000, 212100, 221100, 221200, 324110, 324190, 424700 (olie en gas, kolen, elektriciteit, aardgas, brandstoffen). Ook sectoren zonder factoren in het bestand zijn niet te kiezen.
+- **Invoer (entiteit):** de entiteit voert per uitgavencategorie een jaarbedrag in: bedrag (exact decimaal, max. 2 decimalen, groter dan nul), valuta (standaard die van de entiteit), land van de leverancier (standaard het land van de entiteit), optioneel een omschrijving, label *measured* of *estimated* met reden. Meerdere regels per uitgavencategorie mogen.
+- **Alleen derde partijen:** het invulscherm zegt duidelijk dat alle bedragen (kosten, investeringen, inkoop) aan externe partijen betaald moeten zijn, **zonder btw** en **zonder intercompany** (geen inkoop bij andere entiteiten van de groep), en zonder energie en brandstof.
+- **Aparte indiening:** de entiteitsmanager dient de scope 3-bedragen los van de energievragen in en bevestigt daarbij dat de bedragen aan bovenstaande regels voldoen; de bevestiging wordt gelogd. Daarna zijn de bedragen vergrendeld. Alleen de groepsadmin kan heropenen, met reden. Indienen kan pas met minstens één bedrag.
+- **Voorwaarde:** bedragen invoeren kan pas als er een datauitvraag voor de periode is (5.3).
+- **Bron:** Cornerstone EEIO v1-2026 (Final Version, 8 december 2026, CC BY 4.0), ongewijzigd in `reference/factors/`, met koppelbestand en extract. De tool gebruikt blad 2026PUR (**afnemersprijs**), kolom Total GHGs (kg CO₂e per USD, cradle-to-gate, GWP IPCC AR6) en de wisselkoersen van 2026 uit hetzelfde bestand.
+- **Berekening:** bedrag ÷ wisselkoers (lokale valuta per USD, jaar van de periode) = USD; bedrag × factor ÷ wisselkoers = kg CO₂e. De factor is die van het land van de leverancier en van het jaar van de periode. Dollarjaar = datajaar, dus geen inflatiecorrectie. Opslag met 12 decimalen, half naar boven afgerond.
+- **Land zonder eigen factoren:** geen resultaat, melding "factor missing". Geen terugval op een regiofactor. **Valuta zonder koers:** de invoer wordt geweigerd; in de berekening geeft dat "exchange rate missing".
+- **Datakwaliteit:** altijd *geschat (spend-based)*; een geschat bedrag houdt daarnaast de reden.
+- **Herkomst per regel:** uitgavencategorie, scope 3-categorie, bedrag en valuta, wisselkoers, USD, land, factor met sector, bibliotheek en versie, prijsbasis, kg CO₂e, ingevoerd door en wanneer, label.
+- **Niet in deze fase:** grootboekupload, AI-voorstellen voor de koppeling, bijlagen bij een bedrag, andere scope 3-methodes (fysieke hoeveelheden, leveranciersdata).
 
 ### 6.4 Scope 1 en 2 (step 05)
 
@@ -168,7 +185,7 @@ Onderwerpen volgens de ESRS-structuur: ESRS 2 (algemeen), E1 klimaat, E2 vervuil
 | Mag | Mag niet |
 |---|---|
 | Vragen in plain English uitleggen (altijd Engels, ook als de invoer Nederlands is) | Cijfers berekenen of afronden |
-| Voorstel doen voor mapping grootboek → EEIO | Mapping zonder bevestiging toepassen |
+| Voorstel doen voor mapping grootboek → EEIO (niet in fase 1: bedragen worden met de hand ingevoerd, zie 6.3) | Mapping zonder bevestiging toepassen |
 | Signaleren van opvallende waarden ("40% hoger dan vorig jaar, klopt dat?") | Waarden zelf aanpassen |
 | Concepttekst voor het verslag voorstellen op basis van ingevoerde data | Tekst opnemen zonder menselijke goedkeuring |
 
@@ -211,7 +228,7 @@ Alle AI-voorstellen zijn herkenbaar als voorstel en worden gelogd.
 - [ ] Elke invoervraag toont de vier toelichtingsonderdelen, in plain English (B1).
 - [ ] Alle schermen, meldingen en exports zijn Engels; geen Nederlandse tekst in de gebruikersinterface.
 - [ ] Energiefactuurgegevens (hoeveelheid + eventueel leveranciersfactor) worden verwerkt volgens niveau 1 tot 3.
-- [ ] Een grootboekupload wordt gekoppeld aan EEIO-categorieën en spend-based berekend.
+- [ ] Handmatig ingevoerde bedragen per uitgavencategorie worden spend-based berekend (6.3).
 - [ ] Geen enkele inkoopregel telt dubbel.
 - [ ] Elk resultaat toont bron, methode, factor en datakwaliteitslabel.
 - [ ] De testset (zie 11) geeft exact de met de hand berekende uitkomsten.
@@ -230,8 +247,8 @@ Alle AI-voorstellen zijn herkenbaar als voorstel en worden gelogd.
 
 1. Voor welk **boekjaar** rapporteren jullie als eerste? (ESRS-versie: zie sectie 3; vanaf boekjaar 2027 geldt de vereenvoudigde versie.)
 2. Hoeveel **entiteiten** en **gebruikers** verwacht je, en in welke landen?
-3. Welke **valuta's** komen voor in de inkoopdata?
-4. Welk **boekhoudpakket** en welk formaat heeft de export? (Bepaalt de uploadvelden.)
+3. ~~Valuta's~~ **Besloten:** elke valuta met een koers in Cornerstone; in de praktijk EUR, CNY, TRY en USD.
+4. ~~Boekhoudpakket en exportformaat~~ Niet meer nodig voor scope 3: bedragen worden met de hand ingevoerd (6.3).
 5. Is er een **externe assurance-partner**, en wil die eisen meegeven aan de audit trail?
 6. ~~Taal van de tool~~ **Besloten: Engels.** Nog open: moet het uiteindelijke verslag (export) ook in het Engels zijn, of wil je daar een andere taal voor?
 7. ~~Eigenaar~~ DMA en inhoud liggen bij de groep (sustainability reporting specialist en MT). Nog open: wie is **eigenaar** voor inhoudelijke goedkeuring van teksten en toelichtingen?
@@ -250,6 +267,10 @@ Alle AI-voorstellen zijn herkenbaar als voorstel en worden gelogd.
 | Location-based | Calculated with the average emissions of the power grid in your country |
 | Market-based | Calculated with what you actually bought, for example green electricity with guarantees of origin |
 | Spend-based | Emissions estimated from the money you spent |
+| Spend category | A group of purchases, such as steel or flights, linked to one scope 3 category and one Cornerstone sector |
+| Third-party amount | An amount paid to a company outside the group, without VAT |
+| Well-to-tank | The emissions from producing and transporting a fuel or energy before you use it (scope 3, category 3) |
+| Purchaser price | The price the buyer pays, including trade and transport margins |
 | Emission factor | A number that converts an amount or a cost into kilograms of CO2 equivalent (CO2e) |
 | Data quality label | A tag that shows how reliable a number is: measured, calculated from quantity, estimated quantity, or estimated (spend-based) |
 | Audit trail | A log that shows who changed what, and when |
@@ -265,3 +286,4 @@ Alle AI-voorstellen zijn herkenbaar als voorstel en worden gelogd.
 | 2026-12-09 | 0.5 | Sectie 5.2 Dubbele materialiteit toegevoegd: ESRS 1 Appendix A, scores 1-5 per sub-topic voor impact en financieel, drempel standaard 3, IRO's als onderbouwing, alleen groepsadmin vult in, goedkeuring en vergrendeling | Claude + Thimo |
 | 2026-12-09 | 0.6 | Sectie 5.3 Datauitvraag gekoppeld aan de DMA toegevoegd: start na goedgekeurde DMA, vragencatalogus met koppeling aan sub-topics, 10 vragen, bewijs, estimated en not applicable met reden | Claude + Thimo |
 | 2026-12-09 | 0.7 | Sectie 6.5 Scope 1 en 2 toegevoegd: bronnen CO2emissiefactoren.nl 2026 en AIB-restmix 2025, GHG Protocol-versies in sectie 3, vierde datakwaliteitslabel *geschatte hoeveelheid*, vraag E9 leveranciersfactor (vragencatalogus v2), energie in MWh, andere landen TODO | Claude + Thimo |
+| 2026-12-09 | 0.8 | Sectie 6.2 en 6.3 herschreven (step 06): scope 3 met handmatige invoer van bedragen in plaats van grootboekupload; alle categorieën behalve 14 en 15, spend-based voor 1, 2, 4–8, categorie 3 uit energiedata (well-to-tank), 9–13 alleen status; Cornerstone 2026 afnemersprijs; geen regiofactor; aparte indiening met bevestiging derde partijen; geblokkeerde energiesectoren; open vragen 3 en 4 afgesloten; klaar-criterium fase 1 en AI-rol aangepast aan handmatige invoer; glossary aangevuld | Claude + Thimo |

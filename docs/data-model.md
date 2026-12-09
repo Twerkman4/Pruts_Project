@@ -65,6 +65,21 @@ Evidence for an answer is an `Attachment` linked to the answer. Question catalog
 | EmissionResult | One line per answer and method (append-only) | run, entity, site, answer, question, kind, scope, category, method (direct / location-based / market-based), quantity, unit, factor, factor value and unit, source, basis, kg CO2e (12 decimals), status (ok / factor missing / unit mismatch / guarantees exceed purchase), data quality, entered by/at |
 | EnergyResult | Energy per answer (append-only) | run, entity, site, answer, carrier, quantity, unit, MWh, renewable MWh, status | The step 02 placeholder `EntityNote` was removed.
 
+## Scope 3 (step 06)
+
+| Table | What it is | Key fields |
+| --- | --- | --- |
+| EeioSector | A sector of a spend-based library (read-only after release) | library version, code, name, description, has factors, blocked (energy and fuel) |
+| EeioLocation | A country of a spend-based library (read-only after release) | library version, ISO alpha-3 code, name, has country factors |
+| ExchangeRate | Local currency per USD (read-only after release) | library version, currency, year, units per USD |
+| EmissionFactor (Cornerstone rows) | 68,850 factors | code `eeio.<sector>`, location ISO alpha-3, unit USD, year 2026, price basis purchaser, GWP IPCC AR6, basis cradle-to-gate |
+| Scope3Category | Status of one of the 15 categories in a period (only saved after a change; until then the default applies) | period, number 1-15, status (relevant / not relevant / not calculated yet), reason, updated by/at |
+| SpendCategory | One line of the group's short list | group, name, scope 3 number (1, 2, 4-8), Cornerstone sector code, active, created by/at |
+| SpendLine | A yearly third-party amount without VAT (entity data, scope 3 lock) | entity, period, spend category, amount (2 decimals), currency, supplier country (ISO alpha-3), description, label (measured / estimated), reason, entered by/at |
+| Scope3Submission | Separate submission and lock for scope 3 | entity, period, status, third-party confirmation, submitted by/at, reopened by/at, reopen reason |
+| CalculationRun (extended) | | entities whose scope 3 amounts were submitted |
+| EmissionResult (extended) | Also scope 3 lines | answer or spend line (exactly one), scope 3 category, exchange rate, amount in USD; methods spend-based and average-data; status exchange rate missing |
+
 ## Roles
 
 | Role | Scope | Can |

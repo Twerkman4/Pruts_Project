@@ -84,6 +84,21 @@ Each decision has a date, the choice, and the reason. The owner approved all dec
 - **Question catalogue v2:** adds E9. `update_request` moves a running request to the newest catalogue by question key; answers stay.
 - **Data quality labels:** measured answer → "calculated from quantity"; estimated answer → "estimated quantity" (new label, SPEC 6.1).
 
+## 2026-12-09 · Scope 3 by manual entry of amounts (step 06)
+
+- **No ledger upload:** entities enter yearly amounts per spend category (owner decision). There is no AI mapping in this step.
+- **Source:** Cornerstone EEIO v1-2026 (CC BY 4.0), file unchanged in `reference/factors/`. The map file names sheet 2026PUR, column Total GHGs, and the 2026 exchange rate column. The extract holds sectors, locations, all 2026PUR factors and the rates; a test reads the original file again and compares. Exchange rates must be the same for every country with the same currency, or the extract fails.
+- **Purchaser price** (owner approved): an invoice amount is the price the buyer pays.
+- **Formula:** kg = amount x factor / rate, USD = amount / rate, both in `Decimal` and rounded half up to 12 decimals once. Rate and factor are those of the period's year; with no rate for that year the line gets "exchange rate missing".
+- **Country without own factors:** "factor missing", no region fallback (owner decision). Cornerstone has region rows (for example WEUR, GLOB); the tool never uses them.
+- **Blocked sectors:** 211000, 212100, 221100, 221200, 324110, 324190, 424700 (tool choice, owner approved), stored in the map file. Sector 4200ID (customs duties) has no factors and cannot be chosen either.
+- **Category 3:** quantity x well-to-tank factor of CO2emissiefactoren.nl 2026 for E1, E3, E4, E5 and E7 (NL only, like scope 1 and 2). Electricity uses all purchased kWh with the grid-mix chain factor, also when there are guarantees of origin. Not calculated when the status of category 3 is not "relevant".
+- **Category 13** (downstream leased assets) was not named in the plan. Like 9 to 12 it has no spend, so it gets a status only.
+- **Statuses:** categories 1 to 8 start as relevant, 9 to 15 as "not calculated yet"; 9 to 15 cannot be relevant. A category cannot become "not relevant" while active spend categories point to it.
+- **Spend categories:** names of the proposed list come from the language file at the moment they are added; after that they are group data. Scope 3 number and sector cannot change, so old results keep their meaning.
+- **Lock:** scope 3 has its own submission (`Scope3Submission`) and actions (`EDIT_SCOPE3`, `SUBMIT_SCOPE3`, `REOPEN_SCOPE3`, `MANAGE_SCOPE3`) in the central policy. The energy lock and the scope 3 lock are independent.
+- **Run:** scope 3 is part of the same run as scope 1 and 2. Only factors for the codes and countries in use are read, so a run does not load all 68,850 Cornerstone rows.
+
 ## Open · Hosting
 
 - EU only. Not needed for step 02 (everything runs locally and in CI). Proposal: Scaleway (Amsterdam or Paris), with managed PostgreSQL and S3-compatible object storage for evidence files. Decide before the first test environment.
