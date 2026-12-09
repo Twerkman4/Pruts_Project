@@ -1,6 +1,6 @@
 # SPEC: CSRD-rapportagetool
 
-**Status:** concept v0.8 · **Eigenaar:** Thimo · **Laatst bijgewerkt:** 9 december 2026
+**Status:** concept v0.9 · **Eigenaar:** Thimo · **Laatst bijgewerkt:** 9 december 2026
 **Taal van dit document:** Nederlands (werkdocument). **Taal van de tool:** Engels (zie sectie 2 en 8).
 
 > Dit document is de enige bron van waarheid voor de tool. Wat hier niet staat, bouwen we niet.
@@ -66,7 +66,7 @@ Een eenvoudige webtool waarmee een groep en haar entiteiten samen het CSRD-duurz
 2. **Dubbele materialiteit:** door de groep. De DMA, het IRO-register (impacts, risks, opportunities met scores, onderbouwing en besluit), policies, actions en targets vult de groep in, niet de entiteiten. De DMA-workshops zijn al doorlopen (onder leiding van de sustainability reporting specialist, met het MT); de uitkomst wordt in de tool vastgelegd als startpunt van het IRO-register.
 3. **Datauitvraag:** alleen datapunten bij onderwerpen die materieel zijn. Entiteiten leveren alleen data die op een factuur, in een logboek of in een bestaand systeem staat. Wat de groep centraal heeft (grootboek, HR, omzet) haalt de groep zelf op. Doel: de werkbelasting voor entiteiten zo laag mogelijk houden.
 4. **Emissieberekening:** scope 1, 2 en 3.
-5. **Review en goedkeuring:** per entiteit, daarna op groepsniveau.
+5. **Review en goedkeuring:** per entiteit, daarna op groepsniveau (zie 5.4).
 6. **Rapportage-export.**
 
 Onderwerpen volgens de ESRS-structuur: ESRS 2 (algemeen), E1 klimaat, E2 vervuiling, E3 water, E4 biodiversiteit, E5 circulaire economie, S1 eigen personeel, S2 werknemers in de waardeketen, S3 getroffen gemeenschappen, S4 consumenten, G1 bedrijfsgedrag. **[OPEN]** controleren of de vereenvoudigde versie dit aanpast.
@@ -108,6 +108,18 @@ Onderwerpen volgens de ESRS-structuur: ESRS 2 (algemeen), E1 klimaat, E2 vervuil
 - De groep ziet per entiteit de voortgang. De uitvraag heeft een deadline die in de tool zichtbaar is. Herinneringen per e-mail vallen buiten deze stap.
 - Eerste vragenset (10 vragen): profiel (locaties met type en land; NACE-code per locatie) en energie en emissiebronnen (elektriciteit, garanties van oorsprong, aardgas, overige brandstof en warmte of stoom en eigen opwek per locatie; brandstof wagenpark en bijgevuld koudemiddel per entiteit).
 - Het tijdelijke tekstveld 'Notes' uit step 02 vervalt.
+
+### 5.4 Review en goedkeuring
+
+*Akkoord opdrachtgever, 9 december 2026 (step 07).*
+
+- **In review:** een entiteit is in review zodra zowel de energievragen als de scope 3-bedragen zijn ingediend.
+- **Opmerkingen:** de groepsreviewer en de groepsadmin plaatsen opmerkingen bij een antwoord, een scope 3-bedrag, een resultaatregel of de entiteit als geheel. De entiteitsmanager en de entiteitsinvuller van die entiteit reageren, ook als de data vergrendeld is. Alleen groepsreviewer en groepsadmin sluiten of heropenen een opmerking. De auditor leest alles en schrijft niets. Een andere entiteit ziet de opmerkingen nooit. Opmerkingen, reacties en statuswijzigingen zijn niet te wijzigen of te verwijderen. Geen opmerkingen bij de DMA: die vult en keurt de groepsadmin zelf.
+- **Reviewed:** alleen de groepsadmin markeert een entiteit als *reviewed*, en alleen als beide delen zijn ingediend en er geen open opmerkingen zijn. Heropent de groepsadmin energie of scope 3, dan gaat de entiteit automatisch terug naar *in review*.
+- **Heropenen:** blijft alleen bij de groepsadmin, met reden ("dicht is dicht"). De reviewer kan niet heropenen.
+- **Goedkeuring van de periode:** twee verschillende groepsadmins keuren goed, de een als *managing director*, de ander als *finance manager*. Voorwaarden: alle actieve entiteiten *reviewed*, geen open opmerkingen, en een rekenrun die na de laatste indiening is gestart. De eerste goedkeuring legt die run en de totalen per scope en per entiteit vast; de tweede moet over dezelfde run gaan. Er komt geen nieuwe rol.
+- **Vergrendeling:** zolang er een goedkeuring is (ook na alleen de eerste), kan niemand een entiteit heropenen, *reviewed* terugzetten of de status van een scope 3-categorie wijzigen. Eén groepsadmin kan de goedkeuring intrekken, met reden; de ingetrokken goedkeuring blijft als historie bewaard. Een nieuwe rekenrun na goedkeuring mag, maar is niet de goedgekeurde run; de schermen tonen welke run is goedgekeurd.
+- **Niet in deze fase:** e-mailmeldingen, AI-signalering van opvallende waarden, export.
 
 ## 6. Emissieberekening: regels
 
@@ -211,7 +223,7 @@ Alle AI-voorstellen zijn herkenbaar als voorstel en worden gelogd.
 - Digitale tagging (XBRL/ESEF)
 - Koppelingen met boekhoudpakketten (alleen bestandsupload)
 - Alle onderwerpen behalve E1 klimaat en een basis ESRS 2
-- Scope 3 anders dan categorie 1
+- Scope 3-methodes anders dan spend-based (categorie 1, 2, 4–8) en well-to-tank (categorie 3); categorie 9–15 krijgen alleen een status (zie 6.2)
 - Optimalisatie voor mobiel (en tablet)
 - Andere tool-talen dan Engels (de techniek ondersteunt het later, maar we leveren het niet in fase 1)
 
@@ -287,3 +299,4 @@ Alle AI-voorstellen zijn herkenbaar als voorstel en worden gelogd.
 | 2026-12-09 | 0.6 | Sectie 5.3 Datauitvraag gekoppeld aan de DMA toegevoegd: start na goedgekeurde DMA, vragencatalogus met koppeling aan sub-topics, 10 vragen, bewijs, estimated en not applicable met reden | Claude + Thimo |
 | 2026-12-09 | 0.7 | Sectie 6.5 Scope 1 en 2 toegevoegd: bronnen CO2emissiefactoren.nl 2026 en AIB-restmix 2025, GHG Protocol-versies in sectie 3, vierde datakwaliteitslabel *geschatte hoeveelheid*, vraag E9 leveranciersfactor (vragencatalogus v2), energie in MWh, andere landen TODO | Claude + Thimo |
 | 2026-12-09 | 0.8 | Sectie 6.2 en 6.3 herschreven (step 06): scope 3 met handmatige invoer van bedragen in plaats van grootboekupload; alle categorieën behalve 14 en 15, spend-based voor 1, 2, 4–8, categorie 3 uit energiedata (well-to-tank), 9–13 alleen status; Cornerstone 2026 afnemersprijs; geen regiofactor; aparte indiening met bevestiging derde partijen; geblokkeerde energiesectoren; open vragen 3 en 4 afgesloten; klaar-criterium fase 1 en AI-rol aangepast aan handmatige invoer; glossary aangevuld | Claude + Thimo |
+| 2026-12-09 | 0.9 | Sectie 5.4 Review en goedkeuring toegevoegd (step 07): opmerkingen door groepsreviewer en groepsadmin, reacties door de entiteit, *reviewed* door de groepsadmin, goedkeuring door twee groepsadmins (managing director en finance manager) over één rekenrun, vergrendeling tot intrekken met reden; sectie 9 aangepast aan v0.8 (scope 3) | Claude + Thimo |

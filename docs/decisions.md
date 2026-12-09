@@ -99,6 +99,15 @@ Each decision has a date, the choice, and the reason. The owner approved all dec
 - **Lock:** scope 3 has its own submission (`Scope3Submission`) and actions (`EDIT_SCOPE3`, `SUBMIT_SCOPE3`, `REOPEN_SCOPE3`, `MANAGE_SCOPE3`) in the central policy. The energy lock and the scope 3 lock are independent.
 - **Run:** scope 3 is part of the same run as scope 1 and 2. Only factors for the codes and countries in use are read, so a run does not load all 68,850 Cornerstone rows.
 
+## 2026-12-09 · Review and approval (step 07)
+
+- **Who does what (owner decision):** the group reviewer comments and closes comments; the group admin also marks entities as reviewed; two group admins approve. Reopening stays with the group admin only.
+- **Two approvals, no new role:** the owner wants the managing director and the finance manager to be responsible. The tool reads this as two different group admins, each choosing a capacity; both capacities are needed. If the owner wants a separate approver role later, that is a spec change.
+- **Comment targets as type, id and label:** a comment does not hold a foreign key to the answer or amount, because those can be deleted after a reopen and the comment table is append-only. The label is written when the comment is made, so the comment stays readable.
+- **Status as history:** comment status is a row per change (append-only), not a field, so the database can refuse every update on comments.
+- **Lock from the first approval:** reopening is refused as soon as one approval exists, so nothing changes between the two signatures. The second approval must be for the same run.
+- **Readiness check:** all active entities submitted (energy and scope 3) and reviewed, no open comments, and the latest run started after the last submission.
+
 ## Open · Hosting
 
 - EU only. Not needed for step 02 (everything runs locally and in CI). Proposal: Scaleway (Amsterdam or Paris), with managed PostgreSQL and S3-compatible object storage for evidence files. Decide before the first test environment.
