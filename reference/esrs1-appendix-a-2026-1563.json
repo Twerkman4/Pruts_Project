@@ -1,0 +1,230 @@
+{
+  "_comment": "Text copied verbatim from the official source. Topic 'name' splits the shared S1/S2 row into two topics, as decided in SPEC section 5.2; 'source_label' is the row label as printed.",
+  "name": "ESRS 1 Appendix A - List of topics",
+  "esrs_version": "Delegated Regulation (EU) 2026/1563",
+  "source": "Commission Delegated Regulation (EU) 2026/1563 of 3 July 2026, Annex I, ESRS 1 General Requirements, Appendix A (OJ L, 21.9.2026, pages 32-33)",
+  "source_url": "http://data.europa.eu/eli/reg_del/2026/1563/oj",
+  "topics": [
+    {
+      "code": "E1",
+      "name": "Climate Change",
+      "source_label": "Climate Change (ESRS E1)",
+      "sub_topics": [
+        {
+          "code": "E1.1",
+          "name": "Climate change mitigation"
+        },
+        {
+          "code": "E1.2",
+          "name": "Climate change adaptation"
+        },
+        {
+          "code": "E1.3",
+          "name": "Energy"
+        }
+      ]
+    },
+    {
+      "code": "E2",
+      "name": "Pollution",
+      "source_label": "Pollution (ESRS E2)",
+      "sub_topics": [
+        {
+          "code": "E2.1",
+          "name": "Pollution of air"
+        },
+        {
+          "code": "E2.2",
+          "name": "Pollution of water"
+        },
+        {
+          "code": "E2.3",
+          "name": "Pollution of soil"
+        },
+        {
+          "code": "E2.4",
+          "name": "Substances of concern, including substances of very high concern"
+        },
+        {
+          "code": "E2.5",
+          "name": "Microplastics"
+        }
+      ]
+    },
+    {
+      "code": "E3",
+      "name": "Water",
+      "source_label": "Water (ESRS E3)",
+      "sub_topics": [
+        {
+          "code": "E3.1",
+          "name": "Water use, including withdrawal, consumption, discharges and storage"
+        }
+      ]
+    },
+    {
+      "code": "E4",
+      "name": "Biodiversity and Ecosystems",
+      "source_label": "Biodiversity and Ecosystems (ESRS E4)",
+      "sub_topics": [
+        {
+          "code": "E4.1",
+          "name": "Drivers of biodiversity and ecosystem change (including terrestrial and marine habitat change, invasive species)"
+        },
+        {
+          "code": "E4.2",
+          "name": "State of species"
+        },
+        {
+          "code": "E4.3",
+          "name": "The extent and condition of terrestrial and marine ecosystems"
+        },
+        {
+          "code": "E4.4",
+          "name": "Ecosystem services"
+        }
+      ]
+    },
+    {
+      "code": "E5",
+      "name": "Circular Economy and Resource Use",
+      "source_label": "Circular Economy and Resource Use (ESRS E5)",
+      "sub_topics": [
+        {
+          "code": "E5.1",
+          "name": "Resource inflows"
+        },
+        {
+          "code": "E5.2",
+          "name": "Resource outflows related to products and services"
+        },
+        {
+          "code": "E5.3",
+          "name": "Resource outflows (waste)"
+        }
+      ]
+    },
+    {
+      "code": "S1",
+      "name": "Own Workforce",
+      "source_label": "Own Workforce and Workers in the Value Chain (ESRS S1/S2)",
+      "sub_topics": [
+        {
+          "code": "S1.1",
+          "name": "Working conditions (including adequate wages, work-life balance, working time, secure employment) and social protection"
+        },
+        {
+          "code": "S1.2",
+          "name": "Social dialogue and collective bargaining, freedom of association, information and consultation rights of workers, including through works councils"
+        },
+        {
+          "code": "S1.3",
+          "name": "Health and safety"
+        },
+        {
+          "code": "S1.4",
+          "name": "Training and skills development"
+        },
+        {
+          "code": "S1.5",
+          "name": "Diversity and equal treatment (including gender equality, equal pay for work of equal value, employment and inclusion of people with disabilities, non-discrimination, anti-harassment, measures against violence)"
+        },
+        {
+          "code": "S1.6",
+          "name": "Other labour-related human rights (including child labour, forced labour, privacy and adequate housing, water and sanitation (**)",
+          "note": "(**) 'Water and sanitation' is applicable to ESRS S2 Workers in the Value Chain."
+        }
+      ]
+    },
+    {
+      "code": "S2",
+      "name": "Workers in the Value Chain",
+      "source_label": "Own Workforce and Workers in the Value Chain (ESRS S1/S2)",
+      "note": "(*) Note for ESRS S2 Workers in the Value Chain. The level of detail of the materiality assessment for workers in the value chain, compared to that performed for own workforce, depends on the type and quality of data available. This can lead to different levels of depth and granularity in the analysis – especially for impacts and risks in the upstream/downstream value chain. As a result, while sub-topics under ESRS S1 Own Workforce and ESRS S2 Workers in the Value Chain are aligned, the way the undertaking considers and assesses negative impacts and risks may differ between them.",
+      "sub_topics": [
+        {
+          "code": "S2.1",
+          "name": "Working conditions (including adequate wages, work-life balance, working time, secure employment) and social protection"
+        },
+        {
+          "code": "S2.2",
+          "name": "Social dialogue and collective bargaining, freedom of association, information and consultation rights of workers, including through works councils"
+        },
+        {
+          "code": "S2.3",
+          "name": "Health and safety"
+        },
+        {
+          "code": "S2.4",
+          "name": "Training and skills development"
+        },
+        {
+          "code": "S2.5",
+          "name": "Diversity and equal treatment (including gender equality, equal pay for work of equal value, employment and inclusion of people with disabilities, non-discrimination, anti-harassment, measures against violence)"
+        },
+        {
+          "code": "S2.6",
+          "name": "Other labour-related human rights (including child labour, forced labour, privacy and adequate housing, water and sanitation (**)",
+          "note": "(**) 'Water and sanitation' is applicable to ESRS S2 Workers in the Value Chain."
+        }
+      ]
+    },
+    {
+      "code": "S3",
+      "name": "Affected Communities",
+      "source_label": "Affected Communities (ESRS S3)",
+      "sub_topics": [
+        {
+          "code": "S3.1",
+          "name": "Communities’ economic, social and cultural rights (including land-related impacts, security-related impacts, adequate housing and food, water and sanitation)"
+        },
+        {
+          "code": "S3.2",
+          "name": "Communities’ civil and political rights (including freedom of expression, freedom of assembly, impacts on human rights defenders)"
+        },
+        {
+          "code": "S3.3",
+          "name": "Rights of indigenous peoples (including free, prior and informed consent (FPIC), self-determination, cultural rights)"
+        }
+      ]
+    },
+    {
+      "code": "S4",
+      "name": "Consumers and End-users",
+      "source_label": "Consumers and End-users (ESRS S4)",
+      "sub_topics": [
+        {
+          "code": "S4.1",
+          "name": "Information-related impacts for consumers or users (including privacy, access to information, freedom of expression)"
+        },
+        {
+          "code": "S4.2",
+          "name": "Personal safety of consumers or end-users (including health and safety, protection of children, security of a person)"
+        },
+        {
+          "code": "S4.3",
+          "name": "Social inclusion of consumers or end-users (including, access to products and services, responsible marketing practices, non-discrimination)"
+        }
+      ]
+    },
+    {
+      "code": "G1",
+      "name": "Business Conduct",
+      "source_label": "Business Conduct (ESRS G1)",
+      "sub_topics": [
+        {
+          "code": "G1.1",
+          "name": "Corporate culture, including anti-corruption and bribery, the protection of whistle-blowers and animal welfare"
+        },
+        {
+          "code": "G1.2",
+          "name": "Political influence, including lobbying activities"
+        },
+        {
+          "code": "G1.3",
+          "name": "Management of relationships with suppliers, including payment practices especially late payment to small and medium-sized undertakings (SMEs)"
+        }
+      ]
+    }
+  ]
+}
