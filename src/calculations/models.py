@@ -12,6 +12,7 @@ class CalculationRun(models.Model):
     data_request = models.ForeignKey("datarequests.DataRequest", on_delete=models.PROTECT, related_name="calculation_runs")
     libraries = models.JSONField(help_text="Factor libraries used: name, version, file hash")
     submitted_entities = models.JSONField(default=list, help_text="Ids of entities that were submitted when the run started")
+    scope3_submitted_entities = models.JSONField(default=list, help_text="Ids of entities whose scope 3 amounts were submitted")
     started_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
     started_at = models.DateTimeField(auto_now_add=True)
 
@@ -26,6 +27,8 @@ class Method(models.TextChoices):
     DIRECT = "direct", "Direct"
     LOCATION = "location_based", "Location-based"
     MARKET = "market_based", "Market-based"
+    SPEND = "spend_based", "Spend-based"
+    AVERAGE_DATA = "average_data", "Average-data"
 
 
 class Status(models.TextChoices):
@@ -33,14 +36,17 @@ class Status(models.TextChoices):
     FACTOR_MISSING = "factor_missing", "Factor missing"
     UNIT_MISMATCH = "unit_mismatch", "Unit mismatch"
     GOO_EXCEEDS = "goo_exceeds", "Guarantees of origin exceed purchase"
+    RATE_MISSING = "rate_missing", "Exchange rate missing"
 
 
 class EmissionResult(models.Model):
     run = models.ForeignKey(CalculationRun, on_delete=models.PROTECT, related_name="emissions")
     entity = models.ForeignKey(Entity, on_delete=models.PROTECT, related_name="+")
     site = models.ForeignKey("datarequests.Site", null=True, blank=True, on_delete=models.PROTECT, related_name="+")
-    answer = models.ForeignKey("datarequests.Answer", on_delete=models.PROTECT, related_name="+")
-    question_key = models.CharField(max_length=10)
+    answer = models.ForeignKey("datarequests.Answer", null=True, blank=True, on_delete=models.PROTECT, related_name="+")
+    spend_line = models.ForeignKey("scope3.SpendLine", null=True, blank=True, on_delete=models.PROTECT, related_name="+")
+    scope3_category = models.PositiveSmallIntegerField(null=True, blank=True)
+    question_key = models.CharField(max_length=10, blank=True)
     kind = models.CharField(max_length=30, blank=True)
     scope = models.PositiveSmallIntegerField()
     category = models.CharField(max_length=30)
@@ -52,6 +58,8 @@ class EmissionResult(models.Model):
     factor_unit = models.CharField(max_length=30, blank=True)
     factor_source = models.CharField(max_length=200, blank=True)
     factor_basis = models.CharField(max_length=50, blank=True)
+    exchange_rate = models.DecimalField(max_digits=24, decimal_places=12, null=True, blank=True)
+    amount_usd = models.DecimalField(max_digits=30, decimal_places=12, null=True, blank=True)
     kg_co2e = models.DecimalField(max_digits=30, decimal_places=12, null=True, blank=True)
     status = models.CharField(max_length=20, choices=Status.choices)
     data_quality = models.CharField(max_length=30)
@@ -59,7 +67,14 @@ class EmissionResult(models.Model):
     entered_at = models.DateTimeField()
 
     class Meta:
-        ordering = ["entity__name", "scope", "question_key", "kind", "method", "id"]
+        ordering = ["entity__name", "scope", "scope3_category", "question_key", "kind", "method", "id"]
+        constraints = [
+            models.CheckConstraint(
+                name="result_from_answer_or_spend_line",
+                condition=(models.Q(answer__isnull=False) & models.Q(spend_line__isnull=True))
+                | (models.Q(answer__isnull=True) & models.Q(spend_line__isnull=False)),
+            )
+        ]
 
 
 class EnergyResult(models.Model):

@@ -111,7 +111,7 @@ def _matches(row, expected, fx):
 
 
 def test_every_line_matches_the_hand_calculation(fx, run):
-    rows = list(run.emissions.select_related("site"))
+    rows = list(run.emissions.filter(scope__in=[1, 2]).select_related("site"))
     assert len(rows) == len(FIXTURE["expected_lines"])
     for expected in FIXTURE["expected_lines"]:
         found = [r for r in rows if _matches(r, expected, fx)]
@@ -148,23 +148,23 @@ def test_energy_matches_the_hand_calculation(fx, run):
 
 
 def test_each_line_shows_its_origin(fx, run):
-    row = run.emissions.get(question_key="E3", entity=fx.entities["A"])
+    row = run.emissions.filter(scope__in=[1, 2]).get(question_key="E3", entity=fx.entities["A"])
     assert row.factor.library_version.name == "CO2emissiefactoren.nl"
     assert row.factor_source == "CO2emissiefactoren.nl 2026 (downloaded 2026-12-09)"
     assert row.factor_basis == "combustion (TTW)" and row.factor_unit == "kg CO2e/m3"
     assert row.entered_by == fx.users["user_a"] and row.entered_at is not None
     assert row.data_quality == "calculated_from_quantity"
-    oil = run.emissions.get(kind="heating_oil")
+    oil = run.emissions.filter(scope__in=[1, 2]).get(kind="heating_oil")
     assert oil.data_quality == "estimated_quantity"
-    fr = run.emissions.get(site__name="Office B2", method="market_based")
+    fr = run.emissions.filter(scope__in=[1, 2]).get(site__name="Office B2", method="market_based")
     assert fr.factor_unit == "kg CO2/kWh" and fr.factor_basis == "direct CO2 only"
-    assert run.libraries[0]["file_sha256"] and len(run.libraries) == 2
+    assert run.libraries[0]["file_sha256"] and len(run.libraries) == 3  # with the well-to-tank factors of category 3
 
 
 def test_no_double_counting(fx, run):
     """One line per answer and method; market-based for a site is split, never added to location-based."""
     seen = set()
-    for row in run.emissions.all():
+    for row in run.emissions.filter(scope__in=[1, 2]):
         key = (row.answer_id, row.method)
         assert key not in seen
         seen.add(key)
@@ -189,7 +189,7 @@ def test_new_run_keeps_old_run_and_is_logged(fx, run, answered):
     assert CalculationRun.objects.count() == 2 and run.emissions.count() == second.emissions.count()
     assert services.latest_run(fx.groups["northwind"], run.period) == second
     entry = AuditLogEntry.objects.filter(action=AuditAction.CREATE, object_type="calculations.CalculationRun").last()
-    assert entry.new_value["missing"] == 4
+    assert entry.new_value["missing"] == 4 + 4  # scope 1 and 2, and category 3 (heating oil and the sites outside NL)
 
 
 # Engine rules ---------------------------------------------------------------------------------------

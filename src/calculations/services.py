@@ -9,26 +9,34 @@ from audit.models import AuditAction
 from audit.services import record
 from datarequests.models import Answer
 from datarequests.services import request_for
-from factors.models import EmissionFactor, LibraryStatus
+from factors.models import EmissionFactor, ExchangeRate, LibraryStatus
+from scope3 import services as scope3_services
+from scope3.models import CategoryStatus, Scope3Submission, SpendLine
 from submissions.models import EntitySubmission, SubmissionStatus
 
 from . import engine
 from .models import CalculationRun, EmissionResult, EnergyResult
 
 LIBRARIES = [("CO2emissiefactoren.nl", "2026 (downloaded 2026-12-09)"), ("AIB European Residual Mixes", "2025 results, version 1.0 (2026-05-26)")]
+SCOPE3_LIBRARIES = [scope3_services.WTT, scope3_services.CORNERSTONE]
 
 
 class CalculationError(ValueError):
     """Raised with a language-file key."""
 
 
-def _factors():
+def _factors(libraries=None, codes=None, year=None):
+    libraries = libraries or LIBRARIES
     rows = EmissionFactor.objects.filter(
         library_version__status=LibraryStatus.RELEASED,
-        library_version__name__in=[n for n, _ in LIBRARIES],
-        library_version__version__in=[v for _, v in LIBRARIES],
+        library_version__name__in=[n for n, _ in libraries],
+        library_version__version__in=[v for _, v in libraries],
     ).select_related("library_version")
-    rows = [r for r in rows if (r.library_version.name, r.library_version.version) in LIBRARIES]
+    if codes is not None:
+        rows = rows.filter(code__in=codes)
+    if year is not None:
+        rows = rows.filter(year=year)
+    rows = [r for r in rows if (r.library_version.name, r.library_version.version) in libraries]
     libraries = {r.library_version for r in rows}
     factors = [
         engine.FactorIn(
@@ -71,6 +79,32 @@ def _answers(data_request):
     return answers, by_id
 
 
+def _spend(period):
+    """Scope 3 amounts of the period, and the Cornerstone factors and exchange rates they need."""
+    rows = list(SpendLine.objects.filter(period=period).select_related("spend_category", "entity").order_by("id"))
+    spend = [
+        engine.SpendIn(
+            id=r.id,
+            entity_id=r.entity_id,
+            scope3_category=r.spend_category.scope3_number,
+            sector_code=r.spend_category.sector_code,
+            amount=r.amount,
+            currency=r.currency,
+            country=r.supplier_country,
+        )
+        for r in rows
+    ]
+    library = scope3_services.cornerstone()
+    year = period.end_date.year
+    rates = {
+        r.currency: r.units_per_usd for r in ExchangeRate.objects.filter(library_version=library, year=year)
+    } if library else {}
+    codes = {f"eeio.{s.sector_code}" for s in spend}
+    factors, libraries = _factors([scope3_services.CORNERSTONE], codes, year) if spend else ([], [])
+    factors = [f for f in factors if (f.code, f.location) in {(f"eeio.{s.sector_code}", s.country) for s in spend}]
+    return spend, {r.id: r for r in rows}, factors, rates, libraries
+
+
 @transaction.atomic
 def run_calculation(actor, group):
     require(actor, Action.RUN_CALCULATION, group)
@@ -83,6 +117,16 @@ def run_calculation(actor, group):
         raise CalculationError("calc.error.no_factors")
     answers, by_id = _answers(data_request)
     result = engine.calculate(answers, factors)
+
+    # Scope 3: category 3 from the energy answers, spend-based categories from the amounts.
+    if scope3_services.status_of(period, 3) == CategoryStatus.RELEVANT:
+        wtt, wtt_libraries = _factors([scope3_services.WTT])
+        result.emissions += engine.calculate_category3(answers, wtt)
+        libraries = sorted(set(libraries) | set(wtt_libraries), key=lambda lib: lib.id)
+    spend, spend_by_id, spend_factors, rates, spend_libraries = _spend(period)
+    result.emissions += engine.calculate_spend(spend, spend_factors, rates)
+    libraries = sorted(set(libraries) | set(spend_libraries), key=lambda lib: lib.id)
+
     submitted = sorted(
         EntitySubmission.objects.filter(period=period, status=SubmissionStatus.SUBMITTED).values_list("entity_id", flat=True)
     )
@@ -92,8 +136,19 @@ def run_calculation(actor, group):
         data_request=data_request,
         libraries=[{"name": lib.name, "version": lib.version, "file_sha256": lib.file_sha256} for lib in libraries],
         submitted_entities=submitted,
+        scope3_submitted_entities=sorted(
+            Scope3Submission.objects.filter(period=period, status="submitted").values_list("entity_id", flat=True)
+        ),
         started_by=actor,
     )
+    def origin(line):
+        if line.spend_line_id is not None:
+            s = spend_by_id[line.spend_line_id]
+            return {"question_key": "", "kind": "", "entered_by_id": s.entered_by_id, "entered_at": s.entered_at}
+        a = by_id[line.answer_id]
+        return {"question_key": a.requested_question.question.key, "kind": a.kind, "entered_by_id": a.entered_by_id,
+                "entered_at": a.entered_at}
+
     EmissionResult.objects.bulk_create(
         [
             EmissionResult(
@@ -101,8 +156,11 @@ def run_calculation(actor, group):
                 entity_id=line.entity_id,
                 site_id=line.site_id,
                 answer_id=line.answer_id,
-                question_key=by_id[line.answer_id].requested_question.question.key,
-                kind=by_id[line.answer_id].kind,
+                spend_line_id=line.spend_line_id,
+                scope3_category=line.scope3_category,
+                exchange_rate=line.exchange_rate,
+                amount_usd=line.amount_usd,
+                **origin(line),
                 scope=line.scope,
                 category=line.category,
                 method=line.method,
@@ -116,8 +174,6 @@ def run_calculation(actor, group):
                 kg_co2e=line.kg_co2e,
                 status=line.status,
                 data_quality=line.data_quality,
-                entered_by_id=by_id[line.answer_id].entered_by_id,
-                entered_at=by_id[line.answer_id].entered_at,
             )
             for line in result.emissions
         ]
@@ -158,7 +214,13 @@ def latest_run(group, period):
     return CalculationRun.objects.filter(group=group, period=period).first() if period else None
 
 
-SUMMARY_KEYS = {(1, "direct"): "scope1", (2, "location_based"): "scope2_location", (2, "market_based"): "scope2_market"}
+SUMMARY_KEYS = {
+    (1, "direct"): "scope1",
+    (2, "location_based"): "scope2_location",
+    (2, "market_based"): "scope2_market",
+    (3, "average_data"): "scope3",
+    (3, "spend_based"): "scope3",
+}
 
 
 def summary(rows):
@@ -171,6 +233,20 @@ def summary(rows):
             continue
         kg[SUMMARY_KEYS[(row.scope, row.method)]] += row.kg_co2e
     return {"tonnes": {key: value / 1000 for key, value in kg.items()}, "missing": missing}
+
+
+def scope3_by_category(rows):
+    """Tonnes CO2e per scope 3 category number, and open lines per category, from stored result rows."""
+    out = {}
+    for row in rows:
+        if row.scope != 3:
+            continue
+        item = out.setdefault(row.scope3_category, {"tonnes": Decimal("0"), "missing": 0})
+        if row.status == "ok":
+            item["tonnes"] += row.kg_co2e / 1000
+        else:
+            item["missing"] += 1
+    return out
 
 
 def energy_summary(rows):
