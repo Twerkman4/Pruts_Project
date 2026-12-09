@@ -1,0 +1,55 @@
+from django import forms
+
+from core.forms import TextLabelsMixin
+from core.texts import t
+
+from .models import Actuality, Effect, IROType, TimeHorizon, ValueChainLocation
+
+SCORE_CHOICES = [(n, str(n)) for n in range(1, 6)]
+
+
+def _choices(enum, prefix, blank=False):
+    items = [(value, t(f"{prefix}.{value}")) for value in enum.values]
+    return ([("", t("dma.choice.not_applicable"))] + items) if blank else items
+
+
+class ItemForm(TextLabelsMixin, forms.Form):
+    text_prefix = "form.dma_item"
+    impact_score = forms.TypedChoiceField(choices=SCORE_CHOICES, coerce=int, widget=forms.RadioSelect)
+    financial_score = forms.TypedChoiceField(choices=SCORE_CHOICES, coerce=int, widget=forms.RadioSelect)
+    justification = forms.CharField(widget=forms.Textarea(attrs={"rows": 5}), max_length=5000)
+
+
+class ThresholdForm(TextLabelsMixin, forms.Form):
+    text_prefix = "form.dma_threshold"
+    impact_threshold = forms.TypedChoiceField(choices=SCORE_CHOICES, coerce=int)
+    financial_threshold = forms.TypedChoiceField(choices=SCORE_CHOICES, coerce=int)
+
+
+class EntitySpecificTopicForm(TextLabelsMixin, forms.Form):
+    text_prefix = "form.dma_entity_specific"
+    name = forms.CharField(max_length=200)
+    description = forms.CharField(widget=forms.Textarea(attrs={"rows": 3}), max_length=2000)
+
+
+class IROForm(TextLabelsMixin, forms.Form):
+    text_prefix = "form.dma_iro"
+    description = forms.CharField(widget=forms.Textarea(attrs={"rows": 3}), max_length=2000)
+    iro_type = forms.ChoiceField()
+    actuality = forms.ChoiceField(required=False)
+    effect = forms.ChoiceField(required=False)
+    value_chain_location = forms.ChoiceField()
+    time_horizon = forms.ChoiceField()
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["iro_type"].choices = _choices(IROType, "dma.iro_type")
+        self.fields["actuality"].choices = _choices(Actuality, "dma.actuality", blank=True)
+        self.fields["effect"].choices = _choices(Effect, "dma.effect", blank=True)
+        self.fields["value_chain_location"].choices = _choices(ValueChainLocation, "dma.value_chain")
+        self.fields["time_horizon"].choices = _choices(TimeHorizon, "dma.time_horizon")
+
+
+class EvidenceForm(TextLabelsMixin, forms.Form):
+    text_prefix = "form.dma_evidence"
+    file = forms.FileField()

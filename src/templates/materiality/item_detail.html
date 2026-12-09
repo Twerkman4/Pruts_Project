@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}{{ item.code }}{% endblock %}
+{% block content %}
+<p><a href="{% url 'materiality:overview' group.id %}?period={{ period.id }}">{% t "nav.back" %}</a></p>
+<h1>{{ item.code }} {{ item.name }}</h1>
+{% if item.sub_topic %}
+  <p class="helptext">{% t "dma.item.topic" %} {{ item.sub_topic.topic.code }} {{ item.sub_topic.topic.name }}</p>
+  {% if item.sub_topic.note %}<p class="helptext">{{ item.sub_topic.note }}</p>{% endif %}
+{% else %}
+  <p class="helptext">{% t "dma.entity_specific.label" %} {{ item.entity_specific_topic.description }}</p>
+{% endif %}
+<p class="help">{% t "dma.item.help" %}</p>
+
+<div class="card">
+  <p>{% t "dma.col.result" %}:
+    {% if material is None %}<span class="badge">{% t "dma.not_assessed" %}</span>
+    {% elif material %}<span class="badge ok">{% t "dma.material" %}</span>
+    {% else %}{% t "dma.not_material" %}{% endif %}
+    <span class="helptext">{% t "dma.thresholds_now" impact=assessment.impact_threshold financial=assessment.financial_threshold %}</span>
+  </p>
+</div>
+
+<div class="card">
+  <h2 style="margin-top:0">{% t "dma.scale.title" %}</h2>
+  <table>
+    <tr><th>{% t "dma.col.score" %}</th><th>{% t "dma.col.impact" %}</th><th>{% t "dma.col.financial" %}</th></tr>
+    {% for n in "54321" %}
+    <tr><td>{{ n }}</td><td>{% t "dma.scale.impact."|add:n %}</td><td>{% t "dma.scale.financial."|add:n %}</td></tr>
+    {% endfor %}
+  </table>
+</div>
+
+{% if can_edit %}
+<form method="post" class="card">{% csrf_token %}
+  {% include "form_fields.html" %}
+  <button type="submit">{% t "action.save" %}</button>
+</form>
+{% else %}
+<div class="card">
+  <p>{% t "dma.col.impact" %}: {{ item.impact_score|default_if_none:"–" }} · {% t "dma.col.financial" %}: {{ item.financial_score|default_if_none:"–" }}</p>
+  <p>{{ item.justification|linebreaksbr }}</p>
+</div>
+{% endif %}
+
+<h2>{% t "dma.iro.title" %}</h2>
+<p class="helptext">{% t "dma.iro.help" %}</p>
+<table>
+  <tr><th>{% t "dma.iro.col.description" %}</th><th>{% t "dma.iro.col.type" %}</th><th>{% t "dma.iro.col.details" %}</th><th>{% t "dma.iro.col.where" %}</th><th>{% t "dma.iro.col.when" %}</th><th></th></tr>
+  {% for iro in iros %}
+  <tr><td>{{ iro.description|linebreaksbr }}</td><td>{% t "dma.iro_type."|add:iro.iro_type %}</td>
+      <td>{% if iro.actuality %}{% t "dma.actuality."|add:iro.actuality %}, {% t "dma.effect."|add:iro.effect %}{% endif %}</td>
+      <td>{% t "dma.value_chain."|add:iro.value_chain_location %}</td><td>{% t "dma.time_horizon."|add:iro.time_horizon %}</td>
+      <td>{% if can_edit %}<form method="post" action="{% url 'materiality:iro_delete' group.id iro.id %}" style="margin:0">{% csrf_token %}<button class="secondary" style="margin:0">{% t "roles.remove" %}</button></form>{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="6">{% t "dma.iro.none" %}</td></tr>{% endfor %}
+</table>
+{% if can_edit %}
+<form method="post" action="{% url 'materiality:iro_add' group.id item.id %}" class="card">{% csrf_token %}
+  {% with form=iro_form %}{% include "form_fields.html" %}{% endwith %}
+  <button type="submit">{% t "dma.iro.add" %}</button>
+</form>
+{% endif %}
+{% endblock %}
