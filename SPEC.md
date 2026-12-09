@@ -1,6 +1,6 @@
 # SPEC: CSRD-rapportagetool
 
-**Status:** concept v0.6 · **Eigenaar:** Thimo · **Laatst bijgewerkt:** 9 december 2026
+**Status:** concept v0.7 · **Eigenaar:** Thimo · **Laatst bijgewerkt:** 9 december 2026
 **Taal van dit document:** Nederlands (werkdocument). **Taal van de tool:** Engels (zie sectie 2 en 8).
 
 > Dit document is de enige bron van waarheid voor de tool. Wat hier niet staat, bouwen we niet.
@@ -31,7 +31,8 @@ Een eenvoudige webtool waarmee een groep en haar entiteiten samen het CSRD-duurz
 | Onderwerp | Bron | Versie / status |
 |---|---|---|
 | Rapportagestandaard | Vereenvoudigde ESRS: Gedelegeerde Verordening (EU) 2026/1563 van 3 juli 2026 | Gepubliceerd in het Official Journal op 21 september 2026. Geldt voor boekjaren vanaf 1 januari 2027; voor boekjaar 2026 mag de oude of de nieuwe versie |
-| Emissieberekening | GHG Protocol: Corporate Standard, Scope 2 Guidance, Scope 3 Standard | **[OPEN]** exacte versies vastleggen |
+| Emissieberekening | GHG Protocol: Corporate Standard (revised edition 2004), Scope 2 Guidance (2015), Scope 3 Standard | Besloten 9 december 2026: Scope 2 Guidance 2015 tot de herziening definitief is (in oktober 2026 nog in consultatie). Scope 3: **[OPEN]** bij de scope 3-stap |
+| Factoren scope 1 en 2 | CO2emissiefactoren.nl, lijst 2026 (Nederland); AIB European Residual Mixes 2025, versie 1.0 van 26 mei 2026 (restmix Europa) | Besloten 9 december 2026, zie sectie 6.4. Andere landen: **[OPEN]** (TODO) |
 | Spend-based factoren | Cornerstone_EEIO_v1-2026_Spend-based_GHG_Emission_Factors.xlsx | Geanalyseerd: kg CO2e/USD, jaren 2017-2026 (dollarjaar = datajaar), producenten- en afnemersprijs, landspecifiek (o.a. NLD, DEU), GWP IPCC AR6, eigen wisselkoerstabel, NAICS-koppeling, 405 sectoren |
 
 **Regel voor taalgebruik:** de tool gebruikt de **officiële Engelse termen** uit de ESRS en het GHG Protocol (de Engelse tekst van de standaarden is de brontekst) en legt ze in plain English uit. De woordenlijst (bijlage A) is leidend. Een term heeft in de hele tool altijd dezelfde schrijfwijze (bijvoorbeeld altijd "double materiality", nooit "dual materiality assessment" op een andere plek).
@@ -120,7 +121,7 @@ Onderwerpen volgens de ESRS-structuur: ESRS 2 (algemeen), E1 klimaat, E2 vervuil
 | 4 | Spend-based: uitgave × EEIO-factor (Cornerstone) | Scope 3 waar geen fysieke data is, vooral categorie 1 (gekochte goederen en diensten) |
 
 - De tool kiest automatisch het hoogst haalbare niveau per regel.
-- Bij elke regel staat welk niveau is gebruikt, met een **datakwaliteitslabel**: *gemeten* · *berekend uit hoeveelheid* · *geschat (spend-based)*.
+- Bij elke regel staat welk niveau is gebruikt, met een **datakwaliteitslabel**: *gemeten* · *berekend uit hoeveelheid* · *geschatte hoeveelheid* · *geschat (spend-based)*. *Geschatte hoeveelheid* geldt als de entiteit een hoeveelheid als *estimated* heeft ingevuld (besloten 9 december 2026).
 - **Geen dubbeltelling:** een inkoopregel krijgt precies één methode. Heeft een regel al een fysieke hoeveelheid (niveau 1), dan telt de uitgave niet ook nog spend-based mee.
 
 ### 6.2 Scope 3
@@ -141,7 +142,22 @@ Onderwerpen volgens de ESRS-structuur: ESRS 2 (algemeen), E1 klimaat, E2 vervuil
   - Producentenprijs versus afnemersprijs, en welke posten (btw, marges) buiten de uitgave blijven.
   - Welke gassen en GWP-set (bijvoorbeeld AR5/AR6) gebruikt worden.
 
-### 6.4 Wat de tool uitdrukkelijk niet doet
+### 6.4 Scope 1 en 2 (step 05)
+
+*Akkoord opdrachtgever, 9 december 2026.*
+
+- **Bronnen:** CO2emissiefactoren.nl lijst 2026 voor brandstoffen, Nederlandse stroom, warmte en koudemiddelen; AIB European Residual Mixes 2025 voor de restmix van andere Europese landen. De bestanden staan ongewijzigd in `reference/factors/`, met een koppelbestand dat zegt welke regel en kolom de tool gebruikt. Die koppeling is een keuze van de tool.
+- **Factorjaar:** de tool gebruikt de nieuwste gepubliceerde versie op het moment van rekenen en legt de versie per resultaat vast. Opnieuw rekenen met een nieuwere versie mag; oude runs blijven bewaard.
+- **Scope 1:** brandstof × verbrandingsfactor (TTW; de ketenemissies horen bij scope 3). Diesel en benzine: pompbrandstof B7 en E10. Koudemiddel: bijgevulde kg × GWP100 (IPCC AR6). Geen factor (bijvoorbeeld stookolie, overige brandstof, overig koudemiddel): geen resultaat, melding "factor missing".
+- **Scope 2 location-based:** ingekochte kWh × netfactor van het land (productie-emissies). Warmte × warmtefactor.
+- **Scope 2 market-based:** kWh met garanties van oorsprong × 0; de rest × factor van de leverancier (vraag E9), anders × restmix van het land. Nederland heeft geen restmix bij AIB; daar geldt "grijze stroom" van CO2emissiefactoren.nl. Garanties boven de ingekochte kWh: geen resultaat, melding.
+- **Laden van elektrische auto's (E7):** scope 2, met de factoren van het land van de entiteit.
+- **Energie:** de tool rekent het energieverbruik uit in MWh per energiedrager, met vaste omrekeningen uit dezelfde bron (MJ per eenheid). Hernieuwbaar: stroom met garanties van oorsprong en eigen opwek.
+- **Rekenrun:** de groepsadmin start een run. Een run bewaart de gebruikte factorversies en alle regels; runs en regels zijn niet te wijzigen of te verwijderen. Uitkomsten worden opgeslagen met 12 decimalen (half naar boven afgerond) en pas bij het tonen afgerond.
+- **Vragencatalogus v2:** nieuwe vraag E9 (emissiefactor van de stroomleverancier, per locatie, met bewijs). Een lopende uitvraag gaat bij bijwerken over naar v2; antwoorden blijven staan.
+- **Andere landen (China, Turkije, VS en Europese netfactoren):** **[OPEN]** (TODO). Tot er een goedgekeurde bron is, toont de tool "factor missing".
+
+### 6.5 Wat de tool uitdrukkelijk niet doet
 
 - Geen schatting van data die de gebruiker niet heeft ingevoerd, zonder label.
 - Geen AI-berekening van cijfers.
@@ -235,7 +251,7 @@ Alle AI-voorstellen zijn herkenbaar als voorstel en worden gelogd.
 | Market-based | Calculated with what you actually bought, for example green electricity with guarantees of origin |
 | Spend-based | Emissions estimated from the money you spent |
 | Emission factor | A number that converts an amount or a cost into kilograms of CO2 equivalent (CO2e) |
-| Data quality label | A tag that shows how reliable a number is: measured, calculated from quantity, or estimated (spend-based) |
+| Data quality label | A tag that shows how reliable a number is: measured, calculated from quantity, estimated quantity, or estimated (spend-based) |
 | Audit trail | A log that shows who changed what, and when |
 
 ## Wijzigingslog
@@ -248,3 +264,4 @@ Alle AI-voorstellen zijn herkenbaar als voorstel en worden gelogd.
 | 2026-12-09 | 0.4 | Besluiten 9 december: DMA vóór volledige E1-berekening; DMA, IRO's, policies, actions en targets door de groep; financial control 100% voor alle entiteiten; platte structuur met uitbreidingsveld; tijdelijk wachtwoord plus verplichte 2FA; één periode per groep; auditor ziet hele groep; Django/PostgreSQL; tenant-laag, bewijsbestanden, factorversies; ESRS 2026/1563 en Cornerstone-analyse in sectie 3 | Claude + Thimo |
 | 2026-12-09 | 0.5 | Sectie 5.2 Dubbele materialiteit toegevoegd: ESRS 1 Appendix A, scores 1-5 per sub-topic voor impact en financieel, drempel standaard 3, IRO's als onderbouwing, alleen groepsadmin vult in, goedkeuring en vergrendeling | Claude + Thimo |
 | 2026-12-09 | 0.6 | Sectie 5.3 Datauitvraag gekoppeld aan de DMA toegevoegd: start na goedgekeurde DMA, vragencatalogus met koppeling aan sub-topics, 10 vragen, bewijs, estimated en not applicable met reden | Claude + Thimo |
+| 2026-12-09 | 0.7 | Sectie 6.5 Scope 1 en 2 toegevoegd: bronnen CO2emissiefactoren.nl 2026 en AIB-restmix 2025, GHG Protocol-versies in sectie 3, vierde datakwaliteitslabel *geschatte hoeveelheid*, vraag E9 leveranciersfactor (vragencatalogus v2), energie in MWh, andere landen TODO | Claude + Thimo |
