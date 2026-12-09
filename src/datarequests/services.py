@@ -1,0 +1,357 @@
+"""Data request linked to the DMA (SPEC 5.3). Every change checks access and writes the audit log."""
+
+import re
+from dataclasses import dataclass, field
+from decimal import Decimal, InvalidOperation
+
+from django.db import transaction
+from django.utils import timezone
+
+from access.policy import Action, current_period, require
+from audit.models import AuditAction
+from audit.services import record
+
+from .models import (
+    Answer,
+    AnswerLabel,
+    AnswerType,
+    CatalogueStatus,
+    DataRequest,
+    Level,
+    Question,
+    QuestionCatalogue,
+    RequestedQuestion,
+    Site,
+    SiteType,
+)
+
+NACE_PATTERN = re.compile(r"^[A-U]?\d{2}(\.\d{1,2})?$")
+MAX_VALUE = Decimal("99999999999999")
+
+
+class DataRequestError(ValueError):
+    """Raised with a language-file key."""
+
+
+# Which questions ----------------------------------------------------------------------------------
+
+def required_reasons(question: Question, material_codes) -> list[str]:
+    """Why a question is required: ['always'], the material linked sub-topics, or [] when not required."""
+    if question.always_required:
+        return ["always"]
+    material = set(material_codes)
+    return [code for code in question.sub_topic_codes if code in material]
+
+
+def material_codes_of(assessment) -> list[str]:
+    record_ = assessment.approval_record or {}
+    return sorted(r["code"] for r in record_.get("results", []) if r.get("material"))
+
+
+def current_catalogue():
+    return QuestionCatalogue.objects.filter(status=CatalogueStatus.RELEASED).order_by("-id").first()
+
+
+def _approved_assessment(period):
+    from materiality.models import MaterialityAssessment
+
+    assessment = MaterialityAssessment.objects.filter(period=period).first()
+    if assessment is None or not assessment.is_approved:
+        raise DataRequestError("datarequest.error.dma_not_approved")
+    return assessment
+
+
+@transaction.atomic
+def start_request(actor, group, period, deadline):
+    require(actor, Action.MANAGE_DATA_REQUEST, group)
+    if period.group_id != group.id:
+        raise DataRequestError("datarequest.error.period_other_group")
+    if DataRequest.objects.filter(period=period).exists():
+        raise DataRequestError("datarequest.error.already_started")
+    if deadline is None:
+        raise DataRequestError("datarequest.error.deadline_required")
+    assessment = _approved_assessment(period)
+    catalogue = current_catalogue()
+    codes = material_codes_of(assessment)
+    request = DataRequest.objects.create(
+        group=group,
+        period=period,
+        catalogue=catalogue,
+        assessment=assessment,
+        material_sub_topics=codes,
+        based_on_approval_at=assessment.approved_at,
+        deadline=deadline,
+        created_by=actor,
+    )
+    added = []
+    for question in catalogue.questions.all():
+        reasons = required_reasons(question, codes)
+        if reasons:
+            RequestedQuestion.objects.create(request=request, question=question, reason_codes=reasons)
+            added.append(question.key)
+    record(
+        AuditAction.CREATE,
+        actor=actor,
+        obj=request,
+        new={"period": period.name, "deadline": deadline, "material_sub_topics": codes, "questions": added},
+    )
+    return request
+
+
+def needs_update(request) -> bool:
+    assessment = request.assessment
+    assessment.refresh_from_db()
+    return assessment.is_approved and assessment.approved_at != request.based_on_approval_at
+
+
+@transaction.atomic
+def update_request(actor, request):
+    """After the DMA was approved again: add new questions, mark questions that are no longer needed. Delete nothing."""
+    require(actor, Action.MANAGE_DATA_REQUEST, request.group)
+    assessment = _approved_assessment(request.period)
+    codes = material_codes_of(assessment)
+    old = {"material_sub_topics": request.material_sub_topics, "required": sorted(
+        rq.question.key for rq in request.requested_questions.filter(is_required=True).select_related("question"))}
+    now = timezone.now()
+    existing = {rq.question_id: rq for rq in request.requested_questions.all()}
+    for question in request.catalogue.questions.all():
+        reasons = required_reasons(question, codes)
+        rq = existing.get(question.id)
+        if reasons and rq is None:
+            RequestedQuestion.objects.create(request=request, question=question, reason_codes=reasons)
+        elif rq is not None:
+            rq.is_required = bool(reasons)
+            rq.reason_codes = reasons or rq.reason_codes
+            rq.no_longer_required_at = None if reasons else (rq.no_longer_required_at or now)
+            rq.save(update_fields=["is_required", "reason_codes", "no_longer_required_at"])
+    request.material_sub_topics = codes
+    request.based_on_approval_at = assessment.approved_at
+    request.updated_at = now
+    request.save(update_fields=["material_sub_topics", "based_on_approval_at", "updated_at"])
+    new = {"material_sub_topics": codes, "required": sorted(
+        rq.question.key for rq in request.requested_questions.filter(is_required=True).select_related("question"))}
+    record(AuditAction.UPDATE, actor=actor, obj=request, old=old, new=new)
+    return request
+
+
+# Sites --------------------------------------------------------------------------------------------
+
+SITE_FIELDS = ["name", "site_type", "country", "is_active"]
+
+
+def _site_snapshot(site):
+    return {name: getattr(site, name) for name in SITE_FIELDS}
+
+
+def _check_site_fields(name, site_type, country):
+    if not (name or "").strip():
+        raise DataRequestError("site.error.name_required")
+    if site_type not in SiteType.values:
+        raise DataRequestError("site.error.type")
+    if not re.fullmatch(r"[A-Z]{2}", country or ""):
+        raise DataRequestError("site.error.country")
+
+
+@transaction.atomic
+def add_site(actor, entity, name, site_type, country):
+    require(actor, Action.EDIT_ENTITY_DATA, entity)
+    country = (country or "").strip().upper()
+    _check_site_fields(name, site_type, country)
+    if Site.objects.filter(entity=entity, name=name.strip()).exists():
+        raise DataRequestError("site.error.duplicate")
+    site = Site.objects.create(entity=entity, name=name.strip(), site_type=site_type, country=country)
+    record(AuditAction.CREATE, actor=actor, obj=site, new=_site_snapshot(site))
+    return site
+
+
+@transaction.atomic
+def update_site(actor, site, **fields):
+    require(actor, Action.EDIT_ENTITY_DATA, site.entity)
+    old = _site_snapshot(site)
+    for name, value in fields.items():
+        if name not in SITE_FIELDS:
+            raise ValueError(name)
+        setattr(site, name, value.strip().upper() if name == "country" else value)
+    _check_site_fields(site.name, site.site_type, site.country)
+    site.save()
+    record(AuditAction.UPDATE, actor=actor, obj=site, old=old, new=_site_snapshot(site))
+    return site
+
+
+# Answers ------------------------------------------------------------------------------------------
+
+def _answer_snapshot(answer):
+    return {
+        "question": answer.requested_question.question.key,
+        "site": answer.site.name if answer.site_id else None,
+        "kind": answer.kind,
+        "value": None if answer.value is None else answer.value.quantize(Decimal("0.000001")),
+        "unit": answer.unit,
+        "text": answer.text,
+        "label": answer.label,
+        "reason": answer.reason,
+    }
+
+
+def _parse_value(value):
+    if value is None or value == "":
+        raise DataRequestError("answer.error.value_required")
+    if isinstance(value, float):
+        raise DataRequestError("answer.error.value_number")  # never accept floats: exact decimals only
+    try:
+        number = Decimal(str(value).strip())
+    except (InvalidOperation, ValueError):
+        raise DataRequestError("answer.error.value_number") from None
+    if not number.is_finite() or number < 0 or number > MAX_VALUE:
+        raise DataRequestError("answer.error.value_number")
+    if number.as_tuple().exponent < -6:
+        raise DataRequestError("answer.error.value_decimals")
+    return number
+
+
+@transaction.atomic
+def save_answer(actor, entity, requested_question, *, site=None, kind="", value=None, text="", label=AnswerLabel.MEASURED, reason=""):
+    request = requested_question.request
+    period = request.period
+    require(actor, Action.EDIT_ENTITY_DATA, entity, period)
+    question = requested_question.question
+    if entity.group_id != request.group_id:
+        raise DataRequestError("answer.error.wrong_entity")
+    if not requested_question.is_required:
+        raise DataRequestError("answer.error.not_required")
+    if question.answer_type == AnswerType.SITES:
+        raise DataRequestError("answer.error.use_sites")
+    if question.level == Level.SITE:
+        if site is None or site.entity_id != entity.id or not site.is_active:
+            raise DataRequestError("answer.error.site_required")
+    elif site is not None:
+        raise DataRequestError("answer.error.no_site")
+    if label not in AnswerLabel.values:
+        raise DataRequestError("answer.error.label")
+    reason = (reason or "").strip()
+    text = (text or "").strip()
+    if label != AnswerLabel.MEASURED and not reason:
+        raise DataRequestError("answer.error.reason_required")
+
+    existing = Answer.objects.select_for_update().filter(requested_question=requested_question, entity=entity, site=site)
+    if label == AnswerLabel.NOT_APPLICABLE:
+        if existing.exclude(label=AnswerLabel.NOT_APPLICABLE).exists():
+            raise DataRequestError("answer.error.remove_values_first")
+        kind, number, unit, text = "", None, "", ""
+    else:
+        if existing.filter(label=AnswerLabel.NOT_APPLICABLE).exists():
+            raise DataRequestError("answer.error.remove_not_applicable_first")
+        if question.kinds:
+            if kind not in question.kind_keys:
+                raise DataRequestError("answer.error.kind_required")
+        else:
+            kind = ""
+        if question.answer_type == AnswerType.NUMBER:
+            number = _parse_value(value)
+            unit = question.unit_for(kind)
+            if question.text_required and not text:
+                raise DataRequestError("answer.error.text_required")
+        else:  # text answer (NACE code)
+            number, unit = None, ""
+            text = text.upper()
+            if not NACE_PATTERN.fullmatch(text):
+                raise DataRequestError("answer.error.nace")
+
+    answer = existing.filter(kind=kind).first()
+    old = _answer_snapshot(answer) if answer else None
+    if answer is None:
+        answer = Answer(requested_question=requested_question, entity=entity, site=site, kind=kind)
+    answer.value, answer.unit, answer.text, answer.label, answer.reason = number, unit, text, label, reason
+    answer.entered_by = actor
+    answer.save()
+    record(AuditAction.UPDATE if old else AuditAction.CREATE, actor=actor, obj=answer, old=old, new=_answer_snapshot(answer))
+    return answer
+
+
+@transaction.atomic
+def delete_answer(actor, answer):
+    require(actor, Action.EDIT_ENTITY_DATA, answer.entity, answer.requested_question.request.period)
+    from attachments.services import attachments_for
+
+    if attachments_for(answer).exists():
+        raise DataRequestError("answer.error.remove_evidence_first")
+    record(AuditAction.DELETE, actor=actor, obj=answer, old=_answer_snapshot(answer))
+    answer.delete()
+
+
+# Progress -----------------------------------------------------------------------------------------
+
+@dataclass
+class Slot:
+    site: Site | None
+    answers: list = field(default_factory=list)
+    evidence_missing: int = 0
+
+    @property
+    def answered(self):
+        return bool(self.answers)
+
+
+@dataclass
+class QuestionStatus:
+    requested_question: RequestedQuestion
+    slots: list = field(default_factory=list)
+    blocked: bool = False  # site-level question but the entity has no sites yet
+    sites_count: int = 0
+
+    @property
+    def question(self):
+        return self.requested_question.question
+
+    @property
+    def complete(self):
+        if self.question.answer_type == AnswerType.SITES:
+            return self.sites_count > 0
+        return not self.blocked and all(s.answered and s.evidence_missing == 0 for s in self.slots)
+
+    @property
+    def evidence_missing(self):
+        return sum(s.evidence_missing for s in self.slots)
+
+
+def entity_status(request, entity) -> list[QuestionStatus]:
+    from attachments.models import Attachment
+    from django.contrib.contenttypes.models import ContentType
+
+    sites = list(entity.sites.filter(is_active=True))
+    answers = list(
+        Answer.objects.filter(requested_question__request=request, entity=entity).select_related("site", "requested_question")
+    )
+    answer_type = ContentType.objects.get_for_model(Answer)
+    with_evidence = set(
+        Attachment.objects.filter(linked_type=answer_type, linked_id__in=[str(a.id) for a in answers]).values_list("linked_id", flat=True)
+    )
+    statuses = []
+    for rq in request.requested_questions.filter(is_required=True).select_related("question"):
+        q = rq.question
+        status = QuestionStatus(requested_question=rq, sites_count=len(sites))
+        if q.answer_type != AnswerType.SITES:
+            targets = sites if q.level == Level.SITE else [None]
+            status.blocked = q.level == Level.SITE and not sites
+            for site in targets:
+                slot = Slot(site=site)
+                slot.answers = [a for a in answers if a.requested_question_id == rq.id and a.site_id == (site.id if site else None)]
+                if q.evidence_required:
+                    slot.evidence_missing = sum(
+                        1 for a in slot.answers if a.label != AnswerLabel.NOT_APPLICABLE and str(a.id) not in with_evidence
+                    )
+                status.slots.append(slot)
+        statuses.append(status)
+    return statuses
+
+
+def is_complete(request, entity) -> bool:
+    return all(s.complete for s in entity_status(request, entity))
+
+
+def request_for(period):
+    return DataRequest.objects.filter(period=period).first() if period else None
+
+
+def current_request(group):
+    return request_for(current_period(group))
