@@ -1,0 +1,233 @@
+{
+  "_comment": "Question catalogue of the tool. The link to sub-topics is a choice of the tool (SPEC 5.3), not ESRS text. ESRS codes refer to disclosure requirements in Delegated Regulation (EU) 2026/1563. Question texts are in src/locale/en.json (keys q.<key>.*). v2 adds E9 (supplier emission factor for electricity), approved by the owner on 9 December 2026.",
+  "name": "Data request questions",
+  "version": "v2",
+  "esrs_version": "Delegated Regulation (EU) 2026/1563",
+  "questions": [
+    {
+      "key": "P1",
+      "level": "entity",
+      "answer_type": "sites",
+      "unit": "",
+      "evidence_required": false,
+      "always_required": true,
+      "sub_topics": [],
+      "esrs": [
+        "ESRS 2 SBM-1"
+      ]
+    },
+    {
+      "key": "P2",
+      "level": "site",
+      "answer_type": "text",
+      "unit": "",
+      "evidence_required": false,
+      "always_required": true,
+      "sub_topics": [],
+      "esrs": [
+        "ESRS 2 SBM-1"
+      ]
+    },
+    {
+      "key": "E1",
+      "level": "site",
+      "answer_type": "number",
+      "unit": "kWh",
+      "evidence_required": true,
+      "always_required": false,
+      "sub_topics": [
+        "E1.1",
+        "E1.3"
+      ],
+      "esrs": [
+        "E1-7",
+        "E1-8"
+      ]
+    },
+    {
+      "key": "E2",
+      "level": "site",
+      "answer_type": "number",
+      "unit": "kWh",
+      "text_required": true,
+      "evidence_required": true,
+      "always_required": false,
+      "sub_topics": [
+        "E1.1",
+        "E1.3"
+      ],
+      "esrs": [
+        "E1-8"
+      ]
+    },
+    {
+      "key": "E3",
+      "level": "site",
+      "answer_type": "number",
+      "unit": "m3",
+      "evidence_required": true,
+      "always_required": false,
+      "sub_topics": [
+        "E1.1",
+        "E1.3"
+      ],
+      "esrs": [
+        "E1-7",
+        "E1-8"
+      ]
+    },
+    {
+      "key": "E4",
+      "level": "site",
+      "answer_type": "number",
+      "unit": "litre",
+      "evidence_required": true,
+      "always_required": false,
+      "sub_topics": [
+        "E1.1",
+        "E1.3"
+      ],
+      "esrs": [
+        "E1-7",
+        "E1-8"
+      ],
+      "kinds": [
+        {
+          "key": "heating_oil",
+          "unit": "litre"
+        },
+        {
+          "key": "lpg",
+          "unit": "litre"
+        },
+        {
+          "key": "diesel",
+          "unit": "litre"
+        },
+        {
+          "key": "other_fuel",
+          "unit": "litre"
+        }
+      ]
+    },
+    {
+      "key": "E5",
+      "level": "site",
+      "answer_type": "number",
+      "unit": "GJ",
+      "evidence_required": true,
+      "always_required": false,
+      "sub_topics": [
+        "E1.1",
+        "E1.3"
+      ],
+      "esrs": [
+        "E1-7",
+        "E1-8"
+      ]
+    },
+    {
+      "key": "E6",
+      "level": "site",
+      "answer_type": "number",
+      "unit": "kWh",
+      "evidence_required": false,
+      "always_required": false,
+      "sub_topics": [
+        "E1.3"
+      ],
+      "esrs": [
+        "E1-7"
+      ]
+    },
+    {
+      "key": "E7",
+      "level": "entity",
+      "answer_type": "number",
+      "unit": "litre",
+      "evidence_required": true,
+      "always_required": false,
+      "sub_topics": [
+        "E1.1",
+        "E1.3"
+      ],
+      "esrs": [
+        "E1-7",
+        "E1-8"
+      ],
+      "kinds": [
+        {
+          "key": "diesel",
+          "unit": "litre"
+        },
+        {
+          "key": "petrol",
+          "unit": "litre"
+        },
+        {
+          "key": "ev_electricity",
+          "unit": "kWh"
+        }
+      ]
+    },
+    {
+      "key": "E8",
+      "level": "entity",
+      "answer_type": "number",
+      "unit": "kg",
+      "evidence_required": true,
+      "always_required": false,
+      "sub_topics": [
+        "E1.1"
+      ],
+      "esrs": [
+        "E1-8"
+      ],
+      "kinds": [
+        {
+          "key": "r32",
+          "unit": "kg"
+        },
+        {
+          "key": "r134a",
+          "unit": "kg"
+        },
+        {
+          "key": "r404a",
+          "unit": "kg"
+        },
+        {
+          "key": "r407c",
+          "unit": "kg"
+        },
+        {
+          "key": "r410a",
+          "unit": "kg"
+        },
+        {
+          "key": "r1234yf",
+          "unit": "kg"
+        },
+        {
+          "key": "other_refrigerant",
+          "unit": "kg"
+        }
+      ]
+    },
+    {
+      "key": "E9",
+      "level": "site",
+      "answer_type": "number",
+      "unit": "kg_co2e_per_kwh",
+      "evidence_required": true,
+      "always_required": false,
+      "sub_topics": [
+        "E1.1",
+        "E1.3"
+      ],
+      "esrs": [
+        "E1-8"
+      ]
+    }
+  ]
+}
