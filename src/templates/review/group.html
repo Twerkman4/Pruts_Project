@@ -23,16 +23,12 @@
   {% if run %}<p>{% t "review.latest_run" number=run.id %} {{ run.started_at|date:"j M Y H:i" }} · <a href="{% url 'calculations:overview' group.id %}?run={{ run.id }}">{% t "review.see_results" %}</a></p>
   {% else %}<p>{% t "calc.no_run" %}</p>{% endif %}
   {% if approval %}
-    <p>{% t "review.approval_status" %} <span class="badge{% if approval.status == 'approved' %} ok{% else %} locked{% endif %}">{% t "review.approval."|add:approval.status %}</span> · {% t "review.approved_run" number=approval.run_id %}</p>
-    <table>
-      <tr><th>{% t "review.col.capacity" %}</th><th>{% t "review.col.person" %}</th><th>{% t "review.col.when" %}</th></tr>
-      {% for s in signatures %}<tr><td>{% t "review.capacity."|add:s.capacity %}</td><td>{{ s.user.full_name }}</td><td>{{ s.signed_at|date:"j M Y H:i" }}</td></tr>{% endfor %}
-    </table>
+    <p>{% t "review.approval_status" %} <span class="badge ok">{% t "review.approval.approved" %}</span> · {% t "review.approved_run" number=approval.run_id %} · {{ approval.approved_by.full_name }} · {{ approval.approved_at|date:"j M Y H:i" }}</p>
     <p class="helptext">{% t "review.locked_help" %}</p>
   {% else %}
     <p>{% t "review.not_approved" %}</p>
   {% endif %}
-  {% if problems and not approval.status == "approved" %}
+  {% if problems and not approval %}
     <p><strong>{% t "review.problems_title" %}</strong></p>
     <ul>{% for key, names in problems %}<li>{% t key %}{% if names %} {{ names|join:", " }}{% endif %}</li>{% endfor %}</ul>
   {% endif %}
@@ -40,7 +36,6 @@
 {% if can_approve %}
 <form method="post" action="{% url 'review:approve' group.id %}" class="card">{% csrf_token %}
   <p>{% t "review.approve_help" %}</p>
-  {% with form=approve_form %}{% include "form_fields.html" %}{% endwith %}
   <button type="submit">{% t "review.approve" %}</button>
 </form>
 {% endif %}

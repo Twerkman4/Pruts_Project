@@ -10,7 +10,7 @@ from core.texts import t
 from tenancy.models import Entity, ReportingGroup
 
 from . import services
-from .forms import ApproveForm, CommentForm, ReplyForm
+from .forms import CommentForm, ReplyForm
 from .models import ApprovalStatus, CommentStatus, PeriodApproval, ReviewComment, TargetType
 
 
@@ -175,11 +175,9 @@ def group(request, group_id):
                 "problems": services.readiness(group, period),
                 "run": latest_run(group, period),
                 "approval": approval,
-                "signatures": list(approval.signatures.select_related("user")) if approval else [],
                 "history": PeriodApproval.objects.filter(period=period, status=ApprovalStatus.WITHDRAWN).select_related("withdrawn_by"),
-                "can_approve": can_admin and (approval is None or approval.status == ApprovalStatus.PENDING),
+                "can_approve": can_admin and approval is None,
                 "can_withdraw": can_admin and approval is not None,
-                "approve_form": ApproveForm(),
                 "reason_form": ReasonForm(),
             }
         )
@@ -190,12 +188,9 @@ def group(request, group_id):
 def approve(request, group_id):
     group = get_object_or_404(ReportingGroup, pk=group_id)
     require(request.user, Action.APPROVE_PERIOD, group)
-    form = ApproveForm(data=request.POST)
     try:
-        if not form.is_valid():
-            raise services.ReviewError("review.error.capacity")
-        approval = services.approve(request.user, group, form.cleaned_data["capacity"])
-        messages.success(request, t("review.approved" if approval.status == ApprovalStatus.APPROVED else "review.first_approval"))
+        services.approve(request.user, group)
+        messages.success(request, t("review.approved"))
     except services.ReviewError as exc:
         messages.error(request, t(str(exc)))
     return _group_url(group)

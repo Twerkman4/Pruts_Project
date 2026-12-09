@@ -39,7 +39,7 @@ def test_dynamic_prefixes_cover_all_choices():
     from datarequests.models import AnswerLabel, SiteType
     from materiality.models import Actuality, Effect, IROType, TimeHorizon, ValueChainLocation
     from scope3.models import CategoryStatus, LineLabel
-    from review.models import ApprovalStatus, Capacity, CommentStatus, ReviewStatus
+    from review.models import ApprovalStatus, CommentStatus, ReviewStatus
 
     for prefix, choices in [
         ("role.", Role),
@@ -59,7 +59,6 @@ def test_dynamic_prefixes_cover_all_choices():
         ("review.status.", ReviewStatus),
         ("review.comment_status.", CommentStatus),
         ("review.approval.", ApprovalStatus),
-        ("review.capacity.", Capacity),
     ]:
         for value in choices.values:
             assert f"{prefix}{value}" in TEXTS
@@ -81,14 +80,14 @@ def test_form_labels_exist(fx):
     from datarequests.models import Question
     from materiality.forms import EntitySpecificTopicForm, EvidenceForm, IROForm, ItemForm, ThresholdForm
     from tenancy.forms import EntityForm, PeriodForm, PeriodStatusForm, UserCreateForm
-    from review.forms import ApproveForm, CommentForm, ReplyForm
+    from review.forms import CommentForm, ReplyForm
     from scope3.forms import CategoryStatusForm, RenameForm, SpendCategoryForm, SpendLineForm, SubmitForm
 
     answer_forms = [AnswerForm(question=q) for q in Question.objects.exclude(answer_type="sites")]
     for form in answer_forms + [SiteForm(), StartRequestForm(), AnswerEvidenceForm()] + [CodeForm(), LoginForm(), ReasonForm(), EntityForm(), PeriodForm(), PeriodStatusForm(), UserCreateForm(),
                  EntitySpecificTopicForm(), EvidenceForm(), IROForm(), ItemForm(), ThresholdForm(),
                  CategoryStatusForm(number=1), RenameForm(), SpendCategoryForm(), SubmitForm(),
-                 SpendLineForm(group=fx.groups["northwind"]), CommentForm(targets=[("entity", "x")]), ReplyForm(), ApproveForm()]:
+                 SpendLineForm(group=fx.groups["northwind"]), CommentForm(targets=[("entity", "x")]), ReplyForm()]:
         for field in form.fields.values():
             assert field.label
     PasswordChangeForm(user=None)

@@ -88,8 +88,7 @@ Evidence for an answer is an `Attachment` linked to the answer. Question catalog
 | CommentReply | A reply (append-only) | comment, text, author, created at |
 | CommentStatusChange | Status history of a comment (append-only); the latest row is the status, none = open | comment, status (open / closed), changed by/at |
 | EntityReview | Review status per entity and period | entity, period, status (in review / reviewed), changed by/at |
-| PeriodApproval | Approval of one run; at most one that is not withdrawn per period | period, run, totals (t CO2e per scope, group and per entity), status (pending / approved / withdrawn), approved at, withdrawn by/at, reason |
-| ApprovalSignature | One approval by one person in one capacity (append-only) | approval, user, capacity (managing director / finance manager), signed at |
+| PeriodApproval | Approval of one run by the group admin; at most one live approval per period | period, run, totals (t CO2e per scope, group and per entity), status (approved / withdrawn), approved by/at, withdrawn by/at, reason |
 
 ## Roles
 

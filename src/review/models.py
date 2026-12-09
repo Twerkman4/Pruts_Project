@@ -1,8 +1,8 @@
 """Review and approval (SPEC 5.4).
 
 The group reviewer and group admin place comments on an entity's data; the entity replies. Comments, replies and
-status changes are written once (database trigger). The group admin marks an entity as reviewed, and two group admins
-(managing director and finance manager) approve the period. The approval fixes one calculation run.
+status changes are written once (database trigger). The group admin marks an entity as reviewed and approves the
+period. The approval fixes one calculation run.
 """
 
 from django.conf import settings
@@ -97,25 +97,19 @@ class EntityReview(models.Model):
 
 
 class ApprovalStatus(models.TextChoices):
-    PENDING = "pending", "Waiting for the second approval"
     APPROVED = "approved", "Approved"
     WITHDRAWN = "withdrawn", "Withdrawn"
 
 
-class Capacity(models.TextChoices):
-    MANAGING_DIRECTOR = "managing_director", "Managing director"
-    FINANCE_MANAGER = "finance_manager", "Finance manager"
-
-
 class PeriodApproval(models.Model):
-    """Approval of the period's figures: one calculation run, signed by both capacities (two different people)."""
+    """Approval of the period's figures by the group admin. It fixes one calculation run and its totals."""
 
     period = models.ForeignKey(ReportingPeriod, on_delete=models.PROTECT, related_name="approvals")
     run = models.ForeignKey("calculations.CalculationRun", on_delete=models.PROTECT, related_name="approvals")
     totals = models.JSONField(help_text="Tonnes CO2e per scope, for the group and per entity, as approved")
-    status = models.CharField(max_length=20, choices=ApprovalStatus.choices, default=ApprovalStatus.PENDING)
-    created_at = models.DateTimeField(auto_now_add=True)
-    approved_at = models.DateTimeField(null=True, blank=True)
+    status = models.CharField(max_length=20, choices=ApprovalStatus.choices, default=ApprovalStatus.APPROVED)
+    approved_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
+    approved_at = models.DateTimeField(auto_now_add=True)
     withdrawn_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+")
     withdrawn_at = models.DateTimeField(null=True, blank=True)
     withdraw_reason = models.TextField(blank=True)
@@ -124,24 +118,10 @@ class PeriodApproval(models.Model):
         ordering = ["-id"]
         constraints = [
             models.UniqueConstraint(
-                fields=["period"], condition=~models.Q(status="withdrawn"), name="one_live_approval_per_period"
+                fields=["period"], condition=models.Q(status="approved"), name="one_live_approval_per_period"
             ),
             models.CheckConstraint(name="withdrawn_needs_reason", condition=~models.Q(status="withdrawn") | ~models.Q(withdraw_reason="")),
         ]
 
     def __str__(self):
         return f"Approval {self.id} {self.period}"
-
-
-class ApprovalSignature(models.Model):
-    approval = models.ForeignKey(PeriodApproval, on_delete=models.PROTECT, related_name="signatures")
-    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
-    capacity = models.CharField(max_length=30, choices=Capacity.choices)
-    signed_at = models.DateTimeField(auto_now_add=True)
-
-    class Meta:
-        ordering = ["id"]
-        constraints = [
-            models.UniqueConstraint(fields=["approval", "user"], name="one_signature_per_person"),
-            models.UniqueConstraint(fields=["approval", "capacity"], name="one_signature_per_capacity"),
-        ]

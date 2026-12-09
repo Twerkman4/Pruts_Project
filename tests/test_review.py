@@ -1,21 +1,17 @@
 """Review and approval (SPEC 5.4, tasks/step-07-review.md)."""
 
-from datetime import date
 from decimal import Decimal
 
 import pytest
 from django.db import DatabaseError, transaction
 from django.urls import reverse
-from django_otp.plugins.otp_totp.models import TOTPDevice
 
 from access.policy import AccessDenied, Action, decide
-from accounts.models import RoleAssignment, User
 from audit.models import AuditAction, AuditLogEntry
 from calculations import services as calc
 from core.texts import t
 from review import services
 from review.models import (
-    ApprovalSignature,
     CommentReply,
     CommentStatusChange,
     EntityReview,
@@ -28,21 +24,6 @@ from submissions import services as submissions
 from submissions.models import EntitySubmission
 from tests.test_calculations import answered, period, request_  # noqa: F401  (pytest fixtures)
 from tests.test_scope3 import amounts, group, short_list  # noqa: F401  (pytest fixtures)
-
-MD, FM = "managing_director", "finance_manager"
-
-
-@pytest.fixture
-def finance(fx):
-    """A second group admin (fictional), so two different people can approve."""
-    user = User.objects.create_user(
-        email="fiona.finance@example.test", tenant=fx.tenants["main"], full_name="Fiona Finance", password=fx.password,
-        must_change_password=False,
-    )
-    TOTPDevice.objects.create(user=user, name="Fixture authenticator", confirmed=True)
-    RoleAssignment.objects.create(user=user, role="group_admin", group=fx.groups["northwind"], valid_from=date(2026, 1, 1))
-    return user
-
 
 def _submit_energy(fx, key):
     entity = fx.entities[key]
@@ -197,68 +178,61 @@ def test_reviewer_cannot_reopen(fx, submitted):
 
 # Approval -------------------------------------------------------------------------------------------
 
-def test_approval_needs_everything_ready(fx, finance, submitted):
+def test_approval_needs_everything_ready(fx, submitted):
     nw = fx.groups["northwind"]
     with pytest.raises(services.ReviewError, match="not_reviewed"):
-        services.approve(fx.users["admin"], nw, MD)
+        services.approve(fx.users["admin"], nw)
     for key in ["A", "B"]:
         services.mark_reviewed(fx.users["admin"], fx.entities[key])
     with pytest.raises(services.ReviewError, match="run_outdated"):
-        services.approve(fx.users["admin"], nw, MD)
+        services.approve(fx.users["admin"], nw)
     calc.run_calculation(fx.users["admin"], nw)
     services.add_comment(fx.users["reviewer"], fx.entities["B"], "Late remark.")
     with pytest.raises(services.ReviewError, match="open_comments"):
-        services.approve(fx.users["admin"], nw, MD)
+        services.approve(fx.users["admin"], nw)
 
 
-def test_two_different_people_approve_and_totals_are_fixed(fx, finance, reviewed):
+def test_group_admin_approves_and_totals_are_fixed(fx, reviewed):
     nw = fx.groups["northwind"]
-    first = services.approve(fx.users["admin"], nw, MD)
-    assert first.status == "pending" and first.run == reviewed
-    with pytest.raises(services.ReviewError, match="already_signed"):
-        services.approve(fx.users["admin"], nw, FM)
-    with pytest.raises(services.ReviewError, match="capacity_taken"):
-        services.approve(finance, nw, MD)
-    approval = services.approve(finance, nw, FM)
-    assert approval.status == "approved" and approval.approved_at is not None
-    assert {s.capacity for s in approval.signatures.all()} == {MD, FM}
+    approval = services.approve(fx.users["admin"], nw)
+    assert approval.status == "approved" and approval.run == reviewed and approval.approved_by == fx.users["admin"]
     a = str(fx.entities["A"].id)
     assert Decimal(approval.totals["entities"][a]["scope1"]) == Decimal("80.56576")
     assert Decimal(approval.totals["entities"][a]["scope3"]) == Decimal("356.152917030763361")
     assert services.approved_run_id(approval.period) == reviewed.id
-    entries = AuditLogEntry.objects.filter(object_type="review.PeriodApproval", action=AuditAction.APPROVE)
-    assert entries.count() == 2 and entries.last().new_value["status"] == "approved"
+    entry = AuditLogEntry.objects.get(object_type="review.PeriodApproval", action=AuditAction.APPROVE)
+    assert entry.new_value["status"] == "approved" and entry.new_value["run"] == reviewed.id
     with pytest.raises(services.ReviewError, match="already_approved"):
-        services.approve(finance, nw, FM)
+        services.approve(fx.users["admin"], nw)
 
 
-def test_newer_run_between_approvals_is_refused(fx, finance, reviewed):
-    nw = fx.groups["northwind"]
-    services.approve(fx.users["admin"], nw, MD)
-    calc.run_calculation(fx.users["admin"], nw)
-    with pytest.raises(services.ReviewError, match="newer_run"):
-        services.approve(finance, nw, FM)
+def test_new_approval_after_withdrawal_keeps_history(fx, reviewed):
+    nw, admin = fx.groups["northwind"], fx.users["admin"]
+    services.approve(admin, nw)
+    services.withdraw(admin, nw, "Recalculate after factor check.")
+    calc.run_calculation(admin, nw)
+    second = services.approve(admin, nw)
+    assert PeriodApproval.objects.filter(status="withdrawn").count() == 1 and second.run != reviewed
 
 
 @pytest.mark.parametrize("role", ["reviewer", "auditor", "manager_a", "user_a", "other_admin"])
 def test_only_group_admins_approve_and_withdraw(fx, reviewed, role):
     nw = fx.groups["northwind"]
     with pytest.raises(AccessDenied):
-        services.approve(fx.users[role], nw, MD)
+        services.approve(fx.users[role], nw)
     with pytest.raises(AccessDenied):
         services.withdraw(fx.users[role], nw, "x")
 
 
-def test_approval_locks_until_withdrawn(fx, finance, reviewed):
+def test_approval_locks_until_withdrawn(fx, reviewed):
     nw, a, admin = fx.groups["northwind"], fx.entities["A"], fx.users["admin"]
-    services.approve(admin, nw, MD)
+    services.approve(admin, nw)
     for action in [Action.REOPEN_ENTITY, Action.REOPEN_SCOPE3, Action.MARK_REVIEWED]:
         assert not decide(admin, action, a)
     with pytest.raises(AccessDenied):
         submissions.reopen_entity(admin, a, "Change needed.")
     with pytest.raises(scope3.Scope3Error, match="period_approved"):
         scope3.set_category_status(admin, fx.periods[("northwind", "fy2026")], 13, "not_relevant", "x")
-    services.approve(finance, nw, FM)
     with pytest.raises(services.ReviewError):
         services.withdraw(admin, nw, " ")
     services.withdraw(admin, nw, "Auditor found a wrong meter reading.")
@@ -267,12 +241,6 @@ def test_approval_locks_until_withdrawn(fx, finance, reviewed):
     entry = AuditLogEntry.objects.filter(object_type="review.PeriodApproval", action=AuditAction.UPDATE).last()
     assert entry.new_value["status"] == "withdrawn" and entry.reason == "Auditor found a wrong meter reading."
     assert PeriodApproval.objects.get().status == "withdrawn"
-
-
-def test_signatures_cannot_change(fx, finance, reviewed):
-    services.approve(fx.users["admin"], fx.groups["northwind"], MD)
-    with pytest.raises(DatabaseError), transaction.atomic():
-        ApprovalSignature.objects.all().delete()
 
 
 # Screens and isolation ------------------------------------------------------------------------------
@@ -297,13 +265,13 @@ def test_entity_a_cannot_see_or_answer_comments_of_b(fx, client_for, submitted, 
 def test_group_approval_screens_refuse_non_admins(fx, client_for, reviewed, role):
     client = client_for(fx.users[role])
     nw = fx.groups["northwind"]
-    assert client.post(reverse("review:approve", args=[nw.id]), {"capacity": MD}).status_code == 403
+    assert client.post(reverse("review:approve", args=[nw.id])).status_code == 403
     assert client.post(reverse("review:withdraw", args=[nw.id]), {"reason": "x"}).status_code == 403
     expected = 200 if role in ("reviewer", "auditor") else 403
     assert client.get(reverse("review:group", args=[nw.id])).status_code == expected
 
 
-def test_review_flow_on_screen(fx, client_for, finance, submitted):
+def test_review_flow_on_screen(fx, client_for, submitted):
     a, nw = fx.entities["A"], fx.groups["northwind"]
     reviewer = client_for(fx.users["reviewer"])
     line = SpendLine.objects.filter(entity=a).first()
@@ -318,11 +286,10 @@ def test_review_flow_on_screen(fx, client_for, finance, submitted):
         admin.post(reverse("review:mark", args=[fx.entities[key].id]))
     assert EntityReview.objects.filter(status="reviewed").count() == 2
     admin.post(reverse("calculations:start", args=[nw.id]))
-    admin.post(reverse("review:approve", args=[nw.id]), {"capacity": MD})
-    client_for(finance).post(reverse("review:approve", args=[nw.id]), {"capacity": FM})
+    admin.post(reverse("review:approve", args=[nw.id]))
     assert PeriodApproval.objects.get().status == "approved"
     page = reviewer.get(reverse("review:group", args=[nw.id])).content.decode()
-    for text in [t("review.approval.approved"), "Ada Admin", "Fiona Finance", t("review.capacity.finance_manager")]:
+    for text in [t("review.approval.approved"), "Ada Admin"]:
         assert text in page, text
     page = reviewer.get(reverse("calculations:overview", args=[nw.id])).content.decode()
     assert t("review.approved_badge") in page

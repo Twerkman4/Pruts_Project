@@ -1,9 +1,6 @@
 from django import forms
 
 from core.forms import TextLabelsMixin
-from core.texts import t
-
-from .models import Capacity
 
 
 class CommentForm(TextLabelsMixin, forms.Form):
@@ -19,12 +16,3 @@ class CommentForm(TextLabelsMixin, forms.Form):
 class ReplyForm(TextLabelsMixin, forms.Form):
     text_prefix = "form.review_reply"
     text = forms.CharField(widget=forms.Textarea(attrs={"rows": 2}), max_length=4000)
-
-
-class ApproveForm(TextLabelsMixin, forms.Form):
-    text_prefix = "form.approve"
-    capacity = forms.ChoiceField()
-
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        self.fields["capacity"].choices = [(v, t(f"review.capacity.{v}")) for v in Capacity.values]

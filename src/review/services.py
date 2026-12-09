@@ -11,9 +11,7 @@ from audit.services import record
 from core.texts import t
 
 from .models import (
-    ApprovalSignature,
     ApprovalStatus,
-    Capacity,
     CommentReply,
     CommentStatus,
     CommentStatusChange,
@@ -207,7 +205,7 @@ def reset_after_reopen(actor, entity, period, reason):
 # Period approval -------------------------------------------------------------------------------------
 
 def live_approval(period):
-    return PeriodApproval.objects.filter(period=period).exclude(status=ApprovalStatus.WITHDRAWN).first()
+    return PeriodApproval.objects.filter(period=period, status=ApprovalStatus.APPROVED).select_related("approved_by").first()
 
 
 def last_submission_at(period):
@@ -260,45 +258,22 @@ def approval_totals(run):
 
 
 @transaction.atomic
-def approve(actor, group, capacity):
-    """First signature starts the approval of the latest run; the second (other person, other capacity) completes it."""
+def approve(actor, group):
+    """The group admin approves the period's figures: the latest run and its totals are fixed."""
     from calculations.services import latest_run
 
     period = current_period(group)
     require(actor, Action.APPROVE_PERIOD, group, period)
     if period is None:
         raise ReviewError("review.error.no_period")
-    if capacity not in Capacity.values:
-        raise ReviewError("review.error.capacity")
-    approval = PeriodApproval.objects.select_for_update().filter(period=period).exclude(status=ApprovalStatus.WITHDRAWN).first()
-    if approval and approval.status == ApprovalStatus.APPROVED:
+    if PeriodApproval.objects.select_for_update().filter(period=period, status=ApprovalStatus.APPROVED).exists():
         raise ReviewError("review.error.already_approved")
     problems = readiness(group, period)
     if problems:
         raise ReviewError(problems[0][0])
     run = latest_run(group, period)
-    if approval is None:
-        approval = PeriodApproval.objects.create(period=period, run=run, totals=approval_totals(run))
-    else:
-        if approval.run_id != run.id:
-            raise ReviewError("review.error.newer_run")
-        if approval.signatures.filter(user=actor).exists():
-            raise ReviewError("review.error.already_signed")
-        if approval.signatures.filter(capacity=capacity).exists():
-            raise ReviewError("review.error.capacity_taken")
-    ApprovalSignature.objects.create(approval=approval, user=actor, capacity=capacity)
-    old = approval.status
-    if approval.signatures.count() == len(Capacity.values):
-        approval.status = ApprovalStatus.APPROVED
-        approval.approved_at = timezone.now()
-        approval.save(update_fields=["status", "approved_at"])
-    record(
-        AuditAction.APPROVE,
-        actor=actor,
-        obj=approval,
-        old={"status": old} if old != approval.status else None,
-        new={"status": approval.status, "capacity": capacity, "run": run.id, "totals": approval.totals["group"]},
-    )
+    approval = PeriodApproval.objects.create(period=period, run=run, totals=approval_totals(run), approved_by=actor)
+    record(AuditAction.APPROVE, actor=actor, obj=approval, new={"status": approval.status, "run": run.id, "totals": approval.totals["group"]})
     return approval
 
 
@@ -309,7 +284,7 @@ def withdraw(actor, group, reason):
     reason = (reason or "").strip()
     if not reason:
         raise ReviewError("submission.error.reason_required")
-    approval = PeriodApproval.objects.select_for_update().filter(period=period).exclude(status=ApprovalStatus.WITHDRAWN).first() if period else None
+    approval = PeriodApproval.objects.select_for_update().filter(period=period, status=ApprovalStatus.APPROVED).first() if period else None
     if approval is None:
         raise ReviewError("review.error.no_approval")
     old = approval.status
@@ -321,6 +296,6 @@ def withdraw(actor, group, reason):
 
 
 def approved_run_id(period):
-    approval = PeriodApproval.objects.filter(period=period, status=ApprovalStatus.APPROVED).first()
+    approval = live_approval(period)
     return approval.run_id if approval else None
 

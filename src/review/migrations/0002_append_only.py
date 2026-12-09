@@ -1,8 +1,8 @@
-"""Comments, replies, status changes and approval signatures are written once. The database refuses update and delete."""
+"""Comments, replies, and status changes are written once. The database refuses update and delete."""
 
 from django.db import migrations
 
-TABLES = ["review_reviewcomment", "review_commentreply", "review_commentstatuschange", "review_approvalsignature"]
+TABLES = ["review_reviewcomment", "review_commentreply", "review_commentstatuschange"]
 
 FORWARD = """
 CREATE OR REPLACE FUNCTION review_refuse_change() RETURNS trigger AS $$

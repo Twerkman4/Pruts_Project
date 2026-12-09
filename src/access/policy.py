@@ -119,10 +119,10 @@ def is_scope3_locked(entity: Entity, period: ReportingPeriod) -> bool:
 
 
 def is_period_approved(period: ReportingPeriod) -> bool:
-    """True while an approval of the period is pending or complete (SPEC 5.4). Then nothing can be reopened."""
+    """True while the period's figures are approved (SPEC 5.4). Then nothing can be reopened."""
     from review.models import ApprovalStatus, PeriodApproval
 
-    return PeriodApproval.objects.filter(period=period).exclude(status=ApprovalStatus.WITHDRAWN).exists()
+    return PeriodApproval.objects.filter(period=period, status=ApprovalStatus.APPROVED).exists()
 
 
 def _resolve(target):

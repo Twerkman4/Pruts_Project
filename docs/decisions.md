@@ -101,11 +101,10 @@ Each decision has a date, the choice, and the reason. The owner approved all dec
 
 ## 2026-12-09 · Review and approval (step 07)
 
-- **Who does what (owner decision):** the group reviewer comments and closes comments; the group admin also marks entities as reviewed; two group admins approve. Reopening stays with the group admin only.
-- **Two approvals, no new role:** the owner wants the managing director and the finance manager to be responsible. The tool reads this as two different group admins, each choosing a capacity; both capacities are needed. If the owner wants a separate approver role later, that is a spec change.
+- **Who does what (owner decision):** the group reviewer comments and closes comments; the group admin also marks entities as reviewed and approves the period. There is one group admin, so there is no second approval. Reopening stays with the group admin only.
 - **Comment targets as type, id and label:** a comment does not hold a foreign key to the answer or amount, because those can be deleted after a reopen and the comment table is append-only. The label is written when the comment is made, so the comment stays readable.
 - **Status as history:** comment status is a row per change (append-only), not a field, so the database can refuse every update on comments.
-- **Lock from the first approval:** reopening is refused as soon as one approval exists, so nothing changes between the two signatures. The second approval must be for the same run.
+- **Lock while approved:** reopening, the review status and scope 3 category statuses are locked while the period is approved; withdrawing (with a reason) opens them again.
 - **Readiness check:** all active entities submitted (energy and scope 3) and reviewed, no open comments, and the latest run started after the last submission.
 
 ## Open · Hosting
