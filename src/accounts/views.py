@@ -1,0 +1,85 @@
+import base64
+import io
+
+import qrcode
+import qrcode.image.svg
+from django.contrib import messages
+from django.contrib.auth import login, logout
+from django.contrib.auth.decorators import login_required
+from django.shortcuts import redirect, render
+from django.views.decorators.http import require_POST
+from django_otp import login as otp_login
+
+from core.texts import t
+
+from . import services
+from .forms import CodeForm, LoginForm, PasswordChangeForm
+
+
+def login_view(request):
+    if request.user.is_authenticated:
+        return redirect("core:home")
+    form = LoginForm(request, data=request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        login(request, form.user)
+        return redirect("core:home")
+    return render(request, "accounts/login.html", {"form": form})
+
+
+@require_POST
+def logout_view(request):
+    logout(request)
+    return redirect("accounts:login")
+
+
+@login_required
+def password_change_view(request):
+    form = PasswordChangeForm(request.user, data=request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        services.change_own_password(request.user, form.cleaned_data["new_password"])
+        # Changing the password ends the session; log in again with the same session to continue.
+        login(request, request.user)
+        messages.success(request, t("password_change.done"))
+        return redirect("core:home")
+    return render(request, "accounts/password_change.html", {"form": form})
+
+
+def _qr_svg(uri):
+    image = qrcode.make(uri, image_factory=qrcode.image.svg.SvgPathImage, box_size=8)
+    buffer = io.BytesIO()
+    image.save(buffer)
+    return buffer.getvalue().decode("utf-8")
+
+
+@login_required
+def two_factor_setup_view(request):
+    if services.has_confirmed_two_factor(request.user):
+        return redirect("accounts:two_factor_verify")
+    device = services.unconfirmed_totp_device(request.user)
+    form = CodeForm(data=request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        if device.verify_token(form.cleaned_data["code"].strip()):
+            codes = services.confirm_totp_device(request.user, device)
+            otp_login(request, device)
+            return render(request, "accounts/recovery_codes.html", {"codes": codes})
+        form.add_error("code", t("two_factor.error.wrong_code"))
+    secret_b32 = base64.b32encode(device.bin_key).decode("ascii").rstrip("=")
+    return render(
+        request,
+        "accounts/two_factor_setup.html",
+        {"form": form, "qr_svg": _qr_svg(device.config_url), "secret": secret_b32},
+    )
+
+
+@login_required
+def two_factor_verify_view(request):
+    if request.user.is_verified():
+        return redirect("core:home")
+    form = CodeForm(data=request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        device = services.device_for_code(request.user, form.cleaned_data["code"].strip())
+        if device is not None:
+            otp_login(request, device)
+            return redirect("core:home")
+        form.add_error("code", t("two_factor.error.wrong_code"))
+    return render(request, "accounts/two_factor_verify.html", {"form": form})
