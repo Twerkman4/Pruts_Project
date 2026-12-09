@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}{% t "calc.title" %}{% endblock %}
+{% block content %}
+<h1>{% t "calc.title" %}</h1>
+<p class="help">{% t "calc.help" %}</p>
+{% if not period %}
+  <div class="card">{% t "datarequest.no_period" %}</div>
+{% else %}
+{% if can_run %}
+<form method="post" action="{% url 'calculations:start' group.id %}" class="card">{% csrf_token %}
+  <p>{% t "calc.run_help" %}</p>
+  <button type="submit">{% t "calc.run" %}</button>
+</form>
+{% endif %}
+{% if not run %}
+  <div class="card">{% t "calc.no_run" %}</div>
+{% else %}
+<div class="card">
+  <p>{% t "calc.run_info" number=run.id %} {{ run.started_at|date:"j M Y H:i" }} · {{ run.started_by.full_name }}</p>
+  <p class="helptext">{% t "calc.libraries" %} {% for lib in run.libraries %}{{ lib.name }} {{ lib.version }}{% if not forloop.last %}; {% endif %}{% endfor %}</p>
+  {% with s=summary %}{% include "calculations/summary.html" %}{% endwith %}
+</div>
+
+<h2>{% t "calc.per_entity" %}</h2>
+<table>
+  <tr><th>{% t "home.col.entity" %}</th><th>{% t "calc.col.scope1" %}</th><th>{% t "calc.col.scope2_location" %}</th><th>{% t "calc.col.scope2_market" %}</th><th>{% t "calc.col.energy" %}</th><th>{% t "calc.col.submitted" %}</th></tr>
+  {% for row in per_entity %}
+  <tr><td><a href="{% url 'calculations:entity' row.entity.id %}">{{ row.entity.name }}</a></td>
+    <td>{{ row.summary.scope1 }}</td><td>{{ row.summary.scope2_location }}</td><td>{{ row.summary.scope2_market }}</td><td>{{ row.summary.energy_total }}</td>
+    <td>{% if row.submitted %}<span class="badge ok">{% t "calc.yes" %}</span>{% else %}<span class="badge">{% t "calc.no" %}</span>{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="6">{% t "calc.no_results" %}</td></tr>{% endfor %}
+</table>
+
+{% if open_rows %}
+<h2>{% t "calc.open_title" %}</h2>
+<p class="helptext">{% t "calc.open_help" %}</p>
+<table>
+  <tr><th>{% t "home.col.entity" %}</th><th>{% t "entity.col.question" %}</th><th>{% t "calc.col.quantity" %}</th><th>{% t "calc.col.method" %}</th><th>{% t "entity.col.status" %}</th></tr>
+  {% for row in open_rows %}
+  <tr><td>{{ row.r.entity.name }}</td><td>{% t "q."|add:row.r.question_key|add:".title" %}{% if row.r.kind %} · {% t "kind."|add:row.r.kind %}{% endif %}</td>
+    <td>{{ row.quantity }} {% t "unit."|add:row.r.unit %}</td><td>{% t "calc.method."|add:row.r.method %}</td><td>{% t "calc.status."|add:row.r.status %}</td></tr>
+  {% endfor %}
+</table>
+{% endif %}
+
+<h2>{% t "calc.runs_title" %}</h2>
+<table>
+  <tr><th>{% t "calc.col.run" %}</th><th>{% t "calc.col.started" %}</th><th>{% t "calc.col.by" %}</th></tr>
+  {% for r in runs %}<tr><td><a href="?run={{ r.id }}">{{ r.id }}</a></td><td>{{ r.started_at|date:"j M Y H:i" }}</td><td>{{ r.started_by.full_name }}</td></tr>{% endfor %}
+</table>
+{% endif %}
+{% endif %}
+{% endblock %}
