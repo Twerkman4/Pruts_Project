@@ -32,6 +32,7 @@ def store_attachment(actor, entity, uploaded_file, period=None, linked=None):
     saved_key = default_storage.save(key, ContentFile(content))
     attachment = Attachment.objects.create(
         tenant=entity.group.tenant,
+        group=entity.group,
         entity=entity,
         period=period,
         linked_type=ContentType.objects.get_for_model(linked) if linked is not None else None,
@@ -51,10 +52,53 @@ def store_attachment(actor, entity, uploaded_file, period=None, linked=None):
     return attachment
 
 
+def _save_file(uploaded_file, key_prefix):
+    content = uploaded_file.read()
+    if len(content) > MAX_SIZE_BYTES:
+        raise AttachmentTooLarge("attachment.error.too_large")
+    digest = hashlib.sha256(content).hexdigest()
+    saved_key = default_storage.save(f"{key_prefix}/{uuid.uuid4().hex}", ContentFile(content))
+    return content, digest, saved_key
+
+
+@transaction.atomic
+def store_group_attachment(actor, group, period, uploaded_file, linked):
+    """Group-level evidence for the DMA. Only while the DMA may be edited."""
+    require(actor, Action.EDIT_DMA, group, period)
+    content, digest, saved_key = _save_file(uploaded_file, f"tenant-{group.tenant_id}/group-{group.id}/period-{period.id}")
+    attachment = Attachment.objects.create(
+        tenant=group.tenant,
+        group=group,
+        entity=None,
+        period=period,
+        linked_type=ContentType.objects.get_for_model(linked),
+        linked_id=str(linked.pk),
+        original_name=getattr(uploaded_file, "name", "file")[:255],
+        storage_key=saved_key,
+        sha256=digest,
+        size_bytes=len(content),
+        uploaded_by=actor,
+    )
+    record(
+        AuditAction.CREATE,
+        actor=actor,
+        obj=attachment,
+        new={"name": attachment.original_name, "sha256": digest, "size_bytes": attachment.size_bytes},
+    )
+    return attachment
+
+
+def attachments_for(obj):
+    return Attachment.objects.filter(linked_type=ContentType.objects.get_for_model(obj), linked_id=str(obj.pk)).order_by("id")
+
+
 @transaction.atomic
 def delete_attachment(actor, attachment):
-    """Allowed only while the entity's data is not locked. After submission, evidence stays."""
-    require(actor, Action.EDIT_ENTITY_DATA, attachment.entity, attachment.period)
+    """Allowed only while the data it belongs to is not locked. After submission or approval, evidence stays."""
+    if attachment.entity_id:
+        require(actor, Action.EDIT_ENTITY_DATA, attachment.entity, attachment.period)
+    else:
+        require(actor, Action.EDIT_DMA, attachment.group, attachment.period)
     old = {"name": attachment.original_name, "sha256": attachment.sha256, "storage_key": attachment.storage_key}
     key = attachment.storage_key
     record(AuditAction.DELETE, actor=actor, obj=attachment, old=old)
