@@ -40,7 +40,7 @@ def test_dynamic_prefixes_cover_all_choices():
     from materiality.models import Actuality, Effect, IROType, TimeHorizon, ValueChainLocation
     from scope3.models import CategoryStatus, LineLabel
     from review.models import ApprovalStatus, CommentStatus, ReviewStatus
-    from disclosures.models import ActionKind, MetricKind, RiskType, Scope2Method, SectionStatus, ValueKind
+    from disclosures.models import ActionKind, MetricKind, PhaseInCategory, RiskType, Scope2Method, SectionStatus, ValueKind
     from disclosures import structure
 
     class SWITCHES:
@@ -71,6 +71,8 @@ def test_dynamic_prefixes_cover_all_choices():
         ("disclosures.value_kind.", ValueKind),
         ("calc.method.", Scope2Method),
         ("disclosures.switch.", SWITCHES),
+        ("disclosures.phase_in_category.", PhaseInCategory),
+        ("disclosures.phase_in_column.", PhaseInCategory),
     ]:
         for value in choices.values:
             assert f"{prefix}{value}" in TEXTS

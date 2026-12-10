@@ -96,7 +96,7 @@ The ESRS datapoints are not stored in the database. They are read from `referenc
 
 | Table | What it is | Key fields |
 | --- | --- | --- |
-| DisclosureSection | The group's E1 disclosures for one period | group, period, topic (E1), reference sha256, start questions (transition plan, fossil CapEx, scenario analysis), explanations when there are no policies / actions / targets, status (draft / approved), approved by/at, approval record (full content), reopened by/at, reason |
+| DisclosureSection | The group's E1 disclosures for one period | group, period, topic (E1), reference sha256, start questions (transition plan, fossil CapEx, scenario analysis), phase-in category (information only), explanations when there are no policies / actions / targets, status (draft / approved), approved by/at, approval record (full content), reopened by/at, reason |
 | NarrativeAnswer | Answer to one datapoint, or one part of it | section, datapoint id, part (for example coal or short), text, amount (EUR), year, not applicable, reason, updated by/at |
 | RiskClassification | Physical or transition risk for one material E1 risk | section, IRO, risk type |
 | Policy | E1-4 / GDR-P | section, name, key contents, scope, third-party standards, linked sub-topics and IROs |

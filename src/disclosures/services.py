@@ -129,6 +129,29 @@ def set_switch(actor, section, switch, value):
 
 
 @transaction.atomic
+def set_phase_in_category(actor, section, category):
+    _editable(actor, section)
+    from .models import PhaseInCategory
+
+    if category not in ("", *PhaseInCategory.values):
+        raise DisclosureError("disclosures.error.invalid")
+    section = _locked_section(section)
+    old = section.phase_in_category
+    section.phase_in_category = category
+    section.save(update_fields=["phase_in_category"])
+    record(AuditAction.UPDATE, actor=actor, obj=section, old={"phase_in_category": old}, new={"phase_in_category": category})
+    return section
+
+
+def phase_in_for(datapoint, section):
+    """The phase-in entries of a datapoint that apply to this section: one column if the category is set, else all."""
+    phase_in = datapoint.get("phase_in", {})
+    if section.phase_in_category:
+        return {k: v for k, v in phase_in.items() if k == section.phase_in_category}
+    return phase_in
+
+
+@transaction.atomic
 def set_no_items_reason(actor, section, kind, text):
     _editable(actor, section)
     field = {"policies": "no_policies_reason", "actions": "no_actions_reason", "targets": "no_targets_reason"}.get(kind)
@@ -512,6 +535,7 @@ def content(section):
         {
             "reference_sha256": section.reference_sha256,
             "switches": {s: getattr(section, s) for s in structure.SWITCHES},
+            "phase_in_category": section.phase_in_category,
             "no_items_reasons": {
                 "policies": section.no_policies_reason,
                 "actions": section.no_actions_reason,

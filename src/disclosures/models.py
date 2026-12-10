@@ -19,6 +19,14 @@ class SectionStatus(models.TextChoices):
     APPROVED = "approved", "Approved"
 
 
+class PhaseInCategory(models.TextChoices):
+    """The three phase-in columns of the reference file (ESRS 1 paragraphs 125 to 127)."""
+
+    WAVE_ONE_LARGE = "wave_one_large", "Wave-one, large"
+    WAVE_ONE_OTHER = "wave_one_other", "Wave-one, other"
+    OTHER_UNDERTAKINGS = "other_undertakings", "Other undertakings"
+
+
 class DisclosureSection(models.Model):
     """The group's E1 disclosures for one reporting period."""
 
@@ -30,6 +38,8 @@ class DisclosureSection(models.Model):
     has_transition_plan = models.BooleanField(null=True, blank=True)
     has_fossil_capex = models.BooleanField(null=True, blank=True)
     uses_scenario_analysis = models.BooleanField(null=True, blank=True)
+    # Which phase-in column applies. Shown as information only; blank shows all columns.
+    phase_in_category = models.CharField(max_length=20, choices=PhaseInCategory.choices, blank=True)
     # ESRS 2 paragraph 39 and 52: when the group has no policies, actions or targets.
     no_policies_reason = models.TextField(blank=True)
     no_actions_reason = models.TextField(blank=True)

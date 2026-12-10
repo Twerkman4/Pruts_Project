@@ -10,6 +10,7 @@ urlpatterns = [
     path("<int:group_id>/", views.overview, name="overview"),
     path(P + "start/", views.start, name="start"),
     path(P + "switch/", views.switch, name="switch"),
+    path(P + "phase-in/", views.phase_in, name="phase_in"),
     path(P + "approve/", views.approve, name="approve"),
     path(P + "reopen/", views.reopen, name="reopen"),
     path(P + "requirements/<str:code>/", views.narrative, name="narrative"),
