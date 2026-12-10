@@ -1,0 +1,27 @@
+"""The fixed layout of a fact row (SPEC 5.7): 8 fixed dimensions, 8 user-defined dimensions (UD1-UD8) and the value
+columns. The layout and the members are set in the tool (owner decision, 10 December 2026); nobody edits them on screen.
+Column names and their header descriptions are in the language file: facts.col.<key> and facts.col.<key>.help."""
+
+FIXED = ["entity", "parent", "period", "scenario", "datapoint", "site", "unit", "origin"]
+USER_DEFINED = ["ud1", "ud2", "ud3", "ud4", "ud5", "ud6", "ud7", "ud8"]
+VALUES = ["amount", "text", "reference", "line", "method", "factor", "entered_by", "entered_at"]
+COLUMNS = FIXED + USER_DEFINED + VALUES
+
+NONE = "None"  # an empty dimension
+SCENARIO_ACTUAL = "Actual"
+
+# The members of each user-defined dimension. A fact may only use these values (test).
+MEMBERS = {
+    # Gender (S1) or energy carrier (E1): never both on one fact.
+    "ud1": {"male", "female", "other", "not_reported", "electricity", "own_generation", "natural_gas", "heat", "lpg",
+            "diesel", "petrol", "heating_oil", "other_fuel"},
+    # Worker type (S1) or pollutant / hazard class (E2, E5): never both on one fact. Members come with the S1/E2 steps.
+    "ud2": set(),
+    "ud3": {"short", "medium", "long"},  # time horizon
+    "ud4": {"scope1", "scope2_location", "scope2_market"} | {f"scope3_cat{n}" for n in range(1, 16)},  # GHG category
+    "ud5": {"consolidated_group", "other"},  # consolidation scope (E1-8)
+    "ud6": set(),  # material: key material, key product (E5)
+    "ud7": set(),  # reserved
+    "ud8": set(),  # reserved
+}
+ORIGINS = {"measured", "calculated", "estimated"}

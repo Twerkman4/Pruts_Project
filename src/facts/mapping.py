@@ -1,0 +1,49 @@
+"""Which ESRS datapoint each stored value belongs to (SPEC 5.7). Every datapoint ID here must exist in the official
+catalogue in reference/ (test). Input lines point to the datapoint they feed; calculated lines carry the datapoint they
+answer."""
+
+# Data request questions (entity input). The profile questions (P1 sites, P2 NACE code) give no fact.
+QUESTION_DATAPOINT = {
+    "E1": "ESRS26_E1-7_01",  # electricity bought -> total energy consumption
+    "E2": "ESRS26_E1-8_04",  # guarantees of origin -> market-based scope 2
+    "E3": "ESRS26_E1-7_07",  # natural gas
+    "E4": "ESRS26_E1-7_01",  # other fuels at the site (see QUESTION_KIND_DATAPOINT)
+    "E5": "ESRS26_E1-7_01",  # heat or steam bought
+    "E6": "ESRS26_E1-7_11",  # electricity made on site -> renewable energy production
+    "E7": "ESRS26_E1-7_06",  # fuel for vehicles (see QUESTION_KIND_DATAPOINT)
+    "E8": "ESRS26_E1-8_01",  # refrigerant added -> scope 1
+    "E9": "ESRS26_E1-8_04",  # supplier emission factor -> market-based scope 2
+}
+QUESTION_KIND_DATAPOINT = {
+    ("E4", "heating_oil"): "ESRS26_E1-7_06", ("E4", "lpg"): "ESRS26_E1-7_06", ("E4", "diesel"): "ESRS26_E1-7_06",
+    ("E7", "ev_electricity"): "ESRS26_E1-7_01",
+}
+# Energy carrier (UD1) of each question; kinds of E4 and E7 are carriers themselves.
+QUESTION_CARRIER = {"E1": "electricity", "E2": "electricity", "E3": "natural_gas", "E5": "heat", "E6": "own_generation",
+                    "E9": "electricity"}
+KIND_CARRIER = {"heating_oil": "heating_oil", "lpg": "lpg", "diesel": "diesel", "petrol": "petrol",
+                "other_fuel": "other_fuel", "ev_electricity": "electricity"}
+
+# Scope 3 amounts (entity input) feed the scope 3 total.
+SPEND_DATAPOINT = "ESRS26_E1-8_05"
+
+# Calculated emissions: (scope, method) -> (datapoint, GHG category UD4).
+EMISSION_DATAPOINT = {
+    (1, "direct"): ("ESRS26_E1-8_01", "scope1"),
+    (2, "location_based"): ("ESRS26_E1-8_03", "scope2_location"),
+    (2, "market_based"): ("ESRS26_E1-8_04", "scope2_market"),
+    (3, "average_data"): ("ESRS26_E1-8_05", "scope3"),
+    (3, "spend_based"): ("ESRS26_E1-8_05", "scope3"),
+}
+ENERGY_DATAPOINT = "ESRS26_E1-7_01"
+
+
+def question_datapoint(key, kind=""):
+    return QUESTION_KIND_DATAPOINT.get((key, kind)) or QUESTION_DATAPOINT.get(key)
+
+
+def all_datapoints():
+    from calculations.energy_mix import DATAPOINTS
+
+    ids = set(QUESTION_DATAPOINT.values()) | set(QUESTION_KIND_DATAPOINT.values()) | {SPEND_DATAPOINT, ENERGY_DATAPOINT}
+    return ids | {d for d, _ in EMISSION_DATAPOINT.values()} | set(DATAPOINTS.values())
