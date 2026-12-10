@@ -54,12 +54,11 @@ def _factors(libraries=None, codes=None, year=None):
     return factors, sorted(libraries, key=lambda lib: lib.id)
 
 
-def _answers(data_request):
-    rows = (
-        Answer.objects.filter(requested_question__request=data_request, requested_question__is_required=True)
-        .select_related("requested_question__question", "site", "entity")
-        .order_by("id")
-    )
+def _answers(data_request, entity=None):
+    rows = Answer.objects.filter(requested_question__request=data_request, requested_question__is_required=True)
+    if entity is not None:
+        rows = rows.filter(entity=entity)
+    rows = rows.select_related("requested_question__question", "site", "entity").order_by("id")
     answers, by_id = [], {}
     for a in rows:
         by_id[a.id] = a
@@ -208,6 +207,22 @@ def run_calculation(actor, group):
         },
     )
     return run
+
+
+def preview_entity(actor, entity):
+    """Calculate (SPEC 5.3, step 10): scope 1 and 2 of one entity from its current answers, with the same engine and
+    the newest released factors as a run. Nothing is stored: this is a preview, not a calculation run."""
+    require(actor, Action.VIEW_ENTITY_DATA, entity)
+    data_request = request_for(current_period(entity.group))
+    if data_request is None:
+        raise CalculationError("calc.error.no_data_request")
+    factors, libraries = _factors()
+    if not libraries:
+        raise CalculationError("calc.error.no_factors")
+    answers, _ = _answers(data_request, entity)
+    result = engine.calculate(answers, factors)
+    lines = [line for line in result.emissions if line.entity_id == entity.id]
+    return {"lines": lines, "summary": summary(lines), "libraries": [f"{lib.name} {lib.version}" for lib in libraries]}
 
 
 def latest_run(group, period):
