@@ -1,6 +1,6 @@
 # SPEC: CSRD-rapportagetool
 
-**Status:** concept v0.14 · **Eigenaar:** Thimo · **Laatst bijgewerkt:** 10 december 2026
+**Status:** concept v0.15 · **Eigenaar:** Thimo · **Laatst bijgewerkt:** 10 december 2026
 **Taal van dit document:** Nederlands (werkdocument). **Taal van de tool:** Engels (zie sectie 2 en 8).
 
 > Dit document is de enige bron van waarheid voor de tool. Wat hier niet staat, bouwen we niet.
@@ -143,6 +143,15 @@ Onderwerpen volgens de ESRS-structuur: ESRS 2 (algemeen), E1 klimaat, E2 vervuil
 - **Phase-in:** wordt per datapunt getoond als informatie. De groepsadmin kiest welke phase-in-kolom geldt (wave-one groot, wave-one overig of *other undertakings*); dan toont de tool alleen die kolom. Eerste verslagjaar is boekjaar 2027. De groep valt onder wave two, dus *other undertakings* (ESRS 1 par. 127; besluit opdrachtgever 10 december 2026).
 - **Goedkeuring:** alleen als alle geldende datapunten zijn ingevuld of *not applicable* met reden, alle klimaatrisico's geclassificeerd zijn, er policies, actions en targets zijn of een toelichting, elke policy gekoppeld is en elk target een doelwaarde en (bij GHG) de drie verklaringen uit par. 24 c heeft. De goedkeuring legt de volledige inhoud en de hash van het referentiebestand vast. Daarna is alles vergrendeld tot heropenen met reden. Elke wijziging staat in de audit trail.
 - **Niet in deze stap:** AI-concepttekst, export, E1-7 tot en met E1-11.
+
+### 5.6 ESRS-datapunten en phase-in
+
+*Akkoord opdrachtgever, 10 december 2026 (step 12).*
+
+- **Datapuntencatalogus:** de tool kent alle datapunten van ESRS 2, E1 tot en met E5, S1 tot en met S4 en G1 (359 datapunten). ID, naam, datatype en phase-in komen uit de EFRAG-datapuntenlijst (28 augustus 2026, niet officieel); de tekst van de paragraaf komt letterlijk uit Gedelegeerde Verordening (EU) 2026/1563. Het bestand staat in `reference/` en wordt gebouwd met een script; als een datapunt geen paragraaftekst heeft, stopt de bouw.
+- **Overzicht:** per topic en disclosure requirement ziet de groep elk datapunt, waar de tool het vraagt of berekent ("Group disclosures", "Calculated" of "Not yet in the tool") en de phase-in per kolom. De pagina staat in het menu onder ESRS 2 (BP-2), omdat BP-2 over het gebruik van phase-ins gaat.
+- **Phase-in uitzetten:** alleen de groepsadmin kan een datapunt met een phase-in voor een verslagperiode uitzetten, met verplichte reden. Aanzetten kan ook. Elke wijziging staat in de audit trail; niets wordt verwijderd. Een uitgezet datapunt wordt niet gevraagd voor volledigheid en staat in het goedkeuringsrecord. Na goedkeuring van het topic of van de periode kan de keuze niet meer wijzigen.
+- **Volgende stappen:** E1-gaten (doelwaarden per scope en intensiteit in E1-6, E1-7 en E1-8 per datapunt, E1-9 tot en met E1-11), daarna E2–E5, S1–S4 en G1. Kwantitatieve, optelbare datapunten vult de entiteit in (raster per topic), beschrijvingen, policies, actions en targets de groep. Alleen materiële topics verschijnen.
 
 ## 6. Emissieberekening: regels
 
@@ -340,3 +349,4 @@ Alle AI-voorstellen zijn herkenbaar als voorstel en worden gelogd.
 | 2026-12-10 | 0.12 | Besluiten na vergelijking met de workflow van de opdrachtgever: consolidatieboom met sub-consolidaties (5.1), "geldt voor" per materieel sub-topic (5.2) en vragen alleen voor entiteiten waarvoor het sub-topic geldt (5.3), stappenbalk per entiteit, intercompany-instructie (6.3) en open vraag 9; scoring blijft per sub-topic; waardeketen, plausibiliteitscontroles en auditdossier-export later; ESRS 2 en overige topics in latere stappen (9) | Claude + Thimo |
 | 2026-12-10 | 0.13 | Sectie 5.3: invulscherm per thema (één raster per thema met het profiel bovenaan, alles-of-niets opslaan) en Calculate als voorlopige berekening per entiteit (niet opgeslagen, geen rekenrun); geen wijziging in rekenregels | Claude + Thimo |
 | 2026-12-10 | 0.14 | Sectie 8: menu en stappenbalk in de volgorde van de simplified ESRS (ESRS 2, dan E1-1 tot en met E1-8, dan review); scope 3 en emissies onder E1; schakelaar *Show entities* voor groepsrollen, standaard uit; geen wijziging in functies, rechten of rekenregels | Claude + Thimo |
+| 2026-12-10 | 0.15 | Sectie 5.6 toegevoegd: catalogus van alle ESRS-datapunten (ESRS 2, E1–E5, S1–S4, G1) uit verordening en EFRAG-lijst, overzicht per topic met dekking, phase-in uitzetten door de groepsadmin met reden en log; volgorde van de volgende stappen | Claude + Thimo |
