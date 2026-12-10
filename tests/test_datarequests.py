@@ -1,0 +1,471 @@
+"""Data request linked to the DMA (SPEC 5.3, tasks/step-04-data-request.md)."""
+
+from datetime import date
+from decimal import Decimal
+
+import pytest
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.db import DatabaseError, IntegrityError, transaction
+from django.urls import reverse
+
+from access.policy import AccessDenied
+from attachments.services import store_attachment
+from audit.models import AuditAction, AuditLogEntry
+from datarequests import services
+from datarequests.models import Answer, Question, QuestionCatalogue, RequestedQuestion, Site
+from materiality import services as dma_services
+from submissions.services import IncompleteSubmission, submit_entity
+
+DEADLINE = date(2027, 3, 31)
+ALL_KEYS = ["P1", "P2", "E1", "E2", "E3", "E4", "E5", "E6", "E7", "E8"]
+
+
+@pytest.fixture
+def period(fx):
+    return fx.periods[("northwind", "fy2026")]
+
+
+@pytest.fixture
+def media(tmp_path, settings):
+    settings.STORAGES = {**settings.STORAGES, "default": {"BACKEND": "django.core.files.storage.FileSystemStorage", "OPTIONS": {"location": str(tmp_path)}}}
+
+
+def approved_dma(fx, period, material=()):
+    """Approve a DMA where exactly the given sub-topic codes are material (impact score 4, threshold 3)."""
+    admin = fx.users["admin"]
+    dma = dma_services.start_assessment(admin, fx.groups["northwind"], period)
+    for item in dma.items.select_related("sub_topic"):
+        impact = 4 if item.code in material else 1
+        dma_services.assess_item(admin, item, impact, 1, "Workshop with the management team, 12 Nov 2026.")
+    return dma_services.approve(admin, dma)
+
+
+def start(fx, period, material=("E1.1", "E1.3")):
+    approved_dma(fx, period, material)
+    return services.start_request(fx.users["admin"], fx.groups["northwind"], period, DEADLINE)
+
+
+def keys(request, required=True):
+    return [rq.question.key for rq in request.requested_questions.filter(is_required=required).select_related("question")]
+
+
+def rq(request, key):
+    return request.requested_questions.get(question__key=key)
+
+
+def invoice(name="invoice-2026.pdf"):
+    return SimpleUploadedFile(name, b"%PDF fictional invoice")
+
+
+# Catalogue ---------------------------------------------------------------------------------------
+
+def test_catalogue_loads_exactly_10_questions(db):
+    catalogue = QuestionCatalogue.objects.get()
+    assert catalogue.status == "released" and catalogue.version == "v1"
+    assert list(catalogue.questions.values_list("key", flat=True)) == ALL_KEYS
+    assert len(catalogue.file_sha256) == 64
+
+
+def test_released_catalogue_is_read_only(db):
+    catalogue = QuestionCatalogue.objects.get()
+    question = catalogue.questions.get(key="E1")
+    for change in [
+        lambda: Question.objects.filter(pk=question.pk).update(unit="MWh"),
+        lambda: Question.objects.filter(pk=question.pk).delete(),
+        lambda: QuestionCatalogue.objects.filter(pk=catalogue.pk).update(version="v9"),
+        lambda: Question.objects.create(catalogue=catalogue, key="X1", order=99, level="entity", answer_type="number"),
+    ]:
+        with pytest.raises(DatabaseError), transaction.atomic():
+            change()
+
+
+# Which questions: hand-made cases -----------------------------------------------------------------
+
+@pytest.mark.parametrize(
+    "material, expected",
+    [
+        ((), ["P1", "P2"]),
+        (("E1.2",), ["P1", "P2"]),
+        (("S1.1", "G1.1"), ["P1", "P2"]),
+        (("E1.1",), ["P1", "P2", "E1", "E2", "E3", "E4", "E5", "E7", "E8"]),
+        (("E1.3",), ["P1", "P2", "E1", "E2", "E3", "E4", "E5", "E6", "E7"]),
+        (("E1.1", "E1.3"), ALL_KEYS),
+    ],
+)
+def test_required_questions_per_dma_outcome(db, material, expected):
+    questions = QuestionCatalogue.objects.get().questions.all()
+    assert [q.key for q in questions if services.required_reasons(q, material)] == expected
+
+
+def test_reasons_are_stored(fx, period):
+    request = start(fx, period, material=("E1.1",))
+    assert rq(request, "P1").reason_codes == ["always"]
+    assert rq(request, "E1").reason_codes == ["E1.1"]
+    assert request.material_sub_topics == ["E1.1"]
+    assert keys(request) == ["P1", "P2", "E1", "E2", "E3", "E4", "E5", "E7", "E8"]
+
+
+def test_material_codes_come_from_the_approval_record(fx, period):
+    dma = approved_dma(fx, period, material=("E1.3", "S1.1"))
+    assert services.material_codes_of(dma) == ["E1.3", "S1.1"]
+
+
+# Start and update ---------------------------------------------------------------------------------
+
+def test_no_start_without_dma(fx, period):
+    with pytest.raises(services.DataRequestError, match="dma_not_approved"):
+        services.start_request(fx.users["admin"], fx.groups["northwind"], period, DEADLINE)
+
+
+def test_no_start_with_draft_dma(fx, period):
+    dma_services.start_assessment(fx.users["admin"], fx.groups["northwind"], period)
+    with pytest.raises(services.DataRequestError, match="dma_not_approved"):
+        services.start_request(fx.users["admin"], fx.groups["northwind"], period, DEADLINE)
+
+
+@pytest.mark.parametrize("role", ["reviewer", "auditor", "manager_a", "user_a", "dual", "other_admin"])
+def test_only_group_admin_starts(fx, period, role):
+    approved_dma(fx, period, ("E1.1",))
+    with pytest.raises(AccessDenied):
+        services.start_request(fx.users[role], fx.groups["northwind"], period, DEADLINE)
+
+
+def test_start_once_and_deadline_required(fx, period):
+    approved_dma(fx, period, ("E1.1",))
+    with pytest.raises(services.DataRequestError, match="deadline_required"):
+        services.start_request(fx.users["admin"], fx.groups["northwind"], period, None)
+    services.start_request(fx.users["admin"], fx.groups["northwind"], period, DEADLINE)
+    with pytest.raises(services.DataRequestError, match="already_started"):
+        services.start_request(fx.users["admin"], fx.groups["northwind"], period, DEADLINE)
+
+
+def test_update_after_reopened_dma_removes_nothing(fx, period, media):
+    admin = fx.users["admin"]
+    request = start(fx, period, material=("E1.1",))
+    site = services.add_site(fx.users["user_a"], fx.entities["A"], "Plant A1", "production", "NL")
+    answer = services.save_answer(fx.users["user_a"], fx.entities["A"], rq(request, "E8"), kind="r410a", value="3.5")
+    store_attachment(fx.users["user_a"], fx.entities["A"], invoice(), linked=answer)
+    assert not services.needs_update(request)
+
+    dma = request.assessment
+    dma_services.reopen(admin, dma, "New insight from the management team")
+    for code, impact in [("E1.1", 1), ("E1.3", 4)]:
+        dma_services.assess_item(admin, dma.items.get(sub_topic__code=code), impact, 1, "Changed after review.")
+    dma_services.approve(admin, dma)
+    request.refresh_from_db()
+    assert services.needs_update(request)
+    with pytest.raises(AccessDenied):
+        services.update_request(fx.users["reviewer"], request)
+
+    services.update_request(admin, request)
+    request.refresh_from_db()
+    assert keys(request) == ["P1", "P2", "E1", "E2", "E3", "E4", "E5", "E6", "E7"]
+    assert keys(request, required=False) == ["E8"]
+    e8 = rq(request, "E8")
+    assert e8.no_longer_required_at is not None and e8.reason_codes == ["E1.1"]
+    assert Answer.objects.filter(pk=answer.pk).exists() and Site.objects.filter(pk=site.pk).exists()
+    assert request.material_sub_topics == ["E1.3"]
+    assert not services.needs_update(request)
+    with pytest.raises(services.DataRequestError, match="not_required"):
+        services.save_answer(fx.users["user_a"], fx.entities["A"], e8, kind="r32", value="1")
+    entry = AuditLogEntry.objects.filter(action=AuditAction.UPDATE, object_type="datarequests.DataRequest").last()
+    assert entry.old_value["required"] != entry.new_value["required"]
+
+
+# Sites ---------------------------------------------------------------------------------------------
+
+def test_site_rules(fx, period):
+    user = fx.users["user_a"]
+    site = services.add_site(user, fx.entities["A"], " Plant A1 ", "production", "nl")
+    assert (site.name, site.country) == ("Plant A1", "NL")
+    for args, error in [
+        (("", "office", "NL"), "name_required"),
+        (("X", "castle", "NL"), "type"),
+        (("X", "office", "Netherlands"), "country"),
+        (("Plant A1", "office", "NL"), "duplicate"),
+    ]:
+        with pytest.raises(services.DataRequestError, match=error):
+            services.add_site(user, fx.entities["A"], *args)
+    with pytest.raises(AccessDenied):
+        services.add_site(fx.users["user_b"], fx.entities["A"], "Intruder", "office", "NL")
+    with pytest.raises(AccessDenied):
+        services.add_site(fx.users["reviewer"], fx.entities["A"], "Reviewer site", "office", "NL")
+    with pytest.raises(AccessDenied):
+        services.update_site(fx.users["manager_b"], site, name="Changed")
+
+
+# Answers -------------------------------------------------------------------------------------------
+
+@pytest.fixture
+def request_a(fx, period):
+    return start(fx, period)
+
+
+@pytest.fixture
+def site_a(fx, request_a):
+    return services.add_site(fx.users["user_a"], fx.entities["A"], "Plant A1", "production", "NL")
+
+
+def test_value_is_exact_decimal_with_fixed_unit(fx, request_a, site_a):
+    answer = services.save_answer(fx.users["user_a"], fx.entities["A"], rq(request_a, "E1"), site=site_a, value="412350.125")
+    answer.refresh_from_db()
+    assert answer.value == Decimal("412350.125") and answer.unit == "kWh"
+    fuel = services.save_answer(fx.users["user_a"], fx.entities["A"], rq(request_a, "E7"), kind="ev_electricity", value="8200")
+    assert fuel.unit == "kWh"
+    fuel = services.save_answer(fx.users["user_a"], fx.entities["A"], rq(request_a, "E7"), kind="diesel", value="14300")
+    assert fuel.unit == "litre"
+
+
+@pytest.mark.parametrize(
+    "value, error",
+    [(0.1, "value_number"), ("abc", "value_number"), ("-1", "value_number"), ("NaN", "value_number"), ("1.1234567", "value_decimals"), ("", "value_required")],
+)
+def test_bad_values_refused(fx, request_a, site_a, value, error):
+    with pytest.raises(services.DataRequestError, match=error):
+        services.save_answer(fx.users["user_a"], fx.entities["A"], rq(request_a, "E1"), site=site_a, value=value)
+
+
+def test_estimated_and_not_applicable_need_reason(fx, request_a, site_a):
+    user, entity = fx.users["user_a"], fx.entities["A"]
+    for label in ["estimated", "not_applicable"]:
+        with pytest.raises(services.DataRequestError, match="reason_required"):
+            services.save_answer(user, entity, rq(request_a, "E3"), site=site_a, value="10", label=label, reason=" ")
+    answer = services.save_answer(user, entity, rq(request_a, "E3"), site=site_a, value="10", label="estimated", reason="Meter broken in March")
+    assert answer.reason == "Meter broken in March"
+    with transaction.atomic(), pytest.raises(IntegrityError):
+        Answer.objects.filter(pk=answer.pk).update(reason="")
+
+
+def test_not_applicable_is_exclusive(fx, request_a, site_a):
+    user, entity = fx.users["user_a"], fx.entities["A"]
+    q = rq(request_a, "E4")
+    services.save_answer(user, entity, q, site=site_a, kind="lpg", value="1200")
+    with pytest.raises(services.DataRequestError, match="remove_values_first"):
+        services.save_answer(user, entity, q, site=site_a, label="not_applicable", reason="No other fuel")
+    services.delete_answer(user, Answer.objects.get(requested_question=q))
+    na = services.save_answer(user, entity, q, site=site_a, kind="lpg", value="5", label="not_applicable", reason="No other fuel")
+    assert na.value is None and na.kind == ""
+    with pytest.raises(services.DataRequestError, match="remove_not_applicable_first"):
+        services.save_answer(user, entity, q, site=site_a, kind="lpg", value="1200")
+
+
+def test_level_kind_text_and_nace_rules(fx, request_a, site_a):
+    user, entity = fx.users["user_a"], fx.entities["A"]
+    with pytest.raises(services.DataRequestError, match="site_required"):
+        services.save_answer(user, entity, rq(request_a, "E1"), value="1")
+    with pytest.raises(services.DataRequestError, match="no_site"):
+        services.save_answer(user, entity, rq(request_a, "E7"), site=site_a, kind="diesel", value="1")
+    with pytest.raises(services.DataRequestError, match="kind_required"):
+        services.save_answer(user, entity, rq(request_a, "E8"), kind="water", value="1")
+    with pytest.raises(services.DataRequestError, match="text_required"):
+        services.save_answer(user, entity, rq(request_a, "E2"), site=site_a, value="300000")
+    with pytest.raises(services.DataRequestError, match="use_sites"):
+        services.save_answer(user, entity, rq(request_a, "P1"), value="1")
+    with pytest.raises(services.DataRequestError, match="nace"):
+        services.save_answer(user, entity, rq(request_a, "P2"), site=site_a, text="metal")
+    assert services.save_answer(user, entity, rq(request_a, "P2"), site=site_a, text="c25.62").text == "C25.62"
+    site_b = services.add_site(fx.users["user_b"], fx.entities["B"], "Plant B1", "production", "DE")
+    with pytest.raises(services.DataRequestError, match="site_required"):
+        services.save_answer(user, entity, rq(request_a, "E1"), site=site_b, value="1")
+
+
+def test_saving_again_replaces_and_logs_old_and_new(fx, request_a, site_a):
+    user, entity = fx.users["user_a"], fx.entities["A"]
+    services.save_answer(user, entity, rq(request_a, "E3"), site=site_a, value="100")
+    services.save_answer(user, entity, rq(request_a, "E3"), site=site_a, value="120.5")
+    assert Answer.objects.filter(requested_question__question__key="E3").count() == 1
+    entry = AuditLogEntry.objects.filter(action=AuditAction.UPDATE, object_type="datarequests.Answer").last()
+    assert entry.old_value["value"] == "100.000000" and entry.new_value["value"] == "120.500000"
+
+
+@pytest.mark.parametrize("role", ["user_b", "manager_b", "reviewer", "auditor", "admin", "other_admin"])
+def test_others_cannot_answer_for_entity_a(fx, request_a, site_a, role):
+    with pytest.raises(AccessDenied):
+        services.save_answer(fx.users[role], fx.entities["A"], rq(request_a, "E3"), site=site_a, value="1")
+
+
+def test_cannot_delete_answer_with_evidence(fx, request_a, site_a, media):
+    user = fx.users["user_a"]
+    answer = services.save_answer(user, fx.entities["A"], rq(request_a, "E3"), site=site_a, value="1")
+    store_attachment(user, fx.entities["A"], invoice(), linked=answer)
+    with pytest.raises(services.DataRequestError, match="remove_evidence_first"):
+        services.delete_answer(user, answer)
+
+
+# Completeness and submit --------------------------------------------------------------------------
+
+def answer_everything(fx, request, entity, user, site, media_ok=True):
+    """Answer all questions for one site, with evidence where required."""
+    for status in services.entity_status(request, entity):
+        q = status.question
+        if q.answer_type == "sites":
+            continue
+        kwargs = {"site": site} if q.level == "site" else {}
+        if q.answer_type == "text":
+            kwargs["text"] = "25.62"
+        else:
+            kwargs["value"] = "10"
+            kwargs["kind"] = q.kind_keys[0] if q.kinds else ""
+            kwargs["text"] = "Example Energy" if q.text_required else ""
+        answer = services.save_answer(user, entity, status.requested_question, **kwargs)
+        if q.evidence_required and media_ok:
+            store_attachment(user, entity, invoice(), linked=answer)
+
+
+def test_no_submit_without_sites_or_answers(fx, request_a):
+    with pytest.raises(IncompleteSubmission):
+        submit_entity(fx.users["manager_a"], fx.entities["A"])
+    statuses = services.entity_status(request_a, fx.entities["A"])
+    assert all(s.blocked for s in statuses if s.question.level == "site")
+
+
+def test_no_submit_with_missing_evidence_then_submit_works(fx, request_a, site_a, media):
+    entity, user = fx.entities["A"], fx.users["user_a"]
+    answer_everything(fx, request_a, entity, user, site_a, media_ok=False)
+    with pytest.raises(IncompleteSubmission):
+        submit_entity(fx.users["manager_a"], entity)
+    statuses = {s.question.key: s for s in services.entity_status(request_a, entity)}
+    assert statuses["E6"].complete and not statuses["E1"].complete and statuses["E1"].evidence_missing == 1
+    for answer in Answer.objects.filter(entity=entity, requested_question__question__evidence_required=True):
+        store_attachment(user, entity, invoice(), linked=answer)
+    assert services.is_complete(request_a, entity)
+    submit_entity(fx.users["manager_a"], entity)
+    with pytest.raises(AccessDenied):
+        services.save_answer(user, entity, rq(request_a, "E3"), site=site_a, value="99")
+
+
+def test_not_applicable_needs_no_evidence(fx, request_a, site_a, media):
+    entity, user = fx.entities["A"], fx.users["user_a"]
+    answer_everything(fx, request_a, entity, user, site_a)
+    e3 = Answer.objects.get(entity=entity, requested_question__question__key="E3")
+    from attachments.services import attachments_for, delete_attachment
+
+    for attachment in attachments_for(e3):
+        delete_attachment(user, attachment)
+    services.delete_answer(user, e3)
+    services.save_answer(user, entity, rq(request_a, "E3"), site=site_a, label="not_applicable", reason="No gas connection")
+    assert services.is_complete(request_a, entity)
+
+
+def test_new_site_reopens_site_questions(fx, request_a, site_a, media):
+    entity, user = fx.entities["A"], fx.users["user_a"]
+    answer_everything(fx, request_a, entity, user, site_a)
+    assert services.is_complete(request_a, entity)
+    site2 = services.add_site(user, entity, "Office A2", "office", "NL")
+    assert not services.is_complete(request_a, entity)
+    services.update_site(user, site2, is_active=False)
+    assert services.is_complete(request_a, entity)
+
+
+# Screens and isolation -----------------------------------------------------------------------------
+
+@pytest.fixture
+def data_b(fx, request_a, media):
+    site = services.add_site(fx.users["user_b"], fx.entities["B"], "Plant B1", "production", "DE")
+    answer = services.save_answer(fx.users["user_b"], fx.entities["B"], rq(request_a, "E3"), site=site, value="5")
+    attachment = store_attachment(fx.users["user_b"], fx.entities["B"], invoice(), linked=answer)
+    return site, answer, attachment
+
+
+def entity_b_endpoints(fx, request, data_b):
+    site, answer, attachment = data_b
+    b = fx.entities["B"].id
+    return [
+        ("get", reverse("datarequests:question", args=[b, rq(request, "P1").id]), {}),
+        ("get", reverse("datarequests:question", args=[b, rq(request, "E7").id]), {}),
+        ("get", reverse("datarequests:question_site", args=[b, rq(request, "E3").id, site.id]), {}),
+        ("post", reverse("datarequests:question_site", args=[b, rq(request, "E3").id, site.id]), {"value": "1", "label": "measured"}),
+        ("post", reverse("datarequests:site_add", args=[b]), {"name": "X", "site_type": "office", "country": "NL"}),
+        ("post", reverse("datarequests:site_toggle", args=[site.id]), {}),
+        ("post", reverse("datarequests:answer_delete", args=[answer.id]), {}),
+        ("post", reverse("datarequests:evidence_add", args=[answer.id]), {"file": invoice()}),
+        ("post", reverse("datarequests:evidence_delete", args=[attachment.id]), {}),
+    ]
+
+
+@pytest.mark.parametrize("role", ["user_a", "manager_a", "other_admin"])
+@pytest.mark.parametrize("index", range(9))
+def test_entity_a_refused_on_entity_b(fx, client_for, request_a, data_b, role, index):
+    method, url, data = entity_b_endpoints(fx, request_a, data_b)[index]
+    response = getattr(client_for(fx.users[role]), method)(url, data)
+    assert response.status_code == 403
+    site, answer, attachment = data_b
+    answer.refresh_from_db()
+    assert answer.value == Decimal("5") and Site.objects.filter(entity=fx.entities["B"]).count() == 1
+
+
+@pytest.mark.parametrize("role", ["reviewer", "auditor", "admin"])
+@pytest.mark.parametrize("index", range(9))
+def test_group_roles_read_but_do_not_write(fx, client_for, request_a, data_b, role, index):
+    method, url, data = entity_b_endpoints(fx, request_a, data_b)[index]
+    response = getattr(client_for(fx.users[role]), method)(url, data)
+    assert response.status_code == (200 if method == "get" else 403)
+
+
+GROUP_ENDPOINTS = [("get", "datarequests:overview", {}), ("post", "datarequests:start", {"deadline": "2027-03-31"}), ("post", "datarequests:update", {})]
+
+
+@pytest.mark.parametrize("role", ["user_a", "manager_a", "dual", "other_admin"])
+@pytest.mark.parametrize("index", range(3))
+def test_entity_roles_refused_on_group_screens(fx, client_for, period, role, index):
+    approved_dma(fx, period, ("E1.1",))
+    method, name, data = GROUP_ENDPOINTS[index]
+    response = getattr(client_for(fx.users[role]), method)(reverse(name, args=[fx.groups["northwind"].id]), data)
+    assert response.status_code == 403
+
+
+@pytest.mark.parametrize("role", ["reviewer", "auditor"])
+def test_readers_see_progress_but_cannot_start(fx, client_for, period, role):
+    approved_dma(fx, period, ("E1.1",))
+    client = client_for(fx.users[role])
+    group_id = fx.groups["northwind"].id
+    assert client.get(reverse("datarequests:overview", args=[group_id])).status_code == 200
+    assert client.post(reverse("datarequests:start", args=[group_id]), {"deadline": "2027-03-31"}).status_code == 403
+    assert not RequestedQuestion.objects.exists()
+
+
+def test_full_flow_over_http(fx, client_for, period, media):
+    approved_dma(fx, period, ("E1.1", "E1.3"))
+    group_id = fx.groups["northwind"].id
+    admin = client_for(fx.users["admin"])
+    assert admin.post(reverse("datarequests:start", args=[group_id]), {"deadline": "2027-03-31"}).status_code == 302
+    request = services.current_request(fx.groups["northwind"])
+    assert request.deadline == DEADLINE and keys(request) == ALL_KEYS
+
+    entity = fx.entities["A"]
+    user = client_for(fx.users["user_a"])
+    page = user.get(reverse("submissions:entity_detail", args=[entity.id])).content.decode()
+    assert "Sites of this entity" in page and "31 Mar 2027" in page
+    user.post(reverse("datarequests:site_add", args=[entity.id]), {"name": "Plant A1", "site_type": "production", "country": "NL"})
+    site = entity.sites.get()
+    url = reverse("datarequests:question_site", args=[entity.id, rq(request, "E1").id, site.id])
+    page = user.get(url).content.decode()
+    for heading in ["What are we asking?", "Why do we ask this?", "Where can you find it?", "Example", "E1-7"]:
+        assert heading in page
+    response = user.post(url, {"value": "412350.5", "label": "measured"})
+    assert response.status_code == 302
+    answer = Answer.objects.get(site=site)
+    assert answer.value == Decimal("412350.5")
+    bad = user.post(url, {"value": "1,5", "label": "measured"})
+    assert bad.status_code == 200 and "Use a point for decimals" in bad.content.decode()
+    user.post(reverse("datarequests:evidence_add", args=[answer.id]), {"file": invoice()})
+    assert services.entity_status(request, entity)[2].complete
+
+    manager = client_for(fx.users["manager_a"])
+    manager.post(reverse("submissions:submit", args=[entity.id]))
+    assert not entity.submissions.filter(status="submitted").exists()
+
+    overview = admin.get(reverse("datarequests:overview", args=[group_id])).content.decode()
+    assert "Progress per entity" in overview and entity.name in overview
+
+
+def test_every_change_is_logged(fx, request_a, site_a, media):
+    before = AuditLogEntry.objects.count()
+    user, entity = fx.users["user_a"], fx.entities["A"]
+    answer = services.save_answer(user, entity, rq(request_a, "E3"), site=site_a, value="1")
+    services.save_answer(user, entity, rq(request_a, "E3"), site=site_a, value="2")
+    services.delete_answer(user, answer.__class__.objects.get(pk=answer.pk))
+    services.update_site(user, site_a, name="Plant A1 North")
+    logged = list(AuditLogEntry.objects.order_by("id")[before:].values_list("action", flat=True))
+    assert logged == [AuditAction.CREATE, AuditAction.UPDATE, AuditAction.DELETE, AuditAction.UPDATE]
+    assert AuditLogEntry.objects.filter(action=AuditAction.CREATE, object_type="datarequests.DataRequest").exists()

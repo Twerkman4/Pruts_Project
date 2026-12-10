@@ -5,11 +5,15 @@ from access.policy import Action, current_period, require
 from audit.models import AuditAction
 from audit.services import record
 
-from .models import EntityNote, EntitySubmission, SubmissionStatus
+from .models import EntitySubmission, SubmissionStatus
 
 
 class ReasonRequired(ValueError):
     pass
+
+
+class IncompleteSubmission(ValueError):
+    """Raised with a language-file key when required questions or evidence are missing."""
 
 
 def get_submission(entity, period):
@@ -17,27 +21,15 @@ def get_submission(entity, period):
     return submission
 
 
-def get_note(entity, period):
-    return EntityNote.objects.filter(entity=entity, period=period).first()
-
-
-@transaction.atomic
-def save_note(actor, entity, text, period=None):
-    period = period or current_period(entity.group)
-    require(actor, Action.EDIT_ENTITY_DATA, entity, period)
-    note, created = EntityNote.objects.select_for_update().get_or_create(entity=entity, period=period)
-    old = None if created else {"text": note.text}
-    note.text = text
-    note.updated_by = actor
-    note.save()
-    record(AuditAction.CREATE if created else AuditAction.UPDATE, actor=actor, obj=note, old=old, new={"text": text})
-    return note
-
-
 @transaction.atomic
 def submit_entity(actor, entity, period=None):
     period = period or current_period(entity.group)
     require(actor, Action.SUBMIT_ENTITY, entity, period)
+    from datarequests.services import is_complete, request_for
+
+    request = request_for(period)
+    if request is not None and not is_complete(request, entity):
+        raise IncompleteSubmission("datarequest.error.incomplete")
     submission = EntitySubmission.objects.select_for_update().get_or_create(entity=entity, period=period)[0]
     old = {"status": submission.status}
     submission.status = SubmissionStatus.SUBMITTED

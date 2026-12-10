@@ -56,6 +56,17 @@ Each decision has a date, the choice, and the reason. The owner approved all dec
 - **Approval:** needs two scores and a justification for every item. Approval stores thresholds, scale, catalogue hash and all results, and locks the assessment. Reopen needs a reason.
 - **Group-level evidence:** `Attachment.entity` is now optional; an attachment belongs to a group or an entity. DMA evidence can only change while the DMA can be edited.
 
+## 2026-12-09 · Data request linked to the DMA (step 04)
+
+- **Questions are data, not code:** `reference/question-catalogue-v1.json` holds the 10 questions with level, unit, kinds, evidence rule, linked sub-topics and ESRS codes. A data migration loads and releases it; the database refuses changes after release. Question texts are in the language file (`q.<key>.*`). The link between questions and sub-topics is a tool choice, not ESRS text.
+- **Which questions:** a question is asked when it is always required (P1 sites, P2 NACE code) or when at least one linked sub-topic is material in the approved DMA. The codes come from the stored approval record, so later edits to a reopened DMA change nothing until it is approved again.
+- **Start:** only the group admin, only with an approved DMA, once per period, with a deadline.
+- **Update:** after the DMA is approved again, the group admin updates the request. New questions are added. Questions that are no longer needed stay, with their answers, and are marked; they can no longer be changed.
+- **Answers:** values are parsed from text into `Decimal` (floats are refused, at most 6 decimals, not negative). The unit is fixed by the question or kind; users do not choose it. Labels: measured, estimated (reason), not applicable (reason, no values, no evidence). Saving the same item again replaces the answer, with old and new value in the audit log.
+- **Energy per site, fleet and refrigerant per entity.** Sites are entity data and follow the entity lock. A site that is not active gets no questions.
+- **Submit:** blocked while a required question is open or required evidence is missing. Without a data request, submit works as before.
+- **Removed:** the step 02 placeholder `EntityNote`. Isolation and lock tests now use sites and answers.
+
 ## Open · Hosting
 
 - EU only. Not needed for step 02 (everything runs locally and in CI). Proposal: Scaleway (Amsterdam or Paris), with managed PostgreSQL and S3-compatible object storage for evidence files. Decide before the first test environment.

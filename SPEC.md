@@ -1,6 +1,6 @@
 # SPEC: CSRD-rapportagetool
 
-**Status:** concept v0.5 · **Eigenaar:** Thimo · **Laatst bijgewerkt:** 9 december 2026
+**Status:** concept v0.6 · **Eigenaar:** Thimo · **Laatst bijgewerkt:** 9 december 2026
 **Taal van dit document:** Nederlands (werkdocument). **Taal van de tool:** Engels (zie sectie 2 en 8).
 
 > Dit document is de enige bron van waarheid voor de tool. Wat hier niet staat, bouwen we niet.
@@ -92,6 +92,21 @@ Onderwerpen volgens de ESRS-structuur: ESRS 2 (algemeen), E1 klimaat, E2 vervuil
 - Goedkeuring: de groepsadmin keurt de DMA goed, met datum en optioneel het besluit van het MT als bijlage. Daarna is de DMA voor die periode vergrendeld. Heropenen kan alleen door de groepsadmin, met reden.
 - Elke wijziging (score, onderbouwing, drempel, IRO, goedkeuring, heropening) staat in de audit trail.
 - De tool toont de uitkomst als lijst van materiële topics en sub-topics, en als matrix (impact tegen financieel).
+
+### 5.3 Datauitvraag gekoppeld aan de DMA
+
+*Akkoord opdrachtgever, 9 december 2026.*
+
+- De groepsadmin start de uitvraag per verslagperiode, pas nadat de DMA is goedgekeurd. Bij het starten wordt de lijst materiële sub-topics vastgelegd.
+- Elke vraag staat in een vragencatalogus (als data, niet in de code) met: sleutel, niveau (entiteit of locatie), eenheid, of bewijs verplicht is, gekoppelde sub-topics of 'altijd nodig', en de ESRS-disclosure. De koppeling aan sub-topics is een keuze van de tool, geen ESRS-tekst.
+- Een entiteit krijgt een vraag als die altijd nodig is, of als ten minste één gekoppeld sub-topic materieel is.
+- Een antwoord is een waarde (exact decimaal) met vaste eenheid, of 'not applicable' met reden. Een schatting krijgt het label *estimated* en een verplichte reden.
+- Waar bewijs verplicht is, kan een antwoord niet worden ingediend zonder bijlage (behalve bij 'not applicable').
+- Entiteitsinvullers vullen in; de entiteitsmanager dient in als alles beantwoord is. Daarna geldt de vergrendeling uit sectie 4.
+- Na heropenen en opnieuw goedkeuren van de DMA kan de groepsadmin de uitvraag bijwerken. Nieuwe vragen komen erbij; vragen die niet meer nodig zijn blijven met antwoorden bewaard en worden gemarkeerd.
+- De groep ziet per entiteit de voortgang. De uitvraag heeft een deadline die in de tool zichtbaar is. Herinneringen per e-mail vallen buiten deze stap.
+- Eerste vragenset (10 vragen): profiel (locaties met type en land; NACE-code per locatie) en energie en emissiebronnen (elektriciteit, garanties van oorsprong, aardgas, overige brandstof en warmte of stoom en eigen opwek per locatie; brandstof wagenpark en bijgevuld koudemiddel per entiteit).
+- Het tijdelijke tekstveld 'Notes' uit step 02 vervalt.
 
 ## 6. Emissieberekening: regels
 
@@ -232,3 +247,4 @@ Alle AI-voorstellen zijn herkenbaar als voorstel en worden gelogd.
 | 2026-12-09 | 0.3 | Bevestigd: 50 gelijktijdige gebruikers, EU-hosting, laptop (mobiel niet vereist), buiten-scope fase 1 akkoord; aannames/open punten in sectie 8 en 9 afgesloten; twee klaar-criteria toegevoegd | Claude + [naam] |
 | 2026-12-09 | 0.4 | Besluiten 9 december: DMA vóór volledige E1-berekening; DMA, IRO's, policies, actions en targets door de groep; financial control 100% voor alle entiteiten; platte structuur met uitbreidingsveld; tijdelijk wachtwoord plus verplichte 2FA; één periode per groep; auditor ziet hele groep; Django/PostgreSQL; tenant-laag, bewijsbestanden, factorversies; ESRS 2026/1563 en Cornerstone-analyse in sectie 3 | Claude + Thimo |
 | 2026-12-09 | 0.5 | Sectie 5.2 Dubbele materialiteit toegevoegd: ESRS 1 Appendix A, scores 1-5 per sub-topic voor impact en financieel, drempel standaard 3, IRO's als onderbouwing, alleen groepsadmin vult in, goedkeuring en vergrendeling | Claude + Thimo |
+| 2026-12-09 | 0.6 | Sectie 5.3 Datauitvraag gekoppeld aan de DMA toegevoegd: start na goedgekeurde DMA, vragencatalogus met koppeling aan sub-topics, 10 vragen, bewijs, estimated en not applicable met reden | Claude + Thimo |

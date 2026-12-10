@@ -1,10 +1,11 @@
-# Data model (step 02)
+# Data model
 
 Plain-language overview. Every table with customer data is linked to a tenant, directly or through its group.
 
 ```
 Tenant ─┬─ ReportingGroup ─┬─ Entity ──────────── EntitySubmission (per period: in progress / submitted)
-        │                  │    └─ (parent_entity, not used yet)     EntityNote (placeholder data)
+        │                  │    ├─ (parent_entity, not used yet)     Site ── Answer (per question, site, kind)
+        │                  │    └─ EntitySubmission
         │                  ├─ ReportingPeriod                        Attachment (evidence file + hash)
         │                  └─ RoleAssignment ── User
         └─ User ── TOTP device, recovery codes
@@ -23,7 +24,6 @@ AuditLogEntry                                 (append-only, hash chain)
 | RoleAssignment | User + role + scope | user, role, group, entity (only for entity roles), valid from, valid until (required for auditor) |
 | TOTP device / static device | Authenticator app and recovery codes | from django-otp |
 | EntitySubmission | Submit status per entity per period | entity, period, status, submitted by/at, reopened by/at, reopen reason |
-| EntityNote | Placeholder for entity data in step 02 | entity, period, text |
 | Attachment | Evidence file | tenant, entity, period, linked object, file name, storage key, SHA-256, size, uploaded by/at |
 | FactorLibraryVersion | A versioned set of emission factors | name, source, version, published on, file hash, status (draft / released) |
 | EmissionFactor | One factor | library version, code, name, location, year, unit, value (exact decimal), price basis, GWP set |
@@ -42,14 +42,27 @@ AuditLogEntry                                 (append-only, hash chain)
 
 Group-level evidence (for example workshop minutes) uses `Attachment` with an empty entity.
 
+## Data request (step 04)
+
+| Table | What it is | Key fields |
+| --- | --- | --- |
+| QuestionCatalogue | The questions of the tool, from `reference/question-catalogue-v1.json` (read-only after release) | name, version, ESRS version, file hash, status |
+| Question | One question | key (P1, E1 ...), order, level (entity / site), answer type (number / text / sites), unit, kinds (for example fuel types, each with a unit), text required, evidence required, always required, linked sub-topic codes, ESRS disclosure codes |
+| Site | A location of an entity (entity data: entity rules and lock apply) | entity, name, type, country, active |
+| DataRequest | The request for one group and period | group, period (one), catalogue, DMA, material sub-topics at start or last update, approval time of the DMA used, deadline, created by |
+| RequestedQuestion | A question in the request | request, question, required yes/no, reason codes (material sub-topics or "always"), no longer required at |
+| Answer | One answer of an entity | requested question, entity, site (site-level questions), kind, value (exact decimal, 6 places, not negative), unit (fixed by the question), text (supplier or NACE code), label (measured / estimated / not applicable), reason (required unless measured), entered by/at |
+
+Evidence for an answer is an `Attachment` linked to the answer. The step 02 placeholder `EntityNote` was removed.
+
 ## Roles
 
 | Role | Scope | Can |
 | --- | --- | --- |
-| Group admin | Group | Fill in, approve and reopen the DMA; manage entities, users, roles and periods; read all entities; reopen a submitted entity (with reason); view the audit log |
-| Group reviewer | Group | Read all entities and the DMA; change nothing |
+| Group admin | Group | Fill in, approve and reopen the DMA; start and update the data request; manage entities, users, roles and periods; read all entities; reopen a submitted entity (with reason); view the audit log |
+| Group reviewer | Group | Read all entities, the DMA and the data request progress; change nothing |
 | External auditor | Group, until end date | Read all entities, the DMA and the audit log; change nothing |
-| Entity manager | One entity | Read and change data of that entity; submit it |
-| Entity user | One entity | Read and change data of that entity |
+| Entity manager | One entity | Read and answer the questions of that entity, add sites; submit when everything is complete |
+| Entity user | One entity | Read and answer the questions of that entity, add sites |
 
 Data can only change while the period is open and the entity is not submitted. All rules are in one place: `src/access/policy.py`.

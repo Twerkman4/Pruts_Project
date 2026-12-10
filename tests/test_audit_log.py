@@ -7,7 +7,8 @@ from django.urls import reverse
 from accounts import services as account_services
 from audit.models import AuditAction, AuditLogEntry
 from audit.services import record, verify_chain
-from submissions.services import reopen_entity, save_note, submit_entity
+from datarequests.services import add_site, update_site
+from submissions.services import reopen_entity, submit_entity
 from tenancy import services as tenancy_services
 
 
@@ -81,8 +82,8 @@ def test_every_listed_action_creates_an_entry(fx, client_for):
     account_services.remove_role(admin, assignment)
     account_services.reset_password(admin, group, user)
     account_services.reset_two_factor(admin, group, user)
-    save_note(fx.users["user_a"], fx.entities["A"], "first")
-    save_note(fx.users["user_a"], fx.entities["A"], "second")
+    site = add_site(fx.users["user_a"], fx.entities["A"], "Plant A1", "production", "NL")
+    update_site(fx.users["user_a"], site, name="Plant A1 North")
     submit_entity(fx.users["manager_a"], fx.entities["A"])
     reopen_entity(admin, fx.entities["A"], "Correction")
     tenancy_services.set_period_status(admin, period, "closed")

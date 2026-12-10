@@ -3,14 +3,14 @@
 import pytest
 from django.urls import reverse
 
-from submissions.models import EntityNote
+from datarequests.models import Site
 from submissions.services import submit_entity
 
 
 def entity_requests(entity_id):
     return [
         ("get", reverse("submissions:entity_detail", args=[entity_id]), {}),
-        ("post", reverse("submissions:note_save", args=[entity_id]), {"text": "hello"}),
+        ("post", reverse("datarequests:site_add", args=[entity_id]), {"name": "Plant X", "site_type": "office", "country": "NL"}),
         ("post", reverse("submissions:submit", args=[entity_id]), {}),
         ("post", reverse("submissions:reopen", args=[entity_id]), {"reason": "test"}),
     ]
@@ -58,8 +58,8 @@ def test_reopen_by_entity_a_refused_on_submitted_entity_b(fx, client_for):
 
 def test_no_data_of_entity_b_is_changed(fx, client_for):
     client = client_for(fx.users["user_a"])
-    client.post(reverse("submissions:note_save", args=[fx.entities["B"].id]), {"text": "intrusion"})
-    assert not EntityNote.objects.filter(entity=fx.entities["B"]).exists()
+    client.post(reverse("datarequests:site_add", args=[fx.entities["B"].id]), {"name": "Plant X", "site_type": "office", "country": "NL"})
+    assert not Site.objects.filter(entity=fx.entities["B"]).exists()
 
 
 def test_entity_page_of_b_does_not_show_in_a_users_home(fx, client_for):
