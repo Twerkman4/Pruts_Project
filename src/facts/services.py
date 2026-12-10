@@ -1,0 +1,184 @@
+"""The fact layer (SPEC 5.7): every stored value of a period as one row with the same columns: 8 fixed dimensions,
+UD1-UD8, the amount and where it comes from. A read model: it changes no data and stores nothing. Exports and
+overviews read facts from here, so each new topic is mapped once.
+
+Amounts are exact decimals; nothing is calculated here except unit changes that are exact (kg to tonnes)."""
+
+from dataclasses import dataclass, field
+from decimal import Decimal
+
+from access.policy import Action, require
+from calculations import energy_mix
+from calculations.models import CalculationRun
+from esrs import catalogue
+
+from . import dimensions as dim
+from . import mapping
+
+KG_PER_TONNE = Decimal("1000")
+TEXT_LIMIT = 2000  # long narrative texts are cut in the export; the full text stays in the tool
+
+
+@dataclass
+class Fact:
+    entity: str
+    parent: str
+    period: str
+    datapoint: str
+    unit: str
+    origin: str
+    line: str  # fixed unique number of the source row, e.g. ANS-12 (answer 12)
+    amount: Decimal | None = None
+    text: str = ""
+    site: str = dim.NONE
+    scenario: str = dim.SCENARIO_ACTUAL
+    ud: dict = field(default_factory=dict)  # "ud1".."ud8" -> member key
+    method: str = ""
+    factor: str = ""
+    entered_by: str = ""
+    entered_at: object = None
+
+    @property
+    def reference(self):
+        return reference(self.datapoint)
+
+    def value(self, column):
+        if column in dim.USER_DEFINED:
+            return self.ud.get(column, dim.NONE)
+        if column == "reference":
+            return self.reference
+        return getattr(self, column)
+
+
+def reference(datapoint_id):
+    """Where the regulation asks the datapoint, e.g. 'ESRS E1 §26(c)', from the official catalogue."""
+    d = catalogue.load().datapoint(datapoint_id)
+    number, *letters = d["paragraph"].split()
+    standard = "ESRS 2" if d["topic"] == "ESRS2" else f"ESRS {d['topic']}"
+    return f"{standard} §{number}" + "".join(f"({x})" for x in letters)
+
+
+def _origin(label_or_quality):
+    if label_or_quality in ("measured", "calculated", "estimated"):
+        return label_or_quality
+    if label_or_quality.startswith("estimated"):
+        return "estimated"
+    return "calculated"
+
+
+def _parent(entity, group):
+    return entity.unit.name if entity.unit_id else group.name
+
+
+def _run(group, period):
+    """The approved run of the period, else the latest run."""
+    from review.services import approved_run_id
+
+    run_id = approved_run_id(period)
+    runs = CalculationRun.objects.filter(group=group, period=period)
+    return runs.filter(pk=run_id).first() if run_id else runs.first()
+
+
+def _answer_facts(period, entities, group):
+    from datarequests.models import Answer, AnswerLabel
+
+    rows = (Answer.objects.filter(requested_question__request__period=period, entity__in=entities)
+            .exclude(label=AnswerLabel.NOT_APPLICABLE).exclude(value__isnull=True)
+            .select_related("entity__unit", "site", "entered_by", "requested_question__question").order_by("id"))
+    for a in rows:
+        key = a.requested_question.question.key
+        datapoint = mapping.question_datapoint(key, a.kind)
+        if datapoint is None:
+            continue
+        carrier = mapping.KIND_CARRIER.get(a.kind) or mapping.QUESTION_CARRIER.get(key)
+        ud = {"ud5": "consolidated_group"}
+        if carrier:
+            ud["ud1"] = carrier
+        yield Fact(entity=a.entity.name, parent=_parent(a.entity, group), period=period.name, datapoint=datapoint,
+                   unit=a.unit, origin=_origin(a.label), line=f"ANS-{a.id}", amount=a.value, text=a.text,
+                   site=a.site.name if a.site_id else dim.NONE, ud=ud, method=f"{key}{':' + a.kind if a.kind else ''}",
+                   entered_by=a.entered_by.full_name, entered_at=a.entered_at)
+
+
+def _spend_facts(period, entities, group):
+    from scope3.models import SpendLine
+
+    for s in (SpendLine.objects.filter(period=period, entity__in=entities)
+              .select_related("entity__unit", "spend_category", "entered_by").order_by("id")):
+        yield Fact(entity=s.entity.name, parent=_parent(s.entity, group), period=period.name, datapoint=mapping.SPEND_DATAPOINT,
+                   unit=s.currency, origin=_origin(s.label), line=f"SPL-{s.id}", amount=s.amount, text=s.spend_category.name,
+                   ud={"ud4": f"scope3_cat{s.spend_category.scope3_number}", "ud5": "consolidated_group"},
+                   entered_by=s.entered_by.full_name, entered_at=s.entered_at)
+
+
+def _emission_facts(run, entities, group, period):
+    for r in (run.emissions.filter(entity__in=entities, status="ok")
+              .select_related("entity__unit", "site", "entered_by", "factor__library_version").order_by("id")):
+        datapoint, category = mapping.EMISSION_DATAPOINT[(r.scope, r.method)]
+        if r.scope == 3:
+            category = f"scope3_cat{r.scope3_category}"
+        factor = ""
+        if r.factor_value is not None:
+            version = f" ({r.factor.library_version.name} {r.factor.library_version.version})" if r.factor_id else ""
+            factor = f"{r.factor_value.normalize():f} {r.factor_unit}{version}"
+        yield Fact(entity=r.entity.name, parent=_parent(r.entity, group), period=period.name, datapoint=datapoint,
+                   unit="tCO2e", origin=_origin(r.data_quality), line=f"EMR-{r.id}", amount=r.kg_co2e / KG_PER_TONNE,
+                   site=r.site.name if r.site_id else dim.NONE, ud={"ud4": category, "ud5": "consolidated_group"},
+                   method=r.method, factor=factor, entered_by=r.entered_by.full_name, entered_at=r.entered_at)
+
+
+def _energy_facts(run, entities, group, period):
+    for e in run.energy.filter(entity__in=entities, status="ok").select_related("entity__unit", "site").order_by("id"):
+        yield Fact(entity=e.entity.name, parent=_parent(e.entity, group), period=period.name, datapoint=mapping.ENERGY_DATAPOINT,
+                   unit="MWh", origin="calculated", line=f"ENR-{e.id}", amount=e.mwh,
+                   site=e.site.name if e.site_id else dim.NONE, ud={"ud1": e.carrier, "ud5": "consolidated_group"},
+                   entered_at=run.started_at)
+
+
+def _mix_facts(run, entities, group, period):
+    """The E1-7 split per entity. The total (E1-7_01) comes from the energy lines, so it is not repeated here."""
+    for entity in entities:
+        mix = energy_mix.calculate(energy_mix.lines_of_run(run, entity))
+        for key, datapoint in energy_mix.DATAPOINTS.items():
+            if key == "total":
+                continue
+            yield Fact(entity=entity.name, parent=_parent(entity, group), period=period.name, datapoint=datapoint,
+                       unit="MWh", origin="calculated", line=f"MIX-{run.id}-{entity.id}-{key}", amount=mix.totals[key],
+                       ud={"ud5": "consolidated_group"}, method="aib_residual_mix", entered_at=run.started_at)
+
+
+def _group_facts(period, group):
+    from disclosures.models import NarrativeAnswer
+    from esrs.models import DatapointAnswer
+
+    for a in DatapointAnswer.objects.filter(period=period, not_applicable=False).select_related("updated_by").order_by("id"):
+        _, unit, _ = catalogue.ask_of(catalogue.load().datapoint(a.datapoint_id))
+        yield Fact(entity=group.name, parent=dim.NONE, period=period.name, datapoint=a.datapoint_id, unit=unit or dim.NONE,
+                   origin="measured", line=f"GRA-{a.id}", amount=a.value, text=a.text[:TEXT_LIMIT],
+                   ud={"ud3": a.part} if a.part else {}, entered_by=a.updated_by.full_name, entered_at=a.updated_at)
+    for n in (NarrativeAnswer.objects.filter(section__period=period, not_applicable=False)
+              .select_related("updated_by").order_by("id")):
+        amount = n.amount if n.amount is not None else (Decimal(n.year) if n.year else None)
+        unit = "EUR" if n.amount is not None else ("year" if n.year else dim.NONE)
+        yield Fact(entity=group.name, parent=dim.NONE, period=period.name, datapoint=n.datapoint_id, unit=unit,
+                   origin="measured", line=f"NAR-{n.id}", amount=amount, text=n.text[:TEXT_LIMIT],
+                   entered_by=n.updated_by.full_name if n.updated_by_id else "", entered_at=n.updated_at)
+
+
+def facts(actor, group, period, entity=None) -> list[Fact]:
+    """All facts of the period. With an entity: only that entity's facts (entity users never see other entities or the
+    group answers). Rights are checked on the server."""
+    if entity is not None:
+        require(actor, Action.VIEW_ENTITY_DATA, entity, period)
+        entities = [entity]
+    else:
+        require(actor, Action.VIEW_GROUP, group)
+        entities = list(group.entities.select_related("unit").order_by("name"))
+    out = list(_answer_facts(period, entities, group)) + list(_spend_facts(period, entities, group))
+    run = _run(group, period)
+    if run is not None:
+        out += list(_emission_facts(run, entities, group, period)) + list(_energy_facts(run, entities, group, period))
+        out += list(_mix_facts(run, entities, group, period))
+    if entity is None:
+        out += list(_group_facts(period, group))
+    return out

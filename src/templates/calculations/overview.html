@@ -2,7 +2,7 @@
 {% block title %}{% t "calc.title" %}{% endblock %}
 {% block breadcrumbs %}<span class="sep">/</span><span>{% t "nav.section.e1" %}</span><span class="sep">/</span><span>{% t "calc.title" %}</span>{% endblock %}
 {% block page_title %}{% t "calc.title" %}{% endblock %}
-{% block commands %}{% if period and can_run %}<form method="post" action="{% url 'calculations:start' group.id %}">{% csrf_token %}<button type="submit">{% t "calc.run" %}</button></form>{% endif %}{% endblock %}
+{% block commands %}{% if period %}<a class="button secondary" href="{% url 'facts:group_export' group.id %}" title="{% t 'facts.download_help' %}">{% t "facts.download" %}</a>{% endif %}{% if period and can_run %}<form method="post" action="{% url 'calculations:start' group.id %}">{% csrf_token %}<button type="submit">{% t "calc.run" %}</button></form>{% endif %}{% endblock %}
 {% block page_help %}<p class="help">{% t "calc.help" %}</p>{% endblock %}
 {% block work %}
 {% if not period %}
