@@ -1,8 +1,10 @@
-{% extends "base.html" %}
+{% extends "patterns/detail.html" %}
 {% block title %}{% t "access.title" %}{% endblock %}
-{% block content %}
-<h1>{% t "access.title" %}</h1>
-<p>{{ reason }}</p>
-<p class="help">{% t "access.help" %}</p>
-<a class="button" href="{% url 'core:home' %}">{% t "nav.back_home" %}</a>
+{% block page_title %}{% t "access.title" %}{% endblock %}
+{% block commands %}<a class="button" href="{% url 'core:home' %}">{% t "nav.back_home" %}</a>{% endblock %}
+{% block main %}
+<section class="panel">
+  <p>{{ reason }}</p>
+  <p class="help">{% t "access.help" %}</p>
+</section>
 {% endblock %}

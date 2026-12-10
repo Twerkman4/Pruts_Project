@@ -1,8 +1,6 @@
-{% extends "base.html" %}
+{% extends "patterns/auth.html" %}
 {% block title %}{% t "two_factor.codes.title" %}{% endblock %}
-{% block content %}
-<h1>{% t "two_factor.codes.title" %}</h1>
-<p class="help">{% t "two_factor.codes.help" %}</p>
-<div class="card"><ul>{% for code in codes %}<li><code class="secret">{{ code }}</code></li>{% endfor %}</ul></div>
-<a class="button" href="{% url 'core:home' %}">{% t "two_factor.codes.continue" %}</a>
-{% endblock %}
+{% block page_title %}{% t "two_factor.codes.title" %}{% endblock %}
+{% block page_help %}<p class="help">{% t "two_factor.codes.help" %}</p>{% endblock %}
+{% block form %}<ul>{% for code in codes %}<li><code class="secret">{{ code }}</code></li>{% endfor %}</ul>{% endblock %}
+{% block after_form %}<a class="button" href="{% url 'core:home' %}">{% t "two_factor.codes.continue" %}</a>{% endblock %}

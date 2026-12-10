@@ -1,9 +1,8 @@
-{% extends "base.html" %}
+{% extends "patterns/auth.html" %}
 {% block title %}{% t "two_factor.setup.title" %}{% endblock %}
-{% block content %}
-<h1>{% t "two_factor.setup.title" %}</h1>
-<p class="help">{% t "two_factor.setup.help" %}</p>
-<div class="card">
+{% block page_title %}{% t "two_factor.setup.title" %}{% endblock %}
+{% block page_help %}<p class="help">{% t "two_factor.setup.help" %}</p>{% endblock %}
+{% block form %}
   <ol>
     <li>{% t "two_factor.setup.step1" %}</li>
     <li>{% t "two_factor.setup.step2" %}</li>
@@ -15,5 +14,4 @@
     {% include "form_fields.html" %}
     <button type="submit">{% t "two_factor.setup.submit" %}</button>
   </form>
-</div>
 {% endblock %}
