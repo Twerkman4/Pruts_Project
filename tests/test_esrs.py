@@ -1,7 +1,7 @@
 """ESRS datapoint catalogue and phase-in choices (SPEC 5.6, tasks/step-12-datapoints-phase-in.md)."""
 
-import hashlib
 import json
+from decimal import Decimal
 from pathlib import Path
 
 import pytest
@@ -53,9 +53,10 @@ def test_paragraph_text_equals_the_hand_checked_e1_file(db):
 
 def test_e1_coverage_counts(db):
     e1 = services.overview(None, "E1")[0]
-    # E1-1 to E1-6: 36 of 44 (8 target values by scope and intensity not yet); E1-7 and E1-8: 7 calculated
-    assert e1["total"] == 87 and e1["in_tool"] == 43
-    assert {dr["code"] for dr in e1["drs"] if not any(r["where"] for r in dr["rows"])} == {"E1-9", "E1-10", "E1-11"}
+    # E1-1 to E1-6: all 44; E1-7 and E1-8: 12 calculated and 1 group answer; E1-9 to E1-11: 26 group answers
+    assert e1["total"] == 87 and e1["in_tool"] == 83
+    missing = {r["dp"]["id"] for dr in e1["drs"] for r in dr["rows"] if not r["where"]}
+    assert missing == {f"ESRS26_E1-7_{n:02d}" for n in (5, 8, 10)} | {"ESRS26_E1-8_06"}
 
 
 # Phase-in choices ----------------------------------------------------------------------------------------------------
@@ -147,3 +148,70 @@ def test_admin_switch_over_http(fx, client_for, period):
 
 def test_unknown_topic_is_not_found(fx, client_for, period):
     assert client_for(fx.users["admin"]).get(reverse("esrs:topic", args=[fx.groups["northwind"].id, "X9"])).status_code == 404
+
+
+# Group answers (E1-8 to E1-11) -----------------------------------------------------------------------------------------------
+
+def test_group_answers_are_checked_and_logged(fx, period):
+    admin = fx.users["admin"]
+    a = services.save_group_answer(admin, period, "ESRS26_E1-8_02", value="12.5")
+    assert a.value == Decimal("12.5")
+    with pytest.raises(services.EsrsError, match="percent"):
+        services.save_group_answer(admin, period, "ESRS26_E1-8_02", value="101")
+    with pytest.raises(services.EsrsError, match="value_number"):
+        services.save_group_answer(admin, period, "ESRS26_E1-10_02", value=12.5)  # a float is never accepted
+    with pytest.raises(services.EsrsError, match="part"):
+        services.save_group_answer(admin, period, "ESRS26_E1-11_01", value="10")  # needs a time horizon
+    services.save_group_answer(admin, period, "ESRS26_E1-11_01", "short", value="1000000.00")
+    with pytest.raises(services.EsrsError, match="reason_required"):
+        services.save_group_answer(admin, period, "ESRS26_E1-9_01", not_applicable=True)
+    with pytest.raises(services.EsrsError, match="not_asked"):
+        services.save_group_answer(admin, period, "ESRS26_E1-1_01", text="Transition plan")
+    entries = AuditLogEntry.objects.filter(object_type="esrs.DatapointAnswer")
+    assert entries.count() == 2 and entries.first().new_value == {"text": "", "value": "12.5000", "not_applicable": False, "reason": ""}
+
+
+@pytest.mark.parametrize("role", ["reviewer", "auditor", "manager_a", "user_a", "other_admin"])
+def test_only_the_group_admin_answers(fx, period, role):
+    with pytest.raises(AccessDenied):
+        services.save_group_answer(fx.users[role], period, "ESRS26_E1-8_02", value="1")
+
+
+def test_group_answers_are_needed_for_the_e1_approval(fx, section, dma):
+    _complete(fx, section, dma)
+    assert disclosure_services.problems(section) == []
+    from esrs.models import DatapointAnswer
+
+    DatapointAnswer.objects.filter(datapoint_id="ESRS26_E1-10_02").delete()
+    assert ("disclosures.problem.group_answer_open", "ESRS26_E1-10_02") in disclosure_services.problems(section)
+    services.set_omitted(fx.users["admin"], section.period, "ESRS26_E1-10_02", True, "Phase-in.")
+    assert disclosure_services.problems(section) == []
+
+
+def test_group_answers_locked_after_e1_approval(fx, section, dma):
+    _complete(fx, section, dma)
+    disclosure_services.approve(fx.users["admin"], section)
+    with pytest.raises(AccessDenied):
+        services.save_group_answer(fx.users["admin"], section.period, "ESRS26_E1-8_02", value="5")
+    assert len(disclosure_services.content(section)["other_e1_answers"]) == len(
+        [p for d in services.group_asked("E1") for p in catalogue.ask_of(d)[2]])
+
+
+def test_answer_page_over_http(fx, client_for, period):
+    group = fx.groups["northwind"]
+    url = reverse("esrs:answers", args=[group.id, "E1"])
+    admin = client_for(fx.users["admin"])
+    page = admin.get(url).content.decode()
+    assert "Other ESRS E1 disclosures" in page and "ESRS26_E1-11_14" in page and "Short-term" in page
+    response = admin.post(url, {"v-ESRS26_E1-8_02-_": "7", "na-ESRS26_E1-9_01-_": "1", "r-ESRS26_E1-9_01-_": "No removals."})
+    assert response.status_code == 302
+    response = admin.post(url, {"v-ESRS26_E1-8_02-_": "8", "v-ESRS26_E1-10_02-_": "abc"})
+    assert response.status_code == 200 and "Nothing was saved" in response.content.decode()
+    from esrs.models import DatapointAnswer
+
+    assert DatapointAnswer.objects.get(datapoint_id="ESRS26_E1-8_02").value == Decimal("7")
+    reader = client_for(fx.users["reviewer"])
+    assert " disabled" in reader.get(url).content.decode()
+    assert reader.post(url, {"v-ESRS26_E1-8_02-_": "9"}).status_code == 403
+    assert client_for(fx.users["user_a"]).get(url).status_code == 403
+    assert admin.get(reverse("esrs:answers", args=[group.id, "E2"])).status_code == 404

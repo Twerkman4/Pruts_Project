@@ -10,6 +10,7 @@ from django.utils import timezone
 from access.policy import Action, current_period, require
 from audit.models import AuditAction
 from audit.services import record
+from core import numbers
 
 from .models import (
     Answer,
@@ -245,9 +246,11 @@ def _parse_value(value):
     if isinstance(value, float):
         raise DataRequestError("answer.error.value_number")  # never accept floats: exact decimals only
     try:
-        number = Decimal(str(value).strip())
-    except (InvalidOperation, ValueError):
+        number = numbers.parse(value)  # in the notation of the user (SPEC 5.7)
+    except (numbers.NumberFormatError, InvalidOperation, ValueError):
         raise DataRequestError("answer.error.value_number") from None
+    if number is None:
+        raise DataRequestError("answer.error.value_required")
     if not number.is_finite() or number < 0 or number > MAX_VALUE:
         raise DataRequestError("answer.error.value_number")
     if number.as_tuple().exponent < -6:

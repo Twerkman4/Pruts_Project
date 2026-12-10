@@ -1,12 +1,14 @@
 """Datapoint overview per ESRS topic, and the phase-in switch for the group admin (SPEC 5.6)."""
 
 from django.contrib import messages
+from django.db import transaction
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_POST
 
 from access.policy import Action, current_period, decide, require
+from core import numbers
 from core.texts import t
 from tenancy.models import ReportingGroup
 
@@ -53,6 +55,71 @@ def phase_in(request, group_id):
         messages.success(request, t("phase_in.omitted" if omitted else "phase_in.reported", id=datapoint_id))
     except KeyError:
         raise Http404 from None
-    except services.PhaseInError as exc:
+    except services.EsrsError as exc:
         messages.error(request, t(str(exc)))
     return redirect(reverse("esrs:topic", args=[group.id, dp["topic"]]) + f"#{datapoint_id}")
+
+
+class _Rollback(Exception):
+    pass
+
+
+def _rows(period, topic_code):
+    from .models import DatapointAnswer
+
+    answers = {(a.datapoint_id, a.part): a for a in DatapointAnswer.objects.filter(period=period)} if period else {}
+    omitted = services.omitted_ids(period)
+    rows = []
+    for d in services.group_asked(topic_code):
+        kind, unit, parts = catalogue.ask_of(d)
+        for part in parts:
+            a = answers.get((d["id"], part))
+            rows.append({
+                "dp": d, "kind": kind, "unit": unit, "part": part, "key": f"{d['id']}-{part or '_'}", "answer": a,
+                "omitted": d["id"] in omitted, "error": "",
+                "value": numbers.format_number(None if a is None else a.value),
+                "text": a.text if a else "", "na": bool(a and a.not_applicable), "reason": a.reason if a else "",
+            })
+    return rows
+
+
+def answers(request, group_id, code):
+    """The topic's datapoints that the group answers on one page (SPEC 5.6)."""
+    group, period = _group(request, group_id)
+    if period is None or not services.group_asked(code):
+        raise Http404
+    rows = _rows(period, code)
+    can_edit = bool(decide(request.user, Action.EDIT_DISCLOSURE, group, period))
+    if request.method == "POST":
+        require(request.user, Action.EDIT_DISCLOSURE, group, period)
+        data = request.POST
+        for r in rows:
+            r["value"], r["text"] = data.get(f"v-{r['key']}", r["value"]), data.get(f"x-{r['key']}", r["text"])
+            r["na"], r["reason"] = data.get(f"na-{r['key']}") == "1", data.get(f"r-{r['key']}", r["reason"])
+        changed = 0
+        try:
+            with transaction.atomic():
+                for r in rows:
+                    empty = not (str(r["value"]).strip() or r["text"].strip() or r["na"])
+                    if empty and r["answer"] is None:
+                        continue
+                    try:
+                        before = r["answer"] and services._snapshot(r["answer"])
+                        saved = services.save_group_answer(request.user, period, r["dp"]["id"], r["part"], text=r["text"],
+                                                           value=r["value"], not_applicable=r["na"], reason=r["reason"])
+                        changed += before != services._snapshot(saved)
+                    except services.EsrsError as exc:
+                        r["error"] = str(exc)
+                if any(r["error"] for r in rows):
+                    raise _Rollback
+        except _Rollback:
+            messages.error(request, t("grid.error.not_saved"))
+        else:
+            if changed:
+                messages.success(request, t("grid.saved", count=changed))
+            return redirect(request.path)
+    return render(request, "esrs/answers.html", {
+        "group": group, "period": period, "code": code, "rows": rows, "can_edit": can_edit,
+        "topic": next(tp for tp in catalogue.load().topics if tp["code"] == code), "paragraphs": catalogue.load().data["paragraphs"],
+        "problems": services.group_problems(period, code),
+    })

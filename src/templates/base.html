@@ -19,6 +19,15 @@
     {% if user.is_authenticated %}
     <div class="user">
       <span>{{ user.email }}</span>
+      <form method="post" action="{% url 'accounts:number_format' %}" class="number-format">{% csrf_token %}
+        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+        <label for="number-format">{% t "account.number_format" %}</label>
+        <select id="number-format" name="number_format">
+          <option value="nl"{% if user.number_format == "nl" %} selected{% endif %}>1.234,56</option>
+          <option value="en"{% if user.number_format == "en" %} selected{% endif %}>1,234.56</option>
+        </select>
+        <button type="submit" class="secondary" style="margin:0">{% t "account.number_format_apply" %}</button>
+      </form>
       <form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}
         <button type="submit" class="secondary" style="margin:0">{% t "nav.logout" %}</button>
       </form>
@@ -54,5 +63,6 @@
       {% block content %}{% endblock %}
     </main>
   </div>
+{% block scripts %}{% endblock %}
 </body>
 </html>

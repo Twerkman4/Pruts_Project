@@ -513,6 +513,10 @@ def problems(section):
             for part in ask.parts or ("",):
                 if not answer_is_given(answers.get((ask.datapoint_id, part)), ask):
                     out.append(("disclosures.problem.datapoint_open", ask.datapoint_id + (f" ({part})" if part else "")))
+    from esrs.services import group_problems
+
+    for label in group_problems(section.period, "E1"):  # E1-8 to E1-11 on the page "Other E1 disclosures" (SPEC 5.6)
+        out.append(("disclosures.problem.group_answer_open", label))
     for kind, queryset, reason in [
         ("policies", section.policies.all(), section.no_policies_reason),
         ("actions", section.actions.all(), section.no_actions_reason),
@@ -538,6 +542,12 @@ def _omitted(period):
     return omitted_ids(period)
 
 
+def _group_content(period):
+    from esrs.services import group_content
+
+    return group_content(period, "E1")
+
+
 def content(section):
     """The full content of the section, as stored at approval."""
     return normalise(
@@ -546,6 +556,7 @@ def content(section):
             "switches": {s: getattr(section, s) for s in structure.SWITCHES},
             "phase_in_category": section.phase_in_category,
             "omitted_by_phase_in": sorted(_omitted(section.period)),
+            "other_e1_answers": _group_content(section.period),
             "no_items_reasons": {
                 "policies": section.no_policies_reason,
                 "actions": section.no_actions_reason,

@@ -27,6 +27,10 @@ class User(AbstractBaseUser):
     is_active = models.BooleanField(default=True)
     must_change_password = models.BooleanField(default=True)
     show_entities = models.BooleanField(default=False, help_text="Menu preference for group roles: list every entity in the left menu")
+    number_format = models.CharField(
+        max_length=5, choices=[("nl", "1.234,56"), ("en", "1,234.56")], default="nl",
+        help_text="Notation of numbers on screens, in pasted values and in exports (SPEC 5.7)",
+    )
     created_at = models.DateTimeField(auto_now_add=True)
 
     objects = UserManager()

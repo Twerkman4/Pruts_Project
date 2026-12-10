@@ -51,6 +51,25 @@ def toggle_entities_view(request):
     return redirect(target)
 
 
+@require_POST
+@login_required
+def number_format_view(request):
+    """The notation of numbers for this user (SPEC 5.7). Changes no data or rights."""
+    from core import numbers
+
+    user = request.user
+    choice = request.POST.get("number_format", "")
+    if choice in numbers.CHOICES and choice != user.number_format:
+        old = {"number_format": user.number_format}
+        user.number_format = choice
+        user.save(update_fields=["number_format"])
+        record(AuditAction.UPDATE, actor=user, obj=user, old=old, new={"number_format": choice})
+    target = request.POST.get("next", "")
+    if not url_has_allowed_host_and_scheme(target, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
+        target = reverse("core:home")
+    return redirect(target)
+
+
 @login_required
 def password_change_view(request):
     form = PasswordChangeForm(request.user, data=request.POST or None)

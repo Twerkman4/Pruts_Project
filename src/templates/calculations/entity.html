@@ -41,5 +41,6 @@
     <td>{% if row.r.status == "ok" %}{{ row.mwh }}{% else %}<span class="badge warn">{% t "calc.status."|add:row.r.status %}</span>{% endif %}</td><td>{{ row.renewable }}</td></tr>
   {% empty %}<tr><td colspan="5">{% t "calc.no_results" %}</td></tr>{% endfor %}
 </table>
+{% include "calculations/energy_mix.html" %}
 {% endif %}
 {% endblock %}

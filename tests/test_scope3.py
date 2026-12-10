@@ -419,7 +419,7 @@ def test_entity_page_shows_the_rules_and_own_amounts(fx, client_for, amounts):
     page = client_for(fx.users["user_a"]).get(reverse("scope3:entity", args=[fx.entities["A"].id])).content.decode()
     for key in ["scope3.rule.third_party", "scope3.rule.no_intercompany", "scope3.rule.no_vat"]:
         assert t(key) in page
-    assert "125000.00 EUR" in page and "61000.00" not in page
+    assert "125.000,00 EUR" in page and "61.000,00" not in page
 
 
 def test_entity_can_add_and_edit_an_amount_on_screen(fx, client_for, group, short_list):
@@ -428,7 +428,7 @@ def test_entity_can_add_and_edit_an_amount_on_screen(fx, client_for, group, shor
     page = client.get(reverse("scope3:entity", args=[a.id])).content.decode()
     assert 'value="EUR" selected' in page and 'value="NLD" selected' in page
     steel = _category(group, "steel_iron")
-    data = {"spend_category": steel.id, "amount": "2500.50", "currency": "EUR", "supplier_country": "NLD", "label": "measured"}
+    data = {"spend_category": steel.id, "amount": "2.500,50", "currency": "EUR", "supplier_country": "NLD", "label": "measured"}
     assert client.post(reverse("scope3:line_add", args=[a.id]), data).status_code == 302
     line = SpendLine.objects.get(entity=a)
     assert line.amount == Decimal("2500.50") and line.entered_by == fx.users["user_a"]
@@ -460,7 +460,7 @@ def test_admin_manages_on_screen(fx, client_for, group, period, request_):  # no
 
 def test_emissions_overview_shows_scope3(fx, client_for, run):
     page = client_for(fx.users["reviewer"]).get(reverse("calculations:overview", args=[fx.groups["northwind"].id])).content.decode()
-    assert t("calc.col.scope3") in page and "370.933" in page and t("calc.scope3_title") in page
+    assert t("calc.col.scope3") in page and "370,933" in page and t("calc.scope3_title") in page
     page = client_for(fx.users["user_a"]).get(reverse("calculations:entity", args=[fx.entities["A"].id])).content.decode()
-    for text in ["Steel and iron", "6.837400 CNY per USD", "Estimated (spend-based)", "purchaser price", "148.466"]:
+    for text in ["Steel and iron", "6,837400 CNY per USD", "Estimated (spend-based)", "purchaser price", "148,466"]:
         assert text in page, text

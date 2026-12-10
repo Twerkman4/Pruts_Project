@@ -145,6 +145,24 @@ Each decision has a date, the choice, and the reason. The owner approved all dec
 - **Phase-in choice per period and datapoint** in its own table (`esrs.PhaseInChoice`), never deleted; the audit trail keeps every change. It only switches off completeness checks; rights are unchanged.
 - **"In the tool" is an explicit list,** not a search: E1 disclosures asks, the GDR items, and the seven E1-7/E1-8 datapoints that the calculation fills.
 
+## 2026-12-10 · Other E1 disclosures (step 13)
+
+- **Generic group answers** (`esrs.DatapointAnswer`) for datapoints without a screen of their own. The way a datapoint is asked follows its EFRAG data type (text, or an exact number in a fixed unit); "Time horizon*" gives one answer per horizon. New topics reuse this page.
+- **Same lock as E1:** editing uses the E1 disclosure rights, so the answers lock with the E1 approval and are part of its record.
+
+## 2026-12-10 · Energy mix E1-7 (step 14)
+
+- **Calculated on display, not stored.** `calculations/energy_mix.py` splits the stored energy lines of a run with the residual mix shares, so a run stays unchanged. Exact decimals, rounded with the engine's `q`.
+- **Shares from the official file.** Table 2 of the AIB 2025 PDF is read by `factors.extract.extract_aib_composition` (map file in `reference/factors/`); the stored extract must equal a fresh read (test). Each row must add up to 100 % within 0.01.
+- **Open, not guessed:** lines without a source for the split stay in the total and are listed with a reason.
+
+## 2026-12-10 · Number format per user and paste from Excel (step 15)
+
+- **One place for notation:** `core/numbers.py`. A middleware sets the notation of the logged-in user for the request; outside a request (services, tests, audit values) the plain notation (`1234.56`) is used, so stored and logged values never depend on a user.
+- **Strict reading:** a number must fit the notation of the user exactly (grouping in threes, one decimal mark). `12.5` is refused for a user with `1.234,56`; the tool does not guess.
+- **Django decimal fields** become text boxes with the user's notation (`core.forms.NotationDecimalField`), because a browser number box only knows the point.
+- **Paste in the browser only fills the fields** (`core/static/core/grid-paste.js`); the server checks and saves as before. The script is checked in a real browser during the step; the server side is in the test suite.
+
 ## Open · Hosting
 
 - EU only. Not needed for step 02 (everything runs locally and in CI). Proposal: Scaleway (Amsterdam or Paris), with managed PostgreSQL and S3-compatible object storage for evidence files. Decide before the first test environment.

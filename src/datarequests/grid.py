@@ -11,6 +11,8 @@ from django.db import transaction
 
 from access.policy import Action, require
 
+from core import numbers
+
 from . import services
 from .models import Answer, AnswerLabel, AnswerType, Level
 
@@ -73,9 +75,7 @@ class Section:
 
 
 def _value_text(value):
-    if value is None:
-        return ""
-    return format(value.normalize(), "f")
+    return numbers.format_number(value)  # in the notation of the user (SPEC 5.7)
 
 
 def topics_for(request, entity) -> list[str]:
@@ -143,8 +143,8 @@ def _changed(row) -> bool:
         return True
     if row.has_value and row.label != AnswerLabel.NOT_APPLICABLE:  # not applicable has no value to compare
         try:
-            return Decimal(row.value.strip()) != a.value
-        except (InvalidOperation, ValueError, TypeError):
+            return numbers.parse(row.value) != a.value
+        except (numbers.NumberFormatError, InvalidOperation, ValueError, TypeError):
             return True
     return False
 

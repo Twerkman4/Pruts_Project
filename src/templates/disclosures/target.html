@@ -11,7 +11,7 @@
 <table>
   <thead><tr><th>{% t "disclosures.col.kind" %}</th><th>{% t "disclosures.col.year" %}</th><th>{% t "disclosures.col.value" %}</th><th>{% t "disclosures.col.source" %}</th><th></th></tr></thead>
   {% for v in values %}
-  <tr><td>{% t "disclosures.value_kind."|add:v.kind %}</td><td>{{ v.year }}</td><td>{{ v.value }}</td>
+  <tr><td>{% t "disclosures.value_kind."|add:v.kind %}</td><td>{{ v.year }}</td><td>{{ v.value|num }}</td>
     <td>{% if v.from_run_id %}{% t "disclosures.values.from_run" run=v.from_run_id %}{% else %}{{ v.source }}{% endif %}</td>
     <td>{% if can_edit %}<form method="post" action="{% url 'disclosures:value_delete' group.id period.id v.id %}" class="inline-form">{% csrf_token %}<button class="secondary">{% t "disclosures.delete" %}</button></form>{% endif %}</td></tr>
   {% empty %}<tr><td colspan="5">{% t "disclosures.values.none" %}</td></tr>{% endfor %}

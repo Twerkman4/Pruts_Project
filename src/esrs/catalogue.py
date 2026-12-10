@@ -47,8 +47,13 @@ def load() -> Catalogue:
 # is "not yet in the tool". Only datapoints that the tool really fills are listed.
 CALCULATED = {  # Energy and emissions (E1-7, E1-8): calculated from the data request
     "ESRS26_E1-7_01": "calc",
+    "ESRS26_E1-7_02": "calc",  # E1-7 split: calculations/energy_mix.py (AIB residual mix, owner decision 10 Dec 2026)
+    "ESRS26_E1-7_03": "calc",
     "ESRS26_E1-7_04": "calc",
+    "ESRS26_E1-7_06": "calc",
     "ESRS26_E1-7_07": "calc",
+    "ESRS26_E1-7_09": "calc",
+    "ESRS26_E1-7_11": "calc",
     "ESRS26_E1-8_01": "calc",
     "ESRS26_E1-8_03": "calc",
     "ESRS26_E1-8_04": "calc",
@@ -56,14 +61,47 @@ CALCULATED = {  # Energy and emissions (E1-7, E1-8): calculated from the data re
 }
 
 
+# E1-6 values by scope and as intensity: the target screen asks the metric (absolute or intensity), the scopes, the
+# scope 2 method and the baseline, milestone and target values; together these give the datapoint.
+COVERED_BY_TARGETS = {f"ESRS26_E1-6_{n:02d}" for n in (2, 5, 6, 7, 8, 9, 10, 13)}
+
+# Datapoints the group answers on the topic's answer page (SPEC 5.6). A choice of the tool, not ESRS text.
+GROUP_ASKED = (
+    {"ESRS26_E1-8_02"}
+    | {f"ESRS26_E1-9_{n:02d}" for n in range(1, 11)}
+    | {f"ESRS26_E1-10_{n:02d}" for n in range(1, 3)}
+    | {f"ESRS26_E1-11_{n:02d}" for n in range(1, 15)}
+)
+
+# How the answer page asks a datapoint, by EFRAG data type: (kind, unit). Text, or an exact number in a fixed unit.
+KINDS = {
+    "narrative": ("text", ""), "semi-narrative": ("text", ""), "semi-narrative, narrative": ("text", ""), "**": ("text", ""),
+    "percent": ("number", "percent"), "monetary": ("number", "eur"), "ghgemissions": ("number", "tco2e"),
+    "mass": ("number", "tonnes"), "energy": ("number", "mwh"), "volume": ("number", "m3"), "integer": ("number", "count"),
+    "decimal": ("number", "decimal"), "gYear": ("number", "year"), "gyear": ("number", "year"),
+    "narrative, monetary": ("number_text", "eur"), "semi-narrative, monetary": ("number_text", "eur"),
+    "narrative, decimal": ("number_text", "decimal"),
+}
+TIME_HORIZONS = ("short", "medium", "long")
+
+
+def ask_of(datapoint):
+    """(kind, unit, parts) for the answer page. Parts are the time horizons when the list says they 'shall' be given."""
+    kind, unit = KINDS.get(datapoint["data_type"], ("text", ""))
+    parts = TIME_HORIZONS if datapoint["disaggregation"].startswith("Time horizon*") else ("",)
+    return kind, unit, parts
+
+
 # E1-4, E1-5 and E1-6 "in accordance with GDR-P/A/T": the policies, actions and targets screens of the E1 disclosures
 COVERED_BY_ITEMS = {"ESRS26_E1.GDR-P", "ESRS26_E1.GDR-A", "ESRS26_E1.GDR-T"}
 
 
 def where_in_tool(datapoint_id):
-    """'disclosures', 'calc' or '' (not yet in the tool)."""
+    """'disclosures', 'group', 'calc' or '' (not yet in the tool)."""
     from disclosures.structure import all_referenced_ids
 
-    if datapoint_id in all_referenced_ids() or datapoint_id in COVERED_BY_ITEMS:
+    if datapoint_id in all_referenced_ids() or datapoint_id in COVERED_BY_ITEMS or datapoint_id in COVERED_BY_TARGETS:
         return "disclosures"
+    if datapoint_id in GROUP_ASKED:
+        return "group"
     return CALCULATED.get(datapoint_id, "")

@@ -1,17 +1,23 @@
 """Datapoint overview and phase-in choices (SPEC 5.6, step 12). Every change checks access and writes the audit log."""
 
+from decimal import Decimal, InvalidOperation
+
 from django.db import transaction
 
 from access.policy import Action, is_period_approved, require
 from audit.models import AuditAction
 from audit.services import record
+from core import numbers
 
 from . import catalogue
-from .models import PhaseInChoice
+from .models import DatapointAnswer, PhaseInChoice
 
 
-class PhaseInError(ValueError):
+class EsrsError(ValueError):
     """Raised with a language-file key."""
+
+
+PhaseInError = EsrsError
 
 
 def omitted_ids(period) -> set[str]:
@@ -81,3 +87,90 @@ def overview(period, topic_code=None):
             "omitted": sum(1 for r in rows if r["omitted"]),
         })
     return topics
+
+
+# Group answers (datapoints without a screen of their own) -------------------------------------------------------------------
+
+MAX_VALUE = Decimal("99999999999999")
+
+
+def group_asked(topic_code):
+    """The datapoints of a topic that the group answers on the topic's answer page, in catalogue order."""
+    return [d for d in catalogue.load().datapoints if d["topic"] == topic_code and d["id"] in catalogue.GROUP_ASKED]
+
+
+def _parse(value, unit):
+    if value is None or str(value).strip() == "":
+        raise EsrsError("group_answer.error.value_required")
+    if isinstance(value, float):
+        raise EsrsError("group_answer.error.value_number")  # exact decimals only
+    try:
+        number = numbers.parse(value)  # in the notation of the user (SPEC 5.7)
+    except (numbers.NumberFormatError, InvalidOperation, ValueError):
+        raise EsrsError("group_answer.error.value_number") from None
+    if not number.is_finite() or number < 0 or number > MAX_VALUE or number.as_tuple().exponent < -4:
+        raise EsrsError("group_answer.error.value_number")
+    if unit == "percent" and number > 100:
+        raise EsrsError("group_answer.error.percent")
+    if unit in ("count", "year") and number != number.to_integral():
+        raise EsrsError("group_answer.error.whole_number")
+    return number
+
+
+def _snapshot(a):
+    return {"text": a.text, "value": None if a.value is None else str(Decimal(a.value).quantize(Decimal("0.0001"))), "not_applicable": a.not_applicable, "reason": a.reason}
+
+
+@transaction.atomic
+def save_group_answer(actor, period, datapoint_id, part="", *, text="", value=None, not_applicable=False, reason=""):
+    require(actor, Action.EDIT_DISCLOSURE, period.group, period)
+    if datapoint_id not in catalogue.GROUP_ASKED:
+        raise EsrsError("group_answer.error.not_asked")
+    kind, unit, parts = catalogue.ask_of(catalogue.load().datapoint(datapoint_id))
+    if part not in parts:
+        raise EsrsError("group_answer.error.part")
+    if is_period_approved(period):
+        raise PhaseInError("phase_in.error.period_approved")
+    text, reason = (text or "").strip(), (reason or "").strip()
+    number = None
+    if not_applicable:
+        if not reason:
+            raise EsrsError("group_answer.error.reason_required")
+        text = ""
+    else:
+        reason = ""
+        if kind in ("number", "number_text"):
+            number = _parse(value, unit)
+        if kind == "text" and not text:
+            raise EsrsError("group_answer.error.text_required")
+    answer = DatapointAnswer.objects.select_for_update().filter(period=period, datapoint_id=datapoint_id, part=part).first()
+    old = _snapshot(answer) if answer else None
+    if answer is None:
+        answer = DatapointAnswer(period=period, datapoint_id=datapoint_id, part=part)
+    answer.text, answer.value, answer.not_applicable, answer.reason, answer.updated_by = text, number, not_applicable, reason, actor
+    answer.save()
+    new = _snapshot(answer)
+    if old != new:
+        record(AuditAction.UPDATE if old else AuditAction.CREATE, actor=actor, obj=answer, old=old, new=new)
+    return answer
+
+
+def group_problems(period, topic_code):
+    """Group-asked datapoints of the topic that are not answered yet (left-out phase-ins excepted): list of labels."""
+    answers = {(a.datapoint_id, a.part): a for a in DatapointAnswer.objects.filter(period=period)}
+    omitted = omitted_ids(period)
+    out = []
+    for d in group_asked(topic_code):
+        if d["id"] in omitted:
+            continue
+        _, _, parts = catalogue.ask_of(d)
+        for part in parts:
+            if (d["id"], part) not in answers:
+                out.append(d["id"] + (f" ({part})" if part else ""))
+    return out
+
+
+def group_content(period, topic_code):
+    ids = {d["id"] for d in group_asked(topic_code)}
+    return [{"datapoint_id": a.datapoint_id, "part": a.part, **_snapshot(a)}
+            for a in DatapointAnswer.objects.filter(period=period, datapoint_id__in=ids)]

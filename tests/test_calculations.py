@@ -264,7 +264,7 @@ def test_entity_a_cannot_see_results_of_b(fx, client_for, run, role):
 
 def test_entity_sees_own_results_with_origin(fx, client_for, run):
     page = client_for(fx.users["user_a"]).get(reverse("calculations:entity", args=[fx.entities["A"].id])).content.decode()
-    for text in ["Natural gas", "CO2emissiefactoren.nl", "Factor missing", "Calculated from quantity", "Uma User", "32.449", "160.360"]:
+    for text in ["Natural gas", "CO2emissiefactoren.nl", "Factor missing", "Calculated from quantity", "Uma User", "32,449", "160,360"]:
         assert text in page, text
     assert "Office B2" not in page
 
@@ -273,7 +273,7 @@ def test_entity_sees_own_results_with_origin(fx, client_for, run):
 def test_group_roles_read_results(fx, client_for, run, role):
     client = client_for(fx.users[role])
     page = client.get(reverse("calculations:overview", args=[fx.groups["northwind"].id])).content.decode()
-    assert "80.566" in page and "Lines without a result" in page
+    assert "80,566" in page and "Lines without a result" in page
     assert client.get(reverse("calculations:entity", args=[fx.entities["B"].id])).status_code == 200
     expected = 302 if role == "admin" else 403
     assert client.post(reverse("calculations:start", args=[fx.groups["northwind"].id])).status_code == expected

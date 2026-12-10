@@ -1,6 +1,6 @@
 from django import forms
 
-from core.forms import TextLabelsMixin
+from core.forms import NotationDecimalField, TextLabelsMixin
 from core.texts import t
 
 from . import structure
@@ -69,7 +69,7 @@ class NarrativeForm(forms.Form):
                 answer = answers.get((ask.datapoint_id, part))
                 label = t(f"disclosures.part.{part}") if part else t("disclosures.answer.label")
                 if ask.kind == structure.AMOUNT:
-                    field = forms.DecimalField(required=False, max_digits=20, decimal_places=2, min_value=0, label=f"{label} ({t('disclosures.unit.eur')})")
+                    field = NotationDecimalField(required=False, max_digits=20, decimal_places=2, min_value=0, label=f"{label} ({t('disclosures.unit.eur')})")
                     initial = answer.amount if answer else None
                 elif ask.kind == structure.YEAR:
                     field = forms.IntegerField(required=False, min_value=1990, max_value=2100, label=label)

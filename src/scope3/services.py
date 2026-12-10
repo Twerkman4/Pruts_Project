@@ -11,6 +11,7 @@ from django.utils import timezone
 from access.policy import Action, current_period, is_period_approved, require
 from audit.models import AuditAction
 from audit.services import record
+from core import numbers
 from core.texts import t
 from factors.models import EeioLocation, EeioSector, ExchangeRate, FactorLibraryVersion, LibraryStatus
 
@@ -206,9 +207,11 @@ def _line_snapshot(line):
 
 def parse_amount(value):
     try:
-        amount = Decimal(str(value).strip().replace(" ", ""))
-    except (InvalidOperation, AttributeError):
+        amount = numbers.parse(value)  # in the notation of the user (SPEC 5.7)
+    except (numbers.NumberFormatError, InvalidOperation, AttributeError):
         raise Scope3Error("scope3.error.amount") from None
+    if amount is None:
+        raise Scope3Error("scope3.error.amount")
     if not amount.is_finite() or amount <= 0 or amount > MAX_AMOUNT or amount != amount.quantize(TWO_PLACES):
         raise Scope3Error("scope3.error.amount")
     return amount.quantize(TWO_PLACES)
