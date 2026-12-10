@@ -1,0 +1,167 @@
+{
+  "name": "AIB European Residual Mixes",
+  "version": "2025 results, version 1.0 (2026-05-26)",
+  "source": "Association of Issuing Bodies (AIB), European Residual Mixes 2025 results",
+  "source_url": "https://www.aib-net.org/sites/default/files/assets/eecs/Residual%20Mix/AIB_2025_Residual_Mix_Final%20Results_%2026052026.pdf",
+  "file": "aib-european-residual-mixes-2025-v1.0.pdf",
+  "file_sha256": "91b0b5786f8ba508a30fe4956eeae75d45a9ac6a5d4a66905a6c0c431172273d",
+  "published_on": "2026-05-26",
+  "year": 2025,
+  "residual_mix_percent": {
+    "BA": {
+      "renewable": "40.52",
+      "nuclear": "0.00",
+      "fossil": "59.48"
+    },
+    "BE": {
+      "renewable": "21.10",
+      "nuclear": "43.95",
+      "fossil": "34.95"
+    },
+    "BG": {
+      "renewable": "21.14",
+      "nuclear": "43.12",
+      "fossil": "35.74"
+    },
+    "CY": {
+      "renewable": "23.23",
+      "nuclear": "0.00",
+      "fossil": "76.77"
+    },
+    "CZ": {
+      "renewable": "18.69",
+      "nuclear": "35.56",
+      "fossil": "45.76"
+    },
+    "DE": {
+      "renewable": "1.60",
+      "nuclear": "0.00",
+      "fossil": "98.40"
+    },
+    "DK": {
+      "renewable": "17.92",
+      "nuclear": "16.22",
+      "fossil": "65.86"
+    },
+    "EE": {
+      "renewable": "19.39",
+      "nuclear": "17.13",
+      "fossil": "63.48"
+    },
+    "ES": {
+      "renewable": "5.41",
+      "nuclear": "39.68",
+      "fossil": "54.91"
+    },
+    "FI": {
+      "renewable": "17.74",
+      "nuclear": "30.88",
+      "fossil": "51.38"
+    },
+    "FR": {
+      "renewable": "9.86",
+      "nuclear": "85.83",
+      "fossil": "4.31"
+    },
+    "GB": {
+      "renewable": "23.96",
+      "nuclear": "19.41",
+      "fossil": "56.63"
+    },
+    "GR": {
+      "renewable": "20.69",
+      "nuclear": "0.99",
+      "fossil": "78.32"
+    },
+    "HR": {
+      "renewable": "21.35",
+      "nuclear": "12.84",
+      "fossil": "65.80"
+    },
+    "HU": {
+      "renewable": "18.04",
+      "nuclear": "13.70",
+      "fossil": "68.26"
+    },
+    "IE": {
+      "renewable": "26.15",
+      "nuclear": "0.00",
+      "fossil": "73.85"
+    },
+    "IS": {
+      "renewable": "16.20",
+      "nuclear": "19.20",
+      "fossil": "64.60"
+    },
+    "IT": {
+      "renewable": "9.78",
+      "nuclear": "4.62",
+      "fossil": "85.60"
+    },
+    "LT": {
+      "renewable": "4.54",
+      "nuclear": "6.84",
+      "fossil": "88.63"
+    },
+    "LU": {
+      "renewable": "22.90",
+      "nuclear": "17.07",
+      "fossil": "60.02"
+    },
+    "LV": {
+      "renewable": "31.08",
+      "nuclear": "12.42",
+      "fossil": "56.50"
+    },
+    "ME": {
+      "renewable": "44.77",
+      "nuclear": "11.17",
+      "fossil": "44.05"
+    },
+    "MT": {
+      "renewable": "5.96",
+      "nuclear": "8.40",
+      "fossil": "85.64"
+    },
+    "NO": {
+      "renewable": "19.18",
+      "nuclear": "18.67",
+      "fossil": "62.15"
+    },
+    "PL": {
+      "renewable": "18.69",
+      "nuclear": "0.39",
+      "fossil": "80.92"
+    },
+    "PT": {
+      "renewable": "21.88",
+      "nuclear": "12.66",
+      "fossil": "65.46"
+    },
+    "RO": {
+      "renewable": "44.78",
+      "nuclear": "22.81",
+      "fossil": "32.41"
+    },
+    "RS": {
+      "renewable": "14.13",
+      "nuclear": "1.27",
+      "fossil": "84.60"
+    },
+    "SE": {
+      "renewable": "57.81",
+      "nuclear": "9.50",
+      "fossil": "32.68"
+    },
+    "SI": {
+      "renewable": "24.70",
+      "nuclear": "11.49",
+      "fossil": "63.81"
+    },
+    "SK": {
+      "renewable": "11.93",
+      "nuclear": "35.68",
+      "fossil": "52.39"
+    }
+  }
+}

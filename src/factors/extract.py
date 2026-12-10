@@ -16,6 +16,7 @@ CO2EF_MAP = REFERENCE / "co2emissiefactoren-2026.map.json"
 AIB_MAP = REFERENCE / "aib-residual-mix-2025.map.json"
 CO2EF_WTT_MAP = REFERENCE / "co2emissiefactoren-2026-wtt.map.json"
 CORNERSTONE_MAP = REFERENCE / "cornerstone-eeio-v1-2026.map.json"
+AIB_COMPOSITION_MAP = REFERENCE / "aib-residual-mix-2025-composition.map.json"
 
 
 def sha256_of(path: Path) -> str:
@@ -108,6 +109,35 @@ def extract_aib_residual_mix(map_path: Path = AIB_MAP) -> dict:
     return _library(spec, source, factors)
 
 
+def extract_aib_composition(map_path: Path = AIB_COMPOSITION_MAP) -> dict:
+    """Share of renewable, nuclear and fossil sources in each country's residual mix, in % as printed (ESRS E1-7)."""
+    import pdfplumber
+
+    spec = json.loads(map_path.read_text(encoding="utf-8"))
+    source = map_path.parent / spec["file"]
+    mixes = {}
+    with pdfplumber.open(source) as pdf:
+        for page_number in spec["pages"]:
+            for line in (pdf.pages[page_number - 1].extract_text() or "").splitlines():
+                match = ROW.match(line.strip())
+                if not match:
+                    continue
+                country, rest = match.groups()
+                tokens = rest.split()
+                if len(tokens) != 17 or not tokens[0].endswith("%"):
+                    continue
+                shares = {name: str(Decimal(tokens[i].rstrip("%"))) for name, i in spec["columns"].items()}
+                if sum(Decimal(v) for v in shares.values()) not in (Decimal("99.99"), Decimal("100.00"), Decimal("100.01")):
+                    raise ValueError(f"Residual mix of {country} does not add up to 100%")
+                if country in mixes:
+                    raise ValueError("A country appears twice in the residual mix table")
+                mixes[country] = shares
+    data = _library(spec, source, [])
+    del data["factors"]
+    data["residual_mix_percent"] = dict(sorted(mixes.items()))
+    return data
+
+
 def _library(spec, source, factors):
     return {
         "name": spec["name"],
@@ -183,6 +213,7 @@ def write_extracts():
         (AIB_MAP, extract_aib_residual_mix),
         (CO2EF_WTT_MAP, extract_co2emissiefactoren),
         (CORNERSTONE_MAP, extract_cornerstone),
+        (AIB_COMPOSITION_MAP, extract_aib_composition),
     ]:
         data = extractor(map_path)
         extract_path(map_path).write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
