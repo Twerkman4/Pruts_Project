@@ -97,6 +97,7 @@ class DataRequest(models.Model):
     catalogue = models.ForeignKey(QuestionCatalogue, on_delete=models.PROTECT, related_name="+")
     assessment = models.ForeignKey("materiality.MaterialityAssessment", on_delete=models.PROTECT, related_name="+")
     material_sub_topics = models.JSONField(help_text="Codes of material sub-topics in the approved DMA, at start or last update")
+    scopes = models.JSONField(default=dict, help_text="Per material sub-topic: the 'applies to' choice of the approved DMA (SPEC 5.2)")
     based_on_approval_at = models.DateTimeField(help_text="approved_at of the DMA used")
     deadline = models.DateField()
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")

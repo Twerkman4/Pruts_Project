@@ -47,14 +47,15 @@
 <section class="panel">
 <h2>{% t "datarequest.questions_title" %}</h2>
 <table>
-  <thead><tr><th>{% t "entity.col.question" %}</th><th>{% t "datarequest.col.reason" %}</th><th>{% t "entity.col.status" %}</th></tr></thead>
-  {% for rq in requested %}
+  <thead><tr><th>{% t "entity.col.question" %}</th><th>{% t "datarequest.col.reason" %}</th><th>{% t "datarequest.col.applies_to" %}</th><th>{% t "entity.col.status" %}</th></tr></thead>
+  {% for row in requested %}{% with rq=row.rq %}
   <tr>
     <td>{% t "q."|add:rq.question.key|add:".title" %}</td>
     <td>{% if "always" in rq.reason_codes %}{% t "question.always" %}{% else %}{{ rq.reason_codes|join:", " }}{% endif %}</td>
+    <td>{% if row.applies_to_all %}{% t "dma.scope.all" %}{% else %}{{ row.names|join:", "|default:"–" }}{% endif %}</td>
     <td>{% if rq.is_required %}<span class="badge ok">{% t "datarequest.required" %}</span>{% else %}<span class="badge">{% t "question.no_longer_required" %}</span>{% endif %}</td>
   </tr>
-  {% endfor %}
+  {% endwith %}{% endfor %}
 </table>
 </section>
 {% endif %}
