@@ -3,13 +3,21 @@
 {% block breadcrumbs %}<span class="sep">/</span><span>{% t "nav.section.entities" %}</span><span class="sep">/</span><a href="{% url 'submissions:entity_detail' entity.id %}">{{ entity.name }}</a><span class="sep">/</span><span>{% t "grid.topic."|add:topic %}</span>{% endblock %}
 {% block page_title %}{% t "grid.topic."|add:topic %}{% endblock %}
 {% block commands %}
+  {% if can_edit %}
+  <button type="submit" form="grid" name="action" value="save">{% t "action.save" %}</button>
+  <button type="submit" form="grid" name="action" value="calculate" class="secondary">{% t "grid.save_calculate" %}</button>
+  {% else %}
+  <a class="button secondary" href="?calculate=1#preview">{% t "grid.calculate" %}</a>
+  {% endif %}
   {% for tp in topics %}{% if tp != "ESRS2" and tp != topic %}<a class="button secondary" href="{% url 'datarequests:topic' entity.id tp %}">{% t "grid.topic."|add:tp %}</a>{% endif %}{% endfor %}
   <a class="button secondary" href="{% url 'scope3:entity' entity.id %}">{% t "entity.scope3_link" %}</a>
   <a class="button secondary" href="{% url 'submissions:entity_detail' entity.id %}">{% t "nav.back" %}</a>
 {% endblock %}
 {% block page_help %}<p class="help">{{ entity.name }} · {% t "grid.help" %}</p>{% endblock %}
 {% block work %}
-<form method="post" id="grid">{% csrf_token %}
+<form method="post" id="grid" data-paste data-paste-done="{% t 'grid.paste.done' %}" data-paste-skipped="{% t 'grid.paste.skipped' %}" data-paste-unknown="{% t 'grid.paste.unknown' %}">{% csrf_token %}
+{% if can_edit %}<p class="helptext">{% t "grid.paste.help" %}</p>{% endif %}
+<p class="paste-message" role="status" hidden></p>
 {% for section in sections %}
 <section class="panel">
   <h2>{% t "grid.topic."|add:section.topic %}</h2>
@@ -81,3 +89,4 @@
 </div>
 </form>
 {% endblock %}
+{% block scripts %}{% load static %}<script src="{% static 'core/grid-paste.js' %}" defer></script>{% endblock %}
