@@ -59,14 +59,20 @@ def overview(request, group_id):
             EntitySubmission.objects.filter(period=period, status=SubmissionStatus.SUBMITTED).values_list("entity_id", flat=True)
         )
         progress = []
-        for entity in group.entities.filter(is_active=True).order_by("name"):
+        active = list(group.entities.filter(is_active=True).order_by("name"))
+        codes_per_entity = {e.id: services.codes_for_entity(data_request, e) for e in active}
+        for entity in active:
             row = entity_progress(data_request, entity)
             row["submitted"] = entity.id in locked
             progress.append(row)
+        requested = []
+        for rq in data_request.requested_questions.select_related("question"):
+            names = [e.name for e in active if services.applies_to_entity(rq, codes_per_entity[e.id])]
+            requested.append({"rq": rq, "applies_to_all": len(names) == len(active), "names": names})
         context.update(
             {
                 "progress": progress,
-                "requested": data_request.requested_questions.select_related("question"),
+                "requested": requested,
                 "needs_update": services.needs_update(data_request),
             }
         )
@@ -139,6 +145,8 @@ def _sub_topics(codes):
 def question(request, entity_id, rq_id, site_id=None):
     entity, data_request = _entity_and_request(request.user, entity_id)
     rq = get_object_or_404(RequestedQuestion.objects.select_related("question"), pk=rq_id, request=data_request)
+    if not services.applies_to_entity(rq, services.codes_for_entity(data_request, entity)):
+        raise Http404  # the sub-topics behind this question do not apply to this entity (SPEC 5.2)
     q = rq.question
     period = data_request.period
     can_edit = bool(decide(request.user, Action.EDIT_ENTITY_DATA, entity, period)) and rq.is_required

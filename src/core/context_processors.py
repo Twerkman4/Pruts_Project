@@ -59,6 +59,38 @@ def _steps(group, path):
     ]
 
 
+def _entity_steps(entity, path):
+    """Where one entity stands (SPEC 5.3): energy questions, scope 3 amounts, submitted, reviewed. Read only."""
+    from datarequests.services import is_complete, request_for
+    from review.models import ReviewStatus
+    from review.services import review_status
+    from scope3.models import Scope3Submission
+    from submissions.models import EntitySubmission
+
+    period = current_period(entity.group)
+    done = {}
+    if period is not None:
+        request = request_for(period)
+        energy = EntitySubmission.objects.filter(entity=entity, period=period).first()
+        scope3 = Scope3Submission.objects.filter(entity=entity, period=period).first()
+        done["questions"] = request is not None and is_complete(request, entity)
+        done["scope3"] = bool(scope3 and scope3.is_locked)
+        done["submitted"] = bool(energy and energy.is_locked)
+        done["reviewed"] = review_status(entity, period) == ReviewStatus.REVIEWED
+    detail = reverse("submissions:entity_detail", args=[entity.id])
+    steps = [
+        ("questions", "entity.step.questions", detail, path == detail),
+        ("scope3", "entity.step.scope3", reverse("scope3:entity", args=[entity.id]), None),
+        ("submitted", "entity.step.submitted", detail + "#submit", False),
+        ("reviewed", "entity.step.reviewed", reverse("review:entity", args=[entity.id]), None),
+    ]
+    return [
+        {"key": key, "number": n, "label": label, "url": url, "done": done.get(key, False),
+         "current": path.startswith(url) if current is None else current}
+        for n, (key, label, url, current) in enumerate(steps, start=1)
+    ]
+
+
 def layout(request):
     user = getattr(request, "user", None)
     if user is None or not user.is_authenticated or not getattr(user, "tenant_id", None):
@@ -73,6 +105,8 @@ def layout(request):
     if decide(user, Action.VIEW_DMA, group):
         nav.append({"section": "nav.section.reporting", "links": [_link(s["label"], s["url"], path) for s in _steps(group, path)]})
         context["layout_steps_factory"] = lambda: _steps(group, path)
+    if entity is not None:  # on an entity's pages, the step bar shows where that entity stands
+        context["layout_steps_factory"] = lambda: _entity_steps(entity, path)
     entities = list(entities_visible_to(user, group))
     if entities:
         links = []
@@ -90,6 +124,7 @@ def layout(request):
     if decide(user, Action.MANAGE_USERS, group):
         admin_links += [
             _link("nav.entities", reverse("tenancy:entity_list", args=[group.id]), path),
+            _link("nav.structure", reverse("tenancy:structure", args=[group.id]), path),
             _link("nav.users", reverse("tenancy:user_list", args=[group.id]), path),
             _link("nav.periods", reverse("tenancy:period_list", args=[group.id]), path),
         ]

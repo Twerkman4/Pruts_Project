@@ -13,8 +13,9 @@ from accounts.models import RoleAssignment, User
 from core.texts import t
 
 from . import services
-from .forms import EntityForm, PeriodForm, PeriodStatusForm, RoleAssignForm, UserCreateForm
-from .models import Entity, ReportingGroup, ReportingPeriod
+from .forms import EntityForm, UnitForm, PeriodForm, PeriodStatusForm, RoleAssignForm, UserCreateForm
+from .models import ConsolidationUnit, Entity, ReportingGroup, ReportingPeriod
+from .structure import tree
 
 
 def _group(request, group_id, action):
@@ -31,7 +32,7 @@ def _add_validation_errors(form, exc):
 
 def entity_list(request, group_id):
     group = _group(request, group_id, Action.MANAGE_ENTITIES)
-    form = EntityForm(data=request.POST or None)
+    form = EntityForm(group, data=request.POST or None)
     if request.method == "POST" and form.is_valid():
         try:
             services.create_entity(request.user, group, **form.cleaned_data)
@@ -39,13 +40,44 @@ def entity_list(request, group_id):
             return redirect("tenancy:entity_list", group_id=group.id)
         except ValidationError as exc:
             _add_validation_errors(form, exc)
-    return render(request, "tenancy/entity_list.html", {"group": group, "entities": group.entities.order_by("name"), "form": form})
+    entities = group.entities.select_related("unit").order_by("name")
+    return render(request, "tenancy/entity_list.html", {"group": group, "entities": entities, "form": form})
+
+
+def structure(request, group_id):
+    """The consolidation tree: sub-consolidations and the entities under them (SPEC 5.1)."""
+    group = _group(request, group_id, Action.MANAGE_ENTITIES)
+    form = UnitForm(group, data=request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        try:
+            services.create_unit(request.user, group, form.cleaned_data["name"], form.cleaned_data["parent"])
+            messages.success(request, t("consolidation.unit_created"))
+            return redirect("tenancy:structure", group_id=group.id)
+        except ValidationError as exc:
+            _add_validation_errors(form, exc)
+    return render(request, "tenancy/structure.html", {"group": group, "rows": tree(group), "form": form})
+
+
+def unit_edit(request, group_id, unit_id):
+    group = _group(request, group_id, Action.MANAGE_ENTITIES)
+    unit = get_object_or_404(ConsolidationUnit, pk=unit_id, group=group)
+    initial = {"name": unit.name, "parent": unit.parent}
+    form = UnitForm(group, data=request.POST or None, initial=initial, exclude=unit)
+    if request.method == "POST" and form.is_valid():
+        try:
+            services.update_unit(request.user, unit, name=form.cleaned_data["name"], parent=form.cleaned_data["parent"])
+            messages.success(request, t("consolidation.unit_saved"))
+            return redirect("tenancy:structure", group_id=group.id)
+        except ValidationError as exc:
+            _add_validation_errors(form, exc)
+    entities = unit.entities.order_by("name")
+    return render(request, "tenancy/unit_edit.html", {"group": group, "unit": unit, "form": form, "entities": entities})
 
 
 def entity_edit(request, group_id, entity_id):
     group = _group(request, group_id, Action.MANAGE_ENTITIES)
     entity = get_object_or_404(Entity, pk=entity_id, group=group)
-    form = EntityForm(data=request.POST or None, instance=Entity.objects.get(pk=entity.pk))
+    form = EntityForm(group, data=request.POST or None, instance=Entity.objects.get(pk=entity.pk))
     if request.method == "POST" and form.is_valid():
         try:
             services.update_entity(request.user, entity, **form.cleaned_data)

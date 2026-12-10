@@ -2,7 +2,7 @@ from django import forms
 
 from accounts.models import Role
 from core.forms import TextLabelsMixin
-from tenancy.models import Entity, PeriodStatus, ReportingPeriod
+from tenancy.models import ConsolidationUnit, Entity, PeriodStatus, ReportingPeriod
 
 
 class EntityForm(TextLabelsMixin, forms.ModelForm):
@@ -10,7 +10,27 @@ class EntityForm(TextLabelsMixin, forms.ModelForm):
 
     class Meta:
         model = Entity
-        fields = ["name", "country", "local_currency", "legal_identifier", "is_active"]
+        fields = ["name", "country", "local_currency", "legal_identifier", "unit", "is_active"]
+
+    def __init__(self, group=None, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["unit"].queryset = group.units.order_by("name") if group is not None else ConsolidationUnit.objects.none()
+        self.fields["unit"].required = False
+
+
+class UnitForm(TextLabelsMixin, forms.Form):
+    text_prefix = "form.unit"
+    name = forms.CharField(max_length=200)
+    parent = forms.ModelChoiceField(queryset=ConsolidationUnit.objects.none(), required=False)
+
+    def __init__(self, group=None, *args, exclude=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        if group is None:
+            return
+        units = group.units.order_by("name")
+        if exclude is not None:
+            units = units.exclude(pk=exclude.pk)
+        self.fields["parent"].queryset = units
 
 
 class PeriodForm(TextLabelsMixin, forms.ModelForm):

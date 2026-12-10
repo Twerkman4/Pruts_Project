@@ -51,6 +51,58 @@ def _item_snapshot(item):
     return {"impact_score": item.impact_score, "financial_score": item.financial_score, "justification": item.justification}
 
 
+def scope_of(item):
+    """The "applies to" choice as plain data, as stored in the approval record and the data request."""
+    if item.applies_to_all:
+        return {"all": True, "units": [], "entities": []}
+    return {
+        "all": False,
+        "units": sorted(item.applies_to_units.values_list("id", flat=True)),
+        "entities": sorted(item.applies_to_entities.values_list("id", flat=True)),
+    }
+
+
+def scope_entity_ids(group, scope):
+    """Entity ids a stored scope covers today. A unit covers every entity under it, also ones added later."""
+    from tenancy.structure import entity_ids_in_units
+
+    if scope is None or scope.get("all", True):
+        return set(group.entities.values_list("id", flat=True))
+    ids = set(group.entities.filter(id__in=scope.get("entities", [])).values_list("id", flat=True))
+    return ids | entity_ids_in_units(group, scope.get("units", []))
+
+
+def _scope_snapshot(item):
+    scope = scope_of(item)
+    if scope["all"]:
+        return {"applies_to": "all"}
+    return {
+        "applies_to_units": sorted(item.applies_to_units.values_list("name", flat=True)),
+        "applies_to_entities": sorted(item.applies_to_entities.values_list("name", flat=True)),
+    }
+
+
+@transaction.atomic
+def set_scope(actor, item, applies_to_all, units=(), entities=()):
+    """Choose for which entities a sub-topic applies. Only units and entities of the same group."""
+    assessment = item.assessment
+    require(actor, Action.EDIT_DMA, assessment.group, assessment.period)
+    units, entities = list(units), list(entities)
+    if any(u.group_id != assessment.group_id for u in units) or any(e.group_id != assessment.group_id for e in entities):
+        raise DMARuleError("dma.scope.error.other_group")
+    if not applies_to_all and not units and not entities:
+        raise DMARuleError("dma.scope.error.empty")
+    item = SubTopicAssessment.objects.select_for_update().get(pk=item.pk)
+    old = _scope_snapshot(item)
+    item.applies_to_all = bool(applies_to_all)
+    item.updated_by = actor
+    item.save(update_fields=["applies_to_all", "updated_by", "updated_at"])
+    item.applies_to_units.set([] if applies_to_all else units)
+    item.applies_to_entities.set([] if applies_to_all else entities)
+    record(AuditAction.UPDATE, actor=actor, obj=item, old=old, new=_scope_snapshot(item))
+    return item
+
+
 def _iro_snapshot(iro):
     return {
         "item": iro.item.code,
@@ -252,7 +304,8 @@ def approve(actor, assessment):
         "financial_threshold": assessment.financial_threshold,
         "catalogue": {"esrs_version": assessment.catalogue.esrs_version, "file_sha256": assessment.catalogue.file_sha256},
         "results": [
-            {"code": r["code"], "impact": r["impact"], "financial": r["financial"], "material": r["material"]}
+            {"code": r["code"], "impact": r["impact"], "financial": r["financial"], "material": r["material"],
+             **({"scope": scope_of(r["item"])} if r["material"] else {})}
             for topic in results(assessment)
             for r in topic.items
         ],

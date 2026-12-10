@@ -3,7 +3,7 @@ from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 
-from tenancy.models import ReportingGroup, ReportingPeriod
+from tenancy.models import ConsolidationUnit, Entity, ReportingGroup, ReportingPeriod
 
 SCORE_VALIDATORS = [MinValueValidator(1), MaxValueValidator(5)]
 
@@ -127,6 +127,10 @@ class SubTopicAssessment(models.Model):
     impact_score = models.PositiveSmallIntegerField(null=True, blank=True, validators=SCORE_VALIDATORS)
     financial_score = models.PositiveSmallIntegerField(null=True, blank=True, validators=SCORE_VALIDATORS)
     justification = models.TextField(blank=True)
+    # "Applies to" (SPEC 5.2): which entities a material sub-topic is for. Default: all entities of the group.
+    applies_to_all = models.BooleanField(default=True)
+    applies_to_units = models.ManyToManyField(ConsolidationUnit, blank=True, related_name="+")
+    applies_to_entities = models.ManyToManyField(Entity, blank=True, related_name="+")
     updated_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+")
     updated_at = models.DateTimeField(auto_now=True)
 

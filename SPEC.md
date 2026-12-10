@@ -1,6 +1,6 @@
 # SPEC: CSRD-rapportagetool
 
-**Status:** concept v0.11 · **Eigenaar:** Thimo · **Laatst bijgewerkt:** 10 december 2026
+**Status:** concept v0.12 · **Eigenaar:** Thimo · **Laatst bijgewerkt:** 10 december 2026
 **Taal van dit document:** Nederlands (werkdocument). **Taal van de tool:** Engels (zie sectie 2 en 8).
 
 > Dit document is de enige bron van waarheid voor de tool. Wat hier niet staat, bouwen we niet.
@@ -75,7 +75,9 @@ Onderwerpen volgens de ESRS-structuur: ESRS 2 (algemeen), E1 klimaat, E2 vervuil
 
 - **Besloten (9 december 2026):** financial control. Elke entiteit valt voor 100% onder financial control. Entiteiten krijgen hierover geen vragen.
 - Het datamodel bewaart de consolidatiemethode per groep en een eigendomsaandeel per entiteit (standaard 100%), zodat latere klanten een andere situatie kunnen vastleggen.
-- Entiteitenstructuur: plat (groep en entiteiten), met een veld voor een moederentiteit zodat een hiërarchie later mogelijk is.
+- **Consolidatieboom (besloten 10 december 2026):** groep → sub-consolidaties → entiteiten, zoals in een consolidatietool (bijvoorbeeld OneStream). Een sub-consolidatie is een groepering zonder eigen data (bijvoorbeeld per werkveld: leasing, maakindustrie, handel); een sub-consolidatie kan onder een andere sub-consolidatie hangen. Elke entiteit hangt direct onder de groep of onder precies één sub-consolidatie. De groepsadmin beheert de boom; elke wijziging staat in de audit trail.
+- De groep telt circa 25 entiteiten in drie werkvelden (opgave opdrachtgever, 10 december 2026).
+- Resultaten worden per entiteit, per sub-consolidatie (som van alles eronder) en voor de groep getoond. De som is deterministische code.
 
 ### 5.2 Dubbele materialiteit (DMA)
 
@@ -87,6 +89,8 @@ Onderwerpen volgens de ESRS-structuur: ESRS 2 (algemeen), E1 klimaat, E2 vervuil
 - Per sub-topic legt de groep vast: impact materiality-score (1 tot 5), financial materiality-score (1 tot 5), onderbouwing (verplicht), bronnen (bijvoorbeeld workshopverslag, als bijlage) en optioneel de onderliggende impacts, risks en opportunities (IRO's). De scores worden per sub-topic gegeven; IRO's zijn onderbouwing en hebben geen eigen score.
 - Elke score heeft een vaste omschrijving in de tool, gebaseerd op de criteria van ESRS 1 (impact: scale, scope, irremediable character en likelihood; financieel: omvang en kans van het financiële effect). Die omschrijving wordt bij de goedkeuring mee bewaard.
 - Per IRO: korte omschrijving, type (impact, risk of opportunity), bij impacts actual of potential en positive of negative, plek in de keten (own operations, upstream, downstream) en tijdshorizon (short, medium, long term).
+- **Geldt voor (besloten 10 december 2026):** bij een materieel sub-topic legt de groepsadmin vast voor welke entiteiten het geldt: standaard alle entiteiten, of alleen gekozen sub-consolidaties en/of entiteiten (bijvoorbeeld een hoog risico alleen in China). Een sub-consolidatie omvat alle entiteiten eronder, ook entiteiten die later worden toegevoegd. Bij een niet-materieel sub-topic is er geen keuze. De keuze wordt met de goedkeuring vergrendeld en staat in de audit trail.
+- De scores blijven per sub-topic; scoring per IRO is niet nodig (besluit opdrachtgever, 10 december 2026). Een DMA per entiteit of per sub-consolidatie is een latere optie.
 - De groep legt per periode één drempel per dimensie vast; standaard 3. Een sub-topic is materieel als ten minste één score de drempel haalt of overschrijdt. De tool berekent dit; de gebruiker kan het niet met de hand overschrijven.
 - Een topic is materieel als ten minste één sub-topic materieel is.
 - Alleen de groepsadmin vult de DMA in (de sustainability reporting specialist krijgt die rol). De groepsreviewer en de auditor kunnen de DMA lezen, niet wijzigen.
@@ -100,7 +104,8 @@ Onderwerpen volgens de ESRS-structuur: ESRS 2 (algemeen), E1 klimaat, E2 vervuil
 
 - De groepsadmin start de uitvraag per verslagperiode, pas nadat de DMA is goedgekeurd. Bij het starten wordt de lijst materiële sub-topics vastgelegd.
 - Elke vraag staat in een vragencatalogus (als data, niet in de code) met: sleutel, niveau (entiteit of locatie), eenheid, of bewijs verplicht is, gekoppelde sub-topics of 'altijd nodig', en de ESRS-disclosure. De koppeling aan sub-topics is een keuze van de tool, geen ESRS-tekst.
-- Een entiteit krijgt een vraag als die altijd nodig is, of als ten minste één gekoppeld sub-topic materieel is.
+- Een entiteit krijgt een vraag als die altijd nodig is, of als ten minste één gekoppeld sub-topic materieel is **en voor die entiteit geldt** (zie 5.2). Bij het starten legt de uitvraag per sub-topic vast voor welke entiteiten het geldt.
+- **Voortgang (besloten 10 december 2026):** de status blijft per entiteit (niet per cijfer). Een entiteit ziet bovenaan in een stappenbalk waar zij staat: energievragen, scope 3-bedragen, ingediend, reviewed.
 - Een antwoord is een waarde (exact decimaal) met vaste eenheid, of 'not applicable' met reden. Een schatting krijgt het label *estimated* en een verplichte reden.
 - Waar bewijs verplicht is, kan een antwoord niet worden ingediend zonder bijlage (behalve bij 'not applicable').
 - Entiteitsinvullers vullen in; de entiteitsmanager dient in als alles beantwoord is. Daarna geldt de vergrendeling uit sectie 4.
@@ -177,7 +182,7 @@ Onderwerpen volgens de ESRS-structuur: ESRS 2 (algemeen), E1 klimaat, E2 vervuil
 - **Korte lijst uitgavencategorieën (groep):** de groepsadmin beheert een lijst met uitgavencategorieën. Elke uitgavencategorie hoort bij precies één scope 3-categorie (1, 2, 4, 5, 6, 7 of 8) en één Cornerstone-sector. De tool heeft een voorstel voor een maakbedrijf (32 categorieën) dat met één knop wordt toegevoegd. De naam kan later veranderen; scope 3-categorie en sector niet (uitzetten en een nieuwe maken).
 - **Geblokkeerde sectoren (geen dubbeltelling met scope 1, 2 en categorie 3):** 211000, 212100, 221100, 221200, 324110, 324190, 424700 (olie en gas, kolen, elektriciteit, aardgas, brandstoffen). Ook sectoren zonder factoren in het bestand zijn niet te kiezen.
 - **Invoer (entiteit):** de entiteit voert per uitgavencategorie een jaarbedrag in: bedrag (exact decimaal, max. 2 decimalen, groter dan nul), valuta (standaard die van de entiteit), land van de leverancier (standaard het land van de entiteit), optioneel een omschrijving, label *measured* of *estimated* met reden. Meerdere regels per uitgavencategorie mogen.
-- **Alleen derde partijen:** het invulscherm zegt duidelijk dat alle bedragen (kosten, investeringen, inkoop) aan externe partijen betaald moeten zijn, **zonder btw** en **zonder intercompany** (geen inkoop bij andere entiteiten van de groep), en zonder energie en brandstof.
+- **Alleen derde partijen:** het invulscherm zegt duidelijk dat alle bedragen (kosten, investeringen, inkoop) aan externe partijen betaald moeten zijn, **zonder btw** en **zonder intercompany** (geen inkoop bij andere entiteiten van de groep), en zonder energie en brandstof. De intercompany-eliminatie zit in deze instructie; er is geen apart partnerveld (besloten 10 december 2026). Levering aan groepsmaatschappijen speelt niet bij inkoopbedragen: de inkoop die een entiteit voor een andere groepsmaatschappij doet, is derde-partij-inkoop en telt één keer. Uitsluiting van levering aan groepsmaatschappijen geldt bij latere metrics zoals omzet en afval (open vraag 9).
 - **Aparte indiening:** de entiteitsmanager dient de scope 3-bedragen los van de energievragen in en bevestigt daarbij dat de bedragen aan bovenstaande regels voldoen; de bevestiging wordt gelogd. Daarna zijn de bedragen vergrendeld. Alleen de groepsadmin kan heropenen, met reden. Indienen kan pas met minstens één bedrag.
 - **Voorwaarde:** bedragen invoeren kan pas als er een datauitvraag voor de periode is (5.3).
 - **Bron:** Cornerstone EEIO v1-2026 (Final Version, 8 december 2026, CC BY 4.0), ongewijzigd in `reference/factors/`, met koppelbestand en extract. De tool gebruikt blad 2026PUR (**afnemersprijs**), kolom Total GHGs (kg CO₂e per USD, cradle-to-gate, GWP IPCC AR6) en de wisselkoersen van 2026 uit hetzelfde bestand.
@@ -239,7 +244,9 @@ Alle AI-voorstellen zijn herkenbaar als voorstel en worden gelogd.
 
 - Digitale tagging (XBRL/ESEF)
 - Koppelingen met boekhoudpakketten (alleen bestandsupload)
-- Alle onderwerpen behalve E1 klimaat en een basis ESRS 2
+- Alle onderwerpen behalve E1 klimaat en een basis ESRS 2 (ESRS 2 en de overige topics komen er uiteindelijk wel bij, in latere stappen; besluit opdrachtgever 10 december 2026)
+- Waardeketen en contextanalyse (ESRS 2 SBM-1 tot SBM-3); kan later (besluit opdrachtgever 10 december 2026)
+- Vaste plausibiliteitscontroles (jaar-op-jaar, per FTE, per euro omzet) en een export van het auditdossier; voorlopig volstaat dat alles in de tool herleidbaar is (besluit opdrachtgever 10 december 2026)
 - Scope 3-methodes anders dan spend-based (categorie 1, 2, 4–8) en well-to-tank (categorie 3); categorie 9–15 krijgen alleen een status (zie 6.2)
 - Optimalisatie voor mobiel (en tablet)
 - Andere tool-talen dan Engels (de techniek ondersteunt het later, maar we leveren het niet in fase 1)
@@ -275,13 +282,14 @@ Alle AI-voorstellen zijn herkenbaar als voorstel en worden gelogd.
 ## 12. Open vragen (graag beantwoorden)
 
 1. ~~Eerste boekjaar~~ **Besloten (10 december 2026):** de eerste rapportage gaat over boekjaar 2027.
-2. Hoeveel **entiteiten** en **gebruikers** verwacht je, en in welke landen?
+2. ~~Aantal entiteiten~~ Circa 25 entiteiten in drie werkvelden. Nog open: hoeveel **gebruikers**, en in welke landen?
 3. ~~Valuta's~~ **Besloten:** elke valuta met een koers in Cornerstone; in de praktijk EUR, CNY, TRY en USD.
 4. ~~Boekhoudpakket en exportformaat~~ Niet meer nodig voor scope 3: bedragen worden met de hand ingevoerd (6.3).
 5. Is er een **externe assurance-partner**, en wil die eisen meegeven aan de audit trail?
 6. ~~Taal van de tool~~ **Besloten: Engels.** Nog open: moet het uiteindelijke verslag (export) ook in het Engels zijn, of wil je daar een andere taal voor?
 7. ~~Eigenaar~~ DMA en inhoud liggen bij de groep (sustainability reporting specialist en MT). Nog open: wie is **eigenaar** voor inhoudelijke goedkeuring van teksten en toelichtingen?
 8. ~~Drempel~~ **Besloten (10 december 2026):** de groep valt onder wave two (*other undertakings*, ESRS 1 par. 127).
+9. **Intercompany-levering:** bij welke cijfers moet levering aan groepsmaatschappijen eruit? Voorstel: omzet (als noemer voor intensiteit) en interne afvalstromen, zodra die metrics in de tool komen.
 
 ## Appendix A: glossary (draft, in English as shown in the tool)
 
@@ -325,3 +333,4 @@ Alle AI-voorstellen zijn herkenbaar als voorstel en worden gelogd.
 | 2026-12-09 | 0.9 | Sectie 5.4 Review en goedkeuring toegevoegd (step 07): opmerkingen door groepsreviewer en groepsadmin, reacties door de entiteit, *reviewed* en goedkeuring over één rekenrun door de groepsadmin, vergrendeling tot intrekken met reden; sectie 9 aangepast aan v0.8 (scope 3) | Claude + Thimo |
 | 2026-12-10 | 0.10 | Sectie 5.5 E1-verslaglegging toegevoegd (step 08): E1-1 tot en met E1-6 door de groepsadmin, bron officiële tekst plus EFRAG-datapuntenlijst in reference/, startvragen, policies, actions en targets gekoppeld aan de DMA, voortgang van GHG-targets uit de goedgekeurde run, basisjaar uit goedgekeurde cijfers, keuze phase-in-kolom (groep: wave two), goedkeuring en vergrendeling; open vragen 1 en 8 afgesloten; glossary aangevuld | Claude + Thimo |
 | 2026-12-10 | 0.11 | Sectie 8: schermopbouw toegevoegd (zakelijke layout met linker navigatie, broodkruimels en opdrachtbalk, drie patronen, statuskleuren alleen voor status); geen wijziging in functies of rekenregels | Claude + Thimo |
+| 2026-12-10 | 0.12 | Besluiten na vergelijking met de workflow van de opdrachtgever: consolidatieboom met sub-consolidaties (5.1), "geldt voor" per materieel sub-topic (5.2) en vragen alleen voor entiteiten waarvoor het sub-topic geldt (5.3), stappenbalk per entiteit, intercompany-instructie (6.3) en open vraag 9; scoring blijft per sub-topic; waardeketen, plausibiliteitscontroles en auditdossier-export later; ESRS 2 en overige topics in latere stappen (9) | Claude + Thimo |

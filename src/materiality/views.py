@@ -12,7 +12,7 @@ from core.texts import t
 from tenancy.models import PeriodStatus, ReportingGroup, ReportingPeriod
 
 from . import services
-from .forms import EntitySpecificTopicForm, EvidenceForm, IROForm, ItemForm, ThresholdForm
+from .forms import EntitySpecificTopicForm, EvidenceForm, IROForm, ItemForm, ScopeForm, ThresholdForm
 from .models import IRO, MaterialityAssessment, SubTopicAssessment
 
 
@@ -141,6 +141,8 @@ def item_detail(request, group_id, item_id):
             "material": services.item_is_material(item, assessment),
             "form": form,
             "iro_form": IROForm(),
+            "scope_form": _scope_form(group, item),
+            "scope_entities": _scope_names(group, item),
             "iros": item.iros.all(),
             "scale": services.scale_descriptions(),
             **rights,
@@ -262,3 +264,37 @@ def reopen(request, group_id, period_id):
     services.reopen(request.user, assessment, form.cleaned_data["reason"])
     messages.success(request, t("dma.reopened"))
     return _back(group, period)
+
+
+def _scope_form(group, item, data=None):
+    initial = {
+        "applies_to": "all" if item.applies_to_all else "selected",
+        "units": list(item.applies_to_units.all()),
+        "entities": list(item.applies_to_entities.all()),
+    }
+    return ScopeForm(group, data=data, initial=initial)
+
+
+def _scope_names(group, item):
+    """Names of the entities the choice covers today, for the side panel."""
+    ids = services.scope_entity_ids(group, services.scope_of(item))
+    return list(group.entities.filter(id__in=ids).order_by("name").values_list("name", flat=True))
+
+
+@require_POST
+def item_scope(request, group_id, item_id):
+    group = get_object_or_404(ReportingGroup, pk=group_id)
+    item = get_object_or_404(SubTopicAssessment.objects.select_related("assessment__period"), pk=item_id, assessment__group=group)
+    require(request.user, Action.EDIT_DMA, group, item.assessment.period)
+    form = _scope_form(group, item, data=request.POST)
+    if form.is_valid():
+        try:
+            services.set_scope(
+                request.user, item, form.cleaned_data["applies_to"] == "all", form.cleaned_data["units"], form.cleaned_data["entities"]
+            )
+            messages.success(request, t("dma.scope.saved"))
+        except services.DMARuleError as exc:
+            messages.error(request, t(str(exc)))
+    else:
+        messages.error(request, t("dma.scope.error.empty"))
+    return redirect("materiality:item_detail", group_id=group.id, item_id=item.id)

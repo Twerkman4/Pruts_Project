@@ -3,6 +3,8 @@ from django import forms
 from core.forms import TextLabelsMixin
 from core.texts import t
 
+from tenancy.models import ConsolidationUnit, Entity
+
 from .models import Actuality, Effect, IROType, TimeHorizon, ValueChainLocation
 
 SCORE_CHOICES = [(n, str(n)) for n in range(1, 6)]
@@ -53,3 +55,19 @@ class IROForm(TextLabelsMixin, forms.Form):
 class EvidenceForm(TextLabelsMixin, forms.Form):
     text_prefix = "form.dma_evidence"
     file = forms.FileField()
+
+
+class ScopeForm(TextLabelsMixin, forms.Form):
+    """"Applies to" for a material sub-topic (SPEC 5.2)."""
+
+    text_prefix = "form.dma_scope"
+    applies_to = forms.ChoiceField(choices=[("all", "all"), ("selected", "selected")], widget=forms.RadioSelect)
+    units = forms.ModelMultipleChoiceField(queryset=ConsolidationUnit.objects.none(), required=False, widget=forms.CheckboxSelectMultiple)
+    entities = forms.ModelMultipleChoiceField(queryset=Entity.objects.none(), required=False, widget=forms.CheckboxSelectMultiple)
+
+    def __init__(self, group=None, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["applies_to"].choices = [("all", t("dma.scope.all")), ("selected", t("dma.scope.selected"))]
+        if group is not None:
+            self.fields["units"].queryset = group.units.order_by("name")
+            self.fields["entities"].queryset = group.entities.filter(is_active=True).order_by("name")

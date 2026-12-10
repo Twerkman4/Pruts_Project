@@ -79,12 +79,7 @@ def overview(request, group_id):
     if run:
         emissions = list(run.emissions.select_related("entity", "spend_line__spend_category"))
         energy = list(run.energy.all())
-        per_entity = []
-        for entity in group.entities.order_by("name"):
-            mine = [r for r in emissions if r.entity_id == entity.id]
-            if mine:
-                per_entity.append({"entity": entity, "summary": _summary_view(mine, [e for e in energy if e.entity_id == entity.id]),
-                                   "submitted": entity.id in run.submitted_entities})
+        per_entity = _per_structure(group, emissions, energy, run)
         by_category = services.scope3_by_category(emissions)
         scope3_rows = [
             {"number": n, "tonnes": fmt(v["tonnes"]), "missing": v["missing"]} for n, v in sorted(by_category.items())
@@ -92,6 +87,29 @@ def overview(request, group_id):
         context.update({"summary": _summary_view(emissions, energy), "per_entity": per_entity, "scope3_rows": scope3_rows,
                         "open_rows": _rows([r for r in emissions if r.status != "ok"])})
     return render(request, "calculations/overview.html", context)
+
+
+def _per_structure(group, emissions, energy, run):
+    """Rows in the order of the consolidation tree (SPEC 5.1): each sub-consolidation with the sum of every
+    entity under it, then its entities. Sums are made by the same summary code as the group total."""
+    from tenancy.structure import descendant_unit_ids, tree
+
+    with_results = {r.entity_id for r in emissions}
+    rows = []
+    for row in tree(group, group.entities.filter(id__in=with_results).order_by("name")):
+        if "unit" in row:
+            unit_ids = descendant_unit_ids(row["unit"])
+            ids = set(group.entities.filter(unit_id__in=unit_ids, id__in=with_results).values_list("id", flat=True))
+            if not ids:
+                continue
+            rows.append({"unit": row["unit"], "depth": row["depth"],
+                         "summary": _summary_view([r for r in emissions if r.entity_id in ids], [e for e in energy if e.entity_id in ids])})
+        else:
+            entity = row["entity"]
+            rows.append({"entity": entity, "depth": row["depth"], "submitted": entity.id in run.submitted_entities,
+                         "summary": _summary_view([r for r in emissions if r.entity_id == entity.id],
+                                                  [e for e in energy if e.entity_id == entity.id])})
+    return rows
 
 
 @require_POST

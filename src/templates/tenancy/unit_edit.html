@@ -1,0 +1,18 @@
+{% extends "patterns/detail.html" %}
+{% block title %}{{ unit.name }}{% endblock %}
+{% block breadcrumbs %}<span class="sep">/</span><span>{% t "nav.section.admin" %}</span><span class="sep">/</span><a href="{% url 'tenancy:structure' group.id %}">{% t "consolidation.title" %}</a><span class="sep">/</span><span>{{ unit.name }}</span>{% endblock %}
+{% block page_title %}{{ unit.name }}{% endblock %}
+{% block commands %}<button type="submit" form="unit-form">{% t "action.save" %}</button><a class="button secondary" href="{% url 'tenancy:structure' group.id %}">{% t "nav.back" %}</a>{% endblock %}
+{% block page_help %}<p class="help">{% t "entities.edit_help" %}</p>{% endblock %}
+{% block main %}
+<form method="post" class="panel" id="unit-form">{% csrf_token %}
+  {% include "form_fields.html" %}
+</form>
+{% endblock %}
+{% block side %}
+<section class="panel">
+  <p class="panel-title">{% t "consolidation.entities_in_unit" %}</p>
+  <ul>{% for e in entities %}<li>{{ e.name }}</li>{% empty %}<li>{% t "consolidation.no_entities" %}</li>{% endfor %}</ul>
+  <p class="helptext">{% t "consolidation.move_help" %}</p>
+</section>
+{% endblock %}

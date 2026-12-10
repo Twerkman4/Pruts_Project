@@ -39,7 +39,7 @@
     <td class="num">{{ r.impact|default_if_none:"–" }}</td>
     <td class="num">{{ r.financial|default_if_none:"–" }}</td>
     <td class="num">{{ r.iro_count }}</td>
-    <td>{% if not r.complete %}<span class="badge">{% t "dma.not_assessed" %}</span>{% elif r.material %}<span class="badge ok">{% t "dma.material" %}</span>{% else %}{% t "dma.not_material" %}{% endif %}</td>
+    <td>{% if not r.complete %}<span class="badge">{% t "dma.not_assessed" %}</span>{% elif r.material %}<span class="badge ok">{% t "dma.material" %}</span>{% if not r.item.applies_to_all %} <span class="helptext">{% t "dma.scope.some" %}</span>{% endif %}{% else %}{% t "dma.not_material" %}{% endif %}</td>
   </tr>
   {% endfor %}
   </tbody>

@@ -135,3 +135,8 @@ table.matrix th { text-align: center; }
 table.matrix td { width: 110px; height: 56px; vertical-align: top; }
 table.matrix td.material { background: var(--status-ok-bg); }
 .commandbar label { margin: 0; }
+table.tree td.depth-0 { padding-left: 24px; }
+table.tree td.depth-1 { padding-left: 44px; }
+table.tree td.depth-2 { padding-left: 64px; }
+table.tree td.depth-3 { padding-left: 84px; }
+tr.subtotal td { background: var(--bg); }

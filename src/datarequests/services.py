@@ -48,6 +48,29 @@ def material_codes_of(assessment) -> list[str]:
     return sorted(r["code"] for r in record_.get("results", []) if r.get("material"))
 
 
+def scopes_of(assessment) -> dict:
+    """Per material sub-topic: the 'applies to' choice stored with the DMA approval. Missing = all entities."""
+    record_ = assessment.approval_record or {}
+    return {r["code"]: r.get("scope", {"all": True}) for r in record_.get("results", []) if r.get("material")}
+
+
+def codes_for_entity(request, entity) -> set[str]:
+    """The material sub-topics of the request that apply to this entity (SPEC 5.2 and 5.3)."""
+    from materiality.services import scope_entity_ids
+
+    out = set()
+    for code in request.material_sub_topics:
+        if entity.id in scope_entity_ids(request.group, request.scopes.get(code)):
+            out.add(code)
+    return out
+
+
+def applies_to_entity(requested_question, codes) -> bool:
+    """A question applies when it is always needed, or one of its reasons is a sub-topic that applies."""
+    reasons = requested_question.reason_codes
+    return "always" in reasons or bool(set(reasons) & codes)
+
+
 def current_catalogue():
     return QuestionCatalogue.objects.filter(status=CatalogueStatus.RELEASED).order_by("-id").first()
 
@@ -79,6 +102,7 @@ def start_request(actor, group, period, deadline):
         catalogue=catalogue,
         assessment=assessment,
         material_sub_topics=codes,
+        scopes=scopes_of(assessment),
         based_on_approval_at=assessment.approved_at,
         deadline=deadline,
         created_by=actor,
@@ -93,7 +117,7 @@ def start_request(actor, group, period, deadline):
         AuditAction.CREATE,
         actor=actor,
         obj=request,
-        new={"period": period.name, "deadline": deadline, "material_sub_topics": codes, "questions": added},
+        new={"period": period.name, "deadline": deadline, "material_sub_topics": codes, "scopes": request.scopes, "questions": added},
     )
     return request
 
@@ -120,7 +144,12 @@ def update_request(actor, request):
     assessment = _approved_assessment(request.period)
     catalogue = current_catalogue()
     codes = material_codes_of(assessment)
-    old = {"catalogue": request.catalogue.version, "material_sub_topics": request.material_sub_topics, "required": _required_keys(request)}
+    old = {
+        "catalogue": request.catalogue.version,
+        "material_sub_topics": request.material_sub_topics,
+        "scopes": request.scopes,
+        "required": _required_keys(request),
+    }
     now = timezone.now()
     existing = {rq.question.key: rq for rq in request.requested_questions.select_related("question")}
     for question in catalogue.questions.all():
@@ -142,10 +171,11 @@ def update_request(actor, request):
             rq.save(update_fields=["is_required", "no_longer_required_at"])
     request.catalogue = catalogue
     request.material_sub_topics = codes
+    request.scopes = scopes_of(assessment)
     request.based_on_approval_at = assessment.approved_at
     request.updated_at = now
-    request.save(update_fields=["catalogue", "material_sub_topics", "based_on_approval_at", "updated_at"])
-    new = {"catalogue": catalogue.version, "material_sub_topics": codes, "required": _required_keys(request)}
+    request.save(update_fields=["catalogue", "material_sub_topics", "scopes", "based_on_approval_at", "updated_at"])
+    new = {"catalogue": catalogue.version, "material_sub_topics": codes, "scopes": request.scopes, "required": _required_keys(request)}
     record(AuditAction.UPDATE, actor=actor, obj=request, old=old, new=new)
     return request
 
@@ -235,6 +265,8 @@ def save_answer(actor, entity, requested_question, *, site=None, kind="", value=
         raise DataRequestError("answer.error.wrong_entity")
     if not requested_question.is_required:
         raise DataRequestError("answer.error.not_required")
+    if not applies_to_entity(requested_question, codes_for_entity(request, entity)):
+        raise DataRequestError("answer.error.not_for_entity")
     if question.answer_type == AnswerType.SITES:
         raise DataRequestError("answer.error.use_sites")
     if question.level == Level.SITE:
@@ -343,7 +375,10 @@ def entity_status(request, entity) -> list[QuestionStatus]:
         Attachment.objects.filter(linked_type=answer_type, linked_id__in=[str(a.id) for a in answers]).values_list("linked_id", flat=True)
     )
     statuses = []
+    codes = codes_for_entity(request, entity)
     for rq in request.requested_questions.filter(is_required=True).select_related("question"):
+        if not applies_to_entity(rq, codes):
+            continue
         q = rq.question
         status = QuestionStatus(requested_question=rq, sites_count=len(sites))
         if q.answer_type != AnswerType.SITES:

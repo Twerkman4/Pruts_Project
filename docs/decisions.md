@@ -117,6 +117,14 @@ Each decision has a date, the choice, and the reason. The owner approved all dec
 - **Baseline:** there is no baseline yet. The group admin can take it from the approved figures of the period. The value is copied by the tool and marked with the run id.
 - **No reviewer comments and no entity questions** in this step (owner decision).
 
+## 2026-12-10 · Consolidation tree and "applies to" (step 09)
+
+- **Owner decisions after comparing the full CSRD workflow:** consolidation tree with sub-consolidations; "applies to" per material sub-topic; scoring stays per sub-topic; status per entity, not per figure; value chain, plausibility checks and an audit dossier export later; ESRS 2 and the other topics in later steps.
+- **Units as their own table:** a sub-consolidation is not an entity, because it has no users, no answers and no submission. This keeps entity isolation unchanged.
+- **Resolve units at read time:** the data request stores the unit ids, not the entity ids, so an entity added to a unit later gets the questions. Entity ids chosen directly stay fixed.
+- **Old answers stay:** when a question stops applying to an entity, its earlier answers are kept and still used in a calculation run. Nothing is deleted.
+- **Intercompany:** only in the instruction for scope 3 amounts (no purchases from group entities). Excluding deliveries to group entities belongs to later metrics such as revenue and waste (SPEC open question 9).
+
 ## Open · Hosting
 
 - EU only. Not needed for step 02 (everything runs locally and in CI). Proposal: Scaleway (Amsterdam or Paris), with managed PostgreSQL and S3-compatible object storage for evidence files. Decide before the first test environment.
