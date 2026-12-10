@@ -22,7 +22,7 @@
       {% if r.kind != "text" %}<input name="v-{{ r.key }}" value="{{ r.value }}" inputmode="decimal" aria-label="{% t 'grid.col.value' %}"{% if not can_edit %} disabled{% endif %}> <span class="helptext">{% t "group_answer.unit."|add:r.unit %}</span>{% endif %}
       {% if r.kind != "number" %}<textarea name="x-{{ r.key }}" rows="3" aria-label="{% t 'group_answer.col.text' %}"{% if not can_edit %} disabled{% endif %}>{{ r.text }}</textarea>{% endif %}
     </td>
-    <td><input type="checkbox" name="na-{{ r.key }}" value="1" aria-label="{% t 'group_answer.col.na' %}"{% if r.na %} checked{% endif %}{% if not can_edit %} disabled{% endif %} style="min-width:0;width:auto"></td>
+    <td><input type="checkbox" name="na-{{ r.key }}" value="1" aria-label="{% t 'group_answer.col.na' %}"{% if r.na %} checked{% endif %}{% if not can_edit %} disabled{% endif %} class="checkbox"></td>
     <td><input name="r-{{ r.key }}" value="{{ r.reason }}" aria-label="{% t 'grid.col.reason' %}"{% if not can_edit %} disabled{% endif %}></td>
   </tr>
   {% endfor %}

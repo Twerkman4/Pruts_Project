@@ -22,7 +22,7 @@
           <form method="post" action="{% url 'datarequests:evidence_delete' f.id %}" class="inline-form">{% csrf_token %}<button type="submit" class="secondary">{% t "action.delete" %}</button></form>{% endif %}</div>
       {% empty %}{% if question.evidence_required and a.label != "not_applicable" %}<span class="badge warn">{% t "entity.q_evidence_missing" %}</span>{% else %}–{% endif %}{% endfor %}
       {% if can_edit and a.label != "not_applicable" %}
-      <form method="post" action="{% url 'datarequests:evidence_add' a.id %}" enctype="multipart/form-data" style="margin:6px 0 0">{% csrf_token %}
+      <form method="post" action="{% url 'datarequests:evidence_add' a.id %}" enctype="multipart/form-data" class="evidence-form">{% csrf_token %}
         {% with form=evidence_form %}{% include "form_fields.html" %}{% endwith %}
         <button type="submit" class="secondary">{% t "answer.evidence_add" %}</button>
       </form>{% endif %}
@@ -43,4 +43,4 @@
 </form>
 {% endif %}
 {% endblock %}
-{% block side %}{% include "datarequests/question_help.html" %}{% endblock %}
+{% block side %}{% include "datarequests/question_help.html" %}{% include "history_panel.html" %}{% endblock %}

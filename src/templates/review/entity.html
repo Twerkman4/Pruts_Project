@@ -30,7 +30,7 @@
   <p>{{ c.text|linebreaksbr }}</p>
   <p class="helptext">{{ c.author.full_name }} · {{ c.created_at|date:"j M Y H:i" }}</p>
   {% for r in c.replies.all %}
-    <div style="margin-left:2em"><p>{{ r.text|linebreaksbr }}</p><p class="helptext">{{ r.author.full_name }} · {{ r.created_at|date:"j M Y H:i" }}</p></div>
+    <div class="reply"><p>{{ r.text|linebreaksbr }}</p><p class="helptext">{{ r.author.full_name }} · {{ r.created_at|date:"j M Y H:i" }}</p></div>
   {% endfor %}
   {% if can_reply %}
   <form method="post" action="{% url 'review:reply_add' c.id %}">{% csrf_token %}

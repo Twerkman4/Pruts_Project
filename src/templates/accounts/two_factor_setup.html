@@ -7,7 +7,7 @@
     <li>{% t "two_factor.setup.step1" %}</li>
     <li>{% t "two_factor.setup.step2" %}</li>
   </ol>
-  <div style="width:200px">{{ qr_svg|safe }}</div>
+  <div class="qr">{{ qr_svg|safe }}</div>
   <p>{% t "two_factor.setup.manual" %} <code class="secret">{{ secret }}</code></p>
   <form method="post">{% csrf_token %}
     <p>{% t "two_factor.setup.step3" %}</p>

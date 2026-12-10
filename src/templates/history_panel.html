@@ -1,0 +1,15 @@
+{% comment %}Side panel 'History': audit entries about the objects on this page. Only shown to roles that may read the audit log.{% endcomment %}
+{% if history is not None %}
+<section class="panel history">
+  <p class="panel-title">{% t "history.title" %}</p>
+  {% for e in history %}
+  <div class="history-entry">
+    <strong>{% t "audit_action."|add:e.action %}</strong> · {{ e.object_label }}
+    <div class="helptext">{{ e.actor_label }} · {{ e.timestamp|date:"j M Y H:i" }}</div>
+    {% if e.old_value is not None %}<div class="helptext">{% t "audit.col.old" %}: <code>{{ e.old_value }}</code></div>{% endif %}
+    {% if e.new_value is not None %}<div class="helptext">{% t "audit.col.new" %}: <code>{{ e.new_value }}</code></div>{% endif %}
+  </div>
+  {% empty %}<p class="helptext">{% t "audit.none" %}</p>{% endfor %}
+  <p class="helptext">{% t "history.help" %}</p>
+</section>
+{% endif %}

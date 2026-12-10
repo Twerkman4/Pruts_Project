@@ -158,3 +158,16 @@ tr.subtotal td { background: var(--bg); }
 .topbar .context-select { display: flex; align-items: center; gap: 6px; margin: 0; }
 .topbar .context-select select { margin: 0; width: auto; min-width: 0; padding: 4px 6px; }
 .topbar .context-select button { margin: 0; padding: 4px 10px; }
+
+/* Former inline styles (refactor step 5) */
+.flush { margin: 0; }
+.facts.spaced { margin-top: 10px; }
+.reply { margin-left: 2em; }
+input.checkbox { min-width: 0; width: auto; }
+.qr { width: 200px; }
+.evidence-form { margin: 6px 0 0; }
+
+/* Side panel: history */
+.history-entry { padding: 6px 0; border-top: 1px solid var(--line); font-size: 13px; }
+.history-entry:first-of-type { border-top: 0; }
+.history-entry code { word-break: break-all; }

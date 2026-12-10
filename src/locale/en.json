@@ -1299,5 +1299,8 @@
   "status.submitted": "Submitted",
   "status.reviewed": "Reviewed",
   "status.approved": "Approved",
-  "status.help": "Draft: something is not delivered yet. Validated: everything is delivered (0 counts, an empty field does not) and can be submitted. Submitted: locked for the entity. Reviewed: checked by the group. Approved: approved by the group."
+  "status.help": "Draft: something is not delivered yet. Validated: everything is delivered (0 counts, an empty field does not) and can be submitted. Submitted: locked for the entity. Reviewed: checked by the group. Approved: approved by the group.",
+  "audit.download_help": "The whole audit log in one file, oldest entry first.",
+  "history.title": "History",
+  "history.help": "Changes to the lines and files on this page. A deleted line is still in the full audit log."
 }

@@ -97,3 +97,18 @@ def verify_chain() -> ChainCheck:
 def snapshot(obj, fields):
     """Field values of a model instance, for old/new values in the log."""
     return {name: normalise(getattr(obj, name if not hasattr(obj, f"{name}_id") else f"{name}_id")) for name in fields}
+
+
+def history(tenant, objects, limit=20):
+    """Audit entries of one tenant about the given model instances, newest first (side panel 'History')."""
+    from django.db.models import Q
+
+    ids = {}
+    for obj in objects:
+        ids.setdefault(obj._meta.label, []).append(str(obj.pk))
+    if not ids:
+        return []
+    match = Q()
+    for label, pks in ids.items():
+        match |= Q(object_type=label, object_id__in=pks)
+    return list(AuditLogEntry.objects.filter(match, tenant=tenant).order_by("-id")[:limit])

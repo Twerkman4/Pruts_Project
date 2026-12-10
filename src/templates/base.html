@@ -33,10 +33,10 @@
           <option value="nl"{% if user.number_format == "nl" %} selected{% endif %}>1.234,56</option>
           <option value="en"{% if user.number_format == "en" %} selected{% endif %}>1,234.56</option>
         </select>
-        <button type="submit" class="secondary" style="margin:0">{% t "account.number_format_apply" %}</button>
+        <button type="submit" class="secondary flush">{% t "account.number_format_apply" %}</button>
       </form>
       <form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}
-        <button type="submit" class="secondary" style="margin:0">{% t "nav.logout" %}</button>
+        <button type="submit" class="secondary flush">{% t "nav.logout" %}</button>
       </form>
     </div>
     {% endif %}
