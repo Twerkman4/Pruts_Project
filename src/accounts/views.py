@@ -7,9 +7,13 @@ from django.contrib import messages
 from django.contrib.auth import login, logout
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import redirect, render
+from django.urls import reverse
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 from django_otp import login as otp_login
 
+from audit.models import AuditAction
+from audit.services import record
 from core.texts import t
 
 from . import services
@@ -30,6 +34,21 @@ def login_view(request):
 def logout_view(request):
     logout(request)
     return redirect("accounts:login")
+
+
+@login_required
+@require_POST
+def toggle_entities_view(request):
+    """Menu preference of a group role: show or hide the entities in the left menu (SPEC 8). Changes no data or rights."""
+    user = request.user
+    old = {"show_entities": user.show_entities}
+    user.show_entities = not user.show_entities
+    user.save(update_fields=["show_entities"])
+    record(AuditAction.UPDATE, actor=user, obj=user, old=old, new={"show_entities": user.show_entities})
+    target = request.POST.get("next", "")
+    if not url_has_allowed_host_and_scheme(target, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
+        target = reverse("core:home")
+    return redirect(target)
 
 
 @login_required
