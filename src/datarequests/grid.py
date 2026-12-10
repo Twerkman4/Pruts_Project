@@ -1,0 +1,206 @@
+"""Input grid per topic (SPEC 5.3, step 10): all questions of one topic for one entity in one grid.
+
+The grid only reads and writes through the answer service, so validation, rights, locking and the audit trail are the
+same as on the screen per question. Saving is all or nothing: one wrong cell and nothing is stored.
+"""
+
+from dataclasses import dataclass, field
+from decimal import Decimal, InvalidOperation
+
+from django.db import transaction
+
+from access.policy import Action, require
+
+from . import services
+from .models import Answer, AnswerLabel, AnswerType, Level
+
+PROFILE_TOPIC = "ESRS2"
+
+
+def topic_of(question) -> str:
+    """The topic of a question, from its first ESRS reference: 'E1-7' -> 'E1', 'ESRS 2 SBM-1' -> 'ESRS2'."""
+    refs = question.esrs_references or []
+    if not refs:
+        return PROFILE_TOPIC
+    first = refs[0].replace(" ", "")
+    if first.startswith("ESRS2"):
+        return PROFILE_TOPIC
+    return first.split("-")[0]
+
+
+@dataclass
+class Row:
+    key: str  # name of the inputs of this row: <requested question>-<site or 0>-<kind or _>
+    status: object  # services.QuestionStatus
+    site: object
+    kind: str
+    answer: Answer | None
+    evidence_missing: bool = False
+    value: str = ""
+    text: str = ""
+    label: str = AnswerLabel.MEASURED
+    reason: str = ""
+    error: str = ""  # language-file key
+    preview: list = field(default_factory=list)
+
+    @property
+    def question(self):
+        return self.status.question
+
+    @property
+    def requested_question(self):
+        return self.status.requested_question
+
+    @property
+    def unit(self):
+        return self.question.unit_for(self.kind)
+
+    @property
+    def has_value(self):
+        return self.question.answer_type == AnswerType.NUMBER
+
+    @property
+    def has_text(self):
+        return self.question.answer_type == AnswerType.TEXT or self.question.text_required
+
+
+@dataclass
+class Section:
+    topic: str
+    rows: list = field(default_factory=list)
+    blocked: list = field(default_factory=list)  # site-level questions while the entity has no active site
+    sites_status: object = None  # the question that asks for the sites (profile)
+
+
+def _value_text(value):
+    if value is None:
+        return ""
+    return format(value.normalize(), "f")
+
+
+def topics_for(request, entity) -> list[str]:
+    """The topics with at least one question for this entity, profile first."""
+    found = []
+    for status in services.entity_status(request, entity):
+        topic = topic_of(status.question)
+        if topic not in found:
+            found.append(topic)
+    return sorted(found, key=lambda t: (t != PROFILE_TOPIC, t))
+
+
+def build(request, entity, topic) -> list[Section]:
+    """The profile section and the section of the topic, with one row per site × question × kind."""
+    from attachments.models import Attachment
+    from django.contrib.contenttypes.models import ContentType
+
+    statuses = services.entity_status(request, entity)
+    answer_ids = [str(a.id) for s in statuses for slot in s.slots for a in slot.answers]
+    with_evidence = set(
+        Attachment.objects.filter(linked_type=ContentType.objects.get_for_model(Answer), linked_id__in=answer_ids).values_list(
+            "linked_id", flat=True
+        )
+    )
+    sections = {PROFILE_TOPIC: Section(PROFILE_TOPIC), topic: Section(topic)}
+    for status in statuses:
+        section = sections.get(topic_of(status.question))
+        if section is None:
+            continue
+        q = status.question
+        if q.answer_type == AnswerType.SITES:
+            section.sites_status = status
+            continue
+        if status.blocked:
+            section.blocked.append(status)
+        for slot in status.slots:
+            by_kind = {a.kind: a for a in slot.answers}
+            not_applicable = next((a for a in slot.answers if a.label == AnswerLabel.NOT_APPLICABLE), None)
+            kinds = [""] if (not q.kinds or not_applicable) else q.kind_keys
+            for kind in kinds:
+                answer = not_applicable or by_kind.get(kind)
+                row = Row(
+                    key=f"{status.requested_question.id}-{slot.site.id if slot.site else 0}-{kind or '_'}",
+                    status=status,
+                    site=slot.site,
+                    kind=kind,
+                    answer=answer,
+                    evidence_missing=bool(answer and q.evidence_required and answer.label != AnswerLabel.NOT_APPLICABLE
+                                          and str(answer.id) not in with_evidence),
+                )
+                if answer:
+                    row.value, row.text, row.label, row.reason = _value_text(answer.value), answer.text, answer.label, answer.reason
+                section.rows.append(row)
+    out = [sections[PROFILE_TOPIC]]
+    if topic != PROFILE_TOPIC:
+        out.append(sections[topic])
+    return out
+
+
+def _changed(row) -> bool:
+    a = row.answer
+    if a is None:
+        return bool(row.value.strip() or row.text.strip() or row.label == AnswerLabel.NOT_APPLICABLE)
+    if row.label != a.label or row.reason.strip() != a.reason or row.text.strip().upper() != (a.text or "").upper():
+        return True
+    if row.has_value and row.label != AnswerLabel.NOT_APPLICABLE:  # not applicable has no value to compare
+        try:
+            return Decimal(row.value.strip()) != a.value
+        except (InvalidOperation, ValueError, TypeError):
+            return True
+    return False
+
+
+def _is_cleared(row) -> bool:
+    """An existing answer whose cells were all emptied: the user wants to remove it."""
+    return (
+        row.answer is not None
+        and row.label != AnswerLabel.NOT_APPLICABLE
+        and not row.value.strip()
+        and not row.text.strip()
+    )
+
+
+class GridError(Exception):
+    pass
+
+
+def save(actor, entity, request, sections, data) -> int:
+    """Store the changed cells of the grid. Returns the number of changed answers. Raises GridError when any row is
+    wrong; the rows then carry their error and nothing is stored."""
+    require(actor, Action.EDIT_ENTITY_DATA, entity, request.period)
+    rows = [r for s in sections for r in s.rows]
+    for row in rows:
+        row.value = data.get(f"v-{row.key}", row.value)  # a row that was not on the screen keeps its answer
+        row.text = data.get(f"x-{row.key}", row.text)
+        row.label = data.get(f"l-{row.key}", row.label)
+        row.reason = data.get(f"r-{row.key}", row.reason)
+    changed = 0
+    with transaction.atomic():
+        # Removals first, so a slot can move from values to not applicable in one save.
+        for row in rows:
+            if _is_cleared(row):
+                try:
+                    services.delete_answer(actor, row.answer)
+                    changed += 1
+                except services.DataRequestError as exc:
+                    row.error = str(exc)
+        for row in rows:
+            if row.error or _is_cleared(row) or not _changed(row):
+                continue
+            try:
+                services.save_answer(
+                    actor,
+                    entity,
+                    row.requested_question,
+                    site=row.site if row.question.level == Level.SITE else None,
+                    kind=row.kind,
+                    value=row.value.strip() if row.has_value else None,
+                    text=row.text,
+                    label=row.label,
+                    reason=row.reason,
+                )
+                changed += 1
+            except services.DataRequestError as exc:
+                row.error = str(exc)
+        if any(r.error for r in rows):
+            raise GridError
+    return changed
