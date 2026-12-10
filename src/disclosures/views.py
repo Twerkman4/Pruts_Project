@@ -171,12 +171,16 @@ def narrative(request, group_id, period_id, code):
                 return redirect("disclosures:narrative", group_id=group.id, period_id=period.id, code=code)
             except services.DisclosureError as exc:
                 form.add_error(None, t(str(exc)))
+    from esrs.services import omitted_ids
+
+    omitted = omitted_ids(period)
     return render(
         request,
         "disclosures/narrative.html",
         {
             "group": group, "period": period, "section": section, "code": code, "title": ref.title(code), "form": form,
-            "rows": [{**r, "phase_in": services.phase_in_for(r["dp"], section)} for r in form.bound_rows()], "paragraphs": _paragraphs(ref, [r["dp"]["paragraph_key"] for r in form.rows]),
+            "rows": [{**r, "phase_in": services.phase_in_for(r["dp"], section), "omitted": r["dp"]["id"] in omitted}
+                     for r in form.bound_rows()], "paragraphs": _paragraphs(ref, [r["dp"]["paragraph_key"] for r in form.rows]),
             "hidden_by_switch": [a.datapoint_id for a in requirement.asks if not structure.applies(a, section)], **rights,
         },
     )
