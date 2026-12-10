@@ -29,7 +29,10 @@
   {% block sidenav %}{% if layout_nav %}
   <nav class="sidenav" aria-label="{% t 'layout.navigation' %}">
     {% for block in layout_nav %}
-      {% if block.section %}<div class="section">{% t block.section %}</div>{% endif %}
+      {% if block.section %}<div class="section">{% t block.section %}
+        {% if block.toggle %}<form method="post" action="{% url 'accounts:toggle_entities' %}" class="nav-toggle">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+          <button type="submit" class="link" aria-pressed="{% if block.showing %}true{% else %}false{% endif %}">{% if block.showing %}{% t "nav.entities_hide" %}{% else %}{% t "nav.entities_show" %}{% endif %}</button></form>{% endif %}
+      </div>{% endif %}
       {% for link in block.links %}
         <a href="{{ link.url }}" class="{% if link.active %}active{% endif %}{% if link.sub %} sub{% endif %}"{% if link.active %} aria-current="page"{% endif %}>{% if link.text %}{{ link.text }}{% else %}{% t link.label %}{% endif %}</a>
       {% endfor %}
