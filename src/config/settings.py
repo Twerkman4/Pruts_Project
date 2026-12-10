@@ -44,6 +44,7 @@ INSTALLED_APPS = [
     "factors",
     "materiality",
     "datarequests",
+    "calculations",
 ]
 
 MIDDLEWARE = [

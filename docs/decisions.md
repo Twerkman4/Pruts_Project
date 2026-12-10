@@ -67,6 +67,23 @@ Each decision has a date, the choice, and the reason. The owner approved all dec
 - **Submit:** blocked while a required question is open or required evidence is missing. Without a data request, submit works as before.
 - **Removed:** the step 02 placeholder `EntityNote`. Isolation and lock tests now use sites and answers.
 
+## 2026-12-09 · Emission calculation scope 1 and 2 (step 05)
+
+- **Sources:** CO2emissiefactoren.nl list 2026 (Excel export, downloaded 9 December 2026) and AIB European Residual Mixes 2025 (version 1.0, 26 May 2026). Files are in `reference/factors/` unchanged. A `.map.json` per source names the rows and columns the tool uses (a tool choice). `src/factors/extract.py` writes a `.extract.json`; the migration loads that extract, and a test reads the original file again and compares.
+- **Columns:** scope 1 uses combustion only (TTW); scope 2 uses production emissions only. Well-to-tank parts belong to scope 3 and are not used.
+- **Choices from the source files (owner informed 9 December 2026, can change in the map file):**
+  - The Netherlands has no AIB residual mix (all consumption tracked with guarantees of origin). Market-based without guarantees or supplier factor uses "Grijze stroom" from CO2emissiefactoren.nl (0.401 kg CO2e/kWh).
+  - AIB gives direct CO2 only. Those lines show "kg CO2/kWh" and the basis "direct CO2 only".
+  - Diesel and petrol use pump fuel B7 and E10. Natural gas: invoices in m3 are treated as Nm3, as in the source.
+  - Heating oil, other fuel and other refrigerant have no factor: TODO, status "factor missing".
+  - Refrigerant GWP100 (IPCC AR6) from CO2emissiefactoren.nl applies in every country; fuel, electricity and heat factors apply to the Netherlands only.
+- **Other countries (China, Turkey, US, European grid factors):** TODO. A source is proposed to the owner first.
+- **Market-based per site:** kWh with guarantees of origin × 0; the rest × supplier factor (E9), else residual mix. Guarantees above the purchase: status "goo_exceeds", no market-based result.
+- **Rounding:** results are stored with 12 decimals, rounded half up; rounding to 3 decimals only on screen.
+- **Runs:** only the group admin starts a run. A run stores the library versions and hashes, and which entities were submitted. Runs and results are append-only (database trigger).
+- **Question catalogue v2:** adds E9. `update_request` moves a running request to the newest catalogue by question key; answers stay.
+- **Data quality labels:** measured answer → "calculated from quantity"; estimated answer → "estimated quantity" (new label, SPEC 6.1).
+
 ## Open · Hosting
 
 - EU only. Not needed for step 02 (everything runs locally and in CI). Proposal: Scaleway (Amsterdam or Paris), with managed PostgreSQL and S3-compatible object storage for evidence files. Decide before the first test environment.

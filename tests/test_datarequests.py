@@ -17,7 +17,7 @@ from materiality import services as dma_services
 from submissions.services import IncompleteSubmission, submit_entity
 
 DEADLINE = date(2027, 3, 31)
-ALL_KEYS = ["P1", "P2", "E1", "E2", "E3", "E4", "E5", "E6", "E7", "E8"]
+ALL_KEYS = ["P1", "P2", "E1", "E2", "E3", "E4", "E5", "E6", "E7", "E8", "E9"]
 
 
 @pytest.fixture
@@ -59,15 +59,17 @@ def invoice(name="invoice-2026.pdf"):
 
 # Catalogue ---------------------------------------------------------------------------------------
 
-def test_catalogue_loads_exactly_10_questions(db):
-    catalogue = QuestionCatalogue.objects.get()
-    assert catalogue.status == "released" and catalogue.version == "v1"
-    assert list(catalogue.questions.values_list("key", flat=True)) == ALL_KEYS
-    assert len(catalogue.file_sha256) == 64
+def test_catalogues_load_10_and_11_questions(db):
+    v1 = QuestionCatalogue.objects.get(version="v1")
+    v2 = QuestionCatalogue.objects.get(version="v2")
+    assert v1.status == v2.status == "released"
+    assert list(v1.questions.values_list("key", flat=True)) == ALL_KEYS[:10]
+    assert list(v2.questions.values_list("key", flat=True)) == ALL_KEYS
+    assert len(v1.file_sha256) == 64 and services.current_catalogue() == v2
 
 
 def test_released_catalogue_is_read_only(db):
-    catalogue = QuestionCatalogue.objects.get()
+    catalogue = QuestionCatalogue.objects.get(version="v2")
     question = catalogue.questions.get(key="E1")
     for change in [
         lambda: Question.objects.filter(pk=question.pk).update(unit="MWh"),
@@ -87,13 +89,13 @@ def test_released_catalogue_is_read_only(db):
         ((), ["P1", "P2"]),
         (("E1.2",), ["P1", "P2"]),
         (("S1.1", "G1.1"), ["P1", "P2"]),
-        (("E1.1",), ["P1", "P2", "E1", "E2", "E3", "E4", "E5", "E7", "E8"]),
-        (("E1.3",), ["P1", "P2", "E1", "E2", "E3", "E4", "E5", "E6", "E7"]),
+        (("E1.1",), ["P1", "P2", "E1", "E2", "E3", "E4", "E5", "E7", "E8", "E9"]),
+        (("E1.3",), ["P1", "P2", "E1", "E2", "E3", "E4", "E5", "E6", "E7", "E9"]),
         (("E1.1", "E1.3"), ALL_KEYS),
     ],
 )
 def test_required_questions_per_dma_outcome(db, material, expected):
-    questions = QuestionCatalogue.objects.get().questions.all()
+    questions = services.current_catalogue().questions.all()
     assert [q.key for q in questions if services.required_reasons(q, material)] == expected
 
 
@@ -102,7 +104,7 @@ def test_reasons_are_stored(fx, period):
     assert rq(request, "P1").reason_codes == ["always"]
     assert rq(request, "E1").reason_codes == ["E1.1"]
     assert request.material_sub_topics == ["E1.1"]
-    assert keys(request) == ["P1", "P2", "E1", "E2", "E3", "E4", "E5", "E7", "E8"]
+    assert keys(request) == ["P1", "P2", "E1", "E2", "E3", "E4", "E5", "E7", "E8", "E9"]
 
 
 def test_material_codes_come_from_the_approval_record(fx, period):
@@ -159,7 +161,7 @@ def test_update_after_reopened_dma_removes_nothing(fx, period, media):
 
     services.update_request(admin, request)
     request.refresh_from_db()
-    assert keys(request) == ["P1", "P2", "E1", "E2", "E3", "E4", "E5", "E6", "E7"]
+    assert keys(request) == ["P1", "P2", "E1", "E2", "E3", "E4", "E5", "E6", "E7", "E9"]
     assert keys(request, required=False) == ["E8"]
     e8 = rq(request, "E8")
     assert e8.no_longer_required_at is not None and e8.reason_codes == ["E1.1"]
@@ -469,3 +471,23 @@ def test_every_change_is_logged(fx, request_a, site_a, media):
     logged = list(AuditLogEntry.objects.order_by("id")[before:].values_list("action", flat=True))
     assert logged == [AuditAction.CREATE, AuditAction.UPDATE, AuditAction.DELETE, AuditAction.UPDATE]
     assert AuditLogEntry.objects.filter(action=AuditAction.CREATE, object_type="datarequests.DataRequest").exists()
+
+
+def test_update_moves_to_new_catalogue_and_keeps_answers(fx, period, monkeypatch):
+    v1 = QuestionCatalogue.objects.get(version="v1")
+    monkeypatch.setattr(services, "current_catalogue", lambda: v1)
+    request = start(fx, period, material=("E1.1",))
+    site = services.add_site(fx.users["user_a"], fx.entities["A"], "Plant A1", "production", "NL")
+    answer = services.save_answer(fx.users["user_a"], fx.entities["A"], rq(request, "E1"), site=site, value="100")
+    monkeypatch.undo()
+    assert request.catalogue == v1 and "E9" not in keys(request) and services.needs_update(request)
+
+    services.update_request(fx.users["admin"], request)
+    request.refresh_from_db()
+    assert request.catalogue.version == "v2" and not services.needs_update(request)
+    assert keys(request) == ["P1", "P2", "E1", "E2", "E3", "E4", "E5", "E7", "E8", "E9"]
+    assert all(r.question.catalogue.version == "v2" for r in request.requested_questions.select_related("question__catalogue"))
+    answer.refresh_from_db()
+    assert answer.requested_question == rq(request, "E1") and answer.value == Decimal("100")
+    entry = AuditLogEntry.objects.filter(action=AuditAction.UPDATE, object_type="datarequests.DataRequest").last()
+    assert entry.old_value["catalogue"] == "v1" and entry.new_value["catalogue"] == "v2"

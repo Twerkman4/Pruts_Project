@@ -99,37 +99,53 @@ def start_request(actor, group, period, deadline):
 
 
 def needs_update(request) -> bool:
+    """True when the DMA was approved again after the last update, or a newer question catalogue was released."""
     assessment = request.assessment
     assessment.refresh_from_db()
-    return assessment.is_approved and assessment.approved_at != request.based_on_approval_at
+    if not assessment.is_approved:
+        return False
+    catalogue = current_catalogue()
+    return assessment.approved_at != request.based_on_approval_at or (catalogue is not None and catalogue.id != request.catalogue_id)
+
+
+def _required_keys(request):
+    return sorted(rq.question.key for rq in request.requested_questions.filter(is_required=True).select_related("question"))
 
 
 @transaction.atomic
 def update_request(actor, request):
-    """After the DMA was approved again: add new questions, mark questions that are no longer needed. Delete nothing."""
+    """After the DMA was approved again, or a new catalogue was released: add new questions and mark questions
+    that are no longer needed. Existing questions move to the newest catalogue by key. Nothing is deleted."""
     require(actor, Action.MANAGE_DATA_REQUEST, request.group)
     assessment = _approved_assessment(request.period)
+    catalogue = current_catalogue()
     codes = material_codes_of(assessment)
-    old = {"material_sub_topics": request.material_sub_topics, "required": sorted(
-        rq.question.key for rq in request.requested_questions.filter(is_required=True).select_related("question"))}
+    old = {"catalogue": request.catalogue.version, "material_sub_topics": request.material_sub_topics, "required": _required_keys(request)}
     now = timezone.now()
-    existing = {rq.question_id: rq for rq in request.requested_questions.all()}
-    for question in request.catalogue.questions.all():
+    existing = {rq.question.key: rq for rq in request.requested_questions.select_related("question")}
+    for question in catalogue.questions.all():
         reasons = required_reasons(question, codes)
-        rq = existing.get(question.id)
-        if reasons and rq is None:
-            RequestedQuestion.objects.create(request=request, question=question, reason_codes=reasons)
-        elif rq is not None:
-            rq.is_required = bool(reasons)
-            rq.reason_codes = reasons or rq.reason_codes
-            rq.no_longer_required_at = None if reasons else (rq.no_longer_required_at or now)
-            rq.save(update_fields=["is_required", "reason_codes", "no_longer_required_at"])
+        rq = existing.pop(question.key, None)
+        if rq is None:
+            if reasons:
+                RequestedQuestion.objects.create(request=request, question=question, reason_codes=reasons)
+            continue
+        rq.question = question
+        rq.is_required = bool(reasons)
+        rq.reason_codes = reasons or rq.reason_codes
+        rq.no_longer_required_at = None if reasons else (rq.no_longer_required_at or now)
+        rq.save(update_fields=["question", "is_required", "reason_codes", "no_longer_required_at"])
+    for rq in existing.values():  # a question that is not in the new catalogue: keep it with its answers, marked
+        if rq.is_required:
+            rq.is_required = False
+            rq.no_longer_required_at = now
+            rq.save(update_fields=["is_required", "no_longer_required_at"])
+    request.catalogue = catalogue
     request.material_sub_topics = codes
     request.based_on_approval_at = assessment.approved_at
     request.updated_at = now
-    request.save(update_fields=["material_sub_topics", "based_on_approval_at", "updated_at"])
-    new = {"material_sub_topics": codes, "required": sorted(
-        rq.question.key for rq in request.requested_questions.filter(is_required=True).select_related("question"))}
+    request.save(update_fields=["catalogue", "material_sub_topics", "based_on_approval_at", "updated_at"])
+    new = {"catalogue": catalogue.version, "material_sub_topics": codes, "required": _required_keys(request)}
     record(AuditAction.UPDATE, actor=actor, obj=request, old=old, new=new)
     return request
 

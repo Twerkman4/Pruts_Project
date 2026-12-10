@@ -1,0 +1,110 @@
+"""Calculation screens. Group roles see the whole group; entity roles see only their own entity."""
+
+from decimal import ROUND_HALF_UP, Decimal
+
+from django.contrib import messages
+from django.shortcuts import get_object_or_404, redirect, render
+from django.views.decorators.http import require_POST
+
+from access.policy import Action, current_period, decide, require
+from core.texts import t
+from tenancy.models import Entity, ReportingGroup
+
+from . import services
+from .models import CalculationRun
+
+SPECIAL_SOURCES = {"guarantees_of_origin", "supplier_factor"}
+
+
+def fmt(value, places=3):
+    if value is None:
+        return ""
+    return f"{value.quantize(Decimal(1).scaleb(-places), rounding=ROUND_HALF_UP):,}"
+
+
+def _rows(emissions):
+    rows = []
+    for r in emissions:
+        rows.append(
+            {
+                "r": r,
+                "quantity": fmt(r.quantity, 3),
+                "factor": fmt(r.factor_value, 6) if r.factor_value is not None else "",
+                "source": t(f"calc.source.{r.factor_source}") if r.factor_source in SPECIAL_SOURCES else r.factor_source,
+                "tonnes": fmt(r.kg_co2e / 1000, 3) if r.kg_co2e is not None else "",
+            }
+        )
+    return rows
+
+
+def _summary_view(emissions, energy):
+    s = services.summary(emissions)
+    e = services.energy_summary(energy)
+    return {
+        "scope1": fmt(s["tonnes"]["scope1"]),
+        "scope2_location": fmt(s["tonnes"]["scope2_location"]),
+        "scope2_market": fmt(s["tonnes"]["scope2_market"]),
+        "missing": s["missing"],
+        "energy_total": fmt(e["total"]),
+        "energy_renewable": fmt(e["renewable"]),
+        "energy_carriers": [(c, fmt(v)) for c, v in e["per_carrier"]],
+        "energy_missing": e["missing"],
+    }
+
+
+def _run(group, period, run_id):
+    if run_id:
+        return get_object_or_404(CalculationRun, pk=run_id, group=group)
+    return services.latest_run(group, period)
+
+
+def overview(request, group_id):
+    group = get_object_or_404(ReportingGroup, pk=group_id)
+    require(request.user, Action.VIEW_GROUP, group)
+    period = current_period(group)
+    run = _run(group, period, request.GET.get("run"))
+    context = {
+        "group": group,
+        "period": period,
+        "run": run,
+        "runs": CalculationRun.objects.filter(group=group).select_related("started_by")[:20],
+        "can_run": bool(decide(request.user, Action.RUN_CALCULATION, group)) and period is not None,
+    }
+    if run:
+        emissions = list(run.emissions.select_related("entity"))
+        energy = list(run.energy.all())
+        per_entity = []
+        for entity in group.entities.order_by("name"):
+            mine = [r for r in emissions if r.entity_id == entity.id]
+            if mine:
+                per_entity.append({"entity": entity, "summary": _summary_view(mine, [e for e in energy if e.entity_id == entity.id]),
+                                   "submitted": entity.id in run.submitted_entities})
+        context.update({"summary": _summary_view(emissions, energy), "per_entity": per_entity,
+                        "open_rows": _rows([r for r in emissions if r.status != "ok"])})
+    return render(request, "calculations/overview.html", context)
+
+
+@require_POST
+def start(request, group_id):
+    group = get_object_or_404(ReportingGroup, pk=group_id)
+    require(request.user, Action.RUN_CALCULATION, group)
+    try:
+        services.run_calculation(request.user, group)
+        messages.success(request, t("calc.run_done"))
+    except services.CalculationError as exc:
+        messages.error(request, t(str(exc)))
+    return redirect("calculations:overview", group_id=group.id)
+
+
+def entity_results(request, entity_id):
+    entity = get_object_or_404(Entity.objects.select_related("group"), pk=entity_id)
+    require(request.user, Action.VIEW_ENTITY_DATA, entity)
+    period = current_period(entity.group)
+    run = services.latest_run(entity.group, period)
+    context = {"entity": entity, "period": period, "run": run}
+    if run:
+        emissions = list(run.emissions.filter(entity=entity).select_related("site", "entered_by", "factor__library_version"))
+        energy = list(run.energy.filter(entity=entity).select_related("site"))
+        context.update({"summary": _summary_view(emissions, energy), "rows": _rows(emissions),
+                        "energy_rows": [{"r": e, "quantity": fmt(e.quantity), "mwh": fmt(e.mwh), "renewable": fmt(e.renewable_mwh)} for e in energy]})
+    return render(request, "calculations/entity.html", context)

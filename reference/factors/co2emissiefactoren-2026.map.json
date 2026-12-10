@@ -1,0 +1,25 @@
+{
+  "_comment": "Which rows of the CO2emissiefactoren.nl 2026 list the tool uses, and which column. The choice of row and column is a tool decision (docs/decisions.md, step 05); the values come from the file. Columns count from 0 in the raw Excel row. Scope 1 uses only combustion (TTW); scope 2 uses only production emissions.",
+  "name": "CO2emissiefactoren.nl",
+  "version": "2026 (downloaded 2026-12-09)",
+  "source": "CO2emissiefactoren.nl, Factoren 2026, Excel export",
+  "source_url": "https://co2emissiefactoren.nl/factoren/2026/download/",
+  "file": "co2emissiefactoren-2026-downloaded-2026-12-09.xlsx",
+  "published_on": "2026-01-01",
+  "year": 2026,
+  "factors": [
+    {"code": "fuel.natural_gas", "label": "Aardgas (G-gas)", "column": 2, "basis": "combustion (TTW)", "file_unit": "Nm3", "unit": "m3", "location": "NL", "gwp_set": "", "mj_column": 6, "biogenic_column": 4},
+    {"code": "fuel.lpg", "label": "LPG", "column": 2, "basis": "combustion (TTW)", "file_unit": "liter", "unit": "litre", "location": "NL", "gwp_set": "", "mj_column": 6, "biogenic_column": 4},
+    {"code": "fuel.diesel", "label": "Diesel B7", "column": 2, "basis": "combustion (TTW)", "file_unit": "liter", "unit": "litre", "location": "NL", "gwp_set": "", "mj_column": 6, "biogenic_column": 4},
+    {"code": "fuel.petrol", "label": "Benzine E10", "column": 2, "basis": "combustion (TTW)", "file_unit": "liter", "unit": "litre", "location": "NL", "gwp_set": "", "mj_column": 6, "biogenic_column": 4},
+    {"code": "electricity.location", "label": "Stroom (onbekend) gridmix", "column": 2, "basis": "production emissions", "file_unit": "kWh", "unit": "kWh", "location": "NL", "gwp_set": "", "mj_column": 6},
+    {"code": "electricity.untracked", "label": "Grijze Stroom", "column": 2, "basis": "production emissions", "file_unit": "kWh", "unit": "kWh", "location": "NL", "gwp_set": "", "mj_column": 6},
+    {"code": "heat.district", "label": "Gemiddelde Warmtenetten", "column": 2, "basis": "production emissions", "file_unit": "GJ", "unit": "GJ", "location": "NL", "gwp_set": "", "mj_column": 6},
+    {"code": "refrigerant.r32", "label": "R32", "column": 1, "basis": "GWP100", "file_unit": "kg", "unit": "kg", "location": "", "gwp_set": "IPCC AR6"},
+    {"code": "refrigerant.r134a", "label": "R134a", "column": 1, "basis": "GWP100", "file_unit": "kg", "unit": "kg", "location": "", "gwp_set": "IPCC AR6"},
+    {"code": "refrigerant.r404a", "label": "R404a", "column": 1, "basis": "GWP100", "file_unit": "kg", "unit": "kg", "location": "", "gwp_set": "IPCC AR6"},
+    {"code": "refrigerant.r407c", "label": "R407c", "column": 1, "basis": "GWP100", "file_unit": "kg", "unit": "kg", "location": "", "gwp_set": "IPCC AR6"},
+    {"code": "refrigerant.r410a", "label": "R410a", "column": 1, "basis": "GWP100", "file_unit": "kg", "unit": "kg", "location": "", "gwp_set": "IPCC AR6"},
+    {"code": "refrigerant.r1234yf", "label": "1234yf", "column": 1, "basis": "GWP100", "file_unit": "kg", "unit": "kg", "location": "", "gwp_set": "IPCC AR6"}
+  ]
+}

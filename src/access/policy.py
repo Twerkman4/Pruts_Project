@@ -28,6 +28,7 @@ class Action(StrEnum):
     APPROVE_DMA = "approve_dma"
     REOPEN_DMA = "reopen_dma"
     MANAGE_DATA_REQUEST = "manage_data_request"
+    RUN_CALCULATION = "run_calculation"
 
 
 GROUP_LEVEL_ACTIONS = {
@@ -41,6 +42,7 @@ GROUP_LEVEL_ACTIONS = {
     Action.APPROVE_DMA,
     Action.REOPEN_DMA,
     Action.MANAGE_DATA_REQUEST,
+    Action.RUN_CALCULATION,
 }
 DMA_ACTIONS = {Action.VIEW_DMA, Action.EDIT_DMA, Action.APPROVE_DMA, Action.REOPEN_DMA}
 ENTITY_LEVEL_ACTIONS = {
@@ -121,7 +123,7 @@ def decide(user, action: Action, target, period: ReportingPeriod | None = None) 
     # Group-level actions.
     if action == Action.VIEW_GROUP:
         return ALLOW if group_roles else deny("access.group_role_required")
-    if action in {Action.MANAGE_ENTITIES, Action.MANAGE_USERS, Action.MANAGE_PERIODS, Action.MANAGE_DATA_REQUEST}:
+    if action in {Action.MANAGE_ENTITIES, Action.MANAGE_USERS, Action.MANAGE_PERIODS, Action.MANAGE_DATA_REQUEST, Action.RUN_CALCULATION}:
         return ALLOW if Role.GROUP_ADMIN in group_roles else deny("access.group_admin_required")
     if action == Action.VIEW_AUDIT_LOG:
         return ALLOW if group_roles & {Role.GROUP_ADMIN, Role.AUDITOR} else deny("access.audit_log_not_allowed")

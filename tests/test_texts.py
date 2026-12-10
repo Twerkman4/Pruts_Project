@@ -19,7 +19,7 @@ def used_keys():
     for path in SRC.rglob("*.py"):
         content = path.read_text(encoding="utf-8")
         keys |= set(re.findall(r'\bt\(\s*"([a-z0-9_.]+)"', content))
-        keys |= set(re.findall(r'"((?:access|period\.error|submission\.error|attachment\.error|dma|datarequest\.error|site\.error|answer\.error)\.[a-z0-9_.]+)"', content))
+        keys |= set(re.findall(r'"((?:access|period\.error|submission\.error|attachment\.error|dma|datarequest\.error|site\.error|answer\.error|calc\.error)\.[a-z0-9_.]+)"', content))
     return keys, prefixes
 
 
@@ -35,6 +35,7 @@ def test_dynamic_prefixes_cover_all_choices():
     from audit.models import AuditAction
     from tenancy.models import PeriodStatus
 
+    from calculations.models import Method, Status
     from datarequests.models import AnswerLabel, SiteType
     from materiality.models import Actuality, Effect, IROType, TimeHorizon, ValueChainLocation
 
@@ -49,6 +50,8 @@ def test_dynamic_prefixes_cover_all_choices():
         ("dma.time_horizon.", TimeHorizon),
         ("site.type.", SiteType),
         ("answer.label.", AnswerLabel),
+        ("calc.method.", Method),
+        ("calc.status.", Status),
     ]:
         for value in choices.values:
             assert f"{prefix}{value}" in TEXTS

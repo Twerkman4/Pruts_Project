@@ -1,0 +1,14 @@
+{
+  "_comment": "AIB European Residual Mixes 2025, Table 2 (pages 7 and 8). The tool takes the CO2 column (g CO2/kWh, direct CO2 only) per country and divides by 1000 to get kg CO2/kWh. Countries shown as NA (AT, CH, NL) have no residual mix.",
+  "name": "AIB European Residual Mixes",
+  "version": "2025 results, version 1.0 (2026-05-26)",
+  "source": "Association of Issuing Bodies (AIB), European Residual Mixes 2025 results",
+  "source_url": "https://www.aib-net.org/sites/default/files/assets/eecs/Residual%20Mix/AIB_2025_Residual_Mix_Final%20Results_%2026052026.pdf",
+  "file": "aib-european-residual-mixes-2025-v1.0.pdf",
+  "published_on": "2026-05-26",
+  "year": 2025,
+  "pages": [7, 8],
+  "code": "electricity.residual_mix",
+  "basis": "direct CO2 only",
+  "unit": "kWh"
+}

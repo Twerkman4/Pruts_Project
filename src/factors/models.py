@@ -17,6 +17,8 @@ class FactorLibraryVersion(models.Model):
     name = models.CharField(max_length=200)
     source = models.CharField(max_length=300)
     version = models.CharField(max_length=50)
+    source_url = models.URLField(max_length=500, blank=True)
+    file_name = models.CharField(max_length=200, blank=True, help_text="File in reference/factors/")
     published_on = models.DateField(null=True, blank=True)
     file_sha256 = models.CharField(max_length=64, blank=True)
     status = models.CharField(max_length=10, choices=LibraryStatus.choices, default=LibraryStatus.DRAFT)
@@ -43,6 +45,10 @@ class EmissionFactor(models.Model):
     value = models.DecimalField(max_digits=24, decimal_places=12)
     price_basis = models.CharField(max_length=20, blank=True, help_text="Producer or purchaser price (spend-based only)")
     gwp_set = models.CharField(max_length=20, blank=True, help_text="For example 'IPCC AR6'")
+    basis = models.CharField(max_length=50, blank=True, help_text="Which part of the source value, for example 'combustion (TTW)'")
+    energy_mj_per_unit = models.DecimalField(max_digits=24, decimal_places=12, null=True, blank=True)
+    biogenic_per_unit = models.DecimalField(max_digits=24, decimal_places=12, null=True, blank=True)
+    source_value = models.CharField(max_length=100, blank=True, help_text="The value as printed in the source, when it was converted")
 
     class Meta:
         constraints = [
