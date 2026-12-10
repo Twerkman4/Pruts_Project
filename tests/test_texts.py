@@ -19,7 +19,7 @@ def used_keys():
     for path in SRC.rglob("*.py"):
         content = path.read_text(encoding="utf-8")
         keys |= set(re.findall(r'\bt\(\s*"([a-z0-9_.]+)"', content))
-        keys |= set(re.findall(r'"((?:access|period\.error|submission\.error|attachment\.error|dma|datarequest\.error|site\.error|answer\.error|calc\.error|scope3\.error|review\.error|review\.problem)\.[a-z0-9_.]+)"', content))
+        keys |= set(re.findall(r'"((?:access|period\.error|submission\.error|attachment\.error|dma|datarequest\.error|site\.error|answer\.error|calc\.error|scope3\.error|review\.error|review\.problem|disclosures\.error|disclosures\.problem)\.[a-z0-9_.]+)"', content))
     return keys, prefixes
 
 
@@ -40,6 +40,11 @@ def test_dynamic_prefixes_cover_all_choices():
     from materiality.models import Actuality, Effect, IROType, TimeHorizon, ValueChainLocation
     from scope3.models import CategoryStatus, LineLabel
     from review.models import ApprovalStatus, CommentStatus, ReviewStatus
+    from disclosures.models import ActionKind, MetricKind, RiskType, Scope2Method, SectionStatus, ValueKind
+    from disclosures import structure
+
+    class SWITCHES:
+        values = structure.SWITCHES
 
     for prefix, choices in [
         ("role.", Role),
@@ -59,6 +64,13 @@ def test_dynamic_prefixes_cover_all_choices():
         ("review.status.", ReviewStatus),
         ("review.comment_status.", CommentStatus),
         ("review.approval.", ApprovalStatus),
+        ("disclosures.status.", SectionStatus),
+        ("disclosures.risk_type.", RiskType),
+        ("disclosures.action_kind.", ActionKind),
+        ("disclosures.metric_kind.", MetricKind),
+        ("disclosures.value_kind.", ValueKind),
+        ("calc.method.", Scope2Method),
+        ("disclosures.switch.", SWITCHES),
     ]:
         for value in choices.values:
             assert f"{prefix}{value}" in TEXTS
