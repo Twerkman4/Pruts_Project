@@ -30,7 +30,7 @@
 
 <h2>{% t "scope3.lines_title" %}</h2>
 <table>
-  <tr><th>{% t "scope3.col.spend_category" %}</th><th>{% t "scope3.col.category" %}</th><th>{% t "scope3.col.amount" %}</th><th>{% t "scope3.col.country" %}</th><th>{% t "scope3.col.description" %}</th><th>{% t "calc.col.quality" %}</th><th>{% t "calc.col.entered" %}</th>{% if can_edit %}<th>{% t "scope3.col.change" %}</th>{% endif %}</tr>
+  <tr><th>{% t "scope3.col.spend_category" %}</th><th>{% t "scope3.col.category" %}</th><th>{% t "scope3.col.amount" %}</th><th>{% t "scope3.col.country" %}</th><th>{% t "scope3.col.description" %}</th><th>{% t "calc.col.quality" %}</th><th>{% t "calc.col.entered" %}</th><th>{% t "review.col.comments" %}</th>{% if can_edit %}<th>{% t "scope3.col.change" %}</th>{% endif %}</tr>
   {% for line in lines %}
   <tr>
     <td>{{ line.spend_category.name }}</td>
@@ -40,12 +40,13 @@
     <td>{{ line.description }}</td>
     <td>{% t "scope3.label."|add:line.label %}{% if line.reason %}<br><span class="helptext">{{ line.reason }}</span>{% endif %}</td>
     <td>{{ line.entered_by.full_name }}<br><span class="helptext">{{ line.entered_at|date:"j M Y H:i" }}</span></td>
+    <td>{% with n=line.open_comments target=line.review_target %}{% include "review/badge.html" %}{% endwith %}</td>
     {% if can_edit %}<td>
       <a href="?edit={{ line.id }}">{% t "scope3.edit" %}</a>
       <form method="post" action="{% url 'scope3:line_delete' line.id %}">{% csrf_token %}<button type="submit">{% t "scope3.delete" %}</button></form>
     </td>{% endif %}
   </tr>
-  {% empty %}<tr><td colspan="8">{% t "scope3.no_lines" %}</td></tr>{% endfor %}
+  {% empty %}<tr><td colspan="9">{% t "scope3.no_lines" %}</td></tr>{% endfor %}
 </table>
 {% if totals %}<p class="helptext">{% t "scope3.totals" %} {% for currency, total in totals %}{{ total }} {{ currency }}{% if not forloop.last %}; {% endif %}{% endfor %}</p>{% endif %}
 

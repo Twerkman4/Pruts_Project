@@ -10,6 +10,7 @@ urlpatterns = [
     path("data-request/", include("datarequests.urls")),
     path("emissions/", include("calculations.urls")),
     path("scope3/", include("scope3.urls")),
+    path("review/", include("review.urls")),
 ]
 
 handler403 = "core.views.permission_denied"

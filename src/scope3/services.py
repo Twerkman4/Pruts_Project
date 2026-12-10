@@ -8,7 +8,7 @@ import pycountry
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 
-from access.policy import Action, current_period, require
+from access.policy import Action, current_period, is_period_approved, require
 from audit.models import AuditAction
 from audit.services import record
 from core.texts import t
@@ -98,6 +98,8 @@ def set_category_status(actor, period, number, status, reason=""):
     require(actor, Action.MANAGE_SCOPE3, group, period)
     if period.status == "closed":
         raise Scope3Error("scope3.error.period_closed")
+    if is_period_approved(period):
+        raise Scope3Error("scope3.error.period_approved")
     if number not in NUMBERS or status not in allowed_statuses(number):
         raise Scope3Error("scope3.error.status_not_allowed")
     reason = (reason or "").strip()
@@ -309,4 +311,7 @@ def reopen(actor, entity, reason, period=None):
     submission.save()
     record(AuditAction.REOPEN, actor=actor, obj=submission, old=old,
            new={"status": submission.status, "third_party_confirmed": False}, reason=reason)
+    from review.services import reset_after_reopen
+
+    reset_after_reopen(actor, entity, period, reason)
     return submission

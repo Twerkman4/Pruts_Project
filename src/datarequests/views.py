@@ -118,6 +118,17 @@ def _entity_and_request(user, entity_id, action=Action.VIEW_ENTITY_DATA):
     return entity, data_request
 
 
+def _review_context(user, entity, period, items):
+    """Open review comments per item, and whether the user may comment (SPEC 5.4)."""
+    from review.services import open_counts
+
+    counts = open_counts(entity, period)
+    for kind, item in items:
+        item.open_comments = counts.get((kind, item.id), 0)
+        item.review_target = f"{kind}:{item.id}"
+    return {"can_comment": bool(decide(user, Action.COMMENT, entity, period))}
+
+
 def _sub_topics(codes):
     from materiality.models import SubTopic
 
@@ -183,6 +194,7 @@ def question(request, entity_id, rq_id, site_id=None):
             "form": form,
             "evidence_form": EvidenceForm(),
             "answers": [(a, evidence.get(str(a.id), [])) for a in answers],
+            **_review_context(request.user, entity, period, [("answer", a) for a in answers]),
         }
     )
     return render(request, "datarequests/question.html", context)

@@ -80,6 +80,16 @@ Evidence for an answer is an `Attachment` linked to the answer. Question catalog
 | CalculationRun (extended) | | entities whose scope 3 amounts were submitted |
 | EmissionResult (extended) | Also scope 3 lines | answer or spend line (exactly one), scope 3 category, exchange rate, amount in USD; methods spend-based and average-data; status exchange rate missing |
 
+## Review and approval (step 07)
+
+| Table | What it is | Key fields |
+| --- | --- | --- |
+| ReviewComment | A comment on one item of one entity (append-only) | entity, period, target type (entity / answer / spend line / result), target id, target label at the time, text, author, created at |
+| CommentReply | A reply (append-only) | comment, text, author, created at |
+| CommentStatusChange | Status history of a comment (append-only); the latest row is the status, none = open | comment, status (open / closed), changed by/at |
+| EntityReview | Review status per entity and period | entity, period, status (in review / reviewed), changed by/at |
+| PeriodApproval | Approval of one run by the group admin; at most one live approval per period | period, run, totals (t CO2e per scope, group and per entity), status (approved / withdrawn), approved by/at, withdrawn by/at, reason |
+
 ## Roles
 
 | Role | Scope | Can |

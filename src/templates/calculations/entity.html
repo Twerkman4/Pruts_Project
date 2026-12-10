@@ -8,13 +8,13 @@
   <div class="card">{% t "calc.no_run" %}</div>
 {% else %}
 <div class="card">
-  <p>{% t "calc.run_info" number=run.id %} {{ run.started_at|date:"j M Y H:i" }}</p>
+  <p>{% t "calc.run_info" number=run.id %} {{ run.started_at|date:"j M Y H:i" }}{% if run.id == approved_run_id %} <span class="badge ok">{% t "review.approved_badge" %}</span>{% endif %}</p>
   {% with s=summary %}{% include "calculations/summary.html" %}{% endwith %}
 </div>
 <h2>{% t "calc.lines_title" %}</h2>
 <p class="helptext">{% t "calc.lines_help" %}</p>
 <table>
-  <tr><th>{% t "entity.col.question" %}</th><th>{% t "entity.col.where" %}</th><th>{% t "calc.col.quantity" %}</th><th>{% t "calc.col.scope" %}</th><th>{% t "calc.col.method" %}</th><th>{% t "calc.col.factor" %}</th><th>{% t "calc.col.source" %}</th><th>{% t "calc.col.tonnes" %}</th><th>{% t "calc.col.quality" %}</th><th>{% t "calc.col.entered" %}</th></tr>
+  <tr><th>{% t "entity.col.question" %}</th><th>{% t "entity.col.where" %}</th><th>{% t "calc.col.quantity" %}</th><th>{% t "calc.col.scope" %}</th><th>{% t "calc.col.method" %}</th><th>{% t "calc.col.factor" %}</th><th>{% t "calc.col.source" %}</th><th>{% t "calc.col.tonnes" %}</th><th>{% t "calc.col.quality" %}</th><th>{% t "calc.col.entered" %}</th><th>{% t "review.col.comments" %}</th></tr>
   {% for row in rows %}
   <tr>
     <td>{% include "calculations/what.html" %}</td>
@@ -27,8 +27,9 @@
     <td>{% if row.r.status == "ok" %}{{ row.tonnes }}{% else %}<span class="badge locked">{% t "calc.status."|add:row.r.status %}</span>{% endif %}</td>
     <td>{% t "calc.quality."|add:row.r.data_quality %}</td>
     <td>{{ row.r.entered_by.full_name }}<br><span class="helptext">{{ row.r.entered_at|date:"j M Y H:i" }}</span></td>
+    <td>{% with n=row.comments target=row.target %}{% include "review/badge.html" %}{% endwith %}</td>
   </tr>
-  {% empty %}<tr><td colspan="10">{% t "calc.no_results" %}</td></tr>{% endfor %}
+  {% empty %}<tr><td colspan="11">{% t "calc.no_results" %}</td></tr>{% endfor %}
 </table>
 <h2>{% t "calc.energy_title" %}</h2>
 <table>

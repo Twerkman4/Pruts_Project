@@ -33,6 +33,12 @@ class Action(StrEnum):
     EDIT_SCOPE3 = "edit_scope3"
     SUBMIT_SCOPE3 = "submit_scope3"
     REOPEN_SCOPE3 = "reopen_scope3"
+    COMMENT = "comment"
+    CLOSE_COMMENT = "close_comment"
+    REPLY_COMMENT = "reply_comment"
+    MARK_REVIEWED = "mark_reviewed"
+    APPROVE_PERIOD = "approve_period"
+    WITHDRAW_APPROVAL = "withdraw_approval"
 
 
 GROUP_LEVEL_ACTIONS = {
@@ -48,6 +54,8 @@ GROUP_LEVEL_ACTIONS = {
     Action.MANAGE_DATA_REQUEST,
     Action.RUN_CALCULATION,
     Action.MANAGE_SCOPE3,
+    Action.APPROVE_PERIOD,
+    Action.WITHDRAW_APPROVAL,
 }
 DMA_ACTIONS = {Action.VIEW_DMA, Action.EDIT_DMA, Action.APPROVE_DMA, Action.REOPEN_DMA}
 ENTITY_LEVEL_ACTIONS = {
@@ -58,6 +66,10 @@ ENTITY_LEVEL_ACTIONS = {
     Action.EDIT_SCOPE3,
     Action.SUBMIT_SCOPE3,
     Action.REOPEN_SCOPE3,
+    Action.COMMENT,
+    Action.CLOSE_COMMENT,
+    Action.REPLY_COMMENT,
+    Action.MARK_REVIEWED,
 }
 SCOPE3_ACTIONS = {Action.EDIT_SCOPE3, Action.SUBMIT_SCOPE3, Action.REOPEN_SCOPE3}
 
@@ -106,6 +118,13 @@ def is_scope3_locked(entity: Entity, period: ReportingPeriod) -> bool:
     return Scope3Submission.objects.filter(entity=entity, period=period, status=SubmissionStatus.SUBMITTED).exists()
 
 
+def is_period_approved(period: ReportingPeriod) -> bool:
+    """True while the period's figures are approved (SPEC 5.4). Then nothing can be reopened."""
+    from review.models import ApprovalStatus, PeriodApproval
+
+    return PeriodApproval.objects.filter(period=period, status=ApprovalStatus.APPROVED).exists()
+
+
 def _resolve(target):
     if isinstance(target, Entity):
         return target.group, target
@@ -140,7 +159,7 @@ def decide(user, action: Action, target, period: ReportingPeriod | None = None) 
     if action == Action.VIEW_GROUP:
         return ALLOW if group_roles else deny("access.group_role_required")
     if action in {Action.MANAGE_ENTITIES, Action.MANAGE_USERS, Action.MANAGE_PERIODS, Action.MANAGE_DATA_REQUEST, Action.RUN_CALCULATION,
-                  Action.MANAGE_SCOPE3}:
+                  Action.MANAGE_SCOPE3, Action.APPROVE_PERIOD, Action.WITHDRAW_APPROVAL}:
         return ALLOW if Role.GROUP_ADMIN in group_roles else deny("access.group_admin_required")
     if action == Action.VIEW_AUDIT_LOG:
         return ALLOW if group_roles & {Role.GROUP_ADMIN, Role.AUDITOR} else deny("access.audit_log_not_allowed")
@@ -151,6 +170,9 @@ def decide(user, action: Action, target, period: ReportingPeriod | None = None) 
     if action == Action.VIEW_ENTITY_DATA:
         return ALLOW if (group_roles or entity_roles) else deny("access.other_entity")
 
+    if action in {Action.COMMENT, Action.CLOSE_COMMENT, Action.REPLY_COMMENT, Action.MARK_REVIEWED}:
+        return _decide_review(action, group, entity, group_roles, entity_roles, period)
+
     locked = is_scope3_locked if action in SCOPE3_ACTIONS else is_locked
 
     if action in {Action.REOPEN_ENTITY, Action.REOPEN_SCOPE3}:
@@ -159,6 +181,8 @@ def decide(user, action: Action, target, period: ReportingPeriod | None = None) 
         period = period or current_period(group)
         if period is None or not locked(entity, period):
             return deny("access.not_submitted")
+        if is_period_approved(period):
+            return deny("access.period_approved")
         return ALLOW
 
     # EDIT and SUBMIT (energy questions or scope 3 amounts): only people of this entity, only while the period is open and not locked.
@@ -179,6 +203,30 @@ def decide(user, action: Action, target, period: ReportingPeriod | None = None) 
         return ALLOW if Role.ENTITY_MANAGER in entity_roles else deny("access.entity_manager_required")
 
     raise ValueError(f"Unknown action {action}")
+
+
+def _decide_review(action, group, entity, group_roles, entity_roles, period):
+    """Review rules (SPEC 5.4): reviewer and admin comment and close; the entity's own people and the group reviewer
+    and admin reply; only the admin marks an entity as reviewed. The auditor only reads."""
+    period = period or current_period(group)
+    if period is None or period.status == PeriodStatus.CLOSED:
+        return deny("access.period_not_open")
+    reviewers = group_roles & {Role.GROUP_ADMIN, Role.GROUP_REVIEWER}
+    if action in {Action.COMMENT, Action.CLOSE_COMMENT}:
+        if reviewers:
+            return ALLOW
+        return deny("access.read_only_role") if group_roles else deny("access.reviewer_required")
+    if action == Action.REPLY_COMMENT:
+        if reviewers or entity_roles:
+            return ALLOW
+        return deny("access.read_only_role") if group_roles else deny("access.other_entity")
+    if action == Action.MARK_REVIEWED:
+        if Role.GROUP_ADMIN not in group_roles:
+            return deny("access.group_admin_required")
+        if is_period_approved(period):
+            return deny("access.period_approved")
+        return ALLOW
+    raise ValueError(f"Unknown review action {action}")
 
 
 def _decide_dma(action, group, group_roles, period):

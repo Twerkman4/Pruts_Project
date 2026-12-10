@@ -16,7 +16,7 @@
   <div class="card">{% t "calc.no_run" %}</div>
 {% else %}
 <div class="card">
-  <p>{% t "calc.run_info" number=run.id %} {{ run.started_at|date:"j M Y H:i" }} · {{ run.started_by.full_name }}</p>
+  <p>{% t "calc.run_info" number=run.id %} {{ run.started_at|date:"j M Y H:i" }} · {{ run.started_by.full_name }}{% if run.id == approved_run_id %} <span class="badge ok">{% t "review.approved_badge" %}</span>{% endif %}</p>
   <p class="helptext">{% t "calc.libraries" %} {% for lib in run.libraries %}{{ lib.name }} {{ lib.version }}{% if not forloop.last %}; {% endif %}{% endfor %}</p>
   {% with s=summary %}{% include "calculations/summary.html" %}{% endwith %}
 </div>
@@ -56,7 +56,7 @@
 <h2>{% t "calc.runs_title" %}</h2>
 <table>
   <tr><th>{% t "calc.col.run" %}</th><th>{% t "calc.col.started" %}</th><th>{% t "calc.col.by" %}</th></tr>
-  {% for r in runs %}<tr><td><a href="?run={{ r.id }}">{{ r.id }}</a></td><td>{{ r.started_at|date:"j M Y H:i" }}</td><td>{{ r.started_by.full_name }}</td></tr>{% endfor %}
+  {% for r in runs %}<tr><td><a href="?run={{ r.id }}">{{ r.id }}</a>{% if r.id == approved_run_id %} <span class="badge ok">{% t "review.approved_badge" %}</span>{% endif %}</td><td>{{ r.started_at|date:"j M Y H:i" }}</td><td>{{ r.started_by.full_name }}</td></tr>{% endfor %}
 </table>
 {% endif %}
 {% endif %}

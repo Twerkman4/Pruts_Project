@@ -46,6 +46,7 @@ INSTALLED_APPS = [
     "datarequests",
     "calculations",
     "scope3",
+    "review",
 ]
 
 MIDDLEWARE = [

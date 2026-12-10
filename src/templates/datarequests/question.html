@@ -8,7 +8,7 @@
 
 <h2>{% t "answer.list_title" %}</h2>
 <table>
-  <tr><th>{% t "answer.col.what" %}</th><th>{% t "answer.col.value" %}</th><th>{% t "answer.col.label" %}</th><th>{% t "answer.col.evidence" %}</th>{% if can_edit %}<th></th>{% endif %}</tr>
+  <tr><th>{% t "answer.col.what" %}</th><th>{% t "answer.col.value" %}</th><th>{% t "answer.col.label" %}</th><th>{% t "answer.col.evidence" %}</th><th>{% t "review.col.comments" %}</th>{% if can_edit %}<th></th>{% endif %}</tr>
   {% for a, files in answers %}
   <tr>
     <td>{% if a.kind %}{% t "kind."|add:a.kind %}{% else %}{% t "q."|add:question.key|add:".title" %}{% endif %}</td>
@@ -26,9 +26,10 @@
         <button type="submit" class="secondary">{% t "answer.evidence_add" %}</button>
       </form>{% endif %}
     </td>
+    <td>{% with n=a.open_comments target=a.review_target %}{% include "review/badge.html" %}{% endwith %}</td>
     {% if can_edit %}<td><form method="post" action="{% url 'datarequests:answer_delete' a.id %}" style="margin:0">{% csrf_token %}<button type="submit" class="secondary" style="margin:0">{% t "action.delete" %}</button></form></td>{% endif %}
   </tr>
-  {% empty %}<tr><td colspan="5">{% t "answer.none" %}</td></tr>{% endfor %}
+  {% empty %}<tr><td colspan="6">{% t "answer.none" %}</td></tr>{% endfor %}
 </table>
 
 {% if can_edit %}
