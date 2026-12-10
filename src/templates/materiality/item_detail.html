@@ -54,6 +54,22 @@
   {% endif %}
 </section>
 <section class="panel">
+  <p class="panel-title">{% t "dma.scope.title" %}</p>
+  {% if material %}
+    <p>{% if item.applies_to_all %}{% t "dma.scope.all" %}{% else %}{% t "dma.scope.selected_count" count=scope_entities|length %}{% endif %}</p>
+    {% if not item.applies_to_all %}<ul>{% for name in scope_entities %}<li>{{ name }}</li>{% empty %}<li>{% t "dma.scope.none_now" %}</li>{% endfor %}</ul>{% endif %}
+    {% if can_edit %}
+    <form method="post" action="{% url 'materiality:item_scope' group.id item.id %}">{% csrf_token %}
+      {% with form=scope_form %}{% include "form_fields.html" %}{% endwith %}
+      <button type="submit" class="secondary">{% t "action.save" %}</button>
+    </form>
+    {% endif %}
+  {% else %}
+    <p class="helptext">{% t "dma.scope.only_material" %}</p>
+  {% endif %}
+  <p class="helptext">{% t "dma.scope.help" %}</p>
+</section>
+<section class="panel">
   <p class="panel-title">{% t "dma.scale.title" %}</p>
   <table>
     <thead><tr><th>{% t "dma.col.score" %}</th><th>{% t "dma.col.impact" %}</th><th>{% t "dma.col.financial" %}</th></tr></thead>

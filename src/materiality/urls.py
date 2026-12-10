@@ -14,6 +14,7 @@ urlpatterns = [
     path("<int:group_id>/periods/<int:period_id>/approve/", views.approve, name="approve"),
     path("<int:group_id>/periods/<int:period_id>/reopen/", views.reopen, name="reopen"),
     path("<int:group_id>/items/<int:item_id>/", views.item_detail, name="item_detail"),
+    path("<int:group_id>/items/<int:item_id>/scope/", views.item_scope, name="item_scope"),
     path("<int:group_id>/items/<int:item_id>/iros/", views.iro_add, name="iro_add"),
     path("<int:group_id>/iros/<int:iro_id>/delete/", views.iro_delete, name="iro_delete"),
     path("<int:group_id>/evidence/<int:attachment_id>/delete/", views.evidence_delete, name="evidence_delete"),
