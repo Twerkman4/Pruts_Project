@@ -53,10 +53,10 @@ def test_paragraph_text_equals_the_hand_checked_e1_file(db):
 
 def test_e1_coverage_counts(db):
     e1 = services.overview(None, "E1")[0]
-    # E1-1 to E1-6: all 44; E1-7 and E1-8: 7 calculated and 1 group answer; E1-9 to E1-11: 26 group answers
-    assert e1["total"] == 87 and e1["in_tool"] == 78
+    # E1-1 to E1-6: all 44; E1-7 and E1-8: 12 calculated and 1 group answer; E1-9 to E1-11: 26 group answers
+    assert e1["total"] == 87 and e1["in_tool"] == 83
     missing = {r["dp"]["id"] for dr in e1["drs"] for r in dr["rows"] if not r["where"]}
-    assert missing == {f"ESRS26_E1-7_{n:02d}" for n in (2, 3, 5, 6, 8, 9, 10, 11)} | {"ESRS26_E1-8_06"}
+    assert missing == {f"ESRS26_E1-7_{n:02d}" for n in (5, 8, 10)} | {"ESRS26_E1-8_06"}
 
 
 # Phase-in choices ----------------------------------------------------------------------------------------------------

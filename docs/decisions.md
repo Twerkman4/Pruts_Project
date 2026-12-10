@@ -150,6 +150,12 @@ Each decision has a date, the choice, and the reason. The owner approved all dec
 - **Generic group answers** (`esrs.DatapointAnswer`) for datapoints without a screen of their own. The way a datapoint is asked follows its EFRAG data type (text, or an exact number in a fixed unit); "Time horizon*" gives one answer per horizon. New topics reuse this page.
 - **Same lock as E1:** editing uses the E1 disclosure rights, so the answers lock with the E1 approval and are part of its record.
 
+## 2026-12-10 · Energy mix E1-7 (step 14)
+
+- **Calculated on display, not stored.** `calculations/energy_mix.py` splits the stored energy lines of a run with the residual mix shares, so a run stays unchanged. Exact decimals, rounded with the engine's `q`.
+- **Shares from the official file.** Table 2 of the AIB 2025 PDF is read by `factors.extract.extract_aib_composition` (map file in `reference/factors/`); the stored extract must equal a fresh read (test). Each row must add up to 100 % within 0.01.
+- **Open, not guessed:** lines without a source for the split stay in the total and are listed with a reason.
+
 ## Open · Hosting
 
 - EU only. Not needed for step 02 (everything runs locally and in CI). Proposal: Scaleway (Amsterdam or Paris), with managed PostgreSQL and S3-compatible object storage for evidence files. Decide before the first test environment.
