@@ -1147,7 +1147,7 @@
   "step.emissions": "E1-7, E1-8 Emissions",
   "step.scope3": "Scope 3 amounts",
   "step.review": "Review and approval",
-  "nav.esrs": "Datapoints and phase-in (BP-2)",
+  "nav.esrs": "All topics: datapoints (BP-2)",
   "esrs.title": "ESRS datapoints and phase-in",
   "esrs.help": "All datapoints of the ESRS, per topic. You see which datapoints the tool already asks for or calculates, and which have a phase-in.",
   "esrs.topic_help": "Each row is one datapoint. A datapoint with a phase-in may be left out in the first years. Only the group admin can leave a datapoint out, with a reason.",
@@ -1177,5 +1177,6 @@
   "phase_in.error.no_phase_in": "This datapoint has no phase-in. It cannot be left out.",
   "phase_in.error.reason_required": "Give a reason.",
   "phase_in.error.period_approved": "The figures of this period are approved. Withdraw the approval first.",
-  "phase_in.error.topic_approved": "The disclosures of this topic are approved. Reopen them first."
+  "phase_in.error.topic_approved": "The disclosures of this topic are approved. Reopen them first.",
+  "nav.topic_datapoints": "Datapoints and phase-in"
 }
