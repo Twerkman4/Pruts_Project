@@ -133,6 +133,11 @@ Each decision has a date, the choice, and the reason. The owner approved all dec
 - **Emptying a row removes the answer** (refused while evidence is attached). Evidence stays on the screen per question, linked from each row.
 - **Calculate is a preview:** the same engine and the newest released factors, for one entity, scope 1 and 2. Nothing is stored and it is not a calculation run; the official run stays with the group admin. Anyone who may see the entity may calculate.
 
+## 2026-12-10 · Menu in ESRS order (step 11)
+
+- **One order everywhere:** menu, step bar, breadcrumbs and page titles follow the simplified ESRS: ESRS 2 first, then each topic in the order of its disclosure requirements, then approval. New topics add a menu section of their own.
+- **Entities on request:** a menu preference on the user (`show_entities`), not a right. Rights stay in the access policy; the preference only hides links. Changes are logged like other changes.
+
 ## Open · Hosting
 
 - EU only. Not needed for step 02 (everything runs locally and in CI). Proposal: Scaleway (Amsterdam or Paris), with managed PostgreSQL and S3-compatible object storage for evidence files. Decide before the first test environment.
