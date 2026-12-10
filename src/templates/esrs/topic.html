@@ -16,7 +16,7 @@
       <td>{{ r.dp.id }}<br><span class="helptext">{% t "esrs.paragraph" %} {{ r.dp.paragraph }}</span></td>
       <td>{{ r.dp.name }}</td>
       <td>{{ r.dp.data_type }}</td>
-      <td>{% if r.where %}<span class="badge ok">{% t "esrs.where."|add:r.where %}</span>{% else %}<span class="badge">{% t "esrs.where.none" %}</span>{% endif %}</td>
+      <td>{% if r.where == "group" %}<a class="badge ok" href="{% url 'esrs:answers' group.id topic.code %}#{{ r.dp.id }}-{% if r.dp.disaggregation|slice:':13' == 'Time horizon*' %}short{% else %}_{% endif %}">{% t "esrs.where.group" %}</a>{% elif r.where %}<span class="badge ok">{% t "esrs.where."|add:r.where %}</span>{% else %}<span class="badge">{% t "esrs.where.none" %}</span>{% endif %}</td>
       <td>
         {% if r.dp.phase_in %}
           {% for k, v in r.dp.phase_in.items %}<span class="helptext">{% t "disclosures.phase_in_column."|add:k %} {{ v }}</span>{% endfor %}

@@ -117,7 +117,8 @@ def layout(request):
         overview["active"] = path == overview["url"]
         nav.append({"section": "nav.section.esrs2", "links": [links["dma"], overview, _topic_link(group, "ESRS2", path)]})
         nav.append({"section": "nav.section.e1",
-                    "links": [links[k] for k in ("e1", "request", "emissions", "scope3")] + [_topic_link(group, "E1", path)]})
+                    "links": [links[k] for k in ("e1", "request", "emissions", "scope3")]
+                    + [_link("nav.e1_other", reverse("esrs:answers", args=[group.id, "E1"]), path), _topic_link(group, "E1", path)]})
         # The other topics in ESRS order (SPEC 8): for now each shows its datapoints and phase-ins (SPEC 5.6).
         from esrs.catalogue import load
 
@@ -162,7 +163,9 @@ def layout(request):
 
 
 def _topic_link(group, code, path):
-    return _link("nav.topic_datapoints", reverse("esrs:topic", args=[group.id, code]), path)
+    link = _link("nav.topic_datapoints", reverse("esrs:topic", args=[group.id, code]), path)
+    link["active"] = path == link["url"]
+    return link
 
 
 def _grid_url(entity):

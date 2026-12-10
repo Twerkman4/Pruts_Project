@@ -1,0 +1,33 @@
+{% extends "patterns/workbench.html" %}
+{% block title %}{% t "group_answer.title" topic=topic.standard %}{% endblock %}
+{% block breadcrumbs %}<span class="sep">/</span><span>{{ topic.standard }} {{ topic.title }}</span><span class="sep">/</span><span>{% t "group_answer.title" topic=topic.standard %}</span>{% endblock %}
+{% block page_title %}{% t "group_answer.title" topic=topic.standard %}{% endblock %}
+{% block commands %}<a class="button secondary" href="{% url 'esrs:topic' group.id code %}">{% t "nav.topic_datapoints" %}</a>{% endblock %}
+{% block page_help %}<p class="help">{% t "group_answer.help" %}</p>{% endblock %}
+{% block work %}
+{% if problems %}<div class="panel"><span class="badge warn">{% t "group_answer.open" count=problems|length %}</span></div>{% endif %}
+<form method="post">{% csrf_token %}
+<table class="input-grid">
+  <thead><tr><th>{% t "esrs.col.id" %}</th><th>{% t "esrs.col.name" %}</th><th>{% t "grid.col.value" %}</th><th>{% t "group_answer.col.na" %}</th><th>{% t "grid.col.reason" %}</th></tr></thead>
+  <tbody>
+  {% for r in rows %}
+  {% ifchanged r.dp.dr %}<tr><th colspan="5">{{ r.dp.dr }}</th></tr>{% endifchanged %}
+  <tr id="{{ r.key }}"{% if r.error %} class="error"{% endif %}>
+    <td>{{ r.dp.id }}{% if r.part %}<br><span class="helptext">{% t "group_answer.part."|add:r.part %}</span>{% endif %}
+      <br><span class="helptext">{% t "esrs.paragraph" %} {{ r.dp.paragraph }}</span>
+      {% if r.omitted %}<br><span class="badge warn">{% t "phase_in.badge_omitted" %}</span>{% endif %}</td>
+    <td>{{ r.dp.name }}{% if r.dp.disaggregation %}<br><span class="helptext">{% t "group_answer.disaggregation" %} {{ r.dp.disaggregation }}</span>{% endif %}
+      {% if r.error %}<br><span class="badge warn">{% t r.error %}</span>{% endif %}</td>
+    <td>
+      {% if r.kind != "text" %}<input name="v-{{ r.key }}" value="{{ r.value }}" inputmode="decimal" aria-label="{% t 'grid.col.value' %}"{% if not can_edit %} disabled{% endif %}> <span class="helptext">{% t "group_answer.unit."|add:r.unit %}</span>{% endif %}
+      {% if r.kind != "number" %}<textarea name="x-{{ r.key }}" rows="3" aria-label="{% t 'group_answer.col.text' %}"{% if not can_edit %} disabled{% endif %}>{{ r.text }}</textarea>{% endif %}
+    </td>
+    <td><input type="checkbox" name="na-{{ r.key }}" value="1" aria-label="{% t 'group_answer.col.na' %}"{% if r.na %} checked{% endif %}{% if not can_edit %} disabled{% endif %} style="min-width:0;width:auto"></td>
+    <td><input name="r-{{ r.key }}" value="{{ r.reason }}" aria-label="{% t 'grid.col.reason' %}"{% if not can_edit %} disabled{% endif %}></td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% if can_edit %}<div class="panel"><button type="submit">{% t "action.save" %}</button></div>{% else %}<p class="helptext">{% t "grid.read_only" %}</p>{% endif %}
+</form>
+{% endblock %}
