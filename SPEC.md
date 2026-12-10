@@ -1,6 +1,6 @@
 # SPEC: CSRD-rapportagetool
 
-**Status:** concept v0.22 · **Eigenaar:** Thimo · **Laatst bijgewerkt:** 10 december 2026
+**Status:** concept v0.23 · **Eigenaar:** Thimo · **Laatst bijgewerkt:** 10 december 2026
 **Taal van dit document:** Nederlands (werkdocument). **Taal van de tool:** Engels (zie sectie 2 en 8).
 
 > Dit document is de enige bron van waarheid voor de tool. Wat hier niet staat, bouwen we niet.
@@ -118,6 +118,7 @@ Onderwerpen volgens de ESRS-structuur: ESRS 2 (algemeen), E1 klimaat, E2 vervuil
 - De groep ziet per entiteit de voortgang. De uitvraag heeft een deadline die in de tool zichtbaar is. Herinneringen per e-mail vallen buiten deze stap.
 - Eerste vragenset (10 vragen): profiel (locaties met type en land; NACE-code per locatie) en energie en emissiebronnen (elektriciteit, garanties van oorsprong, aardgas, overige brandstof en warmte of stoom en eigen opwek per locatie; brandstof wagenpark en bijgevuld koudemiddel per entiteit).
 - Het tijdelijke tekstveld 'Notes' uit step 02 vervalt.
+- **Vraagsleutels (besloten 10 december 2026, step 21):** een vraag van een topic heet `<topic>_<nummer>`, in lijn met de simplified ESRS, zodat een sleutel nooit op een topic lijkt. De energievragen E1 tot en met E9 heten vanaf vragencatalogus v3 E1_1 tot en met E1_9; vragen van E2 tot en met E5 worden E2_1, E3_1 enzovoort. Profielvragen P1 en P2 houden hun sleutel. v3 vraagt hetzelfde als v2; elke lopende uitvraag gaat over naar v3 en antwoorden blijven staan. Oude rekenruns en goedkeuringen houden de oude sleutels.
 
 ### 5.4 Review en goedkeuring
 
@@ -195,7 +196,7 @@ Onderwerpen volgens de ESRS-structuur: ESRS 2 (algemeen), E1 klimaat, E2 vervuil
 | Categorie | Methode in de tool | Standaardstatus |
 |---|---|---|
 | 1 gekochte goederen en diensten, 2 kapitaalgoederen, 4 inkomend transport (ook uitgaand transport dat de entiteit zelf betaalt), 5 afval, 6 zakenreizen, 7 woon-werkverkeer (vergoede reiskosten), 8 gehuurde bedrijfsmiddelen | Spend-based met Cornerstone (6.3) | relevant |
-| 3 brandstof- en energiegerelateerde activiteiten | Uit de energieantwoorden (vragen E1, E3, E4, E5, E7) × ketenfactor (well-to-tank) van CO2emissiefactoren.nl 2026. Voorlopig alleen Nederland; andere landen "factor missing" | relevant |
+| 3 brandstof- en energiegerelateerde activiteiten | Uit de energieantwoorden (vragen E1_1, E1_3, E1_4, E1_5, E1_7) × ketenfactor (well-to-tank) van CO2emissiefactoren.nl 2026. Voorlopig alleen Nederland; andere landen "factor missing" | relevant |
 | 9, 10, 11, 12 (transport dat de klant betaalt, verwerking, gebruik en afvalfase van verkochte producten) en 13 (verhuurde bedrijfsmiddelen) | Geen berekening in deze fase, alleen een status. Een methode volgt later | nog niet berekend |
 | 14 franchises, 15 investeringen | Buiten de tool; alleen een status | nog niet berekend |
 
@@ -228,11 +229,11 @@ Onderwerpen volgens de ESRS-structuur: ESRS 2 (algemeen), E1 klimaat, E2 vervuil
 - **Factorjaar:** de tool gebruikt de nieuwste gepubliceerde versie op het moment van rekenen en legt de versie per resultaat vast. Opnieuw rekenen met een nieuwere versie mag; oude runs blijven bewaard.
 - **Scope 1:** brandstof × verbrandingsfactor (TTW; de ketenemissies horen bij scope 3). Diesel en benzine: pompbrandstof B7 en E10. Koudemiddel: bijgevulde kg × GWP100 (IPCC AR6). Geen factor (bijvoorbeeld stookolie, overige brandstof, overig koudemiddel): geen resultaat, melding "factor missing".
 - **Scope 2 location-based:** ingekochte kWh × netfactor van het land (productie-emissies). Warmte × warmtefactor.
-- **Scope 2 market-based:** kWh met garanties van oorsprong × 0; de rest × factor van de leverancier (vraag E9), anders × restmix van het land. Nederland heeft geen restmix bij AIB; daar geldt "grijze stroom" van CO2emissiefactoren.nl. Garanties boven de ingekochte kWh: geen resultaat, melding.
+- **Scope 2 market-based:** kWh met garanties van oorsprong × 0; de rest × factor van de leverancier (vraag E1_9), anders × restmix van het land. Nederland heeft geen restmix bij AIB; daar geldt "grijze stroom" van CO2emissiefactoren.nl. Garanties boven de ingekochte kWh: geen resultaat, melding.
 - **Laden van elektrische auto's (E7):** scope 2, met de factoren van het land van de entiteit.
 - **Energie:** de tool rekent het energieverbruik uit in MWh per energiedrager, met vaste omrekeningen uit dezelfde bron (MJ per eenheid). Hernieuwbaar: stroom met garanties van oorsprong en eigen opwek.
 - **Rekenrun:** de groepsadmin start een run. Een run bewaart de gebruikte factorversies en alle regels; runs en regels zijn niet te wijzigen of te verwijderen. Uitkomsten worden opgeslagen met 12 decimalen (half naar boven afgerond) en pas bij het tonen afgerond.
-- **Vragencatalogus v2:** nieuwe vraag E9 (emissiefactor van de stroomleverancier, per locatie, met bewijs). Een lopende uitvraag gaat bij bijwerken over naar v2; antwoorden blijven staan.
+- **Vragencatalogus v2:** nieuwe vraag E9 (vanaf v3: E1_9; emissiefactor van de stroomleverancier, per locatie, met bewijs). Een lopende uitvraag gaat bij bijwerken over naar v2; antwoorden blijven staan.
 - **Andere landen (China, Turkije, VS en Europese netfactoren):** **[OPEN]** (TODO). Tot er een goedgekeurde bron is, toont de tool "factor missing".
 
 ### 6.5 Wat de tool uitdrukkelijk niet doet
@@ -376,3 +377,4 @@ Alle AI-voorstellen zijn herkenbaar als voorstel en worden gelogd.
 | 2026-12-10 | 0.20 | Sectie 8: periodekeuze in de topbar voor alle modules, gesloten periode alleen lezen, scenario *Actual*; toetsenbord in het invoerraster (pijltjes, Tab, Enter). Refactorstappen 2 en 3 | Claude + Thimo |
 | 2026-12-10 | 0.21 | Sectie 5.3: leeg is niet 0 (elke soort invullen, 0 toegestaan, lege soort blokkeert Validated en indienen, niet aangeleverd totaal toont –); één statusmodel Draft → Validated → Submitted → Reviewed → Approved met één badge. Refactorstap 4 | Claude + Thimo |
 | 2026-12-10 | 0.22 | Sectie 8: historie in het zijpaneel van een vraag voor groepsadmin en auditor, CSV-download van de audit trail, geen inline opmaak. Refactorstap 5 | Claude + Thimo |
+| 2026-12-10 | 0.23 | Sectie 5.3: vraagsleutels `<topic>_<nummer>` (E1_1 tot en met E1_9, vragencatalogus v3); verwijzingen in 6.2 en 6.4 aangepast. Eerste deel van de basis voor E2–E5 | Claude + Thimo |

@@ -91,13 +91,14 @@ def test_form_labels_exist(fx):
     from accounts.forms import CodeForm, LoginForm, PasswordChangeForm
     from core.forms import ReasonForm
     from datarequests.forms import AnswerForm, EvidenceForm as AnswerEvidenceForm, SiteForm, StartRequestForm
-    from datarequests.models import Question
+    from datarequests.services import current_catalogue
     from materiality.forms import EntitySpecificTopicForm, EvidenceForm, IROForm, ItemForm, ThresholdForm
     from tenancy.forms import EntityForm, PeriodForm, PeriodStatusForm, UserCreateForm
     from review.forms import CommentForm, ReplyForm
     from scope3.forms import CategoryStatusForm, RenameForm, SpendCategoryForm, SpendLineForm, SubmitForm
 
-    answer_forms = [AnswerForm(question=q) for q in Question.objects.exclude(answer_type="sites")]
+    # Only the current catalogue: data requests on older catalogues move to it (step 21).
+    answer_forms = [AnswerForm(question=q) for q in current_catalogue().questions.exclude(answer_type="sites")]
     for form in answer_forms + [SiteForm(), StartRequestForm(), AnswerEvidenceForm()] + [CodeForm(), LoginForm(), ReasonForm(), EntityForm(), PeriodForm(), PeriodStatusForm(), UserCreateForm(),
                  EntitySpecificTopicForm(), EvidenceForm(), IROForm(), ItemForm(), ThresholdForm(),
                  CategoryStatusForm(number=1), RenameForm(), SpendCategoryForm(), SubmitForm(),

@@ -96,11 +96,11 @@ def calculate(lines, mixes=None) -> Mix:
 
 
 def supplier_sites(run):
-    """Sites with an own supplier emission factor (question E9) in the data request of the run."""
+    """Sites with an own supplier emission factor (question E1_9) in the data request of the run."""
     from datarequests.models import Answer, AnswerLabel
 
     return frozenset(
-        Answer.objects.filter(requested_question__request=run.data_request, requested_question__question__key="E9",
+        Answer.objects.filter(requested_question__request=run.data_request, requested_question__question__key="E1_9",
                               value__isnull=False).exclude(label=AnswerLabel.NOT_APPLICABLE).values_list("site_id", flat=True)
     )
 
@@ -116,7 +116,7 @@ def lines_of(rows, supplier_site_ids):
 
 def lines_of_run(run, entity=None):
     """The energy lines of a stored run, with the country of the site (or entity) and whether the site has a supplier
-    factor (question E9)."""
+    factor (question E1_9)."""
     rows = run.energy.select_related("site", "entity")
     if entity is not None:
         rows = rows.filter(entity=entity)

@@ -13,29 +13,29 @@ TEMPLATES = pathlib.Path(__file__).resolve().parents[1] / "src" / "templates"
 
 
 def _page(fx, client_for, user_key, request_a, site_a):  # noqa: F811
-    url = reverse("datarequests:question_site", args=[fx.entities["A"].id, rq(request_a, "E1").id, site_a.id])
+    url = reverse("datarequests:question_site", args=[fx.entities["A"].id, rq(request_a, "E1_1").id, site_a.id])
     return client_for(fx.users[user_key]).get(url)
 
 
 @pytest.mark.parametrize("user_key", ["admin", "auditor"])
 def test_history_shows_old_and_new_value_to_audit_roles(fx, client_for, request_a, site_a, user_key):  # noqa: F811
-    services.save_answer(fx.users["user_a"], fx.entities["A"], rq(request_a, "E1"), site=site_a, value="100")
-    services.save_answer(fx.users["user_a"], fx.entities["A"], rq(request_a, "E1"), site=site_a, value="120")
+    services.save_answer(fx.users["user_a"], fx.entities["A"], rq(request_a, "E1_1"), site=site_a, value="100")
+    services.save_answer(fx.users["user_a"], fx.entities["A"], rq(request_a, "E1_1"), site=site_a, value="120")
     page = _page(fx, client_for, user_key, request_a, site_a).content.decode()
     assert "History" in page and "Changed" in page and "100.000000" in page and "120.000000" in page
 
 
 @pytest.mark.parametrize("user_key", ["user_a", "manager_a", "reviewer"])
 def test_history_is_hidden_from_roles_without_the_audit_log(fx, client_for, request_a, site_a, user_key):  # noqa: F811
-    services.save_answer(fx.users["user_a"], fx.entities["A"], rq(request_a, "E1"), site=site_a, value="100")
+    services.save_answer(fx.users["user_a"], fx.entities["A"], rq(request_a, "E1_1"), site=site_a, value="100")
     response = _page(fx, client_for, user_key, request_a, site_a)
     assert response.status_code == 200 and 'class="panel history"' not in response.content.decode()
 
 
 def test_history_only_holds_entries_of_this_page(fx, client_for, request_a, site_a):  # noqa: F811
-    services.save_answer(fx.users["user_a"], fx.entities["A"], rq(request_a, "E1"), site=site_a, value="100")
+    services.save_answer(fx.users["user_a"], fx.entities["A"], rq(request_a, "E1_1"), site=site_a, value="100")
     site_b = services.add_site(fx.users["user_b"], fx.entities["B"], "Plant B1", "production", "NL")
-    services.save_answer(fx.users["user_b"], fx.entities["B"], rq(request_a, "E1"), site=site_b, value="777")
+    services.save_answer(fx.users["user_b"], fx.entities["B"], rq(request_a, "E1_1"), site=site_b, value="777")
     page = _page(fx, client_for, "admin", request_a, site_a).content.decode()
     assert "100.000000" in page and "777" not in page
 

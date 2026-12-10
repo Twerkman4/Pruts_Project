@@ -148,7 +148,7 @@ def test_energy_matches_the_hand_calculation(fx, run):
 
 
 def test_each_line_shows_its_origin(fx, run):
-    row = run.emissions.filter(scope__in=[1, 2]).get(question_key="E3", entity=fx.entities["A"])
+    row = run.emissions.filter(scope__in=[1, 2]).get(question_key="E1_3", entity=fx.entities["A"])
     assert row.factor.library_version.name == "CO2emissiefactoren.nl"
     assert row.factor_source == "CO2emissiefactoren.nl 2026 (downloaded 2026-12-09)"
     assert row.factor_basis == "combustion (TTW)" and row.factor_unit == "kg CO2e/m3"
@@ -168,7 +168,7 @@ def test_no_double_counting(fx, run):
         key = (row.answer_id, row.method)
         assert key not in seen
         seen.add(key)
-    e1 = run.emissions.filter(site__name="Plant A1", method="market_based").exclude(question_key="E5")
+    e1 = run.emissions.filter(site__name="Plant A1", method="market_based").exclude(question_key="E1_5")
     assert sum(r.quantity for r in e1) == Decimal("412350")
 
 
@@ -204,24 +204,24 @@ def _a(i, key, value, kind="", site=1, country="NL", label="measured", unit="kWh
 
 
 def test_guarantees_of_origin_above_purchase_give_a_message(db):
-    result = engine.calculate([_a(1, "E1", "100"), _a(2, "E2", "150")], _factors())
+    result = engine.calculate([_a(1, "E1_1", "100"), _a(2, "E1_2", "150")], _factors())
     market = [line for line in result.emissions if line.method == "market_based"]
     assert len(market) == 1 and market[0].status == "goo_exceeds" and market[0].kg_co2e is None
 
 
 def test_all_electricity_with_guarantees_gives_zero_market(db):
-    result = engine.calculate([_a(1, "E1", "100"), _a(2, "E2", "100")], _factors())
+    result = engine.calculate([_a(1, "E1_1", "100"), _a(2, "E1_2", "100")], _factors())
     market = [line for line in result.emissions if line.method == "market_based"]
     assert [(m.answer_id, m.kg_co2e) for m in market] == [(2, Decimal("0"))]
 
 
 def test_unit_mismatch_gives_no_result(db):
-    result = engine.calculate([_a(1, "E3", "10", unit="kWh")], _factors())
+    result = engine.calculate([_a(1, "E1_3", "10", unit="kWh")], _factors())
     assert result.emissions[0].status == "unit_mismatch" and result.emissions[0].kg_co2e is None
 
 
 def test_not_applicable_answers_give_no_lines(db):
-    assert engine.calculate([_a(1, "E3", None, unit="m3", label="not_applicable")], _factors()).emissions == []
+    assert engine.calculate([_a(1, "E1_3", None, unit="m3", label="not_applicable")], _factors()).emissions == []
 
 
 def test_engine_refuses_duplicate_factors():
@@ -231,7 +231,7 @@ def test_engine_refuses_duplicate_factors():
 
 
 def test_refrigerant_factor_applies_in_every_country(db):
-    result = engine.calculate([_a(1, "E8", "2", kind="r32", site=None, country="CN", unit="kg")], _factors())
+    result = engine.calculate([_a(1, "E1_8", "2", kind="r32", site=None, country="CN", unit="kg")], _factors())
     assert result.emissions[0].kg_co2e == Decimal("1542")
 
 
@@ -277,3 +277,13 @@ def test_group_roles_read_results(fx, client_for, run, role):
     assert client.get(reverse("calculations:entity", args=[fx.entities["B"].id])).status_code == 200
     expected = 302 if role == "admin" else 403
     assert client.post(reverse("calculations:start", args=[fx.groups["northwind"].id])).status_code == expected
+
+
+def test_lines_of_runs_before_catalogue_v3_show_the_new_key():
+    """Runs cannot change, so old lines keep keys such as E3; they are read as E1_3 (step 21)."""
+    from calculations.models import EmissionResult
+    from core.texts import t
+
+    assert EmissionResult(question_key="E3").current_question_key == "E1_3"
+    assert EmissionResult(question_key="E1_9").current_question_key == "E1_9"
+    assert t(f"q.{EmissionResult(question_key='E9').current_question_key}.title")

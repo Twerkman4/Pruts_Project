@@ -196,6 +196,13 @@ Each decision has a date, the choice, and the reason. The owner approved all dec
 - **Evidence and comments** were already on the question page per line; the panel adds only what was missing.
 - **No inline styles:** a test fails when a template holds `style="`.
 
+## 2026-12-10 · Question keys follow the simplified ESRS (step 21)
+
+- **Owner decision:** topic question keys are `<topic>_<number>`, so a key never looks like a topic. E1 to E9 became E1_1 to E1_9. P1 and P2 (profile) stay.
+- **New catalogue, not an edit:** released catalogues are read-only in the database. Catalogue v3 has the same questions with new keys and a `previous_key`; a migration moves every data request to v3. Answers keep their values and history.
+- **Old runs keep old keys:** calculation lines and approval records cannot change. `datarequests/keys.py` reads an old key as its new key where a title is shown.
+- **No audit entry for the move:** the migration changes no value that a user entered, only the link to the catalogue question; it runs before any user acts.
+
 ## Open · Hosting
 
 - EU only. Not needed for step 02 (everything runs locally and in CI). Proposal: Scaleway (Amsterdam or Paris), with managed PostgreSQL and S3-compatible object storage for evidence files. Decide before the first test environment.

@@ -66,6 +66,13 @@ class EmissionResult(models.Model):
     entered_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
     entered_at = models.DateTimeField()
 
+    @property
+    def current_question_key(self):
+        """The v3 key of the question, also for lines of runs made before catalogue v3."""
+        from datarequests.keys import current_key
+
+        return current_key(self.question_key)
+
     class Meta:
         ordering = ["entity__name", "scope", "scope3_category", "question_key", "kind", "method", "id"]
         constraints = [

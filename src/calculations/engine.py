@@ -20,7 +20,7 @@ def q(value: Decimal) -> Decimal:
 
 # Question keys and kinds -> what they are ---------------------------------------------------------------------
 
-STATIONARY_FUELS = {  # E4 kinds and E3
+STATIONARY_FUELS = {  # E1_4 kinds and E1_3
     "natural_gas": "fuel.natural_gas",
     "lpg": "fuel.lpg",
     "diesel": "fuel.diesel",
@@ -39,17 +39,17 @@ REFRIGERANTS = {
 }
 # Scope 3 category 3: well-to-tank (upstream) emissions of the fuel and energy answers. (question key, kind) -> factor code
 WELL_TO_TANK = {
-    ("E3", ""): "wtt.natural_gas",
-    ("E4", "natural_gas"): "wtt.natural_gas",
-    ("E4", "lpg"): "wtt.lpg",
-    ("E4", "diesel"): "wtt.diesel",
-    ("E4", "heating_oil"): None,  # no source yet: TODO, as in scope 1
-    ("E4", "other_fuel"): None,
-    ("E7", "diesel"): "wtt.diesel",
-    ("E7", "petrol"): "wtt.petrol",
-    ("E7", "ev_electricity"): "wtt.electricity",
-    ("E1", ""): "wtt.electricity",
-    ("E5", ""): "wtt.heat",
+    ("E1_3", ""): "wtt.natural_gas",
+    ("E1_4", "natural_gas"): "wtt.natural_gas",
+    ("E1_4", "lpg"): "wtt.lpg",
+    ("E1_4", "diesel"): "wtt.diesel",
+    ("E1_4", "heating_oil"): None,  # no source yet: TODO, as in scope 1
+    ("E1_4", "other_fuel"): None,
+    ("E1_7", "diesel"): "wtt.diesel",
+    ("E1_7", "petrol"): "wtt.petrol",
+    ("E1_7", "ev_electricity"): "wtt.electricity",
+    ("E1_1", ""): "wtt.electricity",
+    ("E1_5", ""): "wtt.heat",
 }
 SPEND_DATA_QUALITY = "estimated_spend_based"
 NO_RESIDUAL_MIX = {"NL"}  # AIB: all consumption tracked with guarantees of origin; the tool uses 'untracked' (grey) electricity
@@ -198,35 +198,35 @@ def calculate(answers, factors) -> Result:
         by_site.setdefault((a.key, a.site_id), []).append(a)
 
     for a in usable:
-        if a.key == "E3":
+        if a.key == "E1_3":
             f = factors.find(STATIONARY_FUELS["natural_gas"], a.country)
             result.emissions.append(_line(a, 1, "stationary_combustion", "direct", a.value, a.unit, f))
             result.energy.append(_fuel_energy(a, "natural_gas", f))
-        elif a.key == "E4":
+        elif a.key == "E1_4":
             f = factors.find(STATIONARY_FUELS.get(a.kind), a.country)
             result.emissions.append(_line(a, 1, "stationary_combustion", "direct", a.value, a.unit, f))
             result.energy.append(_fuel_energy(a, a.kind, f))
-        elif a.key == "E7" and a.kind in MOBILE_FUELS:
+        elif a.key == "E1_7" and a.kind in MOBILE_FUELS:
             f = factors.find(MOBILE_FUELS[a.kind], a.country)
             result.emissions.append(_line(a, 1, "mobile_combustion", "direct", a.value, a.unit, f))
             result.energy.append(_fuel_energy(a, a.kind, f))
-        elif a.key == "E7" and a.kind == "ev_electricity":
+        elif a.key == "E1_7" and a.kind == "ev_electricity":
             loc = factors.find("electricity.location", a.country)
             result.emissions.append(_line(a, 2, "purchased_electricity", "location_based", a.value, a.unit, loc))
             result.emissions.append(_line(a, 2, "purchased_electricity", "market_based", a.value, a.unit, _residual(factors, a.country)))
             result.energy.append(EnergyLine(a.id, a.entity_id, a.site_id, "electricity", a.value, a.unit, q(a.value / KWH_PER_MWH)))
-        elif a.key == "E8":
+        elif a.key == "E1_8":
             f = factors.find(REFRIGERANTS.get(a.kind), a.country)
             result.emissions.append(_line(a, 1, "fugitive", "direct", a.value, a.unit, f))
-        elif a.key == "E5":
+        elif a.key == "E1_5":
             f = factors.find("heat.district", a.country)
             result.emissions.append(_line(a, 2, "purchased_heat", "location_based", a.value, a.unit, f))
             result.emissions.append(_line(a, 2, "purchased_heat", "market_based", a.value, a.unit, f))
             result.energy.append(EnergyLine(a.id, a.entity_id, a.site_id, "heat", a.value, a.unit, q(a.value / GJ_PER_MWH)))
-        elif a.key == "E6":
+        elif a.key == "E1_6":
             mwh = q(a.value / KWH_PER_MWH)
             result.energy.append(EnergyLine(a.id, a.entity_id, a.site_id, "own_generation", a.value, a.unit, mwh, mwh))
-        elif a.key == "E1":
+        elif a.key == "E1_1":
             _electricity(a, by_site, factors, result)
     return result
 
@@ -238,10 +238,10 @@ def _residual(factors, country):
 
 def _electricity(a, by_site, factors, result):
     """Purchased electricity of one site: location-based on all kWh; market-based split into kWh with guarantees
-    of origin (factor 0) and the rest (supplier factor from E9, else residual mix). One line per part, no double counting."""
+    of origin (factor 0) and the rest (supplier factor from E1_9, else residual mix). One line per part, no double counting."""
     loc = factors.find("electricity.location", a.country)
     result.emissions.append(_line(a, 2, "purchased_electricity", "location_based", a.value, a.unit, loc))
-    goo_answers = by_site.get(("E2", a.site_id), [])
+    goo_answers = by_site.get(("E1_2", a.site_id), [])
     goo = sum((g.value for g in goo_answers), Decimal("0"))
     renewable = min(goo, a.value)
     result.energy.append(EnergyLine(a.id, a.entity_id, a.site_id, "electricity", a.value, a.unit, q(a.value / KWH_PER_MWH), q(renewable / KWH_PER_MWH)))
@@ -258,7 +258,7 @@ def _electricity(a, by_site, factors, result):
     rest = a.value - goo
     if rest == 0:
         return
-    supplier = by_site.get(("E9", a.site_id), [])
+    supplier = by_site.get(("E1_9", a.site_id), [])
     if supplier:
         s = supplier[0]
         line = EmissionLine(a.id, a.entity_id, a.site_id, 2, "purchased_electricity", "market_based", rest, a.unit,
@@ -276,7 +276,7 @@ def calculate_category3(answers, factors) -> list:
     for a in answers:
         if a.label not in DATA_QUALITY or a.value is None:
             continue
-        key = (a.key, a.kind if a.key in ("E4", "E7") else "")
+        key = (a.key, a.kind if a.key in ("E1_4", "E1_7") else "")
         if key not in WELL_TO_TANK:
             continue
         line = _line(a, 3, "fuel_energy_related", "average_data", a.value, a.unit, factors.find(WELL_TO_TANK[key], a.country))

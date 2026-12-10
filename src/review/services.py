@@ -59,7 +59,7 @@ def _spend_label(line):
 
 
 def _result_label(row):
-    what = row.spend_line.spend_category.name if row.spend_line_id else t(f"q.{row.question_key}.title")
+    what = row.spend_line.spend_category.name if row.spend_line_id else t(f"q.{row.current_question_key}.title")
     if row.kind:
         what = f"{what} · {t(f'kind.{row.kind}')}"
     return t("review.target.result", run=row.run_id, scope=row.scope, method=t(f"calc.method.{row.method}"), what=what)
