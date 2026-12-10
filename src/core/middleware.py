@@ -15,3 +15,19 @@ class NumberFormatMiddleware:
             return self.get_response(request)
         finally:
             numbers.reset(token)
+
+
+class ContextMiddleware:
+    """The period the user chose in the top bar stays the same in every module (SPEC 8). Kept in the session."""
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        from access.policy import reset_periods, select_periods
+
+        token = select_periods(request.session.get("periods", {}) if hasattr(request, "session") else {})
+        try:
+            return self.get_response(request)
+        finally:
+            reset_periods(token)

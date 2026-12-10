@@ -176,6 +176,12 @@ Each decision has a date, the choice, and the reason. The owner approved all dec
 - **100% per subsidiary** (owner decision): the ownership share is stored but not applied; no eliminations.
 - **Energy has one source:** the total and the renewable part come from the E1-7 mix. Before, the summary showed renewable = guarantees of origin + own generation only, which differed from E1-7_04.
 
+## 2026-12-10 · One period context (step 18, refactor step 3)
+
+- **Chosen once, used everywhere:** the top bar posts the period per group to the session; a middleware puts it in a context variable that `access.policy.current_period()` reads. The 36 callers did not change.
+- **Read only in closed periods:** the existing rules already refuse changes when a period is not open; choosing a closed period only changes what is shown.
+- **Scenario** is shown as *Actual*; a second scenario needs a spec change first.
+
 ## Open · Hosting
 
 - EU only. Not needed for step 02 (everything runs locally and in CI). Proposal: Scaleway (Amsterdam or Paris), with managed PostgreSQL and S3-compatible object storage for evidence files. Decide before the first test environment.

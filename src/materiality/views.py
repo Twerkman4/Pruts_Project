@@ -4,7 +4,7 @@ from django.contrib import messages
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
-from access.policy import Action, decide, require
+from access.policy import Action, current_period, decide, require
 from attachments import services as attachment_services
 from attachments.models import Attachment
 from core.forms import ReasonForm
@@ -20,7 +20,7 @@ def _period(group, period_id=None):
     periods = group.periods.order_by("-start_date")
     if period_id:
         return get_object_or_404(periods, pk=period_id)
-    return periods.filter(status=PeriodStatus.OPEN).first() or periods.first()
+    return current_period(group) or periods.first()  # the period of the top bar (SPEC 8)
 
 
 def _assessment_or_404(group_id, period_id):

@@ -155,3 +155,6 @@ table.tree td.depth-1 { padding-left: 44px; }
 table.tree td.depth-2 { padding-left: 64px; }
 table.tree td.depth-3 { padding-left: 84px; }
 tr.subtotal td { background: var(--bg); }
+.topbar .context-select { display: flex; align-items: center; gap: 6px; margin: 0; }
+.topbar .context-select select { margin: 0; width: auto; min-width: 0; padding: 4px 6px; }
+.topbar .context-select button { margin: 0; padding: 4px 10px; }

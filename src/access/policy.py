@@ -4,6 +4,7 @@ Every view and service asks `require(user, action, target)` or `decide(...)`. No
 Hiding a button in a screen is never the security; this module is.
 """
 
+from contextvars import ContextVar
 from dataclasses import dataclass
 from enum import StrEnum
 
@@ -112,7 +113,33 @@ def active_roles(user, group: ReportingGroup):
     return list(RoleAssignment.objects.active().filter(user=user, group=group))
 
 
+# The period the user chose in the top bar, per group, for the current request (SPEC 8: one context for all
+# modules). Set by core.middleware.ContextMiddleware from the session; empty outside a request.
+_selected_periods: ContextVar[dict] = ContextVar("selected_periods", default={})
+
+
+def select_periods(choices: dict):
+    """Use these period choices ({group id: period id}) in the current request. Returns a token for reset."""
+    return _selected_periods.set(dict(choices))
+
+
+def reset_periods(token):
+    _selected_periods.reset(token)
+
+
+def selectable_periods(group: ReportingGroup):
+    """Periods a user can switch to: open and closed ones, newest first. Draft periods are not shown."""
+    return group.periods.exclude(status=PeriodStatus.DRAFT).order_by("-start_date")
+
+
 def current_period(group: ReportingGroup):
+    """The period of the top bar: the one the user chose for this group, else the newest open period. A closed
+    period can be chosen to read; the rules below refuse every change in it."""
+    chosen = _selected_periods.get().get(str(group.id))
+    if chosen:
+        period = selectable_periods(group).filter(pk=chosen).first()
+        if period is not None:
+            return period
     return group.periods.filter(status=PeriodStatus.OPEN).order_by("-start_date").first()
 
 

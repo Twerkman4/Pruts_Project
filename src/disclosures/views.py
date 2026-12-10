@@ -6,7 +6,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_POST
 
-from access.policy import Action as Do
+from access.policy import Action as Do, current_period
 from access.policy import decide, require
 from core.forms import ReasonForm
 from core.texts import t
@@ -33,7 +33,7 @@ def _period(group, period_id=None):
     periods = group.periods.order_by("-start_date")
     if period_id:
         return get_object_or_404(periods, pk=period_id)
-    return periods.filter(status=PeriodStatus.OPEN).first() or periods.first()
+    return current_period(group) or periods.first()  # the period of the top bar (SPEC 8)
 
 
 def _section_or_404(request, group_id, period_id, action=Do.VIEW_DISCLOSURE):

@@ -1,6 +1,6 @@
 # SPEC: CSRD-rapportagetool
 
-**Status:** concept v0.19 · **Eigenaar:** Thimo · **Laatst bijgewerkt:** 10 december 2026
+**Status:** concept v0.20 · **Eigenaar:** Thimo · **Laatst bijgewerkt:** 10 december 2026
 **Taal van dit document:** Nederlands (werkdocument). **Taal van de tool:** Engels (zie sectie 2 en 8).
 
 > Dit document is de enige bron van waarheid voor de tool. Wat hier niet staat, bouwen we niet.
@@ -263,6 +263,7 @@ Alle AI-voorstellen zijn herkenbaar als voorstel en worden gelogd.
 - **Apparaten:** de tool is ontworpen voor gebruik op een **laptop** (moderne desktopbrowsers, bijvoorbeeld Chrome, Edge, Firefox, Safari). Mobiel gebruik is geen eis en wordt niet getest of geoptimaliseerd (bevestigd door opdrachtgever). Basisregels voor toegankelijkheid blijven gelden: goed leesbaar contrast, bediening met toetsenbord, duidelijke foutmeldingen.
 - **Schermopbouw:** zakelijke layout met linker navigatie, broodkruimels en opdrachtbalk; drie vaste patronen (lijstpagina, detailformulier met zijpaneel, werkbank met stappenbalk). Eigen rustige stijl zonder merkelementen van andere pakketten. Statuskleuren alleen voor status (akkoord opdrachtgever, 10 december 2026).
 - **Menu-indeling (besloten 10 december 2026, step 11):** het menu en de stappenbalk volgen de volgorde van de simplified ESRS (2026/1563). Eerst *General disclosures (ESRS 2)* met de dubbele materialiteit (ESRS 2 IRO-1), dan per topic de onderdelen in de volgorde van de disclosure requirements. Voor *Climate change (E1)*: E1-1 tot en met E1-6 (groep), de datauitvraag, *Energy and emissions* (E1-7 en E1-8) en de scope 3-bedragen als onderdeel van E1-8. Daarna volgt elk ander topic (E2 tot en met G1) als eigen blok in ESRS-volgorde; zolang een topic nog niet gebouwd is, bevat het blok de datapunten en phase-ins van dat topic (5.6). Review en goedkeuring staan als laatste blok, omdat ze over het hele rapport gaan. Broodkruimels en paginatitels noemen dezelfde ESRS-verwijzing.
+- **Context in de topbar (step 18, na de architectuuraudit):** de gebruiker kiest de periode één keer in de topbar (per groep, bewaard in de sessie); elke module toont die periode. Een gesloten periode is alleen te lezen. Scenario staat vast op *Actual*.
 - **Entiteiten in het menu:** gebruikers met een groepsrol zien de entiteiten standaard niet in het menu. Met een schakelaar (*Show/Hide*) zetten ze de lijst aan; de keuze wordt per gebruiker bewaard en gelogd. Een geopende entiteit staat altijd in het menu. Entiteitsgebruikers zien altijd alleen hun eigen entiteiten. Dit verandert geen rechten.
 - **Prestaties:** ten minste **50 gelijktijdige gebruikers** zonder merkbare vertraging (bevestigd door opdrachtgever). Wordt getest met een belastingtest voordat fase 1 als klaar geldt. Grote uploads (grootboekexport) mogen op de achtergrond verwerkt worden, met een duidelijke voortgangsmelding.
 
@@ -369,3 +370,4 @@ Alle AI-voorstellen zijn herkenbaar als voorstel en worden gelogd.
 | 2026-12-10 | 0.17 | Sectie 5.6: uitwerking E1-7-energiemix (indeling per drager, open regels zonder bron, steenkool, overige fossiel en niet-hernieuwbare productie TODO) | Claude + Thimo |
 | 2026-12-10 | 0.18 | Sectie 5.7 toegevoegd: getalnotatie per gebruiker (standaard 1.234,56), plakken vanuit Excel met Save en Calculate in de opdrachtbalk, 8 vaste en 8 vrije dimensies, CSV-export met EFRAG-ID en vindplaats per rij; sectie 8 Formaten aangepast | Claude + Thimo |
 | 2026-12-10 | 0.19 | Sectie 5.1: eigendomsaandeel telt niet mee (100% per dochter, zoals ESRS). Sectie 5.7: feitenlaag, kolomomschrijving in rij 2 van de export, export gelogd. Na architectuuraudit | Claude + Thimo |
+| 2026-12-10 | 0.20 | Sectie 8: periodekeuze in de topbar voor alle modules, gesloten periode alleen lezen, scenario *Actual*; toetsenbord in het invoerraster (pijltjes, Tab, Enter). Refactorstappen 2 en 3 | Claude + Thimo |

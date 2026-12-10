@@ -2,11 +2,7 @@
 {% block title %}{% t "disclosures.title" %}{% endblock %}
 {% block breadcrumbs %}<span class="sep">/</span><span>{% t "nav.section.e1" %}</span><span class="sep">/</span><span>{% t "disclosures.title" %}</span>{% endblock %}
 {% block page_title %}{% t "disclosures.title" %}{% endblock %}
-{% block commands %}{% if period %}<form method="get">
-    <label for="period">{% t "dma.period" %}</label>
-    <select name="period" id="period">{% for p in periods %}<option value="{{ p.id }}" {% if p.id == period.id %}selected{% endif %}>{{ p.name }}</option>{% endfor %}</select>
-    <button type="submit" class="secondary">{% t "dma.show" %}</button>
-</form>{% endif %}{% endblock %}
+{% block commands %}{% if period %}{% endif %}{% endblock %}
 {% block page_help %}<p class="help">{% t "disclosures.help" %}</p>{% endblock %}
 {% block work %}
 
