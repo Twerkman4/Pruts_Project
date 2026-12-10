@@ -1072,5 +1072,6 @@
   "nav.section.admin": "Administration",
   "nav.entity_scope3": "Scope 3 amounts",
   "nav.entity_emissions": "Emissions",
-  "nav.entity_review": "Review"
+  "nav.entity_review": "Review",
+  "disclosures.crumb.targets": "Targets"
 }

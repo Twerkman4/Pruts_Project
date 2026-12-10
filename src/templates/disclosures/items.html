@@ -1,17 +1,18 @@
-{% extends "base.html" %}
+{% extends "patterns/list.html" %}
 {% block title %}{{ code }}{% endblock %}
-{% block content %}
-<p><a href="{% url 'disclosures:overview' group.id %}?period={{ period.id }}">{% t "nav.back" %}</a></p>
-<h1>{{ code }} {{ title }}</h1>
-<p class="help">{% t "disclosures.items_help."|add:kind %}</p>
+{% block breadcrumbs %}<span class="sep">/</span><span>{% t "nav.section.reporting" %}</span><span class="sep">/</span><a href="{% url 'disclosures:overview' group.id %}?period={{ period.id }}">{% t "disclosures.title" %}</a><span class="sep">/</span><span>{{ code }}</span>{% endblock %}
+{% block page_title %}{{ code }} {{ title }}{% endblock %}
+{% block commands %}<a class="button secondary" href="{% url 'disclosures:overview' group.id %}?period={{ period.id }}">{% t "nav.back" %}</a>{% endblock %}
+{% block page_help %}<p class="help">{% t "disclosures.items_help."|add:kind %}</p>{% endblock %}
+{% block list %}
 {% include "disclosures/paragraphs.html" %}
 
 <table>
-  <tr><th>{% t "disclosures.col.name" %}</th>{% if kind == "targets" %}<th>{% t "disclosures.col.progress" %}</th>{% endif %}<th></th></tr>
+  <thead><tr><th>{% t "disclosures.col.name" %}</th>{% if kind == "targets" %}<th>{% t "disclosures.col.progress" %}</th>{% endif %}<th></th></tr></thead>
   {% for i in items %}
   <tr><td><a href="{% url 'disclosures:item_edit' group.id period.id kind i.obj.id %}">{{ i.obj.name }}</a></td>
     {% if kind == "targets" %}<td><a href="{% url 'disclosures:target' group.id period.id i.obj.id %}">{% if i.progress.progress_pct is not None %}{% t "disclosures.progress.short" pct=i.progress.progress_pct %}{% else %}{% t "disclosures.progress.values" %}{% endif %}</a></td>{% endif %}
-    <td>{% if can_edit %}<form method="post" action="{% url 'disclosures:item_delete' group.id period.id kind i.obj.id %}" style="margin:0">{% csrf_token %}<button class="secondary" style="margin:0">{% t "disclosures.delete" %}</button></form>{% endif %}</td></tr>
+    <td>{% if can_edit %}<form method="post" action="{% url 'disclosures:item_delete' group.id period.id kind i.obj.id %}" class="inline-form">{% csrf_token %}<button class="secondary">{% t "disclosures.delete" %}</button></form>{% endif %}</td></tr>
   {% empty %}<tr><td colspan="3">{% t "disclosures.items_none" %}</td></tr>{% endfor %}
 </table>
 {% if can_edit %}<a class="button" href="{% url 'disclosures:item_new' group.id period.id kind %}">{% t "disclosures.add."|add:kind %}</a>{% endif %}
@@ -19,9 +20,9 @@
 <h2>{% t "disclosures.no_items.title."|add:kind %}</h2>
 <p class="helptext">{% t "disclosures.no_items.help."|add:kind %} [{{ no_items_datapoint }}]</p>
 {% if can_edit %}
-<form method="post" action="{% url 'disclosures:no_items' group.id period.id kind %}" class="card">{% csrf_token %}
+<form method="post" action="{% url 'disclosures:no_items' group.id period.id kind %}" class="panel">{% csrf_token %}
   {% with form=no_items_form %}{% include "form_fields.html" %}{% endwith %}
   <button type="submit">{% t "action.save" %}</button>
 </form>
-{% else %}<div class="card">{{ no_items_form.reason.value|default_if_none:""|linebreaksbr }}</div>{% endif %}
+{% else %}<div class="panel">{{ no_items_form.reason.value|default_if_none:""|linebreaksbr }}</div>{% endif %}
 {% endblock %}

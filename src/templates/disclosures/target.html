@@ -1,28 +1,28 @@
-{% extends "base.html" %}
+{% extends "patterns/workbench.html" %}
 {% block title %}{{ target.name }}{% endblock %}
-{% block content %}
-<p><a href="{% url 'disclosures:items' group.id period.id 'targets' %}">{% t "nav.back" %}</a></p>
-<h1>{{ target.name }}</h1>
-<p class="help">{% t "disclosures.values.help" %}</p>
-<p><a href="{% url 'disclosures:item_edit' group.id period.id 'targets' target.id %}">{% t "disclosures.values.edit_target" %}</a></p>
+{% block breadcrumbs %}<span class="sep">/</span><span>{% t "nav.section.reporting" %}</span><span class="sep">/</span><a href="{% url 'disclosures:overview' group.id %}?period={{ period.id }}">{% t "disclosures.title" %}</a><span class="sep">/</span><a href="{% url 'disclosures:items' group.id period.id 'targets' %}">{% t "disclosures.crumb.targets" %}</a><span class="sep">/</span><span>{{ target.name }}</span>{% endblock %}
+{% block page_title %}{{ target.name }}{% endblock %}
+{% block commands %}<a class="button" href="{% url 'disclosures:item_edit' group.id period.id 'targets' target.id %}">{% t "disclosures.values.edit_target" %}</a><a class="button secondary" href="{% url 'disclosures:items' group.id period.id 'targets' %}">{% t "nav.back" %}</a>{% endblock %}
+{% block page_help %}<p class="help">{% t "disclosures.values.help" %}</p>{% endblock %}
+{% block work %}
 
 <h2>{% t "disclosures.values.title" %}</h2>
 <p class="helptext">{% t "disclosures.values.unit" unit=target.unit %}{% if target.intensity_denominator %} / {{ target.intensity_denominator }}{% endif %} [{{ value_datapoints|join:", " }}]</p>
 <table>
-  <tr><th>{% t "disclosures.col.kind" %}</th><th>{% t "disclosures.col.year" %}</th><th>{% t "disclosures.col.value" %}</th><th>{% t "disclosures.col.source" %}</th><th></th></tr>
+  <thead><tr><th>{% t "disclosures.col.kind" %}</th><th>{% t "disclosures.col.year" %}</th><th>{% t "disclosures.col.value" %}</th><th>{% t "disclosures.col.source" %}</th><th></th></tr></thead>
   {% for v in values %}
   <tr><td>{% t "disclosures.value_kind."|add:v.kind %}</td><td>{{ v.year }}</td><td>{{ v.value }}</td>
     <td>{% if v.from_run_id %}{% t "disclosures.values.from_run" run=v.from_run_id %}{% else %}{{ v.source }}{% endif %}</td>
-    <td>{% if can_edit %}<form method="post" action="{% url 'disclosures:value_delete' group.id period.id v.id %}" style="margin:0">{% csrf_token %}<button class="secondary" style="margin:0">{% t "disclosures.delete" %}</button></form>{% endif %}</td></tr>
+    <td>{% if can_edit %}<form method="post" action="{% url 'disclosures:value_delete' group.id period.id v.id %}" class="inline-form">{% csrf_token %}<button class="secondary">{% t "disclosures.delete" %}</button></form>{% endif %}</td></tr>
   {% empty %}<tr><td colspan="5">{% t "disclosures.values.none" %}</td></tr>{% endfor %}
 </table>
 {% if can_edit %}
-<form method="post" class="card">{% csrf_token %}
+<form method="post" class="panel">{% csrf_token %}
   {% include "form_fields.html" %}
   <button type="submit">{% t "disclosures.values.add" %}</button>
 </form>
 {% if progress.status == "ok" %}
-<form method="post" action="{% url 'disclosures:baseline_from_approval' group.id period.id target.id %}" class="card">{% csrf_token %}
+<form method="post" action="{% url 'disclosures:baseline_from_approval' group.id period.id target.id %}" class="panel">{% csrf_token %}
   <p>{% t "disclosures.values.baseline_from_run_help" %}</p>
   <button type="submit" class="secondary">{% t "disclosures.values.baseline_from_run" %}</button>
 </form>
@@ -30,7 +30,7 @@
 {% endif %}
 
 <h2>{% t "disclosures.progress.title" %}</h2>
-<div class="card">
+<div class="panel">
   {% if progress.status == "ok" %}
     <p>{% t "disclosures.progress.current" value=progress.current run=progress.run_id %}</p>
     {% if progress.reduction_pct is not None %}<p>{% t "disclosures.progress.reduction" pct=progress.reduction_pct year=progress.baseline.year %}</p>{% endif %}
