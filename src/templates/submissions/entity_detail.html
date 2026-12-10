@@ -1,31 +1,24 @@
-{% extends "base.html" %}
+{% extends "patterns/workbench.html" %}
 {% block title %}{{ entity.name }}{% endblock %}
-{% block content %}
-<h1>{{ entity.name }}</h1>
-<p class="help">{% t "entity.help" %}</p>
+{% block breadcrumbs %}<span class="sep">/</span><span>{% t "nav.section.entities" %}</span><span class="sep">/</span><span>{{ entity.name }}</span>{% endblock %}
+{% block page_title %}{{ entity.name }}{% endblock %}
+{% block commands %}{% endblock %}
+{% block page_help %}<p class="help">{% t "entity.help" %}</p>{% endblock %}
+{% block work %}
 {% if not period %}
-  <div class="card">{% t "entity.no_open_period" %}</div>
+  <div class="panel">{% t "entity.no_open_period" %}</div>
 {% else %}
-<div class="card">
-  <p>{% t "entity.period" %} <strong>{{ period.name }}</strong> ({{ period.start_date|date:"j M Y" }} – {{ period.end_date|date:"j M Y" }})</p>
-  <p>{% t "entity.status" %}
-    {% if submission.is_locked %}<span class="badge locked">{% t "entity.status_submitted" %}</span>
-    {% else %}<span class="badge">{% t "entity.status_in_progress" %}</span>{% endif %}
-  </p>
-  {% if data_request %}<p>{% t "entity.deadline" %} <strong>{{ data_request.deadline|date:"j M Y" }}</strong></p>{% endif %}
-  {% if data_request %}<p><a href="{% url 'calculations:entity' entity.id %}">{% t "entity.results_link" %}</a></p>{% endif %}
-  {% if data_request %}<p><a href="{% url 'scope3:entity' entity.id %}">{% t "entity.scope3_link" %}</a></p>{% endif %}
-  <p><a href="{% url 'review:entity' entity.id %}">{% t "entity.review_link" count=review_open %}</a></p>
-</div>
-
+<div class="detail">
+<div class="main">
+<section class="panel">
 <h2>{% t "entity.questions_title" %}</h2>
 {% if not data_request %}
-  <div class="card">{% t "entity.no_data_request" %}</div>
+  <div class="panel">{% t "entity.no_data_request" %}</div>
 {% else %}
 <p class="helptext">{% t "entity.questions_help" %}</p>
 <p>{% t "entity.questions_done" done=done_count total=statuses|length %}</p>
 <table>
-  <tr><th>{% t "entity.col.question" %}</th><th>{% t "entity.col.where" %}</th><th>{% t "entity.col.status" %}</th></tr>
+  <thead><tr><th>{% t "entity.col.question" %}</th><th>{% t "entity.col.where" %}</th><th>{% t "entity.col.status" %}</th></tr></thead>
   {% for s in statuses %}
     {% if s.question.answer_type == answer_type_sites %}
     <tr>
@@ -56,19 +49,34 @@
   {% endfor %}
 </table>
 {% endif %}
-
+</section>
+</div>
+<aside class="side">
+<div class="panel">
+  <p>{% t "entity.period" %} <strong>{{ period.name }}</strong> ({{ period.start_date|date:"j M Y" }} – {{ period.end_date|date:"j M Y" }})</p>
+  <p>{% t "entity.status" %}
+    {% if submission.is_locked %}<span class="badge locked">{% t "entity.status_submitted" %}</span>
+    {% else %}<span class="badge">{% t "entity.status_in_progress" %}</span>{% endif %}
+  </p>
+  {% if data_request %}<p>{% t "entity.deadline" %} <strong>{{ data_request.deadline|date:"j M Y" }}</strong></p>{% endif %}
+  {% if data_request %}<p><a href="{% url 'calculations:entity' entity.id %}">{% t "entity.results_link" %}</a></p>{% endif %}
+  {% if data_request %}<p><a href="{% url 'scope3:entity' entity.id %}">{% t "entity.scope3_link" %}</a></p>{% endif %}
+  <p><a href="{% url 'review:entity' entity.id %}">{% t "entity.review_link" count=review_open %}</a></p>
+</div>
 {% if can_submit %}
-<form method="post" action="{% url 'submissions:submit' entity.id %}" class="card">{% csrf_token %}
+<form method="post" action="{% url 'submissions:submit' entity.id %}" class="panel">{% csrf_token %}
   <p>{% t "entity.submit_help" %}</p>
   <button type="submit">{% t "entity.submit" %}</button>
 </form>
 {% endif %}
 {% if can_reopen %}
-<form method="post" action="{% url 'submissions:reopen' entity.id %}" class="card">{% csrf_token %}
+<form method="post" action="{% url 'submissions:reopen' entity.id %}" class="panel">{% csrf_token %}
   <p>{% t "entity.reopen_help" %}</p>
   {% with form=reason_form %}{% include "form_fields.html" %}{% endwith %}
   <button type="submit">{% t "entity.reopen" %}</button>
 </form>
 {% endif %}
+</aside>
+</div>
 {% endif %}
 {% endblock %}
