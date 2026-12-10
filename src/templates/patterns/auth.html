@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% comment %}
+Sign-in pattern for login, password and two-step pages: no navigation, one narrow panel. Blocks: page_title,
+page_help, form.
+{% endcomment %}
+{% block sidenav %}{% endblock %}
+{% block frame_class %}plain{% endblock %}
+{% block crumbbar %}{% endblock %}
+{% block content %}
+<div class="auth">
+  <h1>{% block page_title %}{% endblock %}</h1>
+  {% block page_help %}{% endblock %}
+  <div class="panel">{% block form %}{% endblock %}</div>
+  {% block after_form %}{% endblock %}
+</div>
+{% endblock %}

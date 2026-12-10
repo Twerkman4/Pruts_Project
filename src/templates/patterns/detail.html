@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% comment %}
+Detail form pattern with a side panel. Blocks: breadcrumbs, page_title, commands, page_help, main (form and
+sections), side (status, source and history panels).
+{% endcomment %}
+{% block above_content %}<div class="pagehead"><h1>{% block page_title %}{% endblock %}</h1></div>{% endblock %}
+{% block commandbar %}<div class="commandbar">{% block commands %}{% endblock %}</div>{% endblock %}
+{% block content %}
+  {% block page_help %}{% endblock %}
+  <div class="detail">
+    <div class="main">{% block main %}{% endblock %}</div>
+    <aside class="side">{% block side %}{% endblock %}</aside>
+  </div>
+{% endblock %}

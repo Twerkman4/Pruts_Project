@@ -1060,5 +1060,17 @@
   "form.disclosures_value.year.label": "Year",
   "form.disclosures_value.value.label": "Value",
   "form.disclosures_value.source.label": "Source",
-  "form.disclosures_value.source.help": "Where the number comes from."
+  "form.disclosures_value.source.help": "Where the number comes from.",
+  "layout.group": "Group",
+  "layout.period": "Period",
+  "layout.entity": "Entity",
+  "layout.navigation": "Main navigation",
+  "layout.breadcrumbs": "You are here",
+  "layout.steps": "Steps of the reporting process",
+  "nav.section.reporting": "Reporting",
+  "nav.section.entities": "Entities",
+  "nav.section.admin": "Administration",
+  "nav.entity_scope3": "Scope 3 amounts",
+  "nav.entity_emissions": "Emissions",
+  "nav.entity_review": "Review"
 }
