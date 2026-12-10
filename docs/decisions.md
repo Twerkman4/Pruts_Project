@@ -156,6 +156,13 @@ Each decision has a date, the choice, and the reason. The owner approved all dec
 - **Shares from the official file.** Table 2 of the AIB 2025 PDF is read by `factors.extract.extract_aib_composition` (map file in `reference/factors/`); the stored extract must equal a fresh read (test). Each row must add up to 100 % within 0.01.
 - **Open, not guessed:** lines without a source for the split stay in the total and are listed with a reason.
 
+## 2026-12-10 · Number format per user and paste from Excel (step 15)
+
+- **One place for notation:** `core/numbers.py`. A middleware sets the notation of the logged-in user for the request; outside a request (services, tests, audit values) the plain notation (`1234.56`) is used, so stored and logged values never depend on a user.
+- **Strict reading:** a number must fit the notation of the user exactly (grouping in threes, one decimal mark). `12.5` is refused for a user with `1.234,56`; the tool does not guess.
+- **Django decimal fields** become text boxes with the user's notation (`core.forms.NotationDecimalField`), because a browser number box only knows the point.
+- **Paste in the browser only fills the fields** (`core/static/core/grid-paste.js`); the server checks and saves as before. The script is checked in a real browser during the step; the server side is in the test suite.
+
 ## Open · Hosting
 
 - EU only. Not needed for step 02 (everything runs locally and in CI). Proposal: Scaleway (Amsterdam or Paris), with managed PostgreSQL and S3-compatible object storage for evidence files. Decide before the first test environment.

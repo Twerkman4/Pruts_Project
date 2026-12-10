@@ -9,6 +9,7 @@ from django.urls import reverse
 from audit.models import AuditAction, AuditLogEntry
 from calculations import services as calc
 from calculations.models import CalculationRun, EmissionResult
+from core import numbers
 from datarequests import grid
 from datarequests.models import Answer
 from submissions.models import EntitySubmission, SubmissionStatus
@@ -74,7 +75,7 @@ def test_preview_refused_for_another_entity(fx, answered):
 @pytest.mark.parametrize("role", ["user_a", "admin", "reviewer", "auditor"])
 def test_calculate_on_the_grid(fx, client_for, answered, role):
     page = client_for(fx.users[role]).get(_url(fx) + "?calculate=1").content.decode()
-    assert "Calculation preview" in page and "80.566" in page and "106.068" in page and "70.299" in page
+    assert "Calculation preview" in page and "80,566" in page and "106,068" in page and "70,299" in page
     assert not CalculationRun.objects.exists()
 
 
@@ -82,7 +83,7 @@ def test_calculate_on_the_grid(fx, client_for, answered, role):
 
 def test_grid_shows_all_questions_of_the_topic_with_profile_on_top(fx, client_for, answered):
     page = client_for(fx.users["user_a"]).get(_url(fx)).content.decode()
-    for text in ["Profile (ESRS 2)", "Climate change (E1)", "NACE code of the site", "Electricity bought", "Plant A1", 'value="412350"']:
+    for text in ["Profile (ESRS 2)", "Climate change (E1)", "NACE code of the site", "Electricity bought", "Plant A1", 'value="412.350"']:
         assert text in page, text
     assert page.index("Profile (ESRS 2)") < page.index("Electricity bought")
     assert "Plant B1" not in page
@@ -102,7 +103,11 @@ def test_save_changes_only_the_changed_cell_and_logs_it(fx, client_for, answered
 
 def test_full_post_of_unchanged_grid_changes_nothing(fx, client_for, answered):
     client = client_for(fx.users["user_a"])
-    sections = grid.build(answered, fx.entities["A"], "E1")
+    token = numbers.activate("nl")  # the page shows values in the notation of the user (default 1.234,56)
+    try:
+        sections = grid.build(answered, fx.entities["A"], "E1")
+    finally:
+        numbers.reset(token)
     data = {}
     for row in [r for s in sections for r in s.rows]:
         data.update({f"v-{row.key}": row.value, f"x-{row.key}": row.text, f"l-{row.key}": row.label, f"r-{row.key}": row.reason})
@@ -141,7 +146,7 @@ def test_emptied_row_removes_the_answer(fx, client_for, answered):
 def test_new_value_in_an_empty_kind_row(fx, client_for, answered):
     sections = grid.build(answered, fx.entities["A"], "E1")
     empty = next(r for s in sections for r in s.rows if r.answer is None and r.has_value and r.question.kinds)
-    client_for(fx.users["user_a"]).post(_url(fx), {f"v-{empty.key}": "12.5", f"l-{empty.key}": "estimated", f"r-{empty.key}": "From the logbook."})
+    client_for(fx.users["user_a"]).post(_url(fx), {f"v-{empty.key}": "12,5", f"l-{empty.key}": "estimated", f"r-{empty.key}": "From the logbook."})
     new = Answer.objects.get(entity=fx.entities["A"], requested_question=empty.requested_question, site=empty.site, kind=empty.kind)
     assert new.value == Decimal("12.5") and new.label == "estimated"
 

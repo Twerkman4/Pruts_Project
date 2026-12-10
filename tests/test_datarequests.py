@@ -444,12 +444,12 @@ def test_full_flow_over_http(fx, client_for, period, media):
     page = user.get(url).content.decode()
     for heading in ["What are we asking?", "Why do we ask this?", "Where can you find it?", "Example", "E1-7"]:
         assert heading in page
-    response = user.post(url, {"value": "412350.5", "label": "measured"})
+    response = user.post(url, {"value": "412.350,5", "label": "measured"})  # default notation 1.234,56 (SPEC 5.7)
     assert response.status_code == 302
     answer = Answer.objects.get(site=site)
     assert answer.value == Decimal("412350.5")
-    bad = user.post(url, {"value": "1,5", "label": "measured"})
-    assert bad.status_code == 200 and "Use a point for decimals" in bad.content.decode()
+    bad = user.post(url, {"value": "412350.5", "label": "measured"})
+    assert bad.status_code == 200 and "in your number format" in bad.content.decode()
     user.post(reverse("datarequests:evidence_add", args=[answer.id]), {"file": invoice()})
     assert services.entity_status(request, entity)[2].complete
 

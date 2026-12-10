@@ -89,14 +89,14 @@ def test_lines_without_a_source_are_open_and_not_guessed(line, reason):
 def test_group_sees_the_mix_with_datapoints_and_open_lines(fx, client_for, run):  # noqa: F811
     page = client_for(fx.users["admin"]).get(reverse("calculations:overview", args=[fx.groups["northwind"].id])).content.decode()
     for text in ["Energy mix (ESRS E1-7)", "ESRS26_E1-7_02", "ESRS26_E1-7_11", "AIB European Residual Mixes",
-                 "395.493", "4.292", "The residual mix file has no value for this country"]:
+                 "395,493", "4,292", "The residual mix file has no value for this country"]:
         assert text in page, text
 
 
 def test_entity_sees_only_its_own_mix(fx, client_for, run):  # noqa: F811
     entity_b = fx.entities["B"]
     page = client_for(fx.users["user_b"]).get(reverse("calculations:entity", args=[entity_b.id])).content.decode()
-    assert "4.292" in page and "mix of sources for this supplier" in page
-    assert "395.000" not in page and "The residual mix file has no value" not in page
+    assert "4,292" in page and "mix of sources for this supplier" in page
+    assert "395,000" not in page and "The residual mix file has no value" not in page
     denied = client_for(fx.users["user_b"]).get(reverse("calculations:entity", args=[fx.entities["A"].id]))
     assert denied.status_code == 403
