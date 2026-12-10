@@ -1,7 +1,7 @@
 """Deterministic emission and energy calculation (SPEC 6). No database, no AI: plain Decimal arithmetic.
 
-Input: answers of one data request and the released factors. Output: one result line per answer and method,
-and one energy line per answer. A line without a factor gets status 'factor_missing' and no value.
+Input: answers of one data request, scope 3 amounts and the released factors. Output: one result line per answer
+(or amount) and method, and one energy line per answer. A line without a factor gets status 'factor_missing' and no value.
 """
 
 from dataclasses import dataclass, field
@@ -37,6 +37,21 @@ REFRIGERANTS = {
     "r1234yf": "refrigerant.r1234yf",
     "other_refrigerant": None,
 }
+# Scope 3 category 3: well-to-tank (upstream) emissions of the fuel and energy answers. (question key, kind) -> factor code
+WELL_TO_TANK = {
+    ("E3", ""): "wtt.natural_gas",
+    ("E4", "natural_gas"): "wtt.natural_gas",
+    ("E4", "lpg"): "wtt.lpg",
+    ("E4", "diesel"): "wtt.diesel",
+    ("E4", "heating_oil"): None,  # no source yet: TODO, as in scope 1
+    ("E4", "other_fuel"): None,
+    ("E7", "diesel"): "wtt.diesel",
+    ("E7", "petrol"): "wtt.petrol",
+    ("E7", "ev_electricity"): "wtt.electricity",
+    ("E1", ""): "wtt.electricity",
+    ("E5", ""): "wtt.heat",
+}
+SPEND_DATA_QUALITY = "estimated_spend_based"
 NO_RESIDUAL_MIX = {"NL"}  # AIB: all consumption tracked with guarantees of origin; the tool uses 'untracked' (grey) electricity
 
 
@@ -65,9 +80,20 @@ class FactorIn:
     mj_per_unit: Decimal | None = None
 
 
+@dataclass(frozen=True)
+class SpendIn:
+    id: int
+    entity_id: int
+    scope3_category: int
+    sector_code: str
+    amount: Decimal
+    currency: str
+    country: str  # ISO alpha-3 of the supplier
+
+
 @dataclass
 class EmissionLine:
-    answer_id: int
+    answer_id: int | None
     entity_id: int
     site_id: int | None
     scope: int
@@ -83,6 +109,10 @@ class EmissionLine:
     kg_co2e: Decimal | None = None
     status: str = "ok"
     data_quality: str = ""
+    scope3_category: int | None = None
+    spend_line_id: int | None = None
+    exchange_rate: Decimal | None = None
+    amount_usd: Decimal | None = None
 
 
 @dataclass
@@ -237,6 +267,57 @@ def _electricity(a, by_site, factors, result):
         result.emissions.append(line)
         return
     result.emissions.append(_line(a, 2, "purchased_electricity", "market_based", rest, a.unit, _residual(factors, a.country)))
+
+
+def calculate_category3(answers, factors) -> list:
+    """Scope 3 category 3 (fuel- and energy-related activities): quantity x well-to-tank factor, one line per answer."""
+    factors = factors if isinstance(factors, Factors) else Factors(factors)
+    out = []
+    for a in answers:
+        if a.label not in DATA_QUALITY or a.value is None:
+            continue
+        key = (a.key, a.kind if a.key in ("E4", "E7") else "")
+        if key not in WELL_TO_TANK:
+            continue
+        line = _line(a, 3, "fuel_energy_related", "average_data", a.value, a.unit, factors.find(WELL_TO_TANK[key], a.country))
+        line.scope3_category = 3
+        out.append(line)
+    return out
+
+
+def calculate_spend(spend_lines, factors, rates) -> list:
+    """Spend-based scope 3: amount / exchange rate (local currency per USD) = USD; USD x factor (kg CO2e per USD) = kg.
+
+    The factor must be for the supplier country itself; there is no fallback to a region (owner decision)."""
+    factors = factors if isinstance(factors, Factors) else Factors(factors)
+    out = []
+    for s in spend_lines:
+        line = EmissionLine(
+            answer_id=None, entity_id=s.entity_id, site_id=None, scope=3, category="spend", method="spend_based",
+            quantity=s.amount, unit=s.currency, data_quality=SPEND_DATA_QUALITY, scope3_category=s.scope3_category,
+            spend_line_id=s.id,
+        )
+        out.append(line)
+        rate = rates.get(s.currency)
+        factor = factors._by.get((f"eeio.{s.sector_code}", s.country))
+        if rate is None:
+            line.status = "rate_missing"
+            continue
+        line.exchange_rate = rate
+        line.amount_usd = q(s.amount / rate)
+        if factor is None:
+            line.status = "factor_missing"
+            continue
+        if factor.unit != "USD":
+            line.status = "unit_mismatch"
+            continue
+        line.factor_id = factor.id
+        line.factor_value = factor.value
+        line.factor_unit = "kg CO2e/USD"
+        line.factor_source = factor.source
+        line.factor_basis = factor.basis
+        line.kg_co2e = q(s.amount * factor.value / rate)
+    return out
 
 
 def totals(lines):

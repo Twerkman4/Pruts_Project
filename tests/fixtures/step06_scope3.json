@@ -1,0 +1,30 @@
+{
+  "_comment": "Fictional scope 3 amounts for the step 05 scenario (northwind, entities A in NL and B in DE). Expected values calculated by hand: USD = amount / rate; kg CO2e = amount x factor / rate, rounded half up to 12 decimals. Rates (local currency per USD, 2026, Cornerstone): EUR 0.85878, CNY 6.8374, TRY 45.394, USD 1. Factors (kg CO2e per USD, 2026 purchaser price, Cornerstone v1-2026) are given per line. Category 3: quantity x well-to-tank factor of CO2emissiefactoren.nl 2026 (NL only).",
+  "lines": [
+    {"entity": "A", "proposal": "steel_iron", "scope3": 1, "amount": "125000.00", "currency": "EUR", "country": "NLD", "factor": "1.02", "usd": "145555.322667039288", "kg": "148466.429120380074"},
+    {"entity": "A", "proposal": "steel_iron", "scope3": 1, "amount": "48000.00", "currency": "EUR", "country": "CHN", "factor": "2.86", "usd": "55893.243904143087", "kg": "159854.677565849228", "description": "Steel bars from China"},
+    {"entity": "A", "proposal": "electronic_components", "scope3": 1, "amount": "23500.50", "currency": "CNY", "country": "CHN", "factor": "0.389", "usd": "3437.052095825899", "kg": "1337.013265276275"},
+    {"entity": "A", "proposal": "road_freight_inbound", "scope3": 4, "amount": "8200.00", "currency": "EUR", "country": "DEU", "factor": "0.179", "usd": "9548.429166957777", "kg": "1709.168820885442"},
+    {"entity": "A", "proposal": "flights", "scope3": 6, "amount": "3150.75", "currency": "USD", "country": "USA", "factor": "0.785", "usd": "3150.750000000000", "kg": "2473.338750000000"},
+    {"entity": "A", "proposal": "waste_services", "scope3": 5, "amount": "4100.00", "currency": "EUR", "country": "NLD", "factor": "0.268", "usd": "4774.214583478889", "kg": "1279.489508372342", "label": "estimated", "reason": "Last invoice of the year is missing; December estimated as November."},
+    {"entity": "A", "proposal": "castings", "scope3": 1, "amount": "1000.00", "currency": "EUR", "country": "ABW", "usd": "1164.442581336314", "status": "factor_missing"},
+    {"entity": "B", "proposal": "plastic_parts", "scope3": 1, "amount": "61000.00", "currency": "TRY", "country": "TUR", "factor": "0.368", "usd": "1343.789928184342", "kg": "494.514693571838"},
+    {"entity": "B", "proposal": "machines_tools", "scope3": 2, "amount": "89000.00", "currency": "EUR", "country": "DEU", "factor": "0.109", "usd": "103635.389738931973", "kg": "11296.257481543585"},
+    {"entity": "B", "proposal": "rent_buildings", "scope3": 8, "amount": "36000.00", "currency": "EUR", "country": "DEU", "factor": "0.0713", "usd": "41919.932928107315", "kg": "2988.891217774052"}
+  ],
+  "expected_category3": [
+    {"entity": "A", "q": "E1", "kg": "18143.400000000000"},
+    {"entity": "A", "q": "E3", "kg": "6475.200000000000"},
+    {"entity": "A", "q": "E4", "kind": "lpg", "kg": "200.400000000000"},
+    {"entity": "A", "q": "E4", "kind": "heating_oil", "status": "factor_missing"},
+    {"entity": "A", "q": "E5", "kg": "3929.600000000000"},
+    {"entity": "A", "q": "E7", "kind": "diesel", "kg": "11268.400000000000"},
+    {"entity": "A", "q": "E7", "kind": "petrol", "kg": "655.000000000000"},
+    {"entity": "A", "q": "E7", "kind": "ev_electricity", "kg": "360.800000000000"},
+    {"entity": "B", "q": "E1", "site": "Plant B1", "status": "factor_missing"},
+    {"entity": "B", "q": "E3", "status": "factor_missing"},
+    {"entity": "B", "q": "E1", "site": "Office B2", "status": "factor_missing"}
+  ],
+  "expected_scope3_tonnes": {"A": "356.152917030763361", "B": "14.779663392889475"},
+  "expected_by_category_tonnes": {"1": "310.152634645077415", "2": "11.296257481543585", "3": "41.0328", "4": "1.709168820885442", "5": "1.279489508372342", "6": "2.47333875", "8": "2.988891217774052"}
+}

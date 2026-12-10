@@ -32,6 +32,9 @@ def _rows(emissions):
                 "factor": fmt(r.factor_value, 6) if r.factor_value is not None else "",
                 "source": t(f"calc.source.{r.factor_source}") if r.factor_source in SPECIAL_SOURCES else r.factor_source,
                 "tonnes": fmt(r.kg_co2e / 1000, 3) if r.kg_co2e is not None else "",
+                "rate": fmt(r.exchange_rate, 6) if r.exchange_rate is not None else "",
+                "usd": fmt(r.amount_usd, 2) if r.amount_usd is not None else "",
+                "number": str(r.scope3_category) if r.scope3_category else "",
             }
         )
     return rows
@@ -44,6 +47,7 @@ def _summary_view(emissions, energy):
         "scope1": fmt(s["tonnes"]["scope1"]),
         "scope2_location": fmt(s["tonnes"]["scope2_location"]),
         "scope2_market": fmt(s["tonnes"]["scope2_market"]),
+        "scope3": fmt(s["tonnes"]["scope3"]),
         "missing": s["missing"],
         "energy_total": fmt(e["total"]),
         "energy_renewable": fmt(e["renewable"]),
@@ -71,7 +75,7 @@ def overview(request, group_id):
         "can_run": bool(decide(request.user, Action.RUN_CALCULATION, group)) and period is not None,
     }
     if run:
-        emissions = list(run.emissions.select_related("entity"))
+        emissions = list(run.emissions.select_related("entity", "spend_line__spend_category"))
         energy = list(run.energy.all())
         per_entity = []
         for entity in group.entities.order_by("name"):
@@ -79,7 +83,11 @@ def overview(request, group_id):
             if mine:
                 per_entity.append({"entity": entity, "summary": _summary_view(mine, [e for e in energy if e.entity_id == entity.id]),
                                    "submitted": entity.id in run.submitted_entities})
-        context.update({"summary": _summary_view(emissions, energy), "per_entity": per_entity,
+        by_category = services.scope3_by_category(emissions)
+        scope3_rows = [
+            {"number": n, "tonnes": fmt(v["tonnes"]), "missing": v["missing"]} for n, v in sorted(by_category.items())
+        ]
+        context.update({"summary": _summary_view(emissions, energy), "per_entity": per_entity, "scope3_rows": scope3_rows,
                         "open_rows": _rows([r for r in emissions if r.status != "ok"])})
     return render(request, "calculations/overview.html", context)
 
@@ -103,7 +111,9 @@ def entity_results(request, entity_id):
     run = services.latest_run(entity.group, period)
     context = {"entity": entity, "period": period, "run": run}
     if run:
-        emissions = list(run.emissions.filter(entity=entity).select_related("site", "entered_by", "factor__library_version"))
+        emissions = list(
+            run.emissions.filter(entity=entity).select_related("site", "entered_by", "factor__library_version", "spend_line__spend_category")
+        )
         energy = list(run.energy.filter(entity=entity).select_related("site"))
         context.update({"summary": _summary_view(emissions, energy), "rows": _rows(emissions),
                         "energy_rows": [{"r": e, "quantity": fmt(e.quantity), "mwh": fmt(e.mwh), "renewable": fmt(e.renewable_mwh)} for e in energy]})

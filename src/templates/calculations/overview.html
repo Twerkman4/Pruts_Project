@@ -23,13 +23,23 @@
 
 <h2>{% t "calc.per_entity" %}</h2>
 <table>
-  <tr><th>{% t "home.col.entity" %}</th><th>{% t "calc.col.scope1" %}</th><th>{% t "calc.col.scope2_location" %}</th><th>{% t "calc.col.scope2_market" %}</th><th>{% t "calc.col.energy" %}</th><th>{% t "calc.col.submitted" %}</th></tr>
+  <tr><th>{% t "home.col.entity" %}</th><th>{% t "calc.col.scope1" %}</th><th>{% t "calc.col.scope2_location" %}</th><th>{% t "calc.col.scope2_market" %}</th><th>{% t "calc.col.scope3" %}</th><th>{% t "calc.col.energy" %}</th><th>{% t "calc.col.submitted" %}</th></tr>
   {% for row in per_entity %}
   <tr><td><a href="{% url 'calculations:entity' row.entity.id %}">{{ row.entity.name }}</a></td>
-    <td>{{ row.summary.scope1 }}</td><td>{{ row.summary.scope2_location }}</td><td>{{ row.summary.scope2_market }}</td><td>{{ row.summary.energy_total }}</td>
+    <td>{{ row.summary.scope1 }}</td><td>{{ row.summary.scope2_location }}</td><td>{{ row.summary.scope2_market }}</td><td>{{ row.summary.scope3 }}</td><td>{{ row.summary.energy_total }}</td>
     <td>{% if row.submitted %}<span class="badge ok">{% t "calc.yes" %}</span>{% else %}<span class="badge">{% t "calc.no" %}</span>{% endif %}</td></tr>
-  {% empty %}<tr><td colspan="6">{% t "calc.no_results" %}</td></tr>{% endfor %}
+  {% empty %}<tr><td colspan="7">{% t "calc.no_results" %}</td></tr>{% endfor %}
 </table>
+
+{% if scope3_rows %}
+<h2>{% t "calc.scope3_title" %}</h2>
+<table>
+  <tr><th>{% t "scope3.col.category" %}</th><th>{% t "calc.col.tonnes" %}</th><th>{% t "calc.col.open" %}</th></tr>
+  {% for row in scope3_rows %}{% with n=row.number|stringformat:"d" %}
+  <tr><td>{{ n }}. {% t "scope3.category."|add:n %}</td><td>{{ row.tonnes }}</td><td>{{ row.missing }}</td></tr>
+  {% endwith %}{% endfor %}
+</table>
+{% endif %}
 
 {% if open_rows %}
 <h2>{% t "calc.open_title" %}</h2>
@@ -37,8 +47,8 @@
 <table>
   <tr><th>{% t "home.col.entity" %}</th><th>{% t "entity.col.question" %}</th><th>{% t "calc.col.quantity" %}</th><th>{% t "calc.col.method" %}</th><th>{% t "entity.col.status" %}</th></tr>
   {% for row in open_rows %}
-  <tr><td>{{ row.r.entity.name }}</td><td>{% t "q."|add:row.r.question_key|add:".title" %}{% if row.r.kind %} · {% t "kind."|add:row.r.kind %}{% endif %}</td>
-    <td>{{ row.quantity }} {% t "unit."|add:row.r.unit %}</td><td>{% t "calc.method."|add:row.r.method %}</td><td>{% t "calc.status."|add:row.r.status %}</td></tr>
+  <tr><td>{{ row.r.entity.name }}</td><td>{% include "calculations/what.html" %}</td>
+    <td>{% include "calculations/quantity.html" %}</td><td>{% t "calc.method."|add:row.r.method %}</td><td>{% t "calc.status."|add:row.r.status %}</td></tr>
   {% endfor %}
 </table>
 {% endif %}
