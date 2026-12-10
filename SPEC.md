@@ -1,6 +1,6 @@
 # SPEC: CSRD-rapportagetool
 
-**Status:** concept v0.15 · **Eigenaar:** Thimo · **Laatst bijgewerkt:** 10 december 2026
+**Status:** concept v0.16 · **Eigenaar:** Thimo · **Laatst bijgewerkt:** 10 december 2026
 **Taal van dit document:** Nederlands (werkdocument). **Taal van de tool:** Engels (zie sectie 2 en 8).
 
 > Dit document is de enige bron van waarheid voor de tool. Wat hier niet staat, bouwen we niet.
@@ -151,6 +151,8 @@ Onderwerpen volgens de ESRS-structuur: ESRS 2 (algemeen), E1 klimaat, E2 vervuil
 - **Datapuntencatalogus:** de tool kent alle datapunten van ESRS 2, E1 tot en met E5, S1 tot en met S4 en G1 (359 datapunten). ID, naam, datatype en phase-in komen uit de EFRAG-datapuntenlijst (28 augustus 2026, niet officieel); de tekst van de paragraaf komt letterlijk uit Gedelegeerde Verordening (EU) 2026/1563. Het bestand staat in `reference/` en wordt gebouwd met een script; als een datapunt geen paragraaftekst heeft, stopt de bouw.
 - **Overzicht:** per topic en disclosure requirement ziet de groep elk datapunt, waar de tool het vraagt of berekent ("Group disclosures", "Calculated" of "Not yet in the tool") en de phase-in per kolom. De pagina staat in het menu onder ESRS 2 (BP-2), omdat BP-2 over het gebruik van phase-ins gaat.
 - **Phase-in uitzetten:** alleen de groepsadmin kan een datapunt met een phase-in voor een verslagperiode uitzetten, met verplichte reden. Aanzetten kan ook. Elke wijziging staat in de audit trail; niets wordt verwijderd. Een uitgezet datapunt wordt niet gevraagd voor volledigheid en staat in het goedkeuringsrecord. Na goedkeuring van het topic of van de periode kan de keuze niet meer wijzigen.
+- **Groepsantwoorden (step 13):** datapunten zonder eigen scherm vult de groepsadmin in op de pagina *Other E1 disclosures (E1-8 to E1-11)*: E1-8 percentage scope 1 onder EU ETS, E1-9, E1-10 en E1-11. Per datapunt een waarde in een vaste eenheid (exact decimaal; %, EUR, t CO₂e), een tekst of beide, of *not applicable* met reden; bedragen met een verplichte uitsplitsing naar tijdshorizon worden per korte, middellange en lange termijn gevraagd. Alles of niets opslaan, audit trail per wijziging. Deze antwoorden zijn nodig voor de goedkeuring van E1 (tenzij uitgezet via phase-in), staan in het goedkeuringsrecord en zijn daarna vergrendeld. De doelwaarden van E1-6 per scope en als intensiteit volgen uit het targetscherm (metriek, scopes, scope 2-methode en waarden).
+- **E1-7 energiemix (besloten 10 december 2026):** ingekochte stroom met garanties van oorsprong telt als hernieuwbaar; de rest volgt de samenstelling (hernieuwbaar, nucleair, fossiel) van de AIB-restmix van het land. Nederland heeft geen AIB-restmix: TODO tot er een goedgekeurde bron is.
 - **Volgende stappen:** E1-gaten (doelwaarden per scope en intensiteit in E1-6, E1-7 en E1-8 per datapunt, E1-9 tot en met E1-11), daarna E2–E5, S1–S4 en G1. Kwantitatieve, optelbare datapunten vult de entiteit in (raster per topic), beschrijvingen, policies, actions en targets de groep. Alleen materiële topics verschijnen.
 
 ## 6. Emissieberekening: regels
@@ -350,3 +352,4 @@ Alle AI-voorstellen zijn herkenbaar als voorstel en worden gelogd.
 | 2026-12-10 | 0.13 | Sectie 5.3: invulscherm per thema (één raster per thema met het profiel bovenaan, alles-of-niets opslaan) en Calculate als voorlopige berekening per entiteit (niet opgeslagen, geen rekenrun); geen wijziging in rekenregels | Claude + Thimo |
 | 2026-12-10 | 0.14 | Sectie 8: menu en stappenbalk in de volgorde van de simplified ESRS (ESRS 2, dan E1-1 tot en met E1-8, dan review); scope 3 en emissies onder E1; schakelaar *Show entities* voor groepsrollen, standaard uit; geen wijziging in functies, rechten of rekenregels | Claude + Thimo |
 | 2026-12-10 | 0.15 | Sectie 5.6 toegevoegd: catalogus van alle ESRS-datapunten (ESRS 2, E1–E5, S1–S4, G1) uit verordening en EFRAG-lijst, overzicht per topic met dekking, phase-in uitzetten door de groepsadmin met reden en log; elk topic een eigen menublok (sectie 8); volgorde van de volgende stappen | Claude + Thimo |
+| 2026-12-10 | 0.16 | Sectie 5.6: groepsantwoorden voor E1-8 (% EU ETS) en E1-9 tot en met E1-11, E1-6-doelwaarden via het targetscherm, besluit E1-7-splitsing via AIB-restmix (NL TODO) | Claude + Thimo |
