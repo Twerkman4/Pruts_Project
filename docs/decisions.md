@@ -163,6 +163,13 @@ Each decision has a date, the choice, and the reason. The owner approved all dec
 - **Django decimal fields** become text boxes with the user's notation (`core.forms.NotationDecimalField`), because a browser number box only knows the point.
 - **Paste in the browser only fills the fields** (`core/static/core/grid-paste.js`); the server checks and saves as before. The script is checked in a real browser during the step; the server side is in the test suite.
 
+## 2026-12-10 · Fact layer and export (step 16, refactor step 1)
+
+- **Read model, no new tables.** `facts.services.facts()` builds fact rows from the existing tables each time. The source tables stay the single truth; the fact layer only maps. When the number of rows grows, the same rows can be stored per approved run without changing callers.
+- **One mapping place:** `facts/mapping.py` links questions, emission methods and the energy mix to EFRAG IDs. A test checks every ID against the catalogue and that every number question has one.
+- **Fixed line numbers:** each fact carries the type and ID of its source row (`ANS-12`, `EMR-40`, `MIX-run-entity-key`), so a row can be traced back and stays the same in each export.
+- **Run choice:** the approved run of the period, else the latest run.
+
 ## Open · Hosting
 
 - EU only. Not needed for step 02 (everything runs locally and in CI). Proposal: Scaleway (Amsterdam or Paris), with managed PostgreSQL and S3-compatible object storage for evidence files. Decide before the first test environment.
