@@ -1,0 +1,17 @@
+<h2>{% t "mix.title" %}</h2>
+<p class="helptext">{% t "mix.help" %} {% t "mix.source" %} {{ mix.source }}.</p>
+<table>
+  <thead><tr><th>{% t "mix.col.datapoint" %}</th><th>{% t "mix.col.what" %}</th><th>{% t "calc.col.mwh" %}</th></tr></thead>
+  {% for row in mix.rows %}
+  <tr><td><code>{{ row.datapoint }}</code></td><td>{% t "mix.row."|add:row.key %}</td><td>{{ row.mwh }}</td></tr>
+  {% endfor %}
+</table>
+{% if mix.open %}
+<p class="helptext">{% t "mix.open_help" %}</p>
+<table>
+  <thead><tr><th>{% t "calc.col.carrier" %}</th><th>{% t "calc.col.mwh" %}</th><th>{% t "mix.col.reason" %}</th></tr></thead>
+  {% for row in mix.open %}
+  <tr><td>{% t "calc.carrier."|add:row.carrier %}</td><td>{{ row.mwh }}</td><td><span class="badge warn">{% t "mix.open."|add:row.reason %}</span></td></tr>
+  {% endfor %}
+</table>
+{% endif %}

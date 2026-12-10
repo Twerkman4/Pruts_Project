@@ -1,0 +1,49 @@
+{
+  "_comment": "ESRS E1-7 energy mix of the step05 scenario, calculated by hand in MWh. Residual mix shares: AIB European Residual Mixes 2025, Table 2 (FR renewable 9.86 %, nuclear 85.83 %, fossil 4.31 %). NL has no residual mix in the AIB file.",
+  "A": {
+    "totals": {
+      "total": "1013.064444444445",
+      "fossil": "319.736666666667",
+      "nuclear": "0",
+      "renewable": "395",
+      "petroleum": "159.376666666667",
+      "natural_gas": "160.36",
+      "purchased_fossil": "0",
+      "renewable_production": "95"
+    },
+    "calc": {
+      "total": "412.35 + 160.36 + 8.076666666667 + 177.777777777778 + 95 + 142.602777777778 + 8.697222222222 + 8.2 (heating oil has no factor)",
+      "renewable": "guarantees of origin 300 + own generation 95",
+      "petroleum": "LPG 8.076666666667 + diesel 142.602777777778 + petrol 8.697222222222",
+      "fossil": "natural gas 160.36 + petroleum 159.376666666667"
+    },
+    "open": [
+      ["factor_missing", "heating_oil", null],
+      ["heat_source", "heat", "177.777777777778"],
+      ["no_residual_mix", "electricity", "112.35"],
+      ["no_residual_mix", "electricity", "8.2"]
+    ]
+  },
+  "B": {
+    "totals": {
+      "total": "105",
+      "fossil": "0.2155",
+      "nuclear": "4.2915",
+      "renewable": "0.493",
+      "petroleum": "0",
+      "natural_gas": "0",
+      "purchased_fossil": "0.2155",
+      "renewable_production": "0"
+    },
+    "calc": {
+      "total": "Plant B1 electricity 100 + Office B2 electricity 5 (gas has no factor)",
+      "renewable": "5 x 9.86 %",
+      "nuclear": "5 x 85.83 %",
+      "fossil": "5 x 4.31 %, all purchased"
+    },
+    "open": [
+      ["factor_missing", "natural_gas", null],
+      ["supplier_mix", "electricity", "100"]
+    ]
+  }
+}

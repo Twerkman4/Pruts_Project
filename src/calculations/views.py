@@ -10,7 +10,7 @@ from access.policy import Action, current_period, decide, require
 from core.texts import t
 from tenancy.models import Entity, ReportingGroup
 
-from . import services
+from . import energy_mix, services
 from .models import CalculationRun
 from review.services import approved_run_id
 
@@ -57,6 +57,19 @@ def _summary_view(emissions, energy):
     }
 
 
+MIX_ORDER = ["total", "fossil", "petroleum", "natural_gas", "purchased_fossil", "nuclear", "renewable", "renewable_production"]
+
+
+def _mix_view(lines):
+    """ESRS E1-7 energy mix, one row per datapoint, and the lines the tool cannot split."""
+    mix = energy_mix.calculate(lines)
+    return {
+        "rows": [{"key": k, "datapoint": energy_mix.DATAPOINTS[k], "mwh": fmt(mix.totals[k])} for k in MIX_ORDER],
+        "open": [{"reason": r, "carrier": c, "mwh": fmt(m)} for r, c, m in mix.open],
+        "source": energy_mix.residual_mixes()[1],
+    }
+
+
 def _run(group, period, run_id):
     if run_id:
         return get_object_or_404(CalculationRun, pk=run_id, group=group)
@@ -85,7 +98,8 @@ def overview(request, group_id):
             {"number": n, "tonnes": fmt(v["tonnes"]), "missing": v["missing"]} for n, v in sorted(by_category.items())
         ]
         context.update({"summary": _summary_view(emissions, energy), "per_entity": per_entity, "scope3_rows": scope3_rows,
-                        "open_rows": _rows([r for r in emissions if r.status != "ok"])})
+                        "open_rows": _rows([r for r in emissions if r.status != "ok"]),
+                        "mix": _mix_view(energy_mix.lines_of_run(run))})
     return render(request, "calculations/overview.html", context)
 
 
@@ -145,5 +159,6 @@ def entity_results(request, entity_id):
         context["can_comment"] = bool(decide(request.user, Action.COMMENT, entity, period))
         context["approved_run_id"] = approved_run_id(period)
         context.update({"summary": _summary_view(emissions, energy), "rows": rows,
-                        "energy_rows": [{"r": e, "quantity": fmt(e.quantity), "mwh": fmt(e.mwh), "renewable": fmt(e.renewable_mwh)} for e in energy]})
+                        "energy_rows": [{"r": e, "quantity": fmt(e.quantity), "mwh": fmt(e.mwh), "renewable": fmt(e.renewable_mwh)} for e in energy],
+                        "mix": _mix_view(energy_mix.lines_of_run(run, entity))})
     return render(request, "calculations/entity.html", context)
