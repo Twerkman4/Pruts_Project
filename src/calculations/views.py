@@ -10,7 +10,7 @@ from core import numbers
 from core.texts import t
 from tenancy.models import Entity, ReportingGroup
 
-from . import energy_mix, services
+from . import consolidation, energy_mix, services
 from .models import CalculationRun
 from review.services import approved_run_id
 
@@ -39,9 +39,9 @@ def _rows(emissions):
     return rows
 
 
-def _summary_view(emissions, energy):
-    s = services.summary(emissions)
-    e = services.energy_summary(energy)
+def _summary_view(t):
+    """Formatted totals for the screen. The numbers come from consolidation.totals()."""
+    s, e = t.emissions, t.energy
     return {
         "scope1": fmt(s["tonnes"]["scope1"]),
         "scope2_location": fmt(s["tonnes"]["scope2_location"]),
@@ -89,39 +89,18 @@ def overview(request, group_id):
     }
     if run:
         emissions = list(run.emissions.select_related("entity", "spend_line__spend_category"))
-        energy = list(run.energy.all())
-        per_entity = _per_structure(group, emissions, energy, run)
+        energy = list(run.energy.select_related("site", "entity"))
+        supplier = energy_mix.supplier_sites(run)
+        per_entity = [{**row, "summary": _summary_view(row["totals"])}
+                      for row in consolidation.per_structure(group, emissions, energy, run, supplier)]
         by_category = services.scope3_by_category(emissions)
         scope3_rows = [
             {"number": n, "tonnes": fmt(v["tonnes"]), "missing": v["missing"]} for n, v in sorted(by_category.items())
         ]
-        context.update({"summary": _summary_view(emissions, energy), "per_entity": per_entity, "scope3_rows": scope3_rows,
+        context.update({"summary": _summary_view(consolidation.totals(emissions, energy, supplier)), "per_entity": per_entity, "scope3_rows": scope3_rows,
                         "open_rows": _rows([r for r in emissions if r.status != "ok"]),
                         "mix": _mix_view(energy_mix.lines_of_run(run))})
     return render(request, "calculations/overview.html", context)
-
-
-def _per_structure(group, emissions, energy, run):
-    """Rows in the order of the consolidation tree (SPEC 5.1): each sub-consolidation with the sum of every
-    entity under it, then its entities. Sums are made by the same summary code as the group total."""
-    from tenancy.structure import descendant_unit_ids, tree
-
-    with_results = {r.entity_id for r in emissions}
-    rows = []
-    for row in tree(group, group.entities.filter(id__in=with_results).order_by("name")):
-        if "unit" in row:
-            unit_ids = descendant_unit_ids(row["unit"])
-            ids = set(group.entities.filter(unit_id__in=unit_ids, id__in=with_results).values_list("id", flat=True))
-            if not ids:
-                continue
-            rows.append({"unit": row["unit"], "depth": row["depth"],
-                         "summary": _summary_view([r for r in emissions if r.entity_id in ids], [e for e in energy if e.entity_id in ids])})
-        else:
-            entity = row["entity"]
-            rows.append({"entity": entity, "depth": row["depth"], "submitted": entity.id in run.submitted_entities,
-                         "summary": _summary_view([r for r in emissions if r.entity_id == entity.id],
-                                                  [e for e in energy if e.entity_id == entity.id])})
-    return rows
 
 
 @require_POST
@@ -146,7 +125,7 @@ def entity_results(request, entity_id):
         emissions = list(
             run.emissions.filter(entity=entity).select_related("site", "entered_by", "factor__library_version", "spend_line__spend_category")
         )
-        energy = list(run.energy.filter(entity=entity).select_related("site"))
+        energy = list(run.energy.filter(entity=entity).select_related("site", "entity"))
         from review.services import open_counts
 
         counts = open_counts(entity, period)
@@ -156,7 +135,8 @@ def entity_results(request, entity_id):
             row["target"] = f"result:{row['r'].id}"
         context["can_comment"] = bool(decide(request.user, Action.COMMENT, entity, period))
         context["approved_run_id"] = approved_run_id(period)
-        context.update({"summary": _summary_view(emissions, energy), "rows": rows,
+        totals = consolidation.totals(emissions, energy, energy_mix.supplier_sites(run))
+        context.update({"summary": _summary_view(totals), "rows": rows,
                         "energy_rows": [{"r": e, "quantity": fmt(e.quantity), "mwh": fmt(e.mwh), "renewable": fmt(e.renewable_mwh)} for e in energy],
                         "mix": _mix_view(energy_mix.lines_of_run(run, entity))})
     return render(request, "calculations/entity.html", context)
