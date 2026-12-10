@@ -1,4 +1,5 @@
-// Paste a block of cells from Excel into the input grid (SPEC 5.7). Nothing is saved here: the user checks the
+// Input grid (SPEC 5.7): paste a block of cells from Excel, and move between cells with the keyboard like a sheet
+// (arrow keys, Enter, Shift+Enter; Tab works as usual). Nothing is saved here: the user checks the
 // values and clicks Save; the server checks every value again. Texts come from data attributes (language file).
 (function () {
   "use strict";
@@ -73,6 +74,58 @@
       if (skipped) msg += " " + form.dataset.pasteSkipped;
       if (unknown) msg += " " + form.dataset.pasteUnknown;
       show(form, msg, skipped || unknown);
+    });
+  });
+
+  // Keyboard: Up/Down and Enter/Shift+Enter move to the same column in the row above or below. Left/Right move to the
+  // previous or next field in the row when the cursor is at the start or end of the text. Enter never submits.
+  function cells(row) {
+    var c = controlsOf(row);
+    return COLUMNS.map(function (k) { return c[k]; }).filter(Boolean);
+  }
+
+  function move(from, rowStep, colStep) {
+    var row = from.closest("tr");
+    var tbody = row && row.parentElement;
+    if (!tbody) return false;
+    var rows = Array.prototype.slice.call(tbody.querySelectorAll("tr"));
+    var kind = from.name.split("-")[0];
+    var target = null;
+    if (rowStep) {
+      for (var i = rows.indexOf(row) + rowStep; i >= 0 && i < rows.length && !target; i += rowStep) {
+        target = controlsOf(rows[i])[kind] || null;
+      }
+    } else {
+      var list = cells(row);
+      target = list[list.indexOf(from) + colStep] || null;
+    }
+    if (!target) return false;
+    target.focus();
+    if (target.select && target.tagName === "INPUT") target.select();
+    return true;
+  }
+
+  function atEdge(el, toEnd) {
+    if (el.tagName !== "INPUT" || el.selectionStart === null) return true;
+    if (el.selectionStart !== el.selectionEnd) return el.selectionStart === 0 && el.selectionEnd === el.value.length;
+    return toEnd ? el.selectionEnd === el.value.length : el.selectionStart === 0;
+  }
+
+  document.querySelectorAll("form[data-paste]").forEach(function (form) {
+    form.addEventListener("keydown", function (event) {
+      var el = event.target;
+      if (!el.name || COLUMNS.indexOf(el.name.split("-")[0]) < 0 || event.altKey || event.ctrlKey || event.metaKey) return;
+      var done = false;
+      if (event.key === "Enter") {
+        event.preventDefault();  // Enter moves on; it never sends the form
+        move(el, event.shiftKey ? -1 : 1, 0);
+        return;
+      }
+      if (event.key === "ArrowDown") done = move(el, 1, 0);
+      else if (event.key === "ArrowUp") done = move(el, -1, 0);
+      else if (event.key === "ArrowRight" && atEdge(el, true)) done = move(el, 0, 1);
+      else if (event.key === "ArrowLeft" && atEdge(el, false)) done = move(el, 0, -1);
+      if (done || ((event.key === "ArrowDown" || event.key === "ArrowUp") && el.tagName === "SELECT")) event.preventDefault();
     });
   });
 })();

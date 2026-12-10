@@ -23,3 +23,11 @@ def number_filter(value, places=None):
         return format_number(Decimal(str(value)), None if places in (None, "") else int(places))
     except (InvalidOperation, ValueError):
         return value
+
+
+@register.filter(name="badge_class")
+def badge_class_filter(status, kind=""):
+    """The badge colour of a status (core.status.BADGE): {{ status|badge_class }} or {{ status|badge_class:"period" }}."""
+    from core.status import badge_class
+
+    return badge_class(status, kind)

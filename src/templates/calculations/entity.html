@@ -34,7 +34,7 @@
 </table>
 <h2>{% t "calc.energy_title" %}</h2>
 <table>
-  <thead><tr><th>{% t "calc.col.carrier" %}</th><th>{% t "entity.col.where" %}</th><th>{% t "calc.col.quantity" %}</th><th>{% t "calc.col.mwh" %}</th><th>{% t "calc.col.renewable" %}</th></tr></thead>
+  <thead><tr><th>{% t "calc.col.carrier" %}</th><th>{% t "entity.col.where" %}</th><th>{% t "calc.col.quantity" %}</th><th>{% t "calc.col.mwh" %}</th><th>{% t "calc.col.renewable_line" %}</th></tr></thead>
   {% for row in energy_rows %}
   <tr><td>{% t "calc.carrier."|add:row.r.carrier %}</td><td>{% if row.r.site %}{{ row.r.site.name }}{% else %}{% t "entity.whole_entity" %}{% endif %}</td>
     <td>{{ row.quantity }} {% t "unit."|add:row.r.unit %}</td>

@@ -2,7 +2,7 @@
 
 from django.urls import reverse
 
-from access.policy import Action, current_period, decide, entities_visible_to, groups_for
+from access.policy import Action, current_period, decide, entities_visible_to, groups_for, selectable_periods
 from tenancy.models import Entity, ReportingGroup
 
 
@@ -110,6 +110,7 @@ def layout(request):
     if group is None:
         return context
     context["layout_period"] = current_period(group)
+    context["layout_periods"] = list(selectable_periods(group))
     if decide(user, Action.VIEW_DMA, group):
         links = {s["key"]: _link(s["label"], s["url"], path) for s in _steps(group, path)}
         links["scope3"]["sub"] = True  # scope 3 amounts are part of the GHG emissions (E1-8)

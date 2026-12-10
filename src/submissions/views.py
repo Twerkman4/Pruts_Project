@@ -6,6 +6,7 @@ from django.views.decorators.http import require_POST
 
 from access.policy import Action, current_period, decide, require
 from core.forms import ReasonForm
+from core.status import entity_lifecycle
 from core.texts import t
 from datarequests import services as request_services
 from datarequests.grid import PROFILE_TOPIC
@@ -30,6 +31,7 @@ def entity_detail(request, entity_id):
         "entity": entity,
         "period": period,
         "submission": submission,
+        "lifecycle": entity_lifecycle(entity, period),
         "data_request": data_request,
         "statuses": statuses,
         "done_count": sum(1 for s in statuses if s.complete),

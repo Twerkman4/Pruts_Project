@@ -161,7 +161,7 @@ Each decision has a date, the choice, and the reason. The owner approved all dec
 - **One place for notation:** `core/numbers.py`. A middleware sets the notation of the logged-in user for the request; outside a request (services, tests, audit values) the plain notation (`1234.56`) is used, so stored and logged values never depend on a user.
 - **Strict reading:** a number must fit the notation of the user exactly (grouping in threes, one decimal mark). `12.5` is refused for a user with `1.234,56`; the tool does not guess.
 - **Django decimal fields** become text boxes with the user's notation (`core.forms.NotationDecimalField`), because a browser number box only knows the point.
-- **Paste in the browser only fills the fields** (`core/static/core/grid-paste.js`); the server checks and saves as before. The script is checked in a real browser during the step; the server side is in the test suite.
+- **Paste in the browser only fills the fields** (`core/static/core/grid.js`); the server checks and saves as before. The script is checked in a real browser during the step; the server side is in the test suite.
 
 ## 2026-12-10 · Fact layer and export (step 16, refactor step 1)
 
@@ -169,6 +169,24 @@ Each decision has a date, the choice, and the reason. The owner approved all dec
 - **One mapping place:** `facts/mapping.py` links questions, emission methods and the energy mix to EFRAG IDs. A test checks every ID against the catalogue and that every number question has one.
 - **Fixed line numbers:** each fact carries the type and ID of its source row (`ANS-12`, `EMR-40`, `MIX-run-entity-key`), so a row can be traced back and stays the same in each export.
 - **Run choice:** the approved run of the period, else the latest run.
+
+## 2026-12-10 · Consolidation service (step 17, refactor step 2)
+
+- **Totals in one service:** `calculations/consolidation.py`. Screens only format. The same `totals()` makes entity, sub-consolidation and group totals.
+- **100% per subsidiary** (owner decision): the ownership share is stored but not applied; no eliminations.
+- **Energy has one source:** the total and the renewable part come from the E1-7 mix. Before, the summary showed renewable = guarantees of origin + own generation only, which differed from E1-7_04.
+
+## 2026-12-10 · One period context (step 18, refactor step 3)
+
+- **Chosen once, used everywhere:** the top bar posts the period per group to the session; a middleware puts it in a context variable that `access.policy.current_period()` reads. The 36 callers did not change.
+- **Read only in closed periods:** the existing rules already refuse changes when a period is not open; choosing a closed period only changes what is shown.
+- **Scenario** is shown as *Actual*; a second scenario needs a spec change first.
+
+## 2026-12-10 · One status model, empty is not 0 (step 19, refactor step 4)
+
+- **One lifecycle:** `core/status.py` derives *Draft, Validated, Submitted, Reviewed, Approved* per entity from the existing submission and approval data; no new table. One include (`status_badge.html`) and one filter (`badge_class`) give every screen the same badge.
+- **Empty is not 0** (owner decision): a question with kinds counts as answered only when every kind has an answer or the question is *not applicable*. Totals count delivered lines; a total without delivered lines shows a dash.
+- **Locks stay in `access.policy.decide`:** the audit counted lock checks per view, but they already go through the one policy function; no change needed.
 
 ## Open · Hosting
 

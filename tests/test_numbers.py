@@ -134,7 +134,7 @@ def test_grid_has_save_and_calculate_at_the_top_and_paste_help(fx, client_for, a
     page = client_for(fx.users["user_a"]).get(_url(fx)).content.decode()
     assert page.count('form="grid" name="action" value="save"') == 1
     assert page.count('form="grid" name="action" value="calculate"') == 1
-    assert "data-paste" in page and "grid-paste.js" in page and "You can paste a block of cells from Excel" in page
+    assert "data-paste" in page and "grid.js" in page and "You can paste a block of cells from Excel" in page
 
 
 def test_read_only_grid_has_no_paste(fx, client_for, answered):  # noqa: F811

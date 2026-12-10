@@ -9,6 +9,7 @@ from django.views.decorators.http import require_POST
 from access.policy import Action, current_period, decide, require
 from attachments import services as attachment_services
 from attachments.models import Attachment
+from core.status import entity_lifecycle
 from core.texts import t
 from tenancy.models import Entity, ReportingGroup
 
@@ -64,6 +65,7 @@ def overview(request, group_id):
         for entity in active:
             row = entity_progress(data_request, entity)
             row["submitted"] = entity.id in locked
+            row["lifecycle"] = entity_lifecycle(entity, period)
             progress.append(row)
         requested = []
         for rq in data_request.requested_questions.select_related("question"):
@@ -301,7 +303,7 @@ def _sites_page(entity):
 def _preview_cells(user, entity, sections):
     """Calculate: run the engine on this entity's current answers and put the lines next to their rows. Not stored."""
     from calculations import services as calc_services
-    from calculations.views import SPECIAL_SOURCES, fmt
+    from calculations.views import NOT_DELIVERED, SPECIAL_SOURCES, fmt
 
     preview = calc_services.preview_entity(user, entity)
     by_answer = {}
@@ -320,9 +322,7 @@ def _preview_cells(user, entity, sections):
             row.preview = by_answer.get(row.answer.id, []) if row.answer else []
     s = preview["summary"]
     return {
-        "scope1": fmt(s["tonnes"]["scope1"]),
-        "scope2_location": fmt(s["tonnes"]["scope2_location"]),
-        "scope2_market": fmt(s["tonnes"]["scope2_market"]),
+        **{k: fmt(s["tonnes"][k]) if s["lines"][k] else NOT_DELIVERED for k in ("scope1", "scope2_location", "scope2_market")},
         "missing": s["missing"],
         "libraries": preview["libraries"],
     }

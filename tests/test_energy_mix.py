@@ -100,3 +100,14 @@ def test_entity_sees_only_its_own_mix(fx, client_for, run):  # noqa: F811
     assert "395,000" not in page and "The residual mix file has no value" not in page
     denied = client_for(fx.users["user_b"]).get(reverse("calculations:entity", args=[fx.entities["A"].id]))
     assert denied.status_code == 403
+
+
+def test_summary_and_mix_give_the_same_energy_numbers(fx, run):  # noqa: F811
+    """One source: the totals on every screen and in the export come from the energy mix."""
+    from calculations import consolidation
+
+    for key in ["A", "B"]:
+        rows = list(run.energy.filter(entity=fx.entities[key]).select_related("site", "entity"))
+        totals = consolidation.totals([], rows, energy_mix.supplier_sites(run))
+        assert totals.energy["renewable"] == Decimal(FIXTURE[key]["totals"]["renewable"])
+        assert totals.energy["total"] == Decimal(FIXTURE[key]["totals"]["total"])

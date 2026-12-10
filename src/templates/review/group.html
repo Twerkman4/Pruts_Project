@@ -16,7 +16,7 @@
     <td>{% if row.energy %}<span class="badge locked">{% t "entity.status_submitted" %}</span>{% else %}<span class="badge">{% t "entity.status_in_progress" %}</span>{% endif %}</td>
     <td>{% if row.scope3 %}<span class="badge locked">{% t "entity.status_submitted" %}</span>{% else %}<span class="badge">{% t "entity.status_in_progress" %}</span>{% endif %}</td>
     <td>{{ row.open }}</td>
-    <td><span class="badge{% if row.status == 'reviewed' %} ok{% endif %}">{% t "review.status."|add:row.status %}</span></td></tr>
+    <td><span class="badge {{ row.status|badge_class }}">{% t "review.status."|add:row.status %}</span></td></tr>
   {% empty %}<tr><td colspan="5">{% t "home.no_entities" %}</td></tr>{% endfor %}
 </table>
 

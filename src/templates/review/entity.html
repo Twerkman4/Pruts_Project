@@ -11,7 +11,7 @@
 <div class="panel">
   <p>{% t "review.energy_status" %} {% if energy_submitted %}<span class="badge locked">{% t "entity.status_submitted" %}</span>{% else %}<span class="badge">{% t "entity.status_in_progress" %}</span>{% endif %}</p>
   <p>{% t "review.scope3_status" %} {% if scope3_submitted %}<span class="badge locked">{% t "entity.status_submitted" %}</span>{% else %}<span class="badge">{% t "entity.status_in_progress" %}</span>{% endif %}</p>
-  <p>{% t "review.review_status" %} <span class="badge{% if review_status == 'reviewed' %} ok{% endif %}">{% t "review.status."|add:review_status %}</span> · {% t "review.open_count" count=open_count %}</p>
+  <p>{% t "review.review_status" %} <span class="badge {{ review_status|badge_class }}">{% t "review.status."|add:review_status %}</span> · {% t "review.open_count" count=open_count %}</p>
   {% if can_mark %}
     {% if review_status == "reviewed" %}
     <form method="post" action="{% url 'review:unmark' entity.id %}">{% csrf_token %}<button type="submit" class="secondary">{% t "review.unmark" %}</button></form>
@@ -25,7 +25,7 @@
 <h2>{% t "review.comments_title" %}</h2>
 {% for c in comments %}
 <div class="panel" id="comment-{{ c.id }}">
-  <p><span class="badge{% if c.current == status_closed %} ok{% else %} warn{% endif %}">{% if c.current == status_closed %}{% t "review.comment_status.closed" %}{% else %}{% t "review.comment_status.open" %}{% endif %}</span>
+  <p><span class="badge {{ c.current|badge_class:'comment' }}">{% if c.current == status_closed %}{% t "review.comment_status.closed" %}{% else %}{% t "review.comment_status.open" %}{% endif %}</span>
     <strong>{% if c.target_label %}{{ c.target_label }}{% else %}{% t "review.target.entity" %}{% endif %}</strong></p>
   <p>{{ c.text|linebreaksbr }}</p>
   <p class="helptext">{{ c.author.full_name }} · {{ c.created_at|date:"j M Y H:i" }}</p>

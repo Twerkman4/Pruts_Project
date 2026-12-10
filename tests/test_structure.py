@@ -8,7 +8,7 @@ from django.urls import reverse
 
 from access.policy import AccessDenied
 from audit.models import AuditAction, AuditLogEntry
-from calculations.views import _per_structure
+from calculations import consolidation
 from datarequests import services as dr
 from datarequests.services import DataRequestError
 from materiality import services as dma_services
@@ -233,16 +233,14 @@ def test_unit_subtotal_is_the_sum_of_its_entities(fx, group, run):  # noqa: F811
     germany = tenancy_services.create_unit(admin, group, "Germany", manufacturing)
     tenancy_services.update_entity(admin, fx.entities["B"], unit=germany)
     emissions, energy = list(run.emissions.all()), list(run.energy.all())
-    rows = _per_structure(group, emissions, energy, run)
+    rows = consolidation.per_structure(group, emissions, energy, run)
     by_name = {(r.get("unit") or r.get("entity")).name: r for r in rows}
     # Germany holds only B; Manufacturing holds Germany, so also only B. A sits directly under the group.
-    assert by_name["Germany"]["summary"] == by_name["Northwind Antriebe GmbH"]["summary"]
-    assert by_name["Manufacturing"]["summary"] == by_name["Northwind Antriebe GmbH"]["summary"]
+    assert by_name["Germany"]["totals"] == by_name["Northwind Antriebe GmbH"]["totals"]
+    assert by_name["Manufacturing"]["totals"] == by_name["Northwind Antriebe GmbH"]["totals"]
     tenancy_services.update_entity(admin, fx.entities["A"], unit=manufacturing)
-    rows = _per_structure(group, emissions, energy, run)
-    from calculations.views import _summary_view
-
-    assert rows[0]["unit"] == manufacturing and rows[0]["summary"] == _summary_view(emissions, energy)
+    rows = consolidation.per_structure(group, emissions, energy, run)
+    assert rows[0]["unit"] == manufacturing and rows[0]["totals"] == consolidation.totals(emissions, energy)
 
 
 def test_entity_page_shows_where_the_entity_stands(fx, period, client_for):  # noqa: F811
