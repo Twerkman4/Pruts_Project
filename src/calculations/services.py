@@ -239,15 +239,20 @@ SUMMARY_KEYS = {
 
 
 def summary(rows):
-    """Totals in tonnes CO2e per scope and method, from stored result rows with status ok, and the count of open lines."""
+    """Totals in tonnes CO2e per scope and method, from stored result rows with status ok, the number of ok lines per
+    total, and the count of open lines. A total without any ok line is not delivered: screens show it as empty, never
+    as 0 (owner decision, 10 December 2026)."""
     kg = {key: Decimal("0") for key in SUMMARY_KEYS.values()}
+    lines = {key: 0 for key in SUMMARY_KEYS.values()}
     missing = 0
     for row in rows:
         if row.status != "ok":
             missing += 1
             continue
-        kg[SUMMARY_KEYS[(row.scope, row.method)]] += row.kg_co2e
-    return {"tonnes": {key: value / 1000 for key, value in kg.items()}, "missing": missing}
+        key = SUMMARY_KEYS[(row.scope, row.method)]
+        kg[key] += row.kg_co2e
+        lines[key] += 1
+    return {"tonnes": {key: value / 1000 for key, value in kg.items()}, "lines": lines, "missing": missing}
 
 
 def scope3_by_category(rows):

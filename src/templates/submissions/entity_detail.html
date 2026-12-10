@@ -55,9 +55,9 @@
 <div class="panel" id="submit">
   <p>{% t "entity.period" %} <strong>{{ period.name }}</strong> ({{ period.start_date|date:"j M Y" }} – {{ period.end_date|date:"j M Y" }})</p>
   <p>{% t "entity.status" %}
-    {% if submission.is_locked %}<span class="badge locked">{% t "entity.status_submitted" %}</span>
-    {% else %}<span class="badge">{% t "entity.status_in_progress" %}</span>{% endif %}
+    {% include "status_badge.html" with status=lifecycle %}
   </p>
+  <p class="helptext">{% t "status.help" %}</p>
   {% if data_request %}<p>{% t "entity.deadline" %} <strong>{{ data_request.deadline|date:"j M Y" }}</strong></p>{% endif %}
   {% if data_request %}<p><a href="{% url 'calculations:entity' entity.id %}">{% t "entity.results_link" %}</a></p>{% endif %}
   {% if data_request %}<p><a href="{% url 'scope3:entity' entity.id %}">{% t "entity.scope3_link" %}</a></p>{% endif %}

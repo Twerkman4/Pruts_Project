@@ -14,6 +14,7 @@ from . import consolidation, energy_mix, services
 from .models import CalculationRun
 from review.services import approved_run_id
 
+NOT_DELIVERED = "–"  # a total without any delivered line (SPEC 5.7: empty is not 0)
 SPECIAL_SOURCES = {"guarantees_of_origin", "supplier_factor"}
 
 
@@ -42,14 +43,18 @@ def _rows(emissions):
 def _summary_view(t):
     """Formatted totals for the screen. The numbers come from consolidation.totals()."""
     s, e = t.emissions, t.energy
+
+    def tonnes(key):  # no ok line: not delivered, shown as a dash and never as 0
+        return fmt(s["tonnes"][key]) if s["lines"][key] else NOT_DELIVERED
+
     return {
-        "scope1": fmt(s["tonnes"]["scope1"]),
-        "scope2_location": fmt(s["tonnes"]["scope2_location"]),
-        "scope2_market": fmt(s["tonnes"]["scope2_market"]),
-        "scope3": fmt(s["tonnes"]["scope3"]),
+        "scope1": tonnes("scope1"),
+        "scope2_location": tonnes("scope2_location"),
+        "scope2_market": tonnes("scope2_market"),
+        "scope3": tonnes("scope3"),
         "missing": s["missing"],
-        "energy_total": fmt(e["total"]),
-        "energy_renewable": fmt(e["renewable"]),
+        "energy_total": fmt(e["total"]) if e["per_carrier"] else NOT_DELIVERED,
+        "energy_renewable": fmt(e["renewable"]) if e["per_carrier"] else NOT_DELIVERED,
         "energy_carriers": [(c, fmt(v)) for c, v in e["per_carrier"]],
         "energy_missing": e["missing"],
     }
@@ -64,6 +69,7 @@ def _mix_view(lines):
     return {
         "rows": [{"key": k, "datapoint": energy_mix.DATAPOINTS[k], "mwh": fmt(mix.totals[k])} for k in MIX_ORDER],
         "open": [{"reason": r, "carrier": c, "mwh": fmt(m)} for r, c, m in mix.open],
+        "incomplete": bool(mix.open),
         "source": energy_mix.residual_mixes()[1],
     }
 

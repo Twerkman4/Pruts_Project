@@ -1,4 +1,5 @@
 <h2>{% t "mix.title" %}</h2>
+{% if mix.incomplete %}<p><span class="badge warn">{% t "mix.incomplete" %}</span></p>{% endif %}
 <p class="helptext">{% t "mix.help" %} {% t "mix.source" %} {{ mix.source }}.</p>
 <table>
   <thead><tr><th>{% t "mix.col.datapoint" %}</th><th>{% t "mix.col.what" %}</th><th>{% t "calc.col.mwh" %}</th></tr></thead>

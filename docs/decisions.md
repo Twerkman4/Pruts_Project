@@ -182,6 +182,12 @@ Each decision has a date, the choice, and the reason. The owner approved all dec
 - **Read only in closed periods:** the existing rules already refuse changes when a period is not open; choosing a closed period only changes what is shown.
 - **Scenario** is shown as *Actual*; a second scenario needs a spec change first.
 
+## 2026-12-10 · One status model, empty is not 0 (step 19, refactor step 4)
+
+- **One lifecycle:** `core/status.py` derives *Draft, Validated, Submitted, Reviewed, Approved* per entity from the existing submission and approval data; no new table. One include (`status_badge.html`) and one filter (`badge_class`) give every screen the same badge.
+- **Empty is not 0** (owner decision): a question with kinds counts as answered only when every kind has an answer or the question is *not applicable*. Totals count delivered lines; a total without delivered lines shows a dash.
+- **Locks stay in `access.policy.decide`:** the audit counted lock checks per view, but they already go through the one policy function; no change needed.
+
 ## Open · Hosting
 
 - EU only. Not needed for step 02 (everything runs locally and in CI). Proposal: Scaleway (Amsterdam or Paris), with managed PostgreSQL and S3-compatible object storage for evidence files. Decide before the first test environment.

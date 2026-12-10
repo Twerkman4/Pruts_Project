@@ -306,12 +306,14 @@ def answer_everything(fx, request, entity, user, site, media_ok=True):
         if q.answer_type == "text":
             kwargs["text"] = "25.62"
         else:
-            kwargs["value"] = "10"
-            kwargs["kind"] = q.kind_keys[0] if q.kinds else ""
             kwargs["text"] = "Example Energy" if q.text_required else ""
-        answer = services.save_answer(user, entity, status.requested_question, **kwargs)
-        if q.evidence_required and media_ok:
-            store_attachment(user, entity, invoice(), linked=answer)
+        # Every kind needs its own answer; 0 for a kind that is not used (empty is never read as 0).
+        for i, kind in enumerate(q.kind_keys if q.answer_type != "text" and q.kinds else [""]):
+            if q.answer_type != "text":
+                kwargs.update(value="10" if i == 0 else "0", kind=kind)
+            answer = services.save_answer(user, entity, status.requested_question, **kwargs)
+            if q.evidence_required and media_ok:
+                store_attachment(user, entity, invoice(), linked=answer)
 
 
 def test_no_submit_without_sites_or_answers(fx, request_a):
@@ -491,3 +493,26 @@ def test_update_moves_to_new_catalogue_and_keeps_answers(fx, period, monkeypatch
     assert answer.requested_question == rq(request, "E1") and answer.value == Decimal("100")
     entry = AuditLogEntry.objects.filter(action=AuditAction.UPDATE, object_type="datarequests.DataRequest").last()
     assert entry.old_value["catalogue"] == "v1" and entry.new_value["catalogue"] == "v2"
+
+
+def test_a_kind_left_empty_is_not_delivered_and_0_is(fx, request_a, site_a, media):
+    """Owner decision 10 Dec 2026: every kind needs a value; 0 is a valid answer, an empty field is not."""
+    entity, user = fx.entities["A"], fx.users["user_a"]
+    e8 = rq(request_a, "E8")
+    services.save_answer(user, entity, e8, kind="r32", value="1.2")
+    status = next(s for s in services.entity_status(request_a, entity) if s.question.key == "E8")
+    assert not status.complete and "r410a" in status.slots[0].missing_kinds
+    for kind in status.question.kind_keys:
+        if kind != "r32":
+            answer = services.save_answer(user, entity, e8, kind=kind, value="0")
+            store_attachment(user, entity, invoice(), linked=answer)
+    store_attachment(user, entity, invoice(), linked=Answer.objects.get(entity=entity, kind="r32"))
+    status = next(s for s in services.entity_status(request_a, entity) if s.question.key == "E8")
+    assert status.complete and Answer.objects.get(entity=entity, kind="r410a").value == 0
+
+
+def test_not_applicable_closes_a_question_with_kinds(fx, request_a, site_a):
+    entity, user = fx.entities["A"], fx.users["user_a"]
+    services.save_answer(user, entity, rq(request_a, "E8"), label="not_applicable", reason="No cooling installations")
+    status = next(s for s in services.entity_status(request_a, entity) if s.question.key == "E8")
+    assert status.slots[0].answered and status.slots[0].missing_kinds == []

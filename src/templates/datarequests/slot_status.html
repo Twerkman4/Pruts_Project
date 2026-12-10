@@ -1,3 +1,3 @@
-{% if not slot.answered %}<span class="badge">{% t "entity.q_open" %}</span>
+{% if not slot.answered %}<span class="badge">{% t "entity.q_open" %}</span>{% if slot.answers and slot.missing_kinds %} <span class="helptext">{% t "entity.kinds_missing" count=slot.missing_kinds|length %}</span>{% endif %}
 {% elif slot.evidence_missing %}<span class="badge warn">{% t "entity.q_evidence_missing" %}</span>
 {% else %}<span class="badge ok">{% t "entity.q_done" %}</span>{% endif %}

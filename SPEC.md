@@ -1,6 +1,6 @@
 # SPEC: CSRD-rapportagetool
 
-**Status:** concept v0.20 · **Eigenaar:** Thimo · **Laatst bijgewerkt:** 10 december 2026
+**Status:** concept v0.21 · **Eigenaar:** Thimo · **Laatst bijgewerkt:** 10 december 2026
 **Taal van dit document:** Nederlands (werkdocument). **Taal van de tool:** Engels (zie sectie 2 en 8).
 
 > Dit document is de enige bron van waarheid voor de tool. Wat hier niet staat, bouwen we niet.
@@ -110,6 +110,8 @@ Onderwerpen volgens de ESRS-structuur: ESRS 2 (algemeen), E1 klimaat, E2 vervuil
 - **Invulscherm per thema (besloten 10 december 2026, step 10):** een entiteit vult alle vragen van één thema in één raster in, zoals in een consolidatietool (bijvoorbeeld OneStream). Het thema volgt uit de ESRS-disclosure van de vraag (nu alleen Climate change, E1). Het profiel (locaties en NACE-code) staat bovenaan. Rijen zijn locatie × vraag × soort; kolommen zijn waarde, eenheid, label, reden en bewijs. Eén keer opslaan bewaart alle gewijzigde cellen, met dezelfde controles, rechten, vergrendeling en audit trail als het scherm per vraag. Als één cel fout is, wordt niets opgeslagen en ziet de invuller per rij wat er mis is. Bewijs voegt de invuller toe via het scherm per vraag (link per rij). Scope 3-bedragen blijven op hun eigen scherm.
 - **Calculate (voorlopige berekening):** op het themascherm kan iedereen die de entiteit mag zien op Calculate klikken. De tool rekent dan met dezelfde rekenregels en de nieuwste vrijgegeven factoren (6.4) scope 1 en 2 uit voor alleen deze entiteit en toont per rij en per scope het resultaat, met methode, factor met versie en datakwaliteit. Het resultaat heet *preview*, wordt niet opgeslagen en is geen rekenrun; de officiële rekenrun blijft bij de groepsadmin.
 - Een antwoord is een waarde (exact decimaal) met vaste eenheid, of 'not applicable' met reden. Een schatting krijgt het label *estimated* en een verplichte reden.
+- **Leeg is niet 0 (besloten 10 december 2026):** een leeg veld is *niet aangeleverd* en telt nooit als 0. Bij een vraag met soorten vult de entiteit elke soort in; voor een soort die zij niet gebruikt vult zij expliciet 0 in. Een expliciete 0 is een geldig antwoord, eventueel met een korte toelichting. Een vraag met een lege soort is niet beantwoord en blokkeert *Validated* en indienen. Een totaal zonder aangeleverde regels toont een streepje (–), geen 0.
+- **Eén statusmodel (besloten 10 december 2026):** een entiteit doorloopt per periode *Draft → Validated → Submitted → Reviewed → Approved*. *Validated* betekent: alle vragen beantwoord en alle scope 3-bedragen aangeleverd, nog niet ingediend. Elk scherm toont deze status met dezelfde badge en kleur.
 - Waar bewijs verplicht is, kan een antwoord niet worden ingediend zonder bijlage (behalve bij 'not applicable').
 - Entiteitsinvullers vullen in; de entiteitsmanager dient in als alles beantwoord is. Daarna geldt de vergrendeling uit sectie 4.
 - Na heropenen en opnieuw goedkeuren van de DMA kan de groepsadmin de uitvraag bijwerken. Nieuwe vragen komen erbij; vragen die niet meer nodig zijn blijven met antwoorden bewaard en worden gemarkeerd.
@@ -371,3 +373,4 @@ Alle AI-voorstellen zijn herkenbaar als voorstel en worden gelogd.
 | 2026-12-10 | 0.18 | Sectie 5.7 toegevoegd: getalnotatie per gebruiker (standaard 1.234,56), plakken vanuit Excel met Save en Calculate in de opdrachtbalk, 8 vaste en 8 vrije dimensies, CSV-export met EFRAG-ID en vindplaats per rij; sectie 8 Formaten aangepast | Claude + Thimo |
 | 2026-12-10 | 0.19 | Sectie 5.1: eigendomsaandeel telt niet mee (100% per dochter, zoals ESRS). Sectie 5.7: feitenlaag, kolomomschrijving in rij 2 van de export, export gelogd. Na architectuuraudit | Claude + Thimo |
 | 2026-12-10 | 0.20 | Sectie 8: periodekeuze in de topbar voor alle modules, gesloten periode alleen lezen, scenario *Actual*; toetsenbord in het invoerraster (pijltjes, Tab, Enter). Refactorstappen 2 en 3 | Claude + Thimo |
+| 2026-12-10 | 0.21 | Sectie 5.3: leeg is niet 0 (elke soort invullen, 0 toegestaan, lege soort blokkeert Validated en indienen, niet aangeleverd totaal toont –); één statusmodel Draft → Validated → Submitted → Reviewed → Approved met één badge. Refactorstap 4 | Claude + Thimo |

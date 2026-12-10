@@ -337,10 +337,23 @@ class Slot:
     site: Site | None
     answers: list = field(default_factory=list)
     evidence_missing: int = 0
+    kinds: tuple = ()  # the kinds of the question; each one needs its own answer
 
     @property
     def answered(self):
-        return bool(self.answers)
+        """Delivered: not applicable with a reason, or a value for every kind (0 counts, empty does not). An empty field
+        is never read as 0 (owner decision, 10 December 2026)."""
+        if any(a.label == AnswerLabel.NOT_APPLICABLE for a in self.answers):
+            return True
+        if not self.kinds:
+            return bool(self.answers)
+        return set(self.kinds) <= {a.kind for a in self.answers}
+
+    @property
+    def missing_kinds(self):
+        if any(a.label == AnswerLabel.NOT_APPLICABLE for a in self.answers):
+            return []
+        return [k for k in self.kinds if k not in {a.kind for a in self.answers}]
 
 
 @dataclass
@@ -388,7 +401,7 @@ def entity_status(request, entity) -> list[QuestionStatus]:
             targets = sites if q.level == Level.SITE else [None]
             status.blocked = q.level == Level.SITE and not sites
             for site in targets:
-                slot = Slot(site=site)
+                slot = Slot(site=site, kinds=tuple(q.kind_keys))
                 slot.answers = [a for a in answers if a.requested_question_id == rq.id and a.site_id == (site.id if site else None)]
                 if q.evidence_required:
                     slot.evidence_missing = sum(
