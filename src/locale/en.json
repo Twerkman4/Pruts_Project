@@ -1230,7 +1230,7 @@
   "mix.open.unknown_source": "The tool does not know the source of this fuel",
   "account.number_format": "Numbers",
   "account.number_format_apply": "Apply",
-  "grid.paste.help": "You can paste a block of cells from Excel. Click the first cell, then paste. The columns are: value, text, label, reason. Write numbers in your number format (see the top of the page).",
+  "grid.paste.help": "You can paste a block of cells from Excel. Click the first cell, then paste. The columns are: value, text, label, reason. Move with the arrow keys, Tab and Enter. Write numbers in your number format (see the top of the page).",
   "grid.paste.done": "The values are pasted, but not saved yet. Check them and click Save.",
   "grid.paste.skipped": "Some pasted cells had no field in the grid and were left out.",
   "grid.paste.unknown": "A pasted label was not known. Choose it in the list. The cell is marked.",

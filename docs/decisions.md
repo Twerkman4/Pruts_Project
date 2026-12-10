@@ -161,7 +161,7 @@ Each decision has a date, the choice, and the reason. The owner approved all dec
 - **One place for notation:** `core/numbers.py`. A middleware sets the notation of the logged-in user for the request; outside a request (services, tests, audit values) the plain notation (`1234.56`) is used, so stored and logged values never depend on a user.
 - **Strict reading:** a number must fit the notation of the user exactly (grouping in threes, one decimal mark). `12.5` is refused for a user with `1.234,56`; the tool does not guess.
 - **Django decimal fields** become text boxes with the user's notation (`core.forms.NotationDecimalField`), because a browser number box only knows the point.
-- **Paste in the browser only fills the fields** (`core/static/core/grid-paste.js`); the server checks and saves as before. The script is checked in a real browser during the step; the server side is in the test suite.
+- **Paste in the browser only fills the fields** (`core/static/core/grid.js`); the server checks and saves as before. The script is checked in a real browser during the step; the server side is in the test suite.
 
 ## 2026-12-10 · Fact layer and export (step 16, refactor step 1)
 
