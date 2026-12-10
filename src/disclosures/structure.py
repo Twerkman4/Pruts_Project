@@ -131,3 +131,50 @@ def applies(ask, section):
 def switch_applies(switch, section):
     need = SWITCH_NEEDS.get(switch)
     return need is None or getattr(section, need[0]) is need[1]
+
+
+# Per topic (step 22): the narrative requirements and start questions of each topic. Policies, actions and targets
+# (GDR-P, GDR-A, GDR-T) are the same screens for every topic. E2 to E5 get their own asks in their own steps.
+TOPICS = ("E1", "E2", "E3", "E4", "E5")
+TOPIC_NARRATIVE = {"E1": NARRATIVE}
+TOPIC_SWITCHES = {"E1": SWITCHES}
+
+
+def narrative_for(topic):
+    return TOPIC_NARRATIVE.get(topic, {})
+
+
+def switches_for(topic):
+    return TOPIC_SWITCHES.get(topic, [])
+
+GDR = {"policies": "GDR-P", "actions": "GDR-A", "targets": "GDR-T"}
+GDR_PARAGRAPHS = {"policies": ["ESRS2.42", "ESRS2.39"], "actions": ["ESRS2.45", "ESRS2.46", "ESRS2.39"], "targets": ["ESRS2.51", "ESRS2.52"]}
+E1_EXTRA_PARAGRAPHS = {"policies": [], "actions": ["E1.22"], "targets": ["E1.24"]}  # E1 paragraphs 22 and 24
+
+
+class _ByTopic(dict):
+    def __init__(self, build):
+        super().__init__()
+        self._build = build
+
+    def __missing__(self, topic):
+        if topic not in TOPICS:
+            raise KeyError(topic)
+        self[topic] = self._build(topic)
+        return self[topic]
+
+
+def _gdr_datapoint(topic, kind):
+    """The datapoint 'ESRS26_<topic>.GDR-P' (or -A, -T) of the official catalogue: its DR and paragraph."""
+    from esrs.catalogue import load
+
+    return load().datapoint(f"ESRS26_{topic}.{GDR[kind]}")
+
+
+# The disclosure requirement of policies, actions and targets per topic (E1-4, E2-1, E4-2, ...), from the catalogue.
+ITEM_REQUIREMENTS = _ByTopic(lambda topic: {kind: _gdr_datapoint(topic, kind)["dr"] for kind in GDR})
+# The official paragraphs shown on the policies, actions and targets pages of a topic.
+ITEM_PARAGRAPHS = _ByTopic(lambda topic: {
+    kind: [_gdr_datapoint(topic, kind)["paragraph_key"], *(E1_EXTRA_PARAGRAPHS[kind] if topic == "E1" else []), *GDR_PARAGRAPHS[kind]]
+    for kind in GDR
+})

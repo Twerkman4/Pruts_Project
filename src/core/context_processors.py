@@ -49,7 +49,7 @@ def _steps(group, path):
     # requirements, then the approval of the whole report (SPEC 8).
     steps = [
         ("dma", "nav.dma", reverse("materiality:overview", args=[group.id])),
-        ("e1", "nav.e1", reverse("disclosures:overview", args=[group.id])),
+        ("e1", "nav.e1", reverse("disclosures:overview", args=[group.id, "E1"])),
         ("request", "nav.data_request", reverse("datarequests:overview", args=[group.id])),
         ("emissions", "nav.emissions", reverse("calculations:overview", args=[group.id])),
         ("scope3", "nav.scope3", reverse("scope3:overview", args=[group.id])),
@@ -120,13 +120,18 @@ def layout(request):
         nav.append({"section": "nav.section.e1",
                     "links": [links[k] for k in ("e1", "request", "emissions", "scope3")]
                     + [_link("nav.e1_other", reverse("esrs:answers", args=[group.id, "E1"]), path), _topic_link(group, "E1", path)]})
-        # The other topics in ESRS order (SPEC 8): for now each shows its datapoints and phase-ins (SPEC 5.6).
+        # The other topics in ESRS order (SPEC 8). A material topic of E2 to E5 has its group disclosures first
+        # (policies, actions, targets; step 22); every topic shows its datapoints and phase-ins (SPEC 5.6).
         from esrs.catalogue import load
 
+        material = _material_topics(context["layout_period"])
         for topic in load().topics:
             if topic["code"] in ("ESRS2", "E1"):
                 continue
-            nav.append({"section_text": f'{topic["standard"]} {topic["title"]}', "links": [_topic_link(group, topic["code"], path)]})
+            topic_links = [_topic_link(group, topic["code"], path)]
+            if topic["code"] in material:
+                topic_links.insert(0, _link(f'nav.disclosures.{topic["code"]}', reverse("disclosures:overview", args=[group.id, topic["code"]]), path))
+            nav.append({"section_text": f'{topic["standard"]} {topic["title"]}', "links": topic_links})
         nav.append({"section": "nav.section.approval", "links": [links["review"]]})
         context["layout_steps_factory"] = lambda: _steps(group, path)
     if entity is not None:  # on an entity's pages, the step bar shows where that entity stands
@@ -141,8 +146,9 @@ def layout(request):
             base = reverse("submissions:entity_detail", args=[e.id])
             links.append(_link_entity(e, base, path))
             if entity is not None and entity.id == e.id:
+                links += [_link(f"nav.entity_grid.{t}", url, path, sub=True) for t, url in _grid_urls(e)] or [
+                    _link("nav.entity_grid", _grid_url(e), path, sub=True)]
                 links += [
-                    _link("nav.entity_grid", _grid_url(e), path, sub=True),
                     _link("nav.entity_scope3", reverse("scope3:entity", args=[e.id]), path, sub=True),
                     _link("nav.entity_emissions", reverse("calculations:entity", args=[e.id]), path, sub=True),
                     _link("nav.entity_review", reverse("review:entity", args=[e.id]), path, sub=True),
@@ -167,6 +173,25 @@ def _topic_link(group, code, path):
     link = _link("nav.topic_datapoints", reverse("esrs:topic", args=[group.id, code]), path)
     link["active"] = path == link["url"]
     return link
+
+
+def _material_topics(period):
+    """The topics E2 to E5 that are material in the approved DMA of the period (only those appear; SPEC 5.6)."""
+    if period is None:
+        return set()
+    from disclosures.services import topic_status
+
+    return {t for t in ("E2", "E3", "E4", "E5") if topic_status(period, t).material}
+
+
+def _grid_urls(entity):
+    """One input grid per topic with questions for the entity (step 22)."""
+    from datarequests.grid import PROFILE_TOPIC, topics_for
+    from datarequests.services import current_request
+
+    request = current_request(entity.group)
+    topics = [t for t in topics_for(request, entity) if t != PROFILE_TOPIC] if request else []
+    return [(t, reverse("datarequests:topic", args=[entity.id, t])) for t in topics]
 
 
 def _grid_url(entity):

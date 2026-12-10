@@ -92,8 +92,9 @@ def ask_of(datapoint):
     return kind, unit, parts
 
 
-# E1-4, E1-5 and E1-6 "in accordance with GDR-P/A/T": the policies, actions and targets screens of the E1 disclosures
-COVERED_BY_ITEMS = {"ESRS26_E1.GDR-P", "ESRS26_E1.GDR-A", "ESRS26_E1.GDR-T"}
+# "in accordance with GDR-P/A/T" (E1-4 to E1-6, E2-1 to E2-3, ...): the policies, actions and targets screens of the
+# group disclosures of each topic (step 22)
+COVERED_BY_ITEMS = {f"ESRS26_{topic}.GDR-{x}" for topic in ("E1", "E2", "E3", "E4", "E5") for x in "PAT"}
 
 
 def where_in_tool(datapoint_id):

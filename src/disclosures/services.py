@@ -1,4 +1,4 @@
-"""All changes to the E1 disclosures go through these functions. Each one checks access and writes the audit log.
+"""All changes to the group disclosures of a topic (E1 to E5) go through these functions. Each one checks access and writes the audit log.
 
 Numbers are never made up here. The only calculation is the progress of a GHG target against the approved figures,
 done with exact decimals.
@@ -50,7 +50,7 @@ class DisclosureError(ValueError):
 
 
 @dataclass
-class E1Status:
+class TopicStatus:
     dma_approved: bool
     material: bool
     sub_topics: list
@@ -61,26 +61,33 @@ class E1Status:
         return [i for i in self.iros if i.iro_type == "risk"]
 
 
-def e1_status(period) -> E1Status:
-    """Is E1 material in the approved DMA of this period? Which E1 sub-topics and IROs are there?"""
+E1Status = TopicStatus
+
+
+def topic_status(period, topic=TOPIC) -> TopicStatus:
+    """Is the topic material in the approved DMA of this period? Which of its sub-topics and IROs are there?"""
     from materiality.services import item_is_material
 
     assessment = MaterialityAssessment.objects.filter(period=period).first()
     if assessment is None or assessment.status != AssessmentStatus.APPROVED:
-        return E1Status(False, False, [], [])
-    items = list(assessment.items.filter(sub_topic__topic__code=TOPIC).select_related("sub_topic"))
+        return TopicStatus(False, False, [], [])
+    items = list(assessment.items.filter(sub_topic__topic__code=topic).select_related("sub_topic"))
     material_items = [i for i in items if item_is_material(i, assessment)]
     iros = list(IRO.objects.filter(item__in=material_items).select_related("item__sub_topic").order_by("item__sub_topic__order", "id"))
-    return E1Status(True, bool(material_items), [i.sub_topic for i in material_items], iros)
+    return TopicStatus(True, bool(material_items), [i.sub_topic for i in material_items], iros)
 
 
-def section_for(period):
-    return DisclosureSection.objects.filter(period=period, topic_code=TOPIC).first()
+def e1_status(period) -> TopicStatus:
+    return topic_status(period, TOPIC)
+
+
+def section_for(period, topic=TOPIC):
+    return DisclosureSection.objects.filter(period=period, topic_code=topic).first()
 
 
 def _editable(actor, section):
-    require(actor, Do.EDIT_DISCLOSURE, section.group, section.period)
-    status = e1_status(section.period)
+    require(actor, Do.EDIT_DISCLOSURE, section.group, section.period, topic=section.topic_code)
+    status = topic_status(section.period, section.topic_code)
     if not status.dma_approved:
         raise DisclosureError("disclosures.error.dma_not_approved")
     if not status.material:
@@ -89,12 +96,14 @@ def _editable(actor, section):
 
 
 @transaction.atomic
-def start_section(actor, group, period):
-    require(actor, Do.EDIT_DISCLOSURE, group, period)
-    existing = section_for(period)
+def start_section(actor, group, period, topic=TOPIC):
+    if topic not in structure.TOPICS:
+        raise DisclosureError("disclosures.error.invalid")
+    require(actor, Do.EDIT_DISCLOSURE, group, period, topic=topic)
+    existing = section_for(period, topic)
     if existing is not None:
         return existing
-    status = e1_status(period)
+    status = topic_status(period, topic)
     if not status.dma_approved:
         raise DisclosureError("disclosures.error.dma_not_approved")
     if not status.material:
@@ -103,8 +112,8 @@ def start_section(actor, group, period):
         ref = reference.for_period(period)
     except reference.NoReference as exc:
         raise DisclosureError("disclosures.error.no_reference") from exc
-    section = DisclosureSection.objects.create(group=group, period=period, topic_code=TOPIC, reference_sha256=ref.sha256)
-    record(AuditAction.CREATE, actor=actor, obj=section, new={"period": period.name, "topic": TOPIC, "reference_sha256": ref.sha256})
+    section = DisclosureSection.objects.create(group=group, period=period, topic_code=topic, reference_sha256=ref.sha256)
+    record(AuditAction.CREATE, actor=actor, obj=section, new={"period": period.name, "topic": topic, "reference_sha256": ref.sha256})
     return section
 
 
@@ -118,7 +127,7 @@ def _locked_section(section):
 @transaction.atomic
 def set_switch(actor, section, switch, value):
     _editable(actor, section)
-    if switch not in structure.SWITCHES or value not in (True, False, None):
+    if switch not in structure.switches_for(section.topic_code) or value not in (True, False, None):
         raise DisclosureError("disclosures.error.invalid")
     section = _locked_section(section)
     old = getattr(section, switch)
@@ -168,8 +177,8 @@ def set_no_items_reason(actor, section, kind, text):
 # Narrative datapoints ---------------------------------------------------------------------------------------------
 
 
-def _ask(datapoint_id):
-    for requirement in structure.NARRATIVE.values():
+def _ask(datapoint_id, topic=TOPIC):
+    for requirement in structure.narrative_for(topic).values():
         for ask in requirement.asks:
             if ask.datapoint_id == datapoint_id:
                 return ask
@@ -190,7 +199,7 @@ def _answer_snapshot(answer):
 def save_answer(actor, section, datapoint_id, part="", *, text="", amount=None, year=None, not_applicable=False, reason=""):
     """Store the group's answer. Empty input clears the answer. 'Not applicable' needs a reason."""
     _editable(actor, section)
-    ask = _ask(datapoint_id)
+    ask = _ask(datapoint_id, section.topic_code)
     if ask.kind == structure.CLASSIFICATION:
         raise DisclosureError("disclosures.error.invalid")
     if (ask.parts and part not in ask.parts) or (not ask.parts and part):
@@ -288,7 +297,21 @@ def _check_links(section, status, links):
             raise DisclosureError("disclosures.error.link_outside_section")
 
 
-def _check_rules(obj):
+def _check_climate_fields(obj, topic):
+    """Climate fields (mitigation or adaptation, decarbonisation lever, GHG reduction, GHG target) are E1 only."""
+    if topic == TOPIC:
+        if isinstance(obj, Action) and not obj.kind:
+            raise DisclosureError("disclosures.error.invalid")
+        return
+    if isinstance(obj, Action) and (obj.kind or obj.decarbonisation_lever or obj.achieved_reduction_tco2e is not None
+                                    or obj.expected_reduction_tco2e is not None):
+        raise DisclosureError("disclosures.error.climate_fields_only_e1")
+    if isinstance(obj, Target) and obj.is_ghg_target:
+        raise DisclosureError("disclosures.error.climate_fields_only_e1")
+
+
+def _check_rules(obj, topic=TOPIC):
+    _check_climate_fields(obj, topic)
     if isinstance(obj, Action):
         if obj.kind == ActionKind.MITIGATION and not obj.decarbonisation_lever.strip():
             raise DisclosureError("disclosures.error.lever_required")
@@ -351,7 +374,7 @@ def save_item(actor, section, model, fields, links, instance=None):
     old = _snapshot(obj, LINKS[model]) if instance is not None else None
     for name, value in fields.items():
         setattr(obj, name, value.strip() if isinstance(value, str) else value)
-    _check_rules(obj)
+    _check_rules(obj, section.topic_code)
     try:
         obj.full_clean(exclude=["section"])
     except ValidationError as exc:
@@ -487,7 +510,8 @@ def problems(section):
     """What is still missing before the group admin can approve. A list of (language key, label)."""
     out = []
     section = DisclosureSection.objects.get(pk=section.pk)
-    status = e1_status(section.period)
+    topic = section.topic_code
+    status = topic_status(section.period, topic)
     if not status.dma_approved:
         out.append(("disclosures.problem.dma_not_approved", ""))
     elif not status.material:
@@ -497,7 +521,7 @@ def problems(section):
     from esrs.services import omitted_ids
 
     omitted = omitted_ids(section.period)  # left out by the group admin because of a phase-in (SPEC 5.6)
-    for requirement in structure.NARRATIVE.values():
+    for requirement in structure.narrative_for(topic).values():
         for switch in requirement.switches:
             if structure.switch_applies(switch, section) and getattr(section, switch) is None:
                 out.append(("disclosures.problem.question_open", f"disclosures.switch.{switch}"))
@@ -515,8 +539,9 @@ def problems(section):
                     out.append(("disclosures.problem.datapoint_open", ask.datapoint_id + (f" ({part})" if part else "")))
     from esrs.services import group_problems
 
-    for label in group_problems(section.period, "E1"):  # E1-8 to E1-11 on the page "Other E1 disclosures" (SPEC 5.6)
-        out.append(("disclosures.problem.group_answer_open", label))
+    if topic == TOPIC:
+        for label in group_problems(section.period, "E1"):  # E1-8 to E1-11 on the page "Other E1 disclosures" (SPEC 5.6)
+            out.append(("disclosures.problem.group_answer_open", label))
     for kind, queryset, reason in [
         ("policies", section.policies.all(), section.no_policies_reason),
         ("actions", section.actions.all(), section.no_actions_reason),
@@ -550,13 +575,16 @@ def _group_content(period):
 
 def content(section):
     """The full content of the section, as stored at approval."""
+    topic = section.topic_code
+    extra = {"other_e1_answers": _group_content(section.period)} if topic == TOPIC else {}
     return normalise(
         {
+            "topic": topic,
             "reference_sha256": section.reference_sha256,
-            "switches": {s: getattr(section, s) for s in structure.SWITCHES},
+            "switches": {s: getattr(section, s) for s in structure.switches_for(topic)},
             "phase_in_category": section.phase_in_category,
             "omitted_by_phase_in": sorted(_omitted(section.period)),
-            "other_e1_answers": _group_content(section.period),
+            **extra,
             "no_items_reasons": {
                 "policies": section.no_policies_reason,
                 "actions": section.no_actions_reason,
@@ -579,7 +607,7 @@ def content(section):
 
 @transaction.atomic
 def approve(actor, section):
-    require(actor, Do.APPROVE_DISCLOSURE, section.group, section.period)
+    require(actor, Do.APPROVE_DISCLOSURE, section.group, section.period, topic=section.topic_code)
     section = _locked_section(section)
     if problems(section):
         raise DisclosureError("disclosures.error.incomplete")
@@ -598,7 +626,7 @@ def reopen(actor, section, reason):
     reason = (reason or "").strip()
     if not reason:
         raise DisclosureError("submission.error.reason_required")
-    require(actor, Do.REOPEN_DISCLOSURE, section.group, section.period)
+    require(actor, Do.REOPEN_DISCLOSURE, section.group, section.period, topic=section.topic_code)
     section = _locked_section(section)
     section.status = SectionStatus.DRAFT
     section.reopened_by, section.reopened_at, section.reopen_reason = actor, timezone.now(), reason

@@ -46,7 +46,7 @@ class Question(models.Model):
     always_required = models.BooleanField(default=False)
     sub_topic_codes = models.JSONField(default=list)
     esrs_references = models.JSONField(default=list)
-    kinds = models.JSONField(default=list, help_text="List of {key, unit}; empty when the question has no kinds")
+    kinds = models.JSONField(default=list, help_text="List of {key, unit} (and parts for a combined kind); empty when the question has no kinds")
 
     class Meta:
         ordering = ["order"]
@@ -134,7 +134,7 @@ class Answer(models.Model):
     requested_question = models.ForeignKey(RequestedQuestion, on_delete=models.PROTECT, related_name="answers")
     entity = models.ForeignKey(Entity, on_delete=models.PROTECT, related_name="answers")
     site = models.ForeignKey(Site, null=True, blank=True, on_delete=models.PROTECT, related_name="answers")
-    kind = models.CharField(max_length=30, blank=True)
+    kind = models.CharField(max_length=60, blank=True, help_text="Kind key; a combined kind joins its parts with '.' (kinds.py)")
     value = models.DecimalField(max_digits=20, decimal_places=6, null=True, blank=True)
     unit = models.CharField(max_length=20, blank=True)
     text = models.CharField(max_length=300, blank=True)

@@ -5,8 +5,9 @@ from . import views
 app_name = "disclosures"
 
 P = "<int:group_id>/periods/<int:period_id>/"
+T = "<int:group_id>/topics/<str:topic>/periods/<int:period_id>/"  # the same pages for E1 to E5 (step 22)
 
-urlpatterns = [
+E1_URLS = [
     path("<int:group_id>/", views.overview, name="overview"),
     path(P + "start/", views.start, name="start"),
     path(P + "switch/", views.switch, name="switch"),
@@ -23,3 +24,9 @@ urlpatterns = [
     path(P + "<str:kind>/<int:item_id>/", views.item_edit, name="item_edit"),
     path(P + "<str:kind>/<int:item_id>/delete/", views.item_delete, name="item_delete"),
 ]
+
+# Every page with a topic in the path, under the same names. Reverse picks the pattern by the arguments given.
+TOPIC_URLS = [path("<int:group_id>/topics/<str:topic>/", views.overview, name="overview")] + [
+    path(T + str(p.pattern).removeprefix(P), p.callback, name=p.name) for p in E1_URLS if str(p.pattern).startswith(P)
+]
+urlpatterns = E1_URLS + TOPIC_URLS

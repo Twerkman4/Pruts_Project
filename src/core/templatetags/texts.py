@@ -31,3 +31,11 @@ def badge_class_filter(status, kind=""):
     from core.status import badge_class
 
     return badge_class(status, kind)
+
+
+@register.filter(name="kind_label")
+def kind_label_filter(kind):
+    """The text of a kind, also of a combined kind (datarequests.kinds): {{ row.kind|kind_label }}."""
+    from datarequests.kinds import label
+
+    return label(kind)

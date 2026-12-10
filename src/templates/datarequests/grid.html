@@ -35,7 +35,7 @@
     <tbody>
     {% for row in section.rows %}
     <tr{% if row.error %} class="error"{% endif %}>
-      <td>{% t "q."|add:row.question.key|add:".title" %}{% if row.kind %}<br><span class="helptext">{% t "kind."|add:row.kind %}</span>{% endif %}
+      <td>{% t "q."|add:row.question.key|add:".title" %}{% if row.kind %}<br><span class="helptext">{{ row.kind|kind_label }}</span>{% endif %}
         {% if row.error %}<br><span class="badge warn">{% t row.error %}</span>{% endif %}</td>
       <td>{% if row.site %}{{ row.site.name }}{% else %}{% t "entity.whole_entity" %}{% endif %}</td>
       <td>

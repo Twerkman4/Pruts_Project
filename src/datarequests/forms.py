@@ -4,6 +4,7 @@ from core.forms import TextLabelsMixin
 from core.texts import t
 
 from .models import AnswerLabel, AnswerType, SiteType
+from .kinds import label as kind_label
 
 
 class StartRequestForm(TextLabelsMixin, forms.Form):
@@ -37,7 +38,7 @@ class AnswerForm(TextLabelsMixin, forms.Form):
         self.fields["label"].choices = [(v, t(f"answer.label.{v}")) for v in AnswerLabel.values]
         if question.kinds:
             self.fields["kind"].choices = [
-                (k["key"], f'{t(f"kind.{k["key"]}")} ({t(f"unit.{k["unit"]}")})') for k in question.kinds
+                (k["key"], f'{kind_label(k["key"])} ({t(f"unit.{k["unit"]}")})') for k in question.kinds
             ]
             self.fields["kind"].required = False
         else:

@@ -9,6 +9,7 @@ from access.policy import Action, current_period, is_locked, is_scope3_locked, r
 from audit.models import AuditAction
 from audit.services import record
 from core.texts import t
+from datarequests.kinds import label as kind_label
 
 from .models import (
     ApprovalStatus,
@@ -46,7 +47,7 @@ def _answer_label(answer):
     if answer.site_id:
         parts.append(answer.site.name)
     if answer.kind:
-        parts.append(t(f"kind.{answer.kind}"))
+        parts.append(kind_label(answer.kind))
     if answer.value is not None:
         parts.append(f"{answer.value.normalize():f} {t(f'unit.{answer.unit}')}")
     else:
@@ -61,7 +62,7 @@ def _spend_label(line):
 def _result_label(row):
     what = row.spend_line.spend_category.name if row.spend_line_id else t(f"q.{row.current_question_key}.title")
     if row.kind:
-        what = f"{what} · {t(f'kind.{row.kind}')}"
+        what = f"{what} · {kind_label(row.kind)}"
     return t("review.target.result", run=row.run_id, scope=row.scope, method=t(f"calc.method.{row.method}"), what=what)
 
 

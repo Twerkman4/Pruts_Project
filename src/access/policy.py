@@ -171,7 +171,8 @@ def _resolve(target):
     raise TypeError(f"Unsupported target for access decision: {type(target).__name__}")
 
 
-def decide(user, action: Action, target, period: ReportingPeriod | None = None) -> Decision:
+def decide(user, action: Action, target, period: ReportingPeriod | None = None, *, topic: str = "E1") -> Decision:
+    """topic: only for disclosure actions, the topic whose group disclosures are meant (E1 to E5; step 22)."""
     if user is None or not getattr(user, "is_authenticated", False) or not user.is_active:
         return deny("access.not_logged_in")
 
@@ -204,7 +205,7 @@ def decide(user, action: Action, target, period: ReportingPeriod | None = None) 
     if action in DMA_ACTIONS:
         return _decide_dma(action, group, group_roles, period)
     if action in DISCLOSURE_ACTIONS:
-        return _decide_disclosure(action, group_roles, period)
+        return _decide_disclosure(action, group_roles, period, topic)
 
     # Entity-level actions.
     if action == Action.VIEW_ENTITY_DATA:
@@ -292,8 +293,8 @@ def _decide_dma(action, group, group_roles, period):
     raise ValueError(f"Unknown DMA action {action}")
 
 
-def _decide_disclosure(action, group_roles, period):
-    """E1 reporting rules (SPEC 5.5): the group admin edits, approves and reopens; group roles read; entity roles nothing."""
+def _decide_disclosure(action, group_roles, period, topic="E1"):
+    """Group disclosures per topic (SPEC 5.5; per topic since step 22): the group admin edits, approves and reopens; group roles read; entity roles nothing."""
     if not group_roles:
         return deny("access.group_role_required")
     if action == Action.VIEW_DISCLOSURE:
@@ -306,7 +307,7 @@ def _decide_disclosure(action, group_roles, period):
         return deny("access.period_not_open")
     from disclosures.models import DisclosureSection, SectionStatus
 
-    status = DisclosureSection.objects.filter(period=period, topic_code="E1").values_list("status", flat=True).first()
+    status = DisclosureSection.objects.filter(period=period, topic_code=topic).values_list("status", flat=True).first()
     approved = status == SectionStatus.APPROVED
     if action in {Action.EDIT_DISCLOSURE, Action.APPROVE_DISCLOSURE}:
         return deny("access.disclosure_approved") if approved else ALLOW
@@ -315,8 +316,8 @@ def _decide_disclosure(action, group_roles, period):
     raise ValueError(f"Unknown disclosure action {action}")
 
 
-def require(user, action: Action, target, period: ReportingPeriod | None = None) -> Decision:
-    decision = decide(user, action, target, period)
+def require(user, action: Action, target, period: ReportingPeriod | None = None, *, topic: str = "E1") -> Decision:
+    decision = decide(user, action, target, period, topic=topic)
     if not decision.allowed:
         from audit.models import AuditAction
         from audit.services import record

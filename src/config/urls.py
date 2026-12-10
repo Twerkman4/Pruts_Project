@@ -11,7 +11,7 @@ urlpatterns = [
     path("emissions/", include("calculations.urls")),
     path("scope3/", include("scope3.urls")),
     path("review/", include("review.urls")),
-    path("e1/", include("disclosures.urls")),
+    path("disclosures/", include("disclosures.urls")),  # group disclosures per topic (E1 to E5)
     path("esrs/", include("esrs.urls")),
     path("facts/", include("facts.urls")),
 ]

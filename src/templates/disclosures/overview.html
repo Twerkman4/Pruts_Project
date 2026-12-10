@@ -1,7 +1,7 @@
 {% extends "patterns/workbench.html" %}
-{% block title %}{% t "disclosures.title" %}{% endblock %}
-{% block breadcrumbs %}<span class="sep">/</span><span>{% t "nav.section.e1" %}</span><span class="sep">/</span><span>{% t "disclosures.title" %}</span>{% endblock %}
-{% block page_title %}{% t "disclosures.title" %}{% endblock %}
+{% block title %}{% t "disclosures.title."|add:topic %}{% endblock %}
+{% block breadcrumbs %}<span class="sep">/</span><span>{% t "grid.topic."|add:topic %}</span><span class="sep">/</span><span>{% t "disclosures.title."|add:topic %}</span>{% endblock %}
+{% block page_title %}{% t "disclosures.title."|add:topic %}{% endblock %}
 {% block commands %}{% if period %}{% endif %}{% endblock %}
 {% block page_help %}<p class="help">{% t "disclosures.help" %}</p>{% endblock %}
 {% block work %}
@@ -21,7 +21,7 @@
   <div class="panel">
     <p>{% t "disclosures.not_started" %}</p>
     {% if can_edit %}
-    <form method="post" action="{% url 'disclosures:start' group.id period.id %}">{% csrf_token %}
+    <form method="post" action="{% url 'disclosures:start' group.id topic period.id %}">{% csrf_token %}
       <button type="submit">{% t "disclosures.start" %}</button>
     </form>
     {% endif %}
@@ -43,7 +43,7 @@
   {% for s in switches %}
   <tr><td>{% t "disclosures.switch."|add:s.name %}</td>
     <td>{% if can_edit %}
-      <form method="post" action="{% url 'disclosures:switch' group.id period.id %}" class="inline-form">{% csrf_token %}
+      <form method="post" action="{% url 'disclosures:switch' group.id topic period.id %}" class="inline-form">{% csrf_token %}
         {{ s.form.switch }}{{ s.form.value }}
         <button type="submit" class="secondary">{% t "action.save" %}</button>
       </form>
@@ -54,7 +54,7 @@
 <h2>{% t "disclosures.phase_in_title" %}</h2>
 <p class="helptext">{% t "disclosures.phase_in_help" %}</p>
 {% if can_edit %}
-<form method="post" action="{% url 'disclosures:phase_in' group.id period.id %}" class="panel">{% csrf_token %}
+<form method="post" action="{% url 'disclosures:phase_in' group.id topic period.id %}" class="panel">{% csrf_token %}
   {% with form=phase_in_form %}{% include "form_fields.html" %}{% endwith %}
   <button type="submit" class="secondary">{% t "action.save" %}</button>
 </form>
@@ -64,10 +64,10 @@
 <table>
   <thead><tr><th>{% t "disclosures.col.code" %}</th><th>{% t "disclosures.col.title" %}</th><th>{% t "disclosures.col.content" %}</th></tr></thead>
   {% for r in requirements %}
-  <tr><td>{{ r.code }}</td><td><a href="{% url 'disclosures:narrative' group.id period.id r.code %}">{{ r.title }}</a></td><td>{% t "disclosures.content.narrative" %}</td></tr>
+  <tr><td>{{ r.code }}</td><td><a href="{% url 'disclosures:narrative' group.id topic period.id r.code %}">{{ r.title }}</a></td><td>{% t "disclosures.content.narrative" %}</td></tr>
   {% endfor %}
   {% for l in lists %}
-  <tr><td>{{ l.code }}</td><td><a href="{% url 'disclosures:items' group.id period.id l.kind %}">{{ l.title }}</a></td>
+  <tr><td>{{ l.code }}</td><td><a href="{% url 'disclosures:items' group.id topic period.id l.kind %}">{{ l.title }}</a></td>
     <td>{% if l.count %}{% t "disclosures.content.count" count=l.count %}{% elif l.reason %}{% t "disclosures.content.none_with_reason" %}{% else %}{% t "disclosures.content.empty" %}{% endif %}</td></tr>
   {% endfor %}
 </table>
@@ -81,12 +81,12 @@
     <p>{% t "disclosures.ready" %}</p>
   {% endif %}
   {% if can_approve %}
-  <form method="post" action="{% url 'disclosures:approve' group.id period.id %}">{% csrf_token %}
+  <form method="post" action="{% url 'disclosures:approve' group.id topic period.id %}">{% csrf_token %}
     <button type="submit" {% if problems %}disabled{% endif %}>{% t "disclosures.approve" %}</button>
   </form>
   {% endif %}
   {% if can_reopen %}
-  <form method="post" action="{% url 'disclosures:reopen' group.id period.id %}">{% csrf_token %}
+  <form method="post" action="{% url 'disclosures:reopen' group.id topic period.id %}">{% csrf_token %}
     {% with form=reason_form %}{% include "form_fields.html" %}{% endwith %}
     <button type="submit" class="secondary">{% t "disclosures.reopen" %}</button>
   </form>

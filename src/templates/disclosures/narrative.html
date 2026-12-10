@@ -1,8 +1,8 @@
 {% extends "patterns/workbench.html" %}
 {% block title %}{{ code }}{% endblock %}
-{% block breadcrumbs %}<span class="sep">/</span><span>{% t "nav.section.e1" %}</span><span class="sep">/</span><a href="{% url 'disclosures:overview' group.id %}?period={{ period.id }}">{% t "disclosures.title" %}</a><span class="sep">/</span><span>{{ code }}</span>{% endblock %}
+{% block breadcrumbs %}<span class="sep">/</span><span>{% t "grid.topic."|add:topic %}</span><span class="sep">/</span><a href="{% url 'disclosures:overview' group.id topic %}?period={{ period.id }}">{% t "disclosures.title."|add:topic %}</a><span class="sep">/</span><span>{{ code }}</span>{% endblock %}
 {% block page_title %}{{ code }} {{ title }}{% endblock %}
-{% block commands %}<a class="button secondary" href="{% url 'disclosures:overview' group.id %}?period={{ period.id }}">{% t "nav.back" %}</a>{% endblock %}
+{% block commands %}<a class="button secondary" href="{% url 'disclosures:overview' group.id topic %}?period={{ period.id }}">{% t "nav.back" %}</a>{% endblock %}
 {% block page_help %}<p class="help">{% t "disclosures.narrative.help" %}</p>{% endblock %}
 {% block work %}
 {% include "disclosures/paragraphs.html" %}
