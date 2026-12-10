@@ -1,6 +1,6 @@
 # SPEC: CSRD-rapportagetool
 
-**Status:** concept v0.10 · **Eigenaar:** Thimo · **Laatst bijgewerkt:** 10 december 2026
+**Status:** concept v0.11 · **Eigenaar:** Thimo · **Laatst bijgewerkt:** 10 december 2026
 **Taal van dit document:** Nederlands (werkdocument). **Taal van de tool:** Engels (zie sectie 2 en 8).
 
 > Dit document is de enige bron van waarheid voor de tool. Wat hier niet staat, bouwen we niet.
@@ -230,6 +230,7 @@ Alle AI-voorstellen zijn herkenbaar als voorstel en worden gelogd.
 - **Taal:** uitsluitend Engels (beslissing opdrachtgever, 9 december 2026). Teksten staan niet hard in de code maar in aparte taalbestanden, zodat een andere taal later zonder herbouw kan worden toegevoegd.
 - **Formaten:** datums als 31 Dec 2026 of ISO (2026-12-31), geen dubbelzinnige notatie; getallen met punt als decimaalteken en duidelijke eenheid bij elk invoerveld (kWh, litres, EUR).
 - **Apparaten:** de tool is ontworpen voor gebruik op een **laptop** (moderne desktopbrowsers, bijvoorbeeld Chrome, Edge, Firefox, Safari). Mobiel gebruik is geen eis en wordt niet getest of geoptimaliseerd (bevestigd door opdrachtgever). Basisregels voor toegankelijkheid blijven gelden: goed leesbaar contrast, bediening met toetsenbord, duidelijke foutmeldingen.
+- **Schermopbouw:** zakelijke layout met linker navigatie, broodkruimels en opdrachtbalk; drie vaste patronen (lijstpagina, detailformulier met zijpaneel, werkbank met stappenbalk). Eigen rustige stijl zonder merkelementen van andere pakketten. Statuskleuren alleen voor status (akkoord opdrachtgever, 10 december 2026).
 - **Prestaties:** ten minste **50 gelijktijdige gebruikers** zonder merkbare vertraging (bevestigd door opdrachtgever). Wordt getest met een belastingtest voordat fase 1 als klaar geldt. Grote uploads (grootboekexport) mogen op de achtergrond verwerkt worden, met een duidelijke voortgangsmelding.
 
 ## 9. Buiten scope (fase 1)
@@ -323,3 +324,4 @@ Alle AI-voorstellen zijn herkenbaar als voorstel en worden gelogd.
 | 2026-12-09 | 0.8 | Sectie 6.2 en 6.3 herschreven (step 06): scope 3 met handmatige invoer van bedragen in plaats van grootboekupload; alle categorieën behalve 14 en 15, spend-based voor 1, 2, 4–8, categorie 3 uit energiedata (well-to-tank), 9–13 alleen status; Cornerstone 2026 afnemersprijs; geen regiofactor; aparte indiening met bevestiging derde partijen; geblokkeerde energiesectoren; open vragen 3 en 4 afgesloten; klaar-criterium fase 1 en AI-rol aangepast aan handmatige invoer; glossary aangevuld | Claude + Thimo |
 | 2026-12-09 | 0.9 | Sectie 5.4 Review en goedkeuring toegevoegd (step 07): opmerkingen door groepsreviewer en groepsadmin, reacties door de entiteit, *reviewed* en goedkeuring over één rekenrun door de groepsadmin, vergrendeling tot intrekken met reden; sectie 9 aangepast aan v0.8 (scope 3) | Claude + Thimo |
 | 2026-12-10 | 0.10 | Sectie 5.5 E1-verslaglegging toegevoegd (step 08): E1-1 tot en met E1-6 door de groepsadmin, bron officiële tekst plus EFRAG-datapuntenlijst in reference/, startvragen, policies, actions en targets gekoppeld aan de DMA, voortgang van GHG-targets uit de goedgekeurde run, basisjaar uit goedgekeurde cijfers, keuze phase-in-kolom (groep: wave two), goedkeuring en vergrendeling; open vragen 1 en 8 afgesloten; glossary aangevuld | Claude + Thimo |
+| 2026-12-10 | 0.11 | Sectie 8: schermopbouw toegevoegd (zakelijke layout met linker navigatie, broodkruimels en opdrachtbalk, drie patronen, statuskleuren alleen voor status); geen wijziging in functies of rekenregels | Claude + Thimo |

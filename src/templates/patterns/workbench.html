@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% comment %}
+Workbench pattern: the step bar of the reporting process, then the work area. Blocks: breadcrumbs, page_title,
+commands, page_help, work.
+{% endcomment %}
+{% block above_content %}
+  {% if layout_steps_factory %}
+  <ol class="steps" aria-label="{% t 'layout.steps' %}">
+    {% for step in layout_steps_factory %}
+    <li class="{% if step.done %}done{% endif %}{% if step.current %} current{% endif %}">
+      <a href="{{ step.url }}"{% if step.current %} aria-current="step"{% endif %}><span class="num">{{ step.number }}</span><span class="label">{% t step.label %}</span></a>
+    </li>
+    {% endfor %}
+  </ol>
+  {% endif %}
+  <div class="pagehead"><h1>{% block page_title %}{% endblock %}</h1></div>
+{% endblock %}
+{% block commandbar %}<div class="commandbar">{% block commands %}{% endblock %}</div>{% endblock %}
+{% block content %}
+  {% block page_help %}{% endblock %}
+  {% block work %}{% endblock %}
+{% endblock %}

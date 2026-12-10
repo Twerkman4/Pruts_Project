@@ -1,11 +1,21 @@
-{% extends "base.html" %}
+{% extends "patterns/detail.html" %}
 {% block title %}{% t "entities.edit_title" %}{% endblock %}
-{% block content %}
-<h1>{% t "entities.edit_title" %}: {{ entity.name }}</h1>
-<p class="help">{% t "entities.edit_help" %}</p>
-<form method="post" class="card">{% csrf_token %}
+{% block breadcrumbs %}<span class="sep">/</span><span>{% t "nav.section.admin" %}</span><span class="sep">/</span><a href="{% url 'tenancy:entity_list' group.id %}">{% t "entities.title" %}</a><span class="sep">/</span><span>{{ entity.name }}</span>{% endblock %}
+{% block page_title %}{% t "entities.edit_title" %}: {{ entity.name }}{% endblock %}
+{% block commands %}<button type="submit" form="entity-form">{% t "action.save" %}</button><a class="button secondary" href="{% url 'tenancy:entity_list' group.id %}">{% t "nav.back" %}</a>{% endblock %}
+{% block page_help %}<p class="help">{% t "entities.edit_help" %}</p>{% endblock %}
+{% block main %}
+<form method="post" class="panel" id="entity-form">{% csrf_token %}
   {% include "form_fields.html" %}
-  <button type="submit">{% t "action.save" %}</button>
 </form>
-<a href="{% url 'tenancy:entity_list' group.id %}">{% t "nav.back" %}</a>
+{% endblock %}
+{% block side %}
+<section class="panel">
+  <p class="panel-title">{% t "entities.col.status" %}</p>
+  {% if entity.is_active %}<span class="badge ok">{% t "entities.active" %}</span>{% else %}<span class="badge">{% t "entities.inactive" %}</span>{% endif %}
+  <dl class="facts" style="margin-top:10px">
+    <dt>{% t "entities.col.country" %}</dt><dd>{{ entity.country }}</dd>
+    <dt>{% t "entities.col.currency" %}</dt><dd>{{ entity.local_currency }}</dd>
+  </dl>
+</section>
 {% endblock %}

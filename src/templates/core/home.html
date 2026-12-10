@@ -1,49 +1,51 @@
-{% extends "base.html" %}
+{% extends "patterns/detail.html" %}
 {% block title %}{% t "home.title" %}{% endblock %}
-{% block content %}
-<h1>{% t "home.title" %}</h1>
-<p class="help">{% t "home.help" %}</p>
-
-<div class="card">
-  <h2 style="margin-top:0">{% t "home.you" %}</h2>
-  <p>{{ user.full_name }} ({{ user.email }})</p>
-  <h2>{% t "home.your_roles" %}</h2>
-  {% if roles %}
-  <table>
-    <tr><th>{% t "home.col.role" %}</th><th>{% t "home.col.scope" %}</th><th>{% t "home.col.valid_until" %}</th></tr>
-    {% for a in roles %}
-    <tr><td>{% t "role."|add:a.role %}</td><td>{% if a.entity %}{{ a.entity.name }}{% else %}{{ a.group.name }}{% endif %}</td><td>{% if a.valid_until %}{{ a.valid_until|date:"j M Y" }}{% else %}{% t "home.no_end_date" %}{% endif %}</td></tr>
-    {% endfor %}
-  </table>
-  {% else %}<p>{% t "home.no_roles" %}</p>{% endif %}
-</div>
-
+{% block page_title %}{% t "home.title" %}{% endblock %}
+{% block page_help %}<p class="help">{% t "home.help" %}</p>{% endblock %}
+{% block main %}
 {% for g in groups %}
-<div class="card">
-  <h2 style="margin-top:0">{{ g.group.name }}</h2>
+<section class="panel">
+  <h2>{{ g.group.name }}</h2>
   {% if g.is_admin or g.can_view_log or g.can_view_dma %}
-  <nav>
-    {% if g.is_admin %}
-      <a href="{% url 'tenancy:entity_list' g.group.id %}">{% t "nav.entities" %}</a>
-      <a href="{% url 'tenancy:user_list' g.group.id %}">{% t "nav.users" %}</a>
-      <a href="{% url 'tenancy:period_list' g.group.id %}">{% t "nav.periods" %}</a>
-    {% endif %}
-    {% if g.can_view_dma %}<a href="{% url 'materiality:overview' g.group.id %}">{% t "nav.dma" %}</a>{% endif %}
-    {% if g.can_view_dma %}<a href="{% url 'datarequests:overview' g.group.id %}">{% t "nav.data_request" %}</a>{% endif %}
-    {% if g.can_view_dma %}<a href="{% url 'scope3:overview' g.group.id %}">{% t "nav.scope3" %}</a>{% endif %}
-    {% if g.can_view_dma %}<a href="{% url 'calculations:overview' g.group.id %}">{% t "nav.emissions" %}</a>{% endif %}
-    {% if g.can_view_dma %}<a href="{% url 'review:group' g.group.id %}">{% t "nav.review" %}</a>{% endif %}
-    {% if g.can_view_dma %}<a href="{% url 'disclosures:overview' g.group.id %}">{% t "nav.e1" %}</a>{% endif %}
+  <nav class="inline">
+    {% if g.can_view_dma %}<a href="{% url 'materiality:overview' g.group.id %}">{% t "nav.dma" %}</a>
+    <a href="{% url 'datarequests:overview' g.group.id %}">{% t "nav.data_request" %}</a>
+    <a href="{% url 'scope3:overview' g.group.id %}">{% t "nav.scope3" %}</a>
+    <a href="{% url 'calculations:overview' g.group.id %}">{% t "nav.emissions" %}</a>
+    <a href="{% url 'review:group' g.group.id %}">{% t "nav.review" %}</a>
+    <a href="{% url 'disclosures:overview' g.group.id %}">{% t "nav.e1" %}</a>{% endif %}
+    {% if g.is_admin %}<a href="{% url 'tenancy:entity_list' g.group.id %}">{% t "nav.entities" %}</a>
+    <a href="{% url 'tenancy:user_list' g.group.id %}">{% t "nav.users" %}</a>
+    <a href="{% url 'tenancy:period_list' g.group.id %}">{% t "nav.periods" %}</a>{% endif %}
     {% if g.can_view_log %}<a href="{% url 'audit:audit_log' g.group.id %}">{% t "nav.audit_log" %}</a>{% endif %}
   </nav>
   {% endif %}
-  <h2>{% t "home.your_entities" %}</h2>
+  <h3>{% t "home.your_entities" %}</h3>
   <table>
-    <tr><th>{% t "home.col.entity" %}</th><th>{% t "home.col.country" %}</th></tr>
+    <thead><tr><th>{% t "home.col.entity" %}</th><th>{% t "home.col.country" %}</th></tr></thead>
+    <tbody>
     {% for e in g.entities %}
     <tr><td><a href="{% url 'submissions:entity_detail' e.id %}">{{ e.name }}</a></td><td>{{ e.country }}</td></tr>
     {% empty %}<tr><td colspan="2">{% t "home.no_entities" %}</td></tr>{% endfor %}
+    </tbody>
   </table>
-</div>
+</section>
 {% endfor %}
+{% endblock %}
+{% block side %}
+<section class="panel">
+  <p class="panel-title">{% t "home.you" %}</p>
+  <p>{{ user.full_name }}<br><span class="muted">{{ user.email }}</span></p>
+  <p class="panel-title">{% t "home.your_roles" %}</p>
+  {% if roles %}
+  <table>
+    <thead><tr><th>{% t "home.col.role" %}</th><th>{% t "home.col.scope" %}</th><th>{% t "home.col.valid_until" %}</th></tr></thead>
+    <tbody>
+    {% for a in roles %}
+    <tr><td>{% t "role."|add:a.role %}</td><td>{% if a.entity %}{{ a.entity.name }}{% else %}{{ a.group.name }}{% endif %}</td><td>{% if a.valid_until %}{{ a.valid_until|date:"j M Y" }}{% else %}{% t "home.no_end_date" %}{% endif %}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}<p>{% t "home.no_roles" %}</p>{% endif %}
+</section>
 {% endblock %}

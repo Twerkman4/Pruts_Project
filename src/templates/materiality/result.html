@@ -1,29 +1,36 @@
-{% extends "base.html" %}
+{% extends "patterns/workbench.html" %}
 {% block title %}{% t "dma.result.title" %}{% endblock %}
-{% block content %}
-<p><a href="{% url 'materiality:overview' group.id %}?period={{ period.id }}">{% t "nav.back" %}</a></p>
-<h1>{% t "dma.result.title" %} · {{ period.name }}</h1>
-<p class="help">{% t "dma.result.help" %}</p>
+{% block breadcrumbs %}<span class="sep">/</span><span>{% t "nav.section.reporting" %}</span><span class="sep">/</span><a href="{% url 'materiality:overview' group.id %}?period={{ period.id }}">{% t "dma.title" %}</a><span class="sep">/</span><span>{% t "dma.result.title" %}</span>{% endblock %}
+{% block page_title %}{% t "dma.result.title" %} · {{ period.name }}{% endblock %}
+{% block commands %}<a class="button secondary" href="{% url 'materiality:overview' group.id %}?period={{ period.id }}">{% t "nav.back" %}</a>{% endblock %}
+{% block page_help %}<p class="help">{% t "dma.result.help" %}</p>{% endblock %}
+{% block work %}
 <p>{% t "dma.thresholds_now" impact=assessment.impact_threshold financial=assessment.financial_threshold %}
   {% if assessment.is_approved %}<span class="badge locked">{% t "dma.status_approved" %}</span>{% else %}<span class="badge">{% t "dma.status_draft" %}</span>{% endif %}</p>
-
-<h2>{% t "dma.result.material_topics" %}</h2>
-{% for topic in material_topics %}
-<div class="card">
-  <strong>{{ topic.code }} {{ topic.name }}</strong>
-  <ul>{% for r in topic.items %}{% if r.material %}<li>{{ r.code }} {{ r.name }} ({% t "dma.col.impact" %} {{ r.impact }}, {% t "dma.col.financial" %} {{ r.financial }})</li>{% endif %}{% endfor %}</ul>
-</div>
-{% empty %}<div class="card">{% t "dma.result.none_material" %}</div>{% endfor %}
-
+<div class="detail">
+<div class="main">
+<section class="panel">
 <h2>{% t "dma.result.matrix" %}</h2>
 <p class="helptext">{% t "dma.result.matrix_help" %}</p>
-<table style="width:auto">
-  <tr><th>{% t "dma.result.axis_impact" %}</th>{% for f in "12345" %}<th style="text-align:center">{{ f }}</th>{% endfor %}</tr>
+<table class="matrix">
+  <tr><th>{% t "dma.result.axis_impact" %}</th>{% for f in "12345" %}<th>{{ f }}</th>{% endfor %}</tr>
   {% for row in matrix %}
-  <tr><th style="text-align:center">{{ row.impact }}</th>
-    {% for cell in row.cells %}<td style="width:110px;height:56px;{% if cell.material %}background:#e7f4ec{% endif %}">{{ cell.codes|join:", " }}</td>{% endfor %}
+  <tr><th>{{ row.impact }}</th>
+    {% for cell in row.cells %}<td{% if cell.material %} class="material"{% endif %}>{{ cell.codes|join:", " }}</td>{% endfor %}
   </tr>
   {% endfor %}
-  <tr><th></th><th colspan="5" style="text-align:center">{% t "dma.result.axis_financial" %}</th></tr>
+  <tr><th></th><th colspan="5">{% t "dma.result.axis_financial" %}</th></tr>
 </table>
+</section>
+</div>
+<aside class="side">
+<section class="panel">
+<p class="panel-title">{% t "dma.result.material_topics" %}</p>
+{% for topic in material_topics %}
+  <strong>{{ topic.code }} {{ topic.name }}</strong>
+  <ul>{% for r in topic.items %}{% if r.material %}<li>{{ r.code }} {{ r.name }} ({% t "dma.col.impact" %} {{ r.impact }}, {% t "dma.col.financial" %} {{ r.financial }})</li>{% endif %}{% endfor %}</ul>
+{% empty %}<p>{% t "dma.result.none_material" %}</p>{% endfor %}
+</section>
+</aside>
+</div>
 {% endblock %}

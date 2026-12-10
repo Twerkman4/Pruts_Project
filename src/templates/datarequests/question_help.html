@@ -1,11 +1,11 @@
-<div class="card">
-  <h2 style="margin-top:0">{% t "question.what" %}</h2>
+<section class="panel">
+  <p class="panel-title">{% t "question.what" %}</p>
   <p>{% t "q."|add:question.key|add:".what" %}</p>
-  <h2>{% t "question.why" %}</h2>
+  <p class="panel-title">{% t "question.why" %}</p>
   <p>{% t "q."|add:question.key|add:".why" %}</p>
-  <h2>{% t "question.where" %}</h2>
+  <p class="panel-title">{% t "question.where" %}</p>
   <p>{% t "q."|add:question.key|add:".where" %}</p>
-  <h2>{% t "question.example" %}</h2>
+  <p class="panel-title">{% t "question.example" %}</p>
   <p>{% t "q."|add:question.key|add:".example" %}</p>
   <p class="helptext">
     {% t "question.esrs" %} {{ question.esrs_references|join:", " }}.
@@ -13,5 +13,5 @@
     {% else %}{% t "question.always" %}{% endif %}
   </p>
   {% if question.evidence_required %}<p class="helptext">{% t "question.evidence_required" %}</p>{% endif %}
-  {% if not rq.is_required %}<p><span class="badge locked">{% t "question.no_longer_required" %}</span></p>{% endif %}
-</div>
+  {% if not rq.is_required %}<p><span class="badge warn">{% t "question.no_longer_required" %}</span></p>{% endif %}
+</section>

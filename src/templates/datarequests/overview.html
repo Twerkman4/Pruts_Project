@@ -1,12 +1,14 @@
-{% extends "base.html" %}
+{% extends "patterns/workbench.html" %}
 {% block title %}{% t "datarequest.title" %}{% endblock %}
-{% block content %}
-<h1>{% t "datarequest.title" %}</h1>
-<p class="help">{% t "datarequest.help" %}</p>
+{% block breadcrumbs %}<span class="sep">/</span><span>{% t "nav.section.reporting" %}</span><span class="sep">/</span><span>{% t "datarequest.title" %}</span>{% endblock %}
+{% block page_title %}{% t "datarequest.title" %}{% endblock %}
+{% block commands %}{% if data_request and needs_update and can_manage %}<form method="post" action="{% url 'datarequests:update' group.id %}">{% csrf_token %}<button type="submit">{% t "datarequest.update" %}</button></form>{% endif %}{% endblock %}
+{% block page_help %}<p class="help">{% t "datarequest.help" %}</p>{% endblock %}
+{% block work %}
 {% if not period %}
-  <div class="card">{% t "datarequest.no_period" %}</div>
+  <div class="panel">{% t "datarequest.no_period" %}</div>
 {% elif not data_request %}
-  <div class="card">
+  <div class="panel">
     <p>{% t "datarequest.not_started" %}</p>
     {% if not assessment or not assessment.is_approved %}
       <p>{% t "datarequest.dma_first" %}</p>
@@ -18,32 +20,34 @@
     {% endif %}
   </div>
 {% else %}
-<div class="card">
+<div class="panel">
   <p>{% t "entity.period" %} <strong>{{ period.name }}</strong> · {% t "entity.deadline" %} <strong>{{ data_request.deadline|date:"j M Y" }}</strong></p>
   <p>{% t "datarequest.based_on" %} {{ data_request.based_on_approval_at|date:"j M Y H:i" }}</p>
   <p class="helptext">{% t "datarequest.material" %} {{ data_request.material_sub_topics|join:", "|default:"–" }}</p>
   {% if needs_update %}
-    <p><span class="badge locked">{% t "datarequest.needs_update" %}</span></p>
-    {% if can_manage %}<form method="post" action="{% url 'datarequests:update' group.id %}">{% csrf_token %}<button type="submit">{% t "datarequest.update" %}</button></form>{% endif %}
+    <p><span class="badge warn">{% t "datarequest.needs_update" %}</span></p>
   {% endif %}
 </div>
 
+<section class="panel">
 <h2>{% t "datarequest.progress_title" %}</h2>
 <table>
-  <tr><th>{% t "home.col.entity" %}</th><th>{% t "datarequest.col.done" %}</th><th>{% t "datarequest.col.evidence_missing" %}</th><th>{% t "entity.col.status" %}</th></tr>
+  <thead><tr><th>{% t "home.col.entity" %}</th><th>{% t "datarequest.col.done" %}</th><th>{% t "datarequest.col.evidence_missing" %}</th><th>{% t "entity.col.status" %}</th></tr></thead>
   {% for row in progress %}
   <tr>
     <td><a href="{% url 'submissions:entity_detail' row.entity.id %}">{{ row.entity.name }}</a></td>
-    <td>{{ row.done }} / {{ row.total }}</td>
-    <td>{{ row.evidence_missing }}</td>
+    <td class="num">{{ row.done }} / {{ row.total }}</td>
+    <td class="num">{{ row.evidence_missing }}</td>
     <td>{% if row.submitted %}<span class="badge locked">{% t "entity.status_submitted" %}</span>{% else %}<span class="badge">{% t "entity.status_in_progress" %}</span>{% endif %}</td>
   </tr>
   {% empty %}<tr><td colspan="4">{% t "home.no_entities" %}</td></tr>{% endfor %}
 </table>
+</section>
 
+<section class="panel">
 <h2>{% t "datarequest.questions_title" %}</h2>
 <table>
-  <tr><th>{% t "entity.col.question" %}</th><th>{% t "datarequest.col.reason" %}</th><th>{% t "entity.col.status" %}</th></tr>
+  <thead><tr><th>{% t "entity.col.question" %}</th><th>{% t "datarequest.col.reason" %}</th><th>{% t "entity.col.status" %}</th></tr></thead>
   {% for rq in requested %}
   <tr>
     <td>{% t "q."|add:rq.question.key|add:".title" %}</td>
@@ -52,5 +56,6 @@
   </tr>
   {% endfor %}
 </table>
+</section>
 {% endif %}
 {% endblock %}

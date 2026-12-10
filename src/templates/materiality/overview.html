@@ -1,22 +1,21 @@
-{% extends "base.html" %}
+{% extends "patterns/workbench.html" %}
 {% block title %}{% t "dma.title" %}{% endblock %}
-{% block content %}
-<h1>{% t "dma.title" %}</h1>
-<p class="help">{% t "dma.help" %}</p>
-
-{% if not period %}
-  <div class="card">{% t "dma.no_period" %}</div>
-{% else %}
-<div class="card">
-  <form method="get" style="margin:0">
+{% block breadcrumbs %}<span class="sep">/</span><span>{% t "nav.section.reporting" %}</span><span class="sep">/</span><span>{% t "dma.title" %}</span>{% endblock %}
+{% block page_title %}{% t "dma.title" %}{% endblock %}
+{% block commands %}{% if period %}
+  <form method="get">
     <label for="period">{% t "dma.period" %}</label>
     <select name="period" id="period">{% for p in periods %}<option value="{{ p.id }}" {% if p.id == period.id %}selected{% endif %}>{{ p.name }}</option>{% endfor %}</select>
-    <button type="submit" class="secondary" style="margin:0 0 0 8px">{% t "dma.show" %}</button>
+    <button type="submit" class="secondary">{% t "dma.show" %}</button>
   </form>
-</div>
-
-{% if not assessment %}
-  <div class="card">
+  {% if assessment %}<span class="spacer"></span><a class="button" href="{% url 'materiality:result' group.id period.id %}">{% t "dma.show_result" %}</a>{% endif %}
+{% endif %}{% endblock %}
+{% block page_help %}<p class="help">{% t "dma.help" %}</p>{% endblock %}
+{% block work %}
+{% if not period %}
+  <div class="panel">{% t "dma.no_period" %}</div>
+{% elif not assessment %}
+  <div class="panel">
     <p>{% t "dma.not_started" %}</p>
     {% if can_edit %}
     <form method="post" action="{% url 'materiality:start' group.id period.id %}">{% csrf_token %}
@@ -25,78 +24,92 @@
     {% endif %}
   </div>
 {% else %}
-<div class="card">
-  <p>{% t "dma.status" %}
-    {% if assessment.is_approved %}<span class="badge locked">{% t "dma.status_approved" %}</span>
-      {% t "dma.approved_by" name=assessment.approved_by.full_name date=assessment.approved_at|date:"j M Y" %}
-    {% else %}<span class="badge">{% t "dma.status_draft" %}</span>{% endif %}
-  </p>
-  <p>{% t "dma.progress" done=complete_count total=total_count material=material_count %}</p>
-  <p>{% t "dma.thresholds_now" impact=assessment.impact_threshold financial=assessment.financial_threshold %}</p>
-  <a class="button" href="{% url 'materiality:result' group.id period.id %}">{% t "dma.show_result" %}</a>
-</div>
-
+<div class="detail">
+<div class="main">
 {% for topic in topics %}
+<section class="panel">
 <h2>{{ topic.code }} {{ topic.name }} {% if topic.is_material %}<span class="badge ok">{% t "dma.material" %}</span>{% endif %}</h2>
 <table>
-  <tr><th>{% t "dma.col.code" %}</th><th>{% t "dma.col.sub_topic" %}</th><th>{% t "dma.col.impact" %}</th><th>{% t "dma.col.financial" %}</th><th>{% t "dma.col.iros" %}</th><th>{% t "dma.col.result" %}</th></tr>
+  <thead><tr><th>{% t "dma.col.code" %}</th><th>{% t "dma.col.sub_topic" %}</th><th>{% t "dma.col.impact" %}</th><th>{% t "dma.col.financial" %}</th><th>{% t "dma.col.iros" %}</th><th>{% t "dma.col.result" %}</th></tr></thead>
+  <tbody>
   {% for r in topic.items %}
   <tr>
     <td>{{ r.code }}</td>
     <td><a href="{% url 'materiality:item_detail' group.id r.item.id %}">{{ r.name }}</a></td>
-    <td>{{ r.impact|default_if_none:"–" }}</td>
-    <td>{{ r.financial|default_if_none:"–" }}</td>
-    <td>{{ r.iro_count }}</td>
+    <td class="num">{{ r.impact|default_if_none:"–" }}</td>
+    <td class="num">{{ r.financial|default_if_none:"–" }}</td>
+    <td class="num">{{ r.iro_count }}</td>
     <td>{% if not r.complete %}<span class="badge">{% t "dma.not_assessed" %}</span>{% elif r.material %}<span class="badge ok">{% t "dma.material" %}</span>{% else %}{% t "dma.not_material" %}{% endif %}</td>
   </tr>
   {% endfor %}
+  </tbody>
 </table>
+</section>
 {% endfor %}
 
+<section class="panel">
 <h2>{% t "dma.evidence_title" %}</h2>
 <p class="helptext">{% t "dma.evidence_help" %}</p>
 <table>
-  <tr><th>{% t "dma.col.file" %}</th><th>{% t "dma.col.uploaded" %}</th><th>{% t "dma.col.hash" %}</th><th></th></tr>
+  <thead><tr><th>{% t "dma.col.file" %}</th><th>{% t "dma.col.uploaded" %}</th><th>{% t "dma.col.hash" %}</th><th></th></tr></thead>
+  <tbody>
   {% for a in evidence %}
   <tr><td>{{ a.original_name }}</td><td>{{ a.uploaded_at|date:"j M Y" }}</td><td><code>{{ a.sha256|truncatechars:17 }}</code></td>
-      <td>{% if can_edit %}<form method="post" action="{% url 'materiality:evidence_delete' group.id a.id %}" style="margin:0">{% csrf_token %}<button class="secondary" style="margin:0">{% t "roles.remove" %}</button></form>{% endif %}</td></tr>
+      <td>{% if can_edit %}<form method="post" action="{% url 'materiality:evidence_delete' group.id a.id %}" class="inline-form">{% csrf_token %}<button class="secondary">{% t "roles.remove" %}</button></form>{% endif %}</td></tr>
   {% empty %}<tr><td colspan="4">{% t "dma.evidence_none" %}</td></tr>{% endfor %}
+  </tbody>
 </table>
-
 {% if can_edit %}
-<form method="post" enctype="multipart/form-data" action="{% url 'materiality:evidence_add' group.id period.id %}" class="card">{% csrf_token %}
+<form method="post" enctype="multipart/form-data" action="{% url 'materiality:evidence_add' group.id period.id %}">{% csrf_token %}
   {% with form=evidence_form %}{% include "form_fields.html" %}{% endwith %}
   <button type="submit">{% t "dma.evidence_add" %}</button>
 </form>
+{% endif %}
+</section>
 
-<h2>{% t "dma.thresholds_title" %}</h2>
-<form method="post" action="{% url 'materiality:thresholds' group.id period.id %}" class="card">{% csrf_token %}
-  <p class="helptext">{% t "dma.thresholds_help" %}</p>
-  {% with form=threshold_form %}{% include "form_fields.html" %}{% endwith %}
-  <button type="submit">{% t "action.save" %}</button>
-</form>
-
+{% if can_edit %}
+<section class="panel">
 <h2>{% t "dma.entity_specific.title" %}</h2>
-<form method="post" action="{% url 'materiality:entity_specific_add' group.id period.id %}" class="card">{% csrf_token %}
+<form method="post" action="{% url 'materiality:entity_specific_add' group.id period.id %}">{% csrf_token %}
   <p class="helptext">{% t "dma.entity_specific.help" %}</p>
   {% with form=entity_specific_form %}{% include "form_fields.html" %}{% endwith %}
   <button type="submit">{% t "dma.entity_specific.add" %}</button>
 </form>
+</section>
 {% endif %}
+</div>
 
+<aside class="side">
+<section class="panel">
+  <p class="panel-title">{% t "dma.status" %}</p>
+  <p>{% if assessment.is_approved %}<span class="badge locked">{% t "dma.status_approved" %}</span>
+      {% t "dma.approved_by" name=assessment.approved_by.full_name date=assessment.approved_at|date:"j M Y" %}
+    {% else %}<span class="badge">{% t "dma.status_draft" %}</span>{% endif %}</p>
+  <p>{% t "dma.progress" done=complete_count total=total_count material=material_count %}</p>
+  <p class="helptext">{% t "dma.thresholds_now" impact=assessment.impact_threshold financial=assessment.financial_threshold %}</p>
+</section>
 {% if can_approve %}
-<form method="post" action="{% url 'materiality:approve' group.id period.id %}" class="card">{% csrf_token %}
+<form method="post" action="{% url 'materiality:approve' group.id period.id %}" class="panel">{% csrf_token %}
   <p>{% t "dma.approve_help" %}</p>
   <button type="submit">{% t "dma.approve" %}</button>
 </form>
 {% endif %}
 {% if can_reopen %}
-<form method="post" action="{% url 'materiality:reopen' group.id period.id %}" class="card">{% csrf_token %}
+<form method="post" action="{% url 'materiality:reopen' group.id period.id %}" class="panel">{% csrf_token %}
   <p>{% t "dma.reopen_help" %}</p>
   {% with form=reason_form %}{% include "form_fields.html" %}{% endwith %}
   <button type="submit">{% t "dma.reopen" %}</button>
 </form>
 {% endif %}
+{% if can_edit %}
+<form method="post" action="{% url 'materiality:thresholds' group.id period.id %}" class="panel">{% csrf_token %}
+  <p class="panel-title">{% t "dma.thresholds_title" %}</p>
+  <p class="helptext">{% t "dma.thresholds_help" %}</p>
+  {% with form=threshold_form %}{% include "form_fields.html" %}{% endwith %}
+  <button type="submit">{% t "action.save" %}</button>
+</form>
 {% endif %}
+</aside>
+</div>
 {% endif %}
 {% endblock %}

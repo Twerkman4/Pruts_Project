@@ -1,26 +1,31 @@
-{% extends "base.html" %}
+{% extends "patterns/detail.html" %}
 {% block title %}{% t "q."|add:question.key|add:".title" %}{% endblock %}
-{% block content %}
-<p><a href="{% url 'submissions:entity_detail' entity.id %}">{% t "nav.back" %}</a></p>
-<h1>{% t "q."|add:question.key|add:".title" %}</h1>
-<p class="help">{{ entity.name }}</p>
-{% include "datarequests/question_help.html" %}
+{% block breadcrumbs %}<span class="sep">/</span><span>{% t "nav.section.entities" %}</span><span class="sep">/</span><a href="{% url 'submissions:entity_detail' entity.id %}">{{ entity.name }}</a><span class="sep">/</span><span>{% t "q."|add:question.key|add:".title" %}</span>{% endblock %}
+{% block page_title %}{% t "q."|add:question.key|add:".title" %}{% endblock %}
+{% block commands %}{% if can_edit %}<a class="button" href="#add">{% t "site.add" %}</a>{% endif %}<a class="button secondary" href="{% url 'submissions:entity_detail' entity.id %}">{% t "nav.back" %}</a>{% endblock %}
+{% block page_help %}<p class="help">{{ entity.name }}</p>{% endblock %}
+{% block main %}
+<section class="panel">
 <table>
-  <tr><th>{% t "site.col.name" %}</th><th>{% t "site.col.type" %}</th><th>{% t "site.col.country" %}</th><th>{% t "site.col.status" %}</th>{% if can_edit %}<th></th>{% endif %}</tr>
+  <thead><tr><th>{% t "site.col.name" %}</th><th>{% t "site.col.type" %}</th><th>{% t "site.col.country" %}</th><th>{% t "site.col.status" %}</th>{% if can_edit %}<th></th>{% endif %}</tr></thead>
+  <tbody>
   {% for s in sites %}
   <tr>
     <td>{{ s.name }}</td><td>{% t "site.type."|add:s.site_type %}</td><td>{{ s.country }}</td>
     <td>{% if s.is_active %}<span class="badge ok">{% t "site.active" %}</span>{% else %}<span class="badge">{% t "site.inactive" %}</span>{% endif %}</td>
-    {% if can_edit %}<td><form method="post" action="{% url 'datarequests:site_toggle' s.id %}" style="margin:0">{% csrf_token %}
-      <button type="submit" class="secondary" style="margin:0">{% if s.is_active %}{% t "site.deactivate" %}{% else %}{% t "site.activate" %}{% endif %}</button></form></td>{% endif %}
+    {% if can_edit %}<td><form method="post" action="{% url 'datarequests:site_toggle' s.id %}" class="inline-form">{% csrf_token %}
+      <button type="submit" class="secondary">{% if s.is_active %}{% t "site.deactivate" %}{% else %}{% t "site.activate" %}{% endif %}</button></form></td>{% endif %}
   </tr>
   {% empty %}<tr><td colspan="5">{% t "site.none" %}</td></tr>{% endfor %}
+  </tbody>
 </table>
+</section>
 {% if can_edit %}
-<form method="post" action="{% url 'datarequests:site_add' entity.id %}" class="card">{% csrf_token %}
-  <h2 style="margin-top:0">{% t "site.add_title" %}</h2>
+<form method="post" action="{% url 'datarequests:site_add' entity.id %}" class="panel" id="add">{% csrf_token %}
+  <h2>{% t "site.add_title" %}</h2>
   {% with form=site_form %}{% include "form_fields.html" %}{% endwith %}
   <button type="submit">{% t "site.add" %}</button>
 </form>
 {% endif %}
 {% endblock %}
+{% block side %}{% include "datarequests/question_help.html" %}{% endblock %}

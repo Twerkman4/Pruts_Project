@@ -1,13 +1,14 @@
-{% extends "base.html" %}
+{% extends "patterns/workbench.html" %}
 {% block title %}{% t "review.entity_title" %}{% endblock %}
-{% block content %}
-<p><a href="{% url 'submissions:entity_detail' entity.id %}">{% t "nav.back" %}</a></p>
-<h1>{% t "review.entity_title" %}</h1>
-<p class="help">{{ entity.name }} · {% t "review.entity_help" %}</p>
+{% block breadcrumbs %}<span class="sep">/</span><span>{% t "nav.section.entities" %}</span><span class="sep">/</span><a href="{% url 'submissions:entity_detail' entity.id %}">{{ entity.name }}</a><span class="sep">/</span><span>{% t "review.entity_title" %}</span>{% endblock %}
+{% block page_title %}{% t "review.entity_title" %}{% endblock %}
+{% block commands %}<a class="button secondary" href="{% url 'submissions:entity_detail' entity.id %}">{% t "nav.back" %}</a>{% endblock %}
+{% block page_help %}<p class="help">{{ entity.name }} · {% t "review.entity_help" %}</p>{% endblock %}
+{% block work %}
 {% if not period %}
-  <div class="card">{% t "entity.no_open_period" %}</div>
+  <div class="panel">{% t "entity.no_open_period" %}</div>
 {% else %}
-<div class="card">
+<div class="panel">
   <p>{% t "review.energy_status" %} {% if energy_submitted %}<span class="badge locked">{% t "entity.status_submitted" %}</span>{% else %}<span class="badge">{% t "entity.status_in_progress" %}</span>{% endif %}</p>
   <p>{% t "review.scope3_status" %} {% if scope3_submitted %}<span class="badge locked">{% t "entity.status_submitted" %}</span>{% else %}<span class="badge">{% t "entity.status_in_progress" %}</span>{% endif %}</p>
   <p>{% t "review.review_status" %} <span class="badge{% if review_status == 'reviewed' %} ok{% endif %}">{% t "review.status."|add:review_status %}</span> · {% t "review.open_count" count=open_count %}</p>
@@ -23,8 +24,8 @@
 
 <h2>{% t "review.comments_title" %}</h2>
 {% for c in comments %}
-<div class="card" id="comment-{{ c.id }}">
-  <p><span class="badge{% if c.current == status_closed %} ok{% else %} locked{% endif %}">{% if c.current == status_closed %}{% t "review.comment_status.closed" %}{% else %}{% t "review.comment_status.open" %}{% endif %}</span>
+<div class="panel" id="comment-{{ c.id }}">
+  <p><span class="badge{% if c.current == status_closed %} ok{% else %} warn{% endif %}">{% if c.current == status_closed %}{% t "review.comment_status.closed" %}{% else %}{% t "review.comment_status.open" %}{% endif %}</span>
     <strong>{% if c.target_label %}{{ c.target_label }}{% else %}{% t "review.target.entity" %}{% endif %}</strong></p>
   <p>{{ c.text|linebreaksbr }}</p>
   <p class="helptext">{{ c.author.full_name }} · {{ c.created_at|date:"j M Y H:i" }}</p>
@@ -43,11 +44,11 @@
   </form>
   {% endif %}
 </div>
-{% empty %}<div class="card">{% t "review.no_comments" %}</div>{% endfor %}
+{% empty %}<div class="panel">{% t "review.no_comments" %}</div>{% endfor %}
 
 {% if comment_form %}
-<form method="post" action="{% url 'review:comment_add' entity.id %}" class="card">{% csrf_token %}
-  <h2 style="margin-top:0">{% t "review.add_comment" %}</h2>
+<form method="post" action="{% url 'review:comment_add' entity.id %}" class="panel">{% csrf_token %}
+  <h2>{% t "review.add_comment" %}</h2>
   {% with form=comment_form %}{% include "form_fields.html" %}{% endwith %}
   <button type="submit">{% t "review.add" %}</button>
 </form>
