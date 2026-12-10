@@ -1,36 +1,21 @@
-{% extends "base.html" %}
+{% extends "patterns/workbench.html" %}
 {% block title %}{% t "scope3.entity_title" %}{% endblock %}
-{% block content %}
-<p><a href="{% url 'submissions:entity_detail' entity.id %}">{% t "nav.back" %}</a></p>
-<h1>{% t "scope3.entity_title" %}</h1>
-<p class="help">{{ entity.name }}</p>
+{% block breadcrumbs %}<span class="sep">/</span><span>{% t "nav.section.entities" %}</span><span class="sep">/</span><a href="{% url 'submissions:entity_detail' entity.id %}">{{ entity.name }}</a><span class="sep">/</span><span>{% t "scope3.entity_title" %}</span>{% endblock %}
+{% block page_title %}{% t "scope3.entity_title" %}{% endblock %}
+{% block commands %}<a class="button secondary" href="{% url 'submissions:entity_detail' entity.id %}">{% t "nav.back" %}</a>{% endblock %}
+{% block page_help %}<p class="help">{{ entity.name }}</p>{% endblock %}
+{% block work %}
 {% if not period %}
-  <div class="card">{% t "entity.no_open_period" %}</div>
+  <div class="panel">{% t "entity.no_open_period" %}</div>
 {% elif not has_data_request %}
-  <div class="card">{% t "scope3.no_data_request" %}</div>
+  <div class="panel">{% t "scope3.no_data_request" %}</div>
 {% else %}
-<div class="card">
-  <p>{% t "entity.period" %} <strong>{{ period.name }}</strong></p>
-  <p>{% t "entity.status" %}
-    {% if submission.is_locked %}<span class="badge locked">{% t "entity.status_submitted" %}</span> {{ submission.submitted_by.full_name }} · {{ submission.submitted_at|date:"j M Y H:i" }}
-    {% else %}<span class="badge">{% t "entity.status_in_progress" %}</span>{% endif %}
-  </p>
-</div>
-
-<div class="card">
-  <h2 style="margin-top:0">{% t "scope3.rules_title" %}</h2>
-  <ul>
-    <li>{% t "scope3.rule.third_party" %}</li>
-    <li>{% t "scope3.rule.no_intercompany" %}</li>
-    <li>{% t "scope3.rule.no_vat" %}</li>
-    <li>{% t "scope3.rule.no_energy" %}</li>
-    <li>{% t "scope3.rule.year" %}</li>
-  </ul>
-</div>
-
+<div class="detail">
+<div class="main">
+<section class="panel">
 <h2>{% t "scope3.lines_title" %}</h2>
 <table>
-  <tr><th>{% t "scope3.col.spend_category" %}</th><th>{% t "scope3.col.category" %}</th><th>{% t "scope3.col.amount" %}</th><th>{% t "scope3.col.country" %}</th><th>{% t "scope3.col.description" %}</th><th>{% t "calc.col.quality" %}</th><th>{% t "calc.col.entered" %}</th><th>{% t "review.col.comments" %}</th>{% if can_edit %}<th>{% t "scope3.col.change" %}</th>{% endif %}</tr>
+  <thead><tr><th>{% t "scope3.col.spend_category" %}</th><th>{% t "scope3.col.category" %}</th><th>{% t "scope3.col.amount" %}</th><th>{% t "scope3.col.country" %}</th><th>{% t "scope3.col.description" %}</th><th>{% t "calc.col.quality" %}</th><th>{% t "calc.col.entered" %}</th><th>{% t "review.col.comments" %}</th>{% if can_edit %}<th>{% t "scope3.col.change" %}</th>{% endif %}</tr></thead>
   {% for line in lines %}
   <tr>
     <td>{{ line.spend_category.name }}</td>
@@ -43,34 +28,58 @@
     <td>{% with n=line.open_comments target=line.review_target %}{% include "review/badge.html" %}{% endwith %}</td>
     {% if can_edit %}<td>
       <a href="?edit={{ line.id }}">{% t "scope3.edit" %}</a>
-      <form method="post" action="{% url 'scope3:line_delete' line.id %}">{% csrf_token %}<button type="submit">{% t "scope3.delete" %}</button></form>
+      <form method="post" action="{% url 'scope3:line_delete' line.id %}" class="inline-form">{% csrf_token %}<button type="submit" class="secondary">{% t "scope3.delete" %}</button></form>
     </td>{% endif %}
   </tr>
   {% empty %}<tr><td colspan="9">{% t "scope3.no_lines" %}</td></tr>{% endfor %}
 </table>
 {% if totals %}<p class="helptext">{% t "scope3.totals" %} {% for currency, total in totals %}{{ total }} {{ currency }}{% if not forloop.last %}; {% endif %}{% endfor %}</p>{% endif %}
+</section>
 
 {% if line_form %}
-<form method="post" action="{% if edit_line %}{% url 'scope3:line_edit' entity.id edit_line.id %}{% else %}{% url 'scope3:line_add' entity.id %}{% endif %}" class="card">{% csrf_token %}
-  <h2 style="margin-top:0">{% if edit_line %}{% t "scope3.edit_line" %}{% else %}{% t "scope3.add_line" %}{% endif %}</h2>
+<form method="post" action="{% if edit_line %}{% url 'scope3:line_edit' entity.id edit_line.id %}{% else %}{% url 'scope3:line_add' entity.id %}{% endif %}" class="panel">{% csrf_token %}
+  <h2>{% if edit_line %}{% t "scope3.edit_line" %}{% else %}{% t "scope3.add_line" %}{% endif %}</h2>
   {% with form=line_form %}{% include "form_fields.html" %}{% endwith %}
   <button type="submit">{% t "scope3.save" %}</button>
 </form>
 {% endif %}
 
+</div>
+<aside class="side">
+<div class="panel">
+  <p>{% t "entity.period" %} <strong>{{ period.name }}</strong></p>
+  <p>{% t "entity.status" %}
+    {% if submission.is_locked %}<span class="badge locked">{% t "entity.status_submitted" %}</span> {{ submission.submitted_by.full_name }} · {{ submission.submitted_at|date:"j M Y H:i" }}
+    {% else %}<span class="badge">{% t "entity.status_in_progress" %}</span>{% endif %}
+  </p>
+</div>
+
+<div class="panel">
+  <h2>{% t "scope3.rules_title" %}</h2>
+  <ul>
+    <li>{% t "scope3.rule.third_party" %}</li>
+    <li>{% t "scope3.rule.no_intercompany" %}</li>
+    <li>{% t "scope3.rule.no_vat" %}</li>
+    <li>{% t "scope3.rule.no_energy" %}</li>
+    <li>{% t "scope3.rule.year" %}</li>
+  </ul>
+</div>
+
 {% if can_submit %}
-<form method="post" action="{% url 'scope3:submit' entity.id %}" class="card">{% csrf_token %}
+<form method="post" action="{% url 'scope3:submit' entity.id %}" class="panel">{% csrf_token %}
   <p>{% t "scope3.submit_help" %}</p>
   {% with form=submit_form %}{% include "form_fields.html" %}{% endwith %}
   <button type="submit">{% t "scope3.submit" %}</button>
 </form>
 {% endif %}
 {% if can_reopen %}
-<form method="post" action="{% url 'scope3:reopen' entity.id %}" class="card">{% csrf_token %}
+<form method="post" action="{% url 'scope3:reopen' entity.id %}" class="panel">{% csrf_token %}
   <p>{% t "scope3.reopen_help" %}</p>
   {% with form=reason_form %}{% include "form_fields.html" %}{% endwith %}
   <button type="submit">{% t "scope3.reopen" %}</button>
 </form>
 {% endif %}
+</aside>
+</div>
 {% endif %}
 {% endblock %}
