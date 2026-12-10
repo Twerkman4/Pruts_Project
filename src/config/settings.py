@@ -49,6 +49,7 @@ INSTALLED_APPS = [
     "review",
     "disclosures",
     "esrs",
+    "facts",
 ]
 
 MIDDLEWARE = [

@@ -19,6 +19,7 @@ class AuditAction(models.TextChoices):
     TWO_FACTOR_CONFIRMED = "two_factor_confirmed", "Two-factor confirmed"
     TWO_FACTOR_RESET = "two_factor_reset", "Two-factor reset"
     ACCESS_DENIED = "access_denied", "Access denied"
+    EXPORT = "export", "Export"
 
 
 class AuditLogEntry(models.Model):

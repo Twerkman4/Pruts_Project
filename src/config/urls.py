@@ -13,6 +13,7 @@ urlpatterns = [
     path("review/", include("review.urls")),
     path("e1/", include("disclosures.urls")),
     path("esrs/", include("esrs.urls")),
+    path("facts/", include("facts.urls")),
 ]
 
 handler403 = "core.views.permission_denied"
