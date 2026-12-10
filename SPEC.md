@@ -1,6 +1,6 @@
 # SPEC: CSRD-rapportagetool
 
-**Status:** concept v0.9 · **Eigenaar:** Thimo · **Laatst bijgewerkt:** 9 december 2026
+**Status:** concept v0.10 · **Eigenaar:** Thimo · **Laatst bijgewerkt:** 10 december 2026
 **Taal van dit document:** Nederlands (werkdocument). **Taal van de tool:** Engels (zie sectie 2 en 8).
 
 > Dit document is de enige bron van waarheid voor de tool. Wat hier niet staat, bouwen we niet.
@@ -120,6 +120,22 @@ Onderwerpen volgens de ESRS-structuur: ESRS 2 (algemeen), E1 klimaat, E2 vervuil
 - **Goedkeuring van de periode:** de groepsadmin keurt goed (er is één groepsadmin). Voorwaarden: alle actieve entiteiten *reviewed*, geen open opmerkingen, en een rekenrun die na de laatste indiening is gestart. De goedkeuring legt die run en de totalen per scope en per entiteit vast.
 - **Vergrendeling:** zolang de periode is goedgekeurd, kan niemand een entiteit heropenen, *reviewed* terugzetten of de status van een scope 3-categorie wijzigen. De groepsadmin kan de goedkeuring intrekken, met reden; de ingetrokken goedkeuring blijft als historie bewaard. Een nieuwe rekenrun na goedkeuring mag, maar is niet de goedgekeurde run; de schermen tonen welke run is goedgekeurd.
 - **Niet in deze fase:** e-mailmeldingen, AI-signalering van opvallende waarden, export.
+
+### 5.5 E1-verslaglegging door de groep
+
+*Akkoord opdrachtgever, 10 december 2026 (step 08, inclusief de antwoorden op de vijf open vragen).*
+
+- **Onderdelen** (nummering van Gedelegeerde Verordening (EU) 2026/1563): E1-1 transitieplan, E1-2 klimaatrisico's en scenarioanalyse, E1-3 weerbaarheid, E1-4 policies (ESRS 2 GDR-P), E1-5 actions (ESRS 2 GDR-A en E1 par. 22), E1-6 targets (ESRS 2 GDR-T en E1 par. 24). E1-7 tot en met E1-11 vallen buiten deze stap.
+- **Bron:** de paragraafteksten komen letterlijk uit de officiële verordening (PDF in de projectbestanden); de datapunt-ID's, datatypes en phase-ins uit de EFRAG-lijst van datapunten (versie 28 augustus 2026, niet-officieel). Beide staan in `reference/esrs-e1-gdr-2026-1563.json` met hun sha256. De tool verzint geen datapunten of regelgevende tekst.
+- **Wie:** alleen de groepsadmin vult in, keurt goed en heropent (met reden). De groepsreviewer en de auditor lezen. Entiteiten zien niets van dit deel en krijgen geen extra vragen. Geen opmerkingen van de reviewer bij E1-teksten.
+- **Voorwaarde:** de DMA van de periode is goedgekeurd en E1 is materieel. Wordt de DMA heropend, dan blijft het E1-deel bewaard maar kan het niet worden gewijzigd of goedgekeurd.
+- **Startvragen:** wel of geen transitieplan (par. 12 of 13), CapEx in kolen, olie of gas (alleen bij een plan) en wel of geen scenarioanalyse (par. 17). De antwoorden bepalen welke datapunten gelden.
+- **Antwoorden:** tekst, bedrag in EUR (exact decimaal), jaar of ja/nee per datapunt; of *not applicable* met verplichte reden. E1-1 par. 12 b per brandstof (kolen, olie, gas); E1-3 par. 19 c per tijdshorizon. Elke materiële klimaatrisico-IRO uit de DMA krijgt *physical* of *transition* (par. 15).
+- **Policies, actions, targets:** lijsten met de velden uit GDR-P, GDR-A en GDR-T, gekoppeld aan E1-sub-topics en -IRO's uit de goedgekeurde DMA en aan elkaar. Geen policies, actions of targets: verplichte toelichting (ESRS 2 par. 39 en 52). Mitigation actions hebben een decarbonisation lever; bereikte en verwachte reducties zijn een schatting van de groep. Een GHG-target dekt scope 1, 2 en/of 3; bij scope 2 kiest de groep de methode; een gecombineerd target heeft een aandeel per scope dat optelt tot 100; een absoluut GHG-target is in t CO2e; een intensiteitstarget heeft een noemer die de groep zelf invult.
+- **Rekenwerk (deterministisch):** de huidige uitstoot van een absoluut GHG-target komt uit de goedgekeurde rekenrun van de periode (sectie 5.4). Reductie = (basis − huidig) / basis × 100 en voortgang = (basis − huidig) / (basis − doel) × 100, half naar boven afgerond op 0,1. Er is nog geen basisjaar; de groepsadmin kan de goedgekeurde cijfers van de periode met één knop als basisjaar gebruiken. De tool neemt dan de waarde over; niemand typt het getal.
+- **Phase-in:** wordt per datapunt getoond als informatie. Eerste verslagjaar is boekjaar 2027.
+- **Goedkeuring:** alleen als alle geldende datapunten zijn ingevuld of *not applicable* met reden, alle klimaatrisico's geclassificeerd zijn, er policies, actions en targets zijn of een toelichting, elke policy gekoppeld is en elk target een doelwaarde en (bij GHG) de drie verklaringen uit par. 24 c heeft. De goedkeuring legt de volledige inhoud en de hash van het referentiebestand vast. Daarna is alles vergrendeld tot heropenen met reden. Elke wijziging staat in de audit trail.
+- **Niet in deze stap:** AI-concepttekst, export, E1-7 tot en met E1-11.
 
 ## 6. Emissieberekening: regels
 
@@ -257,7 +273,7 @@ Alle AI-voorstellen zijn herkenbaar als voorstel en worden gelogd.
 
 ## 12. Open vragen (graag beantwoorden)
 
-1. Voor welk **boekjaar** rapporteren jullie als eerste? (ESRS-versie: zie sectie 3; vanaf boekjaar 2027 geldt de vereenvoudigde versie.)
+1. ~~Eerste boekjaar~~ **Besloten (10 december 2026):** de eerste rapportage gaat over boekjaar 2027.
 2. Hoeveel **entiteiten** en **gebruikers** verwacht je, en in welke landen?
 3. ~~Valuta's~~ **Besloten:** elke valuta met een koers in Cornerstone; in de praktijk EUR, CNY, TRY en USD.
 4. ~~Boekhoudpakket en exportformaat~~ Niet meer nodig voor scope 3: bedragen worden met de hand ingevoerd (6.3).
@@ -286,6 +302,12 @@ Alle AI-voorstellen zijn herkenbaar als voorstel en worden gelogd.
 | Emission factor | A number that converts an amount or a cost into kilograms of CO2 equivalent (CO2e) |
 | Data quality label | A tag that shows how reliable a number is: measured, calculated from quantity, estimated quantity, or estimated (spend-based) |
 | Audit trail | A log that shows who changed what, and when |
+| Transition plan | The plan that shows how the company will change its strategy and business to limit global warming to 1.5 °C |
+| Decarbonisation lever | A type of measure that lowers GHG emissions, such as energy efficiency or electrification |
+| Policy | A set of rules or goals that the company has adopted to manage a sustainability topic |
+| Action | A concrete step that the company takes or plans, with its timeframe and money |
+| Target | A measurable goal with a baseline, a target year and a target value |
+| Baseline | The starting value and year from which progress towards a target is measured |
 
 ## Wijzigingslog
 
@@ -300,3 +322,4 @@ Alle AI-voorstellen zijn herkenbaar als voorstel en worden gelogd.
 | 2026-12-09 | 0.7 | Sectie 6.5 Scope 1 en 2 toegevoegd: bronnen CO2emissiefactoren.nl 2026 en AIB-restmix 2025, GHG Protocol-versies in sectie 3, vierde datakwaliteitslabel *geschatte hoeveelheid*, vraag E9 leveranciersfactor (vragencatalogus v2), energie in MWh, andere landen TODO | Claude + Thimo |
 | 2026-12-09 | 0.8 | Sectie 6.2 en 6.3 herschreven (step 06): scope 3 met handmatige invoer van bedragen in plaats van grootboekupload; alle categorieën behalve 14 en 15, spend-based voor 1, 2, 4–8, categorie 3 uit energiedata (well-to-tank), 9–13 alleen status; Cornerstone 2026 afnemersprijs; geen regiofactor; aparte indiening met bevestiging derde partijen; geblokkeerde energiesectoren; open vragen 3 en 4 afgesloten; klaar-criterium fase 1 en AI-rol aangepast aan handmatige invoer; glossary aangevuld | Claude + Thimo |
 | 2026-12-09 | 0.9 | Sectie 5.4 Review en goedkeuring toegevoegd (step 07): opmerkingen door groepsreviewer en groepsadmin, reacties door de entiteit, *reviewed* en goedkeuring over één rekenrun door de groepsadmin, vergrendeling tot intrekken met reden; sectie 9 aangepast aan v0.8 (scope 3) | Claude + Thimo |
+| 2026-12-10 | 0.10 | Sectie 5.5 E1-verslaglegging toegevoegd (step 08): E1-1 tot en met E1-6 door de groepsadmin, bron officiële tekst plus EFRAG-datapuntenlijst in reference/, startvragen, policies, actions en targets gekoppeld aan de DMA, voortgang van GHG-targets uit de goedgekeurde run, basisjaar uit goedgekeurde cijfers, goedkeuring en vergrendeling; glossary aangevuld | Claude + Thimo |
