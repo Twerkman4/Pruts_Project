@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{% t "app.name" %}{% endblock %} · {% t "app.name" %}</title>
+  <style>
+    :root { --ink:#1d2433; --muted:#5b6475; --line:#d8dce3; --accent:#1f5f8b; --bg:#f6f7f9; --ok:#1e6b3a; --err:#a3221b; }
+    * { box-sizing: border-box; }
+    body { margin:0; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color:var(--ink); background:var(--bg); }
+    header { background:#fff; border-bottom:1px solid var(--line); padding:12px 32px; display:flex; justify-content:space-between; align-items:center; }
+    header a { color:var(--ink); text-decoration:none; font-weight:600; }
+    main { max-width:1040px; margin:24px auto; padding:0 32px; }
+    h1 { font-size:24px; margin:0 0 8px; }
+    h2 { font-size:18px; margin:28px 0 8px; }
+    .help { background:#eef3f8; border-left:4px solid var(--accent); padding:10px 14px; margin:12px 0 20px; color:var(--ink); }
+    .card { background:#fff; border:1px solid var(--line); border-radius:6px; padding:16px 20px; margin-bottom:16px; }
+    table { width:100%; border-collapse:collapse; background:#fff; }
+    th, td { text-align:left; padding:8px 10px; border-bottom:1px solid var(--line); vertical-align:top; }
+    th { font-size:13px; color:var(--muted); font-weight:600; }
+    label { display:block; font-weight:600; margin-top:10px; }
+    input, select, textarea { font:inherit; padding:6px 8px; border:1px solid #b9bfca; border-radius:4px; min-width:280px; }
+    input[type=checkbox] { min-width:auto; }
+    .helptext { display:block; color:var(--muted); font-size:13px; }
+    button, .button { font:inherit; background:var(--accent); color:#fff; border:0; border-radius:4px; padding:7px 14px; cursor:pointer; margin-top:12px; text-decoration:none; display:inline-block; }
+    button.secondary { background:#fff; color:var(--accent); border:1px solid var(--accent); }
+    button:focus, a:focus, input:focus, select:focus, textarea:focus { outline:3px solid #f2b705; outline-offset:1px; }
+    .messages { list-style:none; padding:0; }
+    .messages li { padding:8px 12px; border-radius:4px; margin-bottom:8px; background:#e7f4ec; color:var(--ok); }
+    .messages li.error, .errorlist { color:var(--err); }
+    .errorlist { padding-left:18px; margin:4px 0; }
+    .badge { display:inline-block; padding:1px 8px; border-radius:10px; font-size:12px; background:#e4e7ec; }
+    .badge.locked { background:#fde8e6; color:var(--err); }
+    .badge.ok { background:#e7f4ec; color:var(--ok); }
+    code.secret { font-size:16px; letter-spacing:2px; }
+    nav a { margin-right:14px; }
+  </style>
+</head>
+<body>
+  <header>
+    <a href="{% url 'core:home' %}">{% t "app.name" %}</a>
+    {% if user.is_authenticated %}
+      <form method="post" action="{% url 'accounts:logout' %}" style="margin:0">{% csrf_token %}
+        <span>{{ user.email }}</span>
+        <button type="submit" class="secondary" style="margin:0 0 0 12px">{% t "nav.logout" %}</button>
+      </form>
+    {% endif %}
+  </header>
+  <main>
+    {% if messages %}<ul class="messages">{% for message in messages %}<li class="{{ message.tags }}">{{ message }}</li>{% endfor %}</ul>{% endif %}
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

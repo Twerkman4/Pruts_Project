@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}{% t "two_factor.verify.title" %}{% endblock %}
+{% block content %}
+<h1>{% t "two_factor.verify.title" %}</h1>
+<p class="help">{% t "two_factor.verify.help" %}</p>
+<form method="post" class="card">{% csrf_token %}
+  {% include "form_fields.html" %}
+  <button type="submit">{% t "two_factor.verify.submit" %}</button>
+</form>
+{% endblock %}

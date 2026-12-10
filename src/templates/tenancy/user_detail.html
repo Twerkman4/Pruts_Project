@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}{% t "users.detail_title" %}{% endblock %}
+{% block content %}
+<h1>{{ target.full_name }} ({{ target.email }})</h1>
+<p class="help">{% t "users.detail_help" %}</p>
+<h2>{% t "roles.title" %}</h2>
+<table>
+  <tr><th>{% t "home.col.role" %}</th><th>{% t "home.col.scope" %}</th><th>{% t "roles.col.from" %}</th><th>{% t "home.col.valid_until" %}</th><th></th></tr>
+  {% for a in assignments %}
+  <tr><td>{% t "role."|add:a.role %}</td><td>{% if a.entity %}{{ a.entity.name }}{% else %}{{ group.name }}{% endif %}</td>
+      <td>{{ a.valid_from|date:"j M Y" }}</td><td>{% if a.valid_until %}{{ a.valid_until|date:"j M Y" }}{% else %}{% t "home.no_end_date" %}{% endif %}</td>
+      <td><form method="post" action="{% url 'tenancy:role_remove' group.id a.id %}" style="margin:0">{% csrf_token %}<button class="secondary" style="margin:0">{% t "roles.remove" %}</button></form></td></tr>
+  {% empty %}<tr><td colspan="5">{% t "home.no_roles" %}</td></tr>{% endfor %}
+</table>
+<h2>{% t "roles.add" %}</h2>
+<form method="post" class="card">{% csrf_token %}
+  {% include "form_fields.html" %}
+  <button type="submit">{% t "roles.add" %}</button>
+</form>
+<h2>{% t "users.security" %}</h2>
+<div class="card">
+  <form method="post" action="{% url 'tenancy:user_reset_password' group.id target.id %}">{% csrf_token %}<button class="secondary">{% t "users.reset_password" %}</button></form>
+  <form method="post" action="{% url 'tenancy:user_reset_two_factor' group.id target.id %}">{% csrf_token %}<button class="secondary">{% t "users.reset_two_factor" %}</button></form>
+  <p class="helptext">{% t "users.security_help" %}</p>
+</div>
+<a href="{% url 'tenancy:user_list' group.id %}">{% t "nav.back" %}</a>
+{% endblock %}

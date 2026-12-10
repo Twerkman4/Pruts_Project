@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}{% t "entities.title" %}{% endblock %}
+{% block content %}
+<h1>{% t "entities.title" %}</h1>
+<p class="help">{% t "entities.help" %}</p>
+<table>
+  <tr><th>{% t "entities.col.name" %}</th><th>{% t "entities.col.country" %}</th><th>{% t "entities.col.currency" %}</th><th>{% t "entities.col.status" %}</th><th></th></tr>
+  {% for e in entities %}
+  <tr><td>{{ e.name }}</td><td>{{ e.country }}</td><td>{{ e.local_currency }}</td>
+      <td>{% if e.is_active %}<span class="badge ok">{% t "entities.active" %}</span>{% else %}<span class="badge">{% t "entities.inactive" %}</span>{% endif %}</td>
+      <td><a href="{% url 'tenancy:entity_edit' group.id e.id %}">{% t "action.edit" %}</a></td></tr>
+  {% empty %}<tr><td colspan="5">{% t "entities.none" %}</td></tr>{% endfor %}
+</table>
+<h2>{% t "entities.add" %}</h2>
+<form method="post" class="card">{% csrf_token %}
+  {% include "form_fields.html" %}
+  <button type="submit">{% t "entities.add" %}</button>
+</form>
+{% endblock %}

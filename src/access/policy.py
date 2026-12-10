@@ -1,0 +1,181 @@
+"""The one place where access rights are decided (SPEC section 4).
+
+Every view and service asks `require(user, action, target)` or `decide(...)`. Nothing else decides rights.
+Hiding a button in a screen is never the security; this module is.
+"""
+
+from dataclasses import dataclass
+from enum import StrEnum
+
+from django.core.exceptions import PermissionDenied
+
+from accounts.models import ENTITY_ROLES, GROUP_ROLES, Role, RoleAssignment
+from tenancy.models import Entity, PeriodStatus, ReportingGroup, ReportingPeriod
+
+
+class Action(StrEnum):
+    VIEW_GROUP = "view_group"
+    VIEW_ENTITY_DATA = "view_entity_data"
+    EDIT_ENTITY_DATA = "edit_entity_data"
+    SUBMIT_ENTITY = "submit_entity"
+    REOPEN_ENTITY = "reopen_entity"
+    MANAGE_ENTITIES = "manage_entities"
+    MANAGE_USERS = "manage_users"
+    MANAGE_PERIODS = "manage_periods"
+    VIEW_AUDIT_LOG = "view_audit_log"
+
+
+GROUP_LEVEL_ACTIONS = {
+    Action.VIEW_GROUP,
+    Action.MANAGE_ENTITIES,
+    Action.MANAGE_USERS,
+    Action.MANAGE_PERIODS,
+    Action.VIEW_AUDIT_LOG,
+}
+ENTITY_LEVEL_ACTIONS = {
+    Action.VIEW_ENTITY_DATA,
+    Action.EDIT_ENTITY_DATA,
+    Action.SUBMIT_ENTITY,
+    Action.REOPEN_ENTITY,
+}
+
+
+@dataclass(frozen=True)
+class Decision:
+    allowed: bool
+    reason: str  # a key in the language file, shown to the user when refused
+
+    def __bool__(self):
+        return self.allowed
+
+
+ALLOW = Decision(True, "access.allowed")
+
+
+def deny(reason):
+    return Decision(False, reason)
+
+
+class AccessDenied(PermissionDenied):
+    def __init__(self, decision: Decision):
+        super().__init__(decision.reason)
+        self.decision = decision
+
+
+def active_roles(user, group: ReportingGroup):
+    """Role assignments of the user in this group that are valid today."""
+    return list(RoleAssignment.objects.active().filter(user=user, group=group))
+
+
+def current_period(group: ReportingGroup):
+    return group.periods.filter(status=PeriodStatus.OPEN).order_by("-start_date").first()
+
+
+def is_locked(entity: Entity, period: ReportingPeriod) -> bool:
+    from submissions.models import EntitySubmission, SubmissionStatus
+
+    return EntitySubmission.objects.filter(entity=entity, period=period, status=SubmissionStatus.SUBMITTED).exists()
+
+
+def _resolve(target):
+    if isinstance(target, Entity):
+        return target.group, target
+    if isinstance(target, ReportingGroup):
+        return target, None
+    raise TypeError(f"Unsupported target for access decision: {type(target).__name__}")
+
+
+def decide(user, action: Action, target, period: ReportingPeriod | None = None) -> Decision:
+    if user is None or not getattr(user, "is_authenticated", False) or not user.is_active:
+        return deny("access.not_logged_in")
+
+    group, entity = _resolve(target)
+
+    if group.tenant_id != user.tenant_id:
+        return deny("access.other_tenant")
+
+    if action in ENTITY_LEVEL_ACTIONS and entity is None:
+        raise TypeError(f"Action {action} needs an entity as target.")
+
+    if period is not None and period.group_id != group.id:
+        return deny("access.period_other_group")
+
+    roles = active_roles(user, group)
+    group_roles = {a.role for a in roles if a.role in GROUP_ROLES}
+    entity_roles = {a.role for a in roles if a.role in ENTITY_ROLES and entity is not None and a.entity_id == entity.id}
+
+    if not roles:
+        return deny("access.no_role_in_group")
+
+    # Group-level actions.
+    if action == Action.VIEW_GROUP:
+        return ALLOW if group_roles else deny("access.group_role_required")
+    if action in {Action.MANAGE_ENTITIES, Action.MANAGE_USERS, Action.MANAGE_PERIODS}:
+        return ALLOW if Role.GROUP_ADMIN in group_roles else deny("access.group_admin_required")
+    if action == Action.VIEW_AUDIT_LOG:
+        return ALLOW if group_roles & {Role.GROUP_ADMIN, Role.AUDITOR} else deny("access.audit_log_not_allowed")
+
+    # Entity-level actions.
+    if action == Action.VIEW_ENTITY_DATA:
+        return ALLOW if (group_roles or entity_roles) else deny("access.other_entity")
+
+    if action == Action.REOPEN_ENTITY:
+        if Role.GROUP_ADMIN not in group_roles:
+            return deny("access.group_admin_required")
+        period = period or current_period(group)
+        if period is None or not is_locked(entity, period):
+            return deny("access.not_submitted")
+        return ALLOW
+
+    # EDIT and SUBMIT: only people of this entity, only while the period is open and not locked.
+    if not entity_roles:
+        if group_roles & {Role.GROUP_REVIEWER, Role.AUDITOR} and not group_roles & {Role.GROUP_ADMIN}:
+            return deny("access.read_only_role")
+        return deny("access.other_entity")
+    if not entity.is_active:
+        return deny("access.entity_inactive")
+    period = period or current_period(group)
+    if period is None or period.status != PeriodStatus.OPEN:
+        return deny("access.period_not_open")
+    if is_locked(entity, period):
+        return deny("access.locked")
+    if action == Action.EDIT_ENTITY_DATA:
+        return ALLOW
+    if action == Action.SUBMIT_ENTITY:
+        return ALLOW if Role.ENTITY_MANAGER in entity_roles else deny("access.entity_manager_required")
+
+    raise ValueError(f"Unknown action {action}")
+
+
+def require(user, action: Action, target, period: ReportingPeriod | None = None) -> Decision:
+    decision = decide(user, action, target, period)
+    if not decision.allowed:
+        from audit.models import AuditAction
+        from audit.services import record
+
+        if getattr(user, "is_authenticated", False):
+            record(
+                AuditAction.ACCESS_DENIED,
+                actor=user,
+                obj=target,
+                new={"action": str(action), "reason": decision.reason},
+            )
+        raise AccessDenied(decision)
+    return decision
+
+
+def groups_for(user):
+    """Groups where the user has any valid role."""
+    ids = RoleAssignment.objects.active().filter(user=user).values_list("group_id", flat=True)
+    return ReportingGroup.objects.filter(id__in=ids, tenant=user.tenant).order_by("name")
+
+
+def entities_visible_to(user, group: ReportingGroup):
+    """Entities the user may view in this group: all of them for group roles, else only their own."""
+    roles = active_roles(user, group)
+    if group.tenant_id != user.tenant_id or not roles:
+        return Entity.objects.none()
+    if any(a.role in GROUP_ROLES for a in roles):
+        return group.entities.order_by("name")
+    own = {a.entity_id for a in roles if a.role in ENTITY_ROLES}
+    return group.entities.filter(id__in=own).order_by("name")
