@@ -1287,5 +1287,6 @@
   "facts.origin.estimated": "estimated",
   "audit_action.export": "Exported",
   "facts.download": "Download CSV",
-  "facts.download_help": "All values of this period in one file. Row 1 has the column names, row 2 explains each column."
+  "facts.download_help": "All values of this period in one file. Row 1 has the column names, row 2 explains each column.",
+  "calc.col.renewable_line": "With guarantees of origin or made on site (MWh)"
 }

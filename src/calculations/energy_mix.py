@@ -95,20 +95,29 @@ def calculate(lines, mixes=None) -> Mix:
     return mix
 
 
-def lines_of_run(run, entity=None):
-    """The energy lines of a stored run, with the country of the site (or entity) and whether the site has a supplier
-    factor (question E9)."""
+def supplier_sites(run):
+    """Sites with an own supplier emission factor (question E9) in the data request of the run."""
     from datarequests.models import Answer, AnswerLabel
 
-    rows = run.energy.select_related("site", "entity")
-    if entity is not None:
-        rows = rows.filter(entity=entity)
-    supplier_sites = set(
+    return frozenset(
         Answer.objects.filter(requested_question__request=run.data_request, requested_question__question__key="E9",
                               value__isnull=False).exclude(label=AnswerLabel.NOT_APPLICABLE).values_list("site_id", flat=True)
     )
+
+
+def lines_of(rows, supplier_site_ids):
+    """Stored energy rows as input lines, with the country of the site (or entity)."""
     return [
         LineIn(carrier=r.carrier, mwh=r.mwh, renewable_mwh=r.renewable_mwh, status=r.status,
-               country=r.site.country if r.site_id else r.entity.country, has_supplier_factor=r.site_id in supplier_sites)
+               country=r.site.country if r.site_id else r.entity.country, has_supplier_factor=r.site_id in supplier_site_ids)
         for r in rows
     ]
+
+
+def lines_of_run(run, entity=None):
+    """The energy lines of a stored run, with the country of the site (or entity) and whether the site has a supplier
+    factor (question E9)."""
+    rows = run.energy.select_related("site", "entity")
+    if entity is not None:
+        rows = rows.filter(entity=entity)
+    return lines_of(rows, supplier_sites(run))

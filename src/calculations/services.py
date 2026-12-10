@@ -264,14 +264,18 @@ def scope3_by_category(rows):
     return out
 
 
-def energy_summary(rows):
-    """MWh per carrier and the renewable part, from stored energy rows with status ok."""
-    total, renewable, per_carrier, missing = Decimal("0"), Decimal("0"), {}, 0
+def energy_summary(rows, supplier_site_ids=frozenset()):
+    """MWh per carrier, the total and the renewable part, from stored energy rows with status ok. The total and the
+    renewable part come from the E1-7 energy mix, so every screen and export shows the same numbers (one source)."""
+    from .energy_mix import calculate, lines_of
+
+    rows = list(rows)
+    per_carrier, missing = {}, 0
     for row in rows:
         if row.status != "ok":
             missing += 1
             continue
-        total += row.mwh
-        renewable += row.renewable_mwh
         per_carrier[row.carrier] = per_carrier.get(row.carrier, Decimal("0")) + row.mwh
+    totals = calculate(lines_of(rows, supplier_site_ids)).totals
+    total, renewable = totals["total"], totals["renewable"]
     return {"total": total, "renewable": renewable, "per_carrier": sorted(per_carrier.items()), "missing": missing}
