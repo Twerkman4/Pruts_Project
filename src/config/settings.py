@@ -48,6 +48,7 @@ INSTALLED_APPS = [
     "scope3",
     "review",
     "disclosures",
+    "esrs",
 ]
 
 MIDDLEWARE = [

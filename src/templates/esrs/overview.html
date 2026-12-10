@@ -1,0 +1,20 @@
+{% extends "patterns/workbench.html" %}
+{% block title %}{% t "esrs.title" %}{% endblock %}
+{% block breadcrumbs %}<span class="sep">/</span><span>{% t "esrs.title" %}</span>{% endblock %}
+{% block page_title %}{% t "esrs.title" %}{% endblock %}
+{% block page_help %}<p class="help">{% t "esrs.help" %}</p>{% endblock %}
+{% block work %}
+<table>
+  <thead><tr><th>{% t "esrs.col.topic" %}</th><th class="num">{% t "esrs.col.datapoints" %}</th><th class="num">{% t "esrs.col.in_tool" %}</th><th class="num">{% t "esrs.col.with_phase_in" %}</th><th class="num">{% t "esrs.col.omitted" %}</th></tr></thead>
+  {% for tp in topics %}
+  <tr>
+    <td><a href="{% url 'esrs:topic' group.id tp.code %}">{{ tp.standard }} {{ tp.title }}</a></td>
+    <td class="num">{{ tp.total }}</td>
+    <td class="num">{{ tp.in_tool }}</td>
+    <td class="num">{{ tp.with_phase_in }}</td>
+    <td class="num">{{ tp.omitted }}</td>
+  </tr>
+  {% endfor %}
+</table>
+<p class="helptext">{% t "esrs.source" %}</p>
+{% endblock %}

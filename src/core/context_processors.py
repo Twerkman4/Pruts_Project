@@ -113,7 +113,8 @@ def layout(request):
     if decide(user, Action.VIEW_DMA, group):
         links = {s["key"]: _link(s["label"], s["url"], path) for s in _steps(group, path)}
         links["scope3"]["sub"] = True  # scope 3 amounts are part of the GHG emissions (E1-8)
-        nav.append({"section": "nav.section.esrs2", "links": [links["dma"]]})
+        nav.append({"section": "nav.section.esrs2",
+                    "links": [links["dma"], _link("nav.esrs", reverse("esrs:overview", args=[group.id]), path)]})
         nav.append({"section": "nav.section.e1", "links": [links[k] for k in ("e1", "request", "emissions", "scope3")]})
         nav.append({"section": "nav.section.approval", "links": [links["review"]]})
         context["layout_steps_factory"] = lambda: _steps(group, path)

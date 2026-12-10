@@ -43,6 +43,7 @@ class Action(StrEnum):
     EDIT_DISCLOSURE = "edit_disclosure"
     APPROVE_DISCLOSURE = "approve_disclosure"
     REOPEN_DISCLOSURE = "reopen_disclosure"
+    MANAGE_PHASE_IN = "manage_phase_in"
 
 
 GROUP_LEVEL_ACTIONS = {
@@ -64,6 +65,7 @@ GROUP_LEVEL_ACTIONS = {
     Action.EDIT_DISCLOSURE,
     Action.APPROVE_DISCLOSURE,
     Action.REOPEN_DISCLOSURE,
+    Action.MANAGE_PHASE_IN,
 }
 DISCLOSURE_ACTIONS = {Action.VIEW_DISCLOSURE, Action.EDIT_DISCLOSURE, Action.APPROVE_DISCLOSURE, Action.REOPEN_DISCLOSURE}
 DMA_ACTIONS = {Action.VIEW_DMA, Action.EDIT_DMA, Action.APPROVE_DMA, Action.REOPEN_DMA}
@@ -168,7 +170,7 @@ def decide(user, action: Action, target, period: ReportingPeriod | None = None) 
     if action == Action.VIEW_GROUP:
         return ALLOW if group_roles else deny("access.group_role_required")
     if action in {Action.MANAGE_ENTITIES, Action.MANAGE_USERS, Action.MANAGE_PERIODS, Action.MANAGE_DATA_REQUEST, Action.RUN_CALCULATION,
-                  Action.MANAGE_SCOPE3, Action.APPROVE_PERIOD, Action.WITHDRAW_APPROVAL}:
+                  Action.MANAGE_SCOPE3, Action.APPROVE_PERIOD, Action.WITHDRAW_APPROVAL, Action.MANAGE_PHASE_IN}:
         return ALLOW if Role.GROUP_ADMIN in group_roles else deny("access.group_admin_required")
     if action == Action.VIEW_AUDIT_LOG:
         return ALLOW if group_roles & {Role.GROUP_ADMIN, Role.AUDITOR} else deny("access.audit_log_not_allowed")
