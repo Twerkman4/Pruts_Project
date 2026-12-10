@@ -104,6 +104,15 @@ The ESRS datapoints are not stored in the database. They are read from `referenc
 | Target | E1-6 / GDR-T and E1 par. 24 | section, name, relation, absolute / intensity, unit, denominator, scope, methodology, required by law, scenarios, science based, GHG target, scopes 1/2/3, scope 2 method, shares, diverging coverage and gases, three par. 24 c statements, linked policies, actions and IROs |
 | TargetValue | Baseline (one), milestones and target values | target, kind, year, value, source (or the approved run it came from) |
 
+## Consolidation tree and "applies to" (step 09)
+
+- `tenancy.ConsolidationUnit`: group, name (unique per group), optional parent unit. A sub-consolidation holds no data; its figures are the sum of the entities under it. `clean()` refuses a parent from another group and any cycle.
+- `tenancy.Entity.unit`: optional; empty means directly under the group. The old `parent_entity` field stays unused.
+- `materiality.SubTopicAssessment`: `applies_to_all` (default true), `applies_to_units` and `applies_to_entities` (many-to-many). Changeable only while the DMA is a draft. The approval record stores `scope` = `{all, units, entities}` per material sub-topic.
+- `datarequests.DataRequest.scopes`: the scopes of the approved DMA, copied at start and at update. A unit is resolved at read time, so an entity moved into the unit later also gets the questions.
+- An entity gets a requested question when it is always needed or one of its reason sub-topics applies to the entity (`datarequests.services.applies_to_entity`). Saving an answer to a question that does not apply is refused; the screen answers 404.
+- Emission results per sub-consolidation are summed with the same summary code as the group total.
+
 ## Roles
 
 | Role | Scope | Can |
