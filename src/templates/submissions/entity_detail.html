@@ -52,7 +52,7 @@
 </section>
 </div>
 <aside class="side">
-<div class="panel">
+<div class="panel" id="submit">
   <p>{% t "entity.period" %} <strong>{{ period.name }}</strong> ({{ period.start_date|date:"j M Y" }} – {{ period.end_date|date:"j M Y" }})</p>
   <p>{% t "entity.status" %}
     {% if submission.is_locked %}<span class="badge locked">{% t "entity.status_submitted" %}</span>

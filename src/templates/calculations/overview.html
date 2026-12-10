@@ -19,12 +19,17 @@
 </div>
 
 <h2>{% t "calc.per_entity" %}</h2>
-<table>
+<table class="tree">
   <thead><tr><th>{% t "home.col.entity" %}</th><th>{% t "calc.col.scope1" %}</th><th>{% t "calc.col.scope2_location" %}</th><th>{% t "calc.col.scope2_market" %}</th><th>{% t "calc.col.scope3" %}</th><th>{% t "calc.col.energy" %}</th><th>{% t "calc.col.submitted" %}</th></tr></thead>
   {% for row in per_entity %}
-  <tr><td><a href="{% url 'calculations:entity' row.entity.id %}">{{ row.entity.name }}</a></td>
+  {% if row.unit %}
+  <tr class="subtotal"><td class="depth-{{ row.depth }}"><strong>{{ row.unit.name }}</strong></td>
+    <td>{{ row.summary.scope1 }}</td><td>{{ row.summary.scope2_location }}</td><td>{{ row.summary.scope2_market }}</td><td>{{ row.summary.scope3 }}</td><td>{{ row.summary.energy_total }}</td><td></td></tr>
+  {% else %}
+  <tr><td class="depth-{{ row.depth }}"><a href="{% url 'calculations:entity' row.entity.id %}">{{ row.entity.name }}</a></td>
     <td>{{ row.summary.scope1 }}</td><td>{{ row.summary.scope2_location }}</td><td>{{ row.summary.scope2_market }}</td><td>{{ row.summary.scope3 }}</td><td>{{ row.summary.energy_total }}</td>
     <td>{% if row.submitted %}<span class="badge ok">{% t "calc.yes" %}</span>{% else %}<span class="badge">{% t "calc.no" %}</span>{% endif %}</td></tr>
+  {% endif %}
   {% empty %}<tr><td colspan="7">{% t "calc.no_results" %}</td></tr>{% endfor %}
 </table>
 
