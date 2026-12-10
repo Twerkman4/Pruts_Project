@@ -1,7 +1,10 @@
 from decimal import Decimal
 
 from django.core.validators import MaxValueValidator, MinValueValidator
+from django.core.exceptions import ValidationError
 from django.db import models
+
+from core.texts import t
 
 
 class Tenant(models.Model):
@@ -40,6 +43,43 @@ class ReportingGroup(models.Model):
         return self.name
 
 
+class ConsolidationUnit(models.Model):
+    """A sub-consolidation in the group's tree (for example one business line). It holds no data of its own:
+    its figures are the sum of the entities under it. A unit can hang under another unit (SPEC 5.1)."""
+
+    group = models.ForeignKey(ReportingGroup, on_delete=models.PROTECT, related_name="units")
+    name = models.CharField(max_length=200)
+    parent = models.ForeignKey("self", null=True, blank=True, on_delete=models.PROTECT, related_name="children")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["group", "name"], name="unique_unit_name_per_group")]
+
+    def clean(self):
+        if self.parent_id is not None:
+            if self.parent.group_id != self.group_id:
+                raise ValidationError({"parent": t("consolidation.error.parent_other_group")})
+            node = self.parent
+            while node is not None:  # no unit may end up under itself
+                if self.pk is not None and node.pk == self.pk:
+                    raise ValidationError({"parent": t("consolidation.error.cycle")})
+                node = node.parent
+
+    def ancestors(self):
+        node, out = self.parent, []
+        while node is not None:
+            out.append(node)
+            node = node.parent
+        return out
+
+    @property
+    def tenant_id(self):
+        return self.group.tenant_id
+
+    def __str__(self):
+        return self.name
+
+
 class Entity(models.Model):
     group = models.ForeignKey(ReportingGroup, on_delete=models.PROTECT, related_name="entities")
     name = models.CharField(max_length=200)
@@ -58,6 +98,7 @@ class Entity(models.Model):
     parent_entity = models.ForeignKey(
         "self", null=True, blank=True, on_delete=models.PROTECT, related_name="child_entities"
     )
+    unit = models.ForeignKey(ConsolidationUnit, null=True, blank=True, on_delete=models.PROTECT, related_name="entities")
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -69,6 +110,14 @@ class Entity(models.Model):
                 name="entity_ownership_share_between_0_and_100",
             ),
         ]
+
+    def clean(self):
+        if self.unit_id is not None and self.unit.group_id != self.group_id:
+            raise ValidationError({"unit": t("consolidation.error.unit_other_group")})
+
+    def units(self):
+        """The units this entity sits in, nearest first."""
+        return [self.unit, *self.unit.ancestors()] if self.unit_id else []
 
     @property
     def tenant_id(self):

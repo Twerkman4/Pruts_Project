@@ -1,0 +1,31 @@
+{% extends "patterns/list.html" %}
+{% block title %}{% t "consolidation.title" %}{% endblock %}
+{% block breadcrumbs %}<span class="sep">/</span><span>{% t "nav.section.admin" %}</span><span class="sep">/</span><span>{% t "consolidation.title" %}</span>{% endblock %}
+{% block page_title %}{% t "consolidation.title" %}{% endblock %}
+{% block commands %}<a class="button" href="#add">{% t "consolidation.add_unit" %}</a><a class="button secondary" href="{% url 'tenancy:entity_list' group.id %}">{% t "nav.entities" %}</a>{% endblock %}
+{% block page_help %}<p class="help">{% t "consolidation.help" %}</p>{% endblock %}
+{% block list %}
+<table class="tree">
+  <thead><tr><th>{% t "consolidation.col.name" %}</th><th>{% t "consolidation.col.type" %}</th><th></th></tr></thead>
+  <tbody>
+  <tr><td><strong>{{ group.name }}</strong></td><td>{% t "consolidation.type.group" %}</td><td></td></tr>
+  {% for row in rows %}
+  <tr>
+    <td class="depth-{{ row.depth }}">{% if row.unit %}<strong>{{ row.unit.name }}</strong>{% else %}{{ row.entity.name }}{% endif %}</td>
+    <td>{% if row.unit %}{% t "consolidation.type.unit" %}{% else %}{% t "consolidation.type.entity" %}{% endif %}</td>
+    <td>{% if row.unit %}<a href="{% url 'tenancy:unit_edit' group.id row.unit.id %}">{% t "action.edit" %}</a>{% else %}<a href="{% url 'tenancy:entity_edit' group.id row.entity.id %}">{% t "action.edit" %}</a>{% endif %}</td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}
+{% block after_list %}
+<section class="panel" id="add">
+  <h2>{% t "consolidation.add_unit" %}</h2>
+  <p class="helptext">{% t "consolidation.add_unit_help" %}</p>
+  <form method="post">{% csrf_token %}
+    {% include "form_fields.html" %}
+    <button type="submit">{% t "consolidation.add_unit" %}</button>
+  </form>
+</section>
+{% endblock %}

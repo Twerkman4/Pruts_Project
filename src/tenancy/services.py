@@ -4,9 +4,10 @@ from access.policy import Action, require
 from audit.models import AuditAction
 from audit.services import record, snapshot
 
-from .models import Entity, PeriodStatus, ReportingPeriod
+from .models import ConsolidationUnit, Entity, PeriodStatus, ReportingPeriod
 
-ENTITY_FIELDS = ["name", "country", "local_currency", "legal_identifier", "is_active", "ownership_share", "parent_entity"]
+ENTITY_FIELDS = ["name", "country", "local_currency", "legal_identifier", "is_active", "ownership_share", "parent_entity", "unit"]
+UNIT_FIELDS = ["name", "parent"]
 PERIOD_FIELDS = ["name", "start_date", "end_date", "status", "esrs_version"]
 
 
@@ -60,3 +61,30 @@ def set_period_status(actor, period, status):
     period.save(update_fields=["status"])
     record(AuditAction.UPDATE, actor=actor, obj=period, old=old, new=snapshot(period, PERIOD_FIELDS))
     return period
+
+
+# Consolidation tree (SPEC 5.1) ------------------------------------------------------------------------
+
+@transaction.atomic
+def create_unit(actor, group, name, parent=None):
+    require(actor, Action.MANAGE_ENTITIES, group)
+    unit = ConsolidationUnit(group=group, name=(name or "").strip(), parent=parent)
+    unit.full_clean()
+    unit.save()
+    record(AuditAction.CREATE, actor=actor, obj=unit, new=snapshot(unit, UNIT_FIELDS))
+    return unit
+
+
+@transaction.atomic
+def update_unit(actor, unit, **fields):
+    require(actor, Action.MANAGE_ENTITIES, unit.group)
+    unit = ConsolidationUnit.objects.select_for_update().get(pk=unit.pk)
+    old = snapshot(unit, UNIT_FIELDS)
+    for name, value in fields.items():
+        if name not in UNIT_FIELDS:
+            raise ValueError(f"Field {name} cannot be changed here.")
+        setattr(unit, name, value.strip() if name == "name" else value)
+    unit.full_clean()
+    unit.save()
+    record(AuditAction.UPDATE, actor=actor, obj=unit, old=old, new=snapshot(unit, UNIT_FIELDS))
+    return unit
