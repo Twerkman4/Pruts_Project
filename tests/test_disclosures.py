@@ -112,6 +112,12 @@ def _complete(fx, section, dma):
     services.set_no_items_reason(admin, section, "actions", "No key actions yet; planned for 2028.")
     target = services.save_item(admin, section, Target, _target_fields(), {})
     services.add_target_value(admin, target, "target", 2030, Decimal("150"), "Board decision")
+    from esrs import catalogue as esrs_catalogue
+    from esrs import services as esrs_services
+
+    for d in esrs_services.group_asked("E1"):  # E1-8 to E1-11 on the page "Other E1 disclosures"
+        for part in esrs_catalogue.ask_of(d)[2]:
+            esrs_services.save_group_answer(admin, section.period, d["id"], part, not_applicable=True, reason="Not material for us.")
     return target
 
 
