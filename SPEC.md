@@ -1,6 +1,6 @@
 # SPEC: CSRD-rapportagetool
 
-**Status:** concept v0.4 · **Eigenaar:** Thimo · **Laatst bijgewerkt:** 9 december 2026
+**Status:** concept v0.5 · **Eigenaar:** Thimo · **Laatst bijgewerkt:** 9 december 2026
 **Taal van dit document:** Nederlands (werkdocument). **Taal van de tool:** Engels (zie sectie 2 en 8).
 
 > Dit document is de enige bron van waarheid voor de tool. Wat hier niet staat, bouwen we niet.
@@ -75,6 +75,23 @@ Onderwerpen volgens de ESRS-structuur: ESRS 2 (algemeen), E1 klimaat, E2 vervuil
 - **Besloten (9 december 2026):** financial control. Elke entiteit valt voor 100% onder financial control. Entiteiten krijgen hierover geen vragen.
 - Het datamodel bewaart de consolidatiemethode per groep en een eigendomsaandeel per entiteit (standaard 100%), zodat latere klanten een andere situatie kunnen vastleggen.
 - Entiteitenstructuur: plat (groep en entiteiten), met een veld voor een moederentiteit zodat een hiërarchie later mogelijk is.
+
+### 5.2 Dubbele materialiteit (DMA)
+
+*Akkoord opdrachtgever, 9 december 2026.*
+
+- De DMA wordt door de groep ingevuld, per verslagperiode. Entiteiten zien en doen niets in de DMA.
+- Basis is de lijst met topics en sub-topics uit ESRS 1 Appendix A (de versie die bij de verslagperiode hoort). De lijst wordt uit de officiële tekst geladen, niet uit het geheugen van een AI-model. Voor Gedelegeerde Verordening (EU) 2026/1563: 10 topics en 37 sub-topics; S1 en S2 worden apart beoordeeld.
+- De groep kan entity-specific topics toevoegen (ESRS 1 par. 11), met een naam en een korte omschrijving.
+- Per sub-topic legt de groep vast: impact materiality-score (1 tot 5), financial materiality-score (1 tot 5), onderbouwing (verplicht), bronnen (bijvoorbeeld workshopverslag, als bijlage) en optioneel de onderliggende impacts, risks en opportunities (IRO's). De scores worden per sub-topic gegeven; IRO's zijn onderbouwing en hebben geen eigen score.
+- Elke score heeft een vaste omschrijving in de tool, gebaseerd op de criteria van ESRS 1 (impact: scale, scope, irremediable character en likelihood; financieel: omvang en kans van het financiële effect). Die omschrijving wordt bij de goedkeuring mee bewaard.
+- Per IRO: korte omschrijving, type (impact, risk of opportunity), bij impacts actual of potential en positive of negative, plek in de keten (own operations, upstream, downstream) en tijdshorizon (short, medium, long term).
+- De groep legt per periode één drempel per dimensie vast; standaard 3. Een sub-topic is materieel als ten minste één score de drempel haalt of overschrijdt. De tool berekent dit; de gebruiker kan het niet met de hand overschrijven.
+- Een topic is materieel als ten minste één sub-topic materieel is.
+- Alleen de groepsadmin vult de DMA in (de sustainability reporting specialist krijgt die rol). De groepsreviewer en de auditor kunnen de DMA lezen, niet wijzigen.
+- Goedkeuring: de groepsadmin keurt de DMA goed, met datum en optioneel het besluit van het MT als bijlage. Daarna is de DMA voor die periode vergrendeld. Heropenen kan alleen door de groepsadmin, met reden.
+- Elke wijziging (score, onderbouwing, drempel, IRO, goedkeuring, heropening) staat in de audit trail.
+- De tool toont de uitkomst als lijst van materiële topics en sub-topics, en als matrix (impact tegen financieel).
 
 ## 6. Emissieberekening: regels
 
@@ -214,3 +231,4 @@ Alle AI-voorstellen zijn herkenbaar als voorstel en worden gelogd.
 | 2026-12-09 | 0.2 | Tool volledig Engels (UI, toelichtingen, glossary, AI-uitleg); taalbestanden i.p.v. hardcoded tekst; Engelse ESRS/GHG-termen als standaard; open vraag 6 aangepast | Claude + [naam] |
 | 2026-12-09 | 0.3 | Bevestigd: 50 gelijktijdige gebruikers, EU-hosting, laptop (mobiel niet vereist), buiten-scope fase 1 akkoord; aannames/open punten in sectie 8 en 9 afgesloten; twee klaar-criteria toegevoegd | Claude + [naam] |
 | 2026-12-09 | 0.4 | Besluiten 9 december: DMA vóór volledige E1-berekening; DMA, IRO's, policies, actions en targets door de groep; financial control 100% voor alle entiteiten; platte structuur met uitbreidingsveld; tijdelijk wachtwoord plus verplichte 2FA; één periode per groep; auditor ziet hele groep; Django/PostgreSQL; tenant-laag, bewijsbestanden, factorversies; ESRS 2026/1563 en Cornerstone-analyse in sectie 3 | Claude + Thimo |
+| 2026-12-09 | 0.5 | Sectie 5.2 Dubbele materialiteit toegevoegd: ESRS 1 Appendix A, scores 1-5 per sub-topic voor impact en financieel, drempel standaard 3, IRO's als onderbouwing, alleen groepsadmin vult in, goedkeuring en vergrendeling | Claude + Thimo |

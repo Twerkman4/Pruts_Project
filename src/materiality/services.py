@@ -1,0 +1,282 @@
+"""All changes to the DMA go through these functions. Each one checks access and writes the audit log."""
+
+from dataclasses import dataclass, field
+
+from django.db import transaction
+from django.utils import timezone
+
+from access.policy import Action, require
+from audit.models import AuditAction
+from audit.services import record
+from core.texts import t
+
+from .catalogue import catalogue_for
+from .models import (
+    IRO,
+    AssessmentStatus,
+    EntitySpecificTopic,
+    MaterialityAssessment,
+    SubTopic,
+    SubTopicAssessment,
+)
+
+SCORES = range(1, 6)
+
+
+class DMARuleError(ValueError):
+    """Raised with a language-file key."""
+
+
+def _check_score(value, key):
+    if value is None:
+        return None
+    if isinstance(value, bool) or not isinstance(value, int) or value not in SCORES:
+        raise DMARuleError(key)
+    return value
+
+
+def is_material(impact_score, financial_score, impact_threshold, financial_threshold):
+    """Double materiality: material when at least one score reaches its threshold. None when not scored yet."""
+    if impact_score is None or financial_score is None:
+        return None
+    return impact_score >= impact_threshold or financial_score >= financial_threshold
+
+
+def item_is_material(item, assessment=None):
+    assessment = assessment or item.assessment
+    return is_material(item.impact_score, item.financial_score, assessment.impact_threshold, assessment.financial_threshold)
+
+
+def _item_snapshot(item):
+    return {"impact_score": item.impact_score, "financial_score": item.financial_score, "justification": item.justification}
+
+
+def _iro_snapshot(iro):
+    return {
+        "item": iro.item.code,
+        "description": iro.description,
+        "iro_type": iro.iro_type,
+        "actuality": iro.actuality,
+        "effect": iro.effect,
+        "value_chain_location": iro.value_chain_location,
+        "time_horizon": iro.time_horizon,
+    }
+
+
+@transaction.atomic
+def start_assessment(actor, group, period):
+    require(actor, Action.EDIT_DMA, group, period)
+    existing = MaterialityAssessment.objects.filter(period=period).first()
+    if existing is not None:
+        return existing
+    catalogue = catalogue_for(period)
+    if catalogue is None:
+        raise DMARuleError("dma.error.no_catalogue")
+    assessment = MaterialityAssessment(group=group, period=period, catalogue=catalogue)
+    assessment.full_clean()
+    assessment.save()
+    sub_topics = SubTopic.objects.filter(topic__catalogue=catalogue)
+    SubTopicAssessment.objects.bulk_create([SubTopicAssessment(assessment=assessment, sub_topic=s) for s in sub_topics])
+    record(
+        AuditAction.CREATE,
+        actor=actor,
+        obj=assessment,
+        new={
+            "period": period.name,
+            "catalogue": str(catalogue),
+            "impact_threshold": assessment.impact_threshold,
+            "financial_threshold": assessment.financial_threshold,
+            "sub_topics": sub_topics.count(),
+        },
+    )
+    return assessment
+
+
+@transaction.atomic
+def set_thresholds(actor, assessment, impact_threshold, financial_threshold):
+    require(actor, Action.EDIT_DMA, assessment.group, assessment.period)
+    _check_score(impact_threshold, "dma.error.threshold_range")
+    _check_score(financial_threshold, "dma.error.threshold_range")
+    if impact_threshold is None or financial_threshold is None:
+        raise DMARuleError("dma.error.threshold_range")
+    assessment = MaterialityAssessment.objects.select_for_update().get(pk=assessment.pk)
+    old = {"impact_threshold": assessment.impact_threshold, "financial_threshold": assessment.financial_threshold}
+    assessment.impact_threshold = impact_threshold
+    assessment.financial_threshold = financial_threshold
+    assessment.save(update_fields=["impact_threshold", "financial_threshold"])
+    record(AuditAction.UPDATE, actor=actor, obj=assessment, old=old, new={"impact_threshold": impact_threshold, "financial_threshold": financial_threshold})
+    return assessment
+
+
+@transaction.atomic
+def assess_item(actor, item, impact_score, financial_score, justification):
+    assessment = item.assessment
+    require(actor, Action.EDIT_DMA, assessment.group, assessment.period)
+    _check_score(impact_score, "dma.error.score_range")
+    _check_score(financial_score, "dma.error.score_range")
+    if impact_score is None or financial_score is None:
+        raise DMARuleError("dma.error.score_range")
+    justification = (justification or "").strip()
+    if not justification:
+        raise DMARuleError("dma.error.justification_required")
+    item = SubTopicAssessment.objects.select_for_update().get(pk=item.pk)
+    old = _item_snapshot(item)
+    item.impact_score, item.financial_score, item.justification = impact_score, financial_score, justification
+    item.updated_by = actor
+    item.save()
+    record(AuditAction.UPDATE, actor=actor, obj=item, old=old, new=_item_snapshot(item))
+    return item
+
+
+@transaction.atomic
+def add_entity_specific_topic(actor, assessment, name, description):
+    require(actor, Action.EDIT_DMA, assessment.group, assessment.period)
+    name, description = (name or "").strip(), (description or "").strip()
+    if not name or not description:
+        raise DMARuleError("dma.error.entity_specific_fields")
+    topic = EntitySpecificTopic.objects.create(assessment=assessment, name=name, description=description)
+    item = SubTopicAssessment.objects.create(assessment=assessment, entity_specific_topic=topic)
+    record(AuditAction.CREATE, actor=actor, obj=topic, new={"name": name, "description": description})
+    return item
+
+
+@transaction.atomic
+def add_iro(actor, item, **fields):
+    assessment = item.assessment
+    require(actor, Action.EDIT_DMA, assessment.group, assessment.period)
+    iro = IRO(item=item, **fields)
+    iro.description = (iro.description or "").strip()
+    if not iro.description:
+        raise DMARuleError("dma.iro.error.description_required")
+    from django.core.exceptions import ValidationError
+
+    try:
+        iro.full_clean()
+    except ValidationError as exc:
+        messages = [m for msgs in exc.message_dict.values() for m in msgs]
+        key = next((m for m in messages if m.startswith("dma.")), "dma.iro.error.invalid")
+        raise DMARuleError(key) from exc
+    iro.save()
+    record(AuditAction.CREATE, actor=actor, obj=iro, new=_iro_snapshot(iro))
+    return iro
+
+
+@transaction.atomic
+def delete_iro(actor, iro):
+    assessment = iro.item.assessment
+    require(actor, Action.EDIT_DMA, assessment.group, assessment.period)
+    record(AuditAction.DELETE, actor=actor, obj=iro, old=_iro_snapshot(iro))
+    iro.delete()
+
+
+def scale_descriptions():
+    return {
+        "impact": {str(n): t(f"dma.scale.impact.{n}") for n in SCORES},
+        "financial": {str(n): t(f"dma.scale.financial.{n}") for n in SCORES},
+    }
+
+
+@dataclass
+class TopicResult:
+    code: str
+    name: str
+    items: list = field(default_factory=list)
+
+    @property
+    def is_material(self):
+        return any(r["material"] for r in self.items)
+
+
+def results(assessment):
+    """Per topic: every item with its scores and whether it is material. Entity-specific topics come last."""
+    items = (
+        assessment.items.select_related("sub_topic__topic", "entity_specific_topic")
+        .prefetch_related("iros")
+        .order_by("sub_topic__topic__order", "sub_topic__order", "entity_specific_topic_id")
+    )
+    topics: dict[str, TopicResult] = {}
+    for item in items:
+        if item.sub_topic_id:
+            key, name = item.sub_topic.topic.code, item.sub_topic.topic.name
+        else:
+            key, name = "ES", t("dma.entity_specific.topic_name")
+        topic = topics.setdefault(key, TopicResult(code=key, name=name))
+        topic.items.append(
+            {
+                "item": item,
+                "code": item.code,
+                "name": item.name,
+                "impact": item.impact_score,
+                "financial": item.financial_score,
+                "material": bool(item_is_material(item, assessment)),
+                "scored": item.impact_score is not None and item.financial_score is not None,
+                "complete": item.is_complete,
+                "iro_count": len(item.iros.all()),
+            }
+        )
+    return list(topics.values())
+
+
+def matrix(assessment):
+    """5 x 5 grid. Rows: impact score 5 down to 1. Columns: financial score 1 to 5. Each cell lists item codes."""
+    cells = {(i, f): [] for i in SCORES for f in SCORES}
+    for item in assessment.items.select_related("sub_topic"):
+        if item.impact_score is not None and item.financial_score is not None:
+            cells[(item.impact_score, item.financial_score)].append(item.code)
+    rows = []
+    for i in reversed(SCORES):
+        row = []
+        for f in SCORES:
+            row.append(
+                {
+                    "impact": i,
+                    "financial": f,
+                    "codes": cells[(i, f)],
+                    "material": i >= assessment.impact_threshold or f >= assessment.financial_threshold,
+                }
+            )
+        rows.append({"impact": i, "cells": row})
+    return rows
+
+
+@transaction.atomic
+def approve(actor, assessment):
+    require(actor, Action.APPROVE_DMA, assessment.group, assessment.period)
+    assessment = MaterialityAssessment.objects.select_for_update().get(pk=assessment.pk)
+    incomplete = [item.code for item in assessment.items.select_related("sub_topic") if not item.is_complete]
+    if incomplete:
+        raise DMARuleError("dma.error.incomplete")
+    snapshot = {
+        "scale": scale_descriptions(),
+        "impact_threshold": assessment.impact_threshold,
+        "financial_threshold": assessment.financial_threshold,
+        "catalogue": {"esrs_version": assessment.catalogue.esrs_version, "file_sha256": assessment.catalogue.file_sha256},
+        "results": [
+            {"code": r["code"], "impact": r["impact"], "financial": r["financial"], "material": r["material"]}
+            for topic in results(assessment)
+            for r in topic.items
+        ],
+    }
+    assessment.status = AssessmentStatus.APPROVED
+    assessment.approved_by = actor
+    assessment.approved_at = timezone.now()
+    assessment.approval_record = snapshot
+    assessment.save(update_fields=["status", "approved_by", "approved_at", "approval_record"])
+    record(AuditAction.APPROVE, actor=actor, obj=assessment, old={"status": "draft"}, new={"status": "approved", **snapshot})
+    return assessment
+
+
+@transaction.atomic
+def reopen(actor, assessment, reason):
+    reason = (reason or "").strip()
+    if not reason:
+        raise DMARuleError("submission.error.reason_required")
+    require(actor, Action.REOPEN_DMA, assessment.group, assessment.period)
+    assessment = MaterialityAssessment.objects.select_for_update().get(pk=assessment.pk)
+    assessment.status = AssessmentStatus.DRAFT
+    assessment.reopened_by = actor
+    assessment.reopened_at = timezone.now()
+    assessment.reopen_reason = reason
+    assessment.save(update_fields=["status", "reopened_by", "reopened_at", "reopen_reason"])
+    record(AuditAction.REOPEN, actor=actor, obj=assessment, old={"status": "approved"}, new={"status": "draft"}, reason=reason)
+    return assessment

@@ -17,6 +17,7 @@ def home(request):
                 "entities": entities_visible_to(user, group),
                 "is_admin": bool(decide(user, Action.MANAGE_USERS, group)),
                 "can_view_log": bool(decide(user, Action.VIEW_AUDIT_LOG, group)),
+                "can_view_dma": bool(decide(user, Action.VIEW_DMA, group)),
             }
         )
     roles = RoleAssignment.objects.active().filter(user=user).select_related("group", "entity").order_by("group__name", "role")
