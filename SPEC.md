@@ -1,6 +1,6 @@
 # SPEC: CSRD-rapportagetool
 
-**Status:** concept v0.13 · **Eigenaar:** Thimo · **Laatst bijgewerkt:** 10 december 2026
+**Status:** concept v0.14 · **Eigenaar:** Thimo · **Laatst bijgewerkt:** 10 december 2026
 **Taal van dit document:** Nederlands (werkdocument). **Taal van de tool:** Engels (zie sectie 2 en 8).
 
 > Dit document is de enige bron van waarheid voor de tool. Wat hier niet staat, bouwen we niet.
@@ -238,6 +238,8 @@ Alle AI-voorstellen zijn herkenbaar als voorstel en worden gelogd.
 - **Formaten:** datums als 31 Dec 2026 of ISO (2026-12-31), geen dubbelzinnige notatie; getallen met punt als decimaalteken en duidelijke eenheid bij elk invoerveld (kWh, litres, EUR).
 - **Apparaten:** de tool is ontworpen voor gebruik op een **laptop** (moderne desktopbrowsers, bijvoorbeeld Chrome, Edge, Firefox, Safari). Mobiel gebruik is geen eis en wordt niet getest of geoptimaliseerd (bevestigd door opdrachtgever). Basisregels voor toegankelijkheid blijven gelden: goed leesbaar contrast, bediening met toetsenbord, duidelijke foutmeldingen.
 - **Schermopbouw:** zakelijke layout met linker navigatie, broodkruimels en opdrachtbalk; drie vaste patronen (lijstpagina, detailformulier met zijpaneel, werkbank met stappenbalk). Eigen rustige stijl zonder merkelementen van andere pakketten. Statuskleuren alleen voor status (akkoord opdrachtgever, 10 december 2026).
+- **Menu-indeling (besloten 10 december 2026, step 11):** het menu en de stappenbalk volgen de volgorde van de simplified ESRS (2026/1563). Eerst *General disclosures (ESRS 2)* met de dubbele materialiteit (ESRS 2 IRO-1), dan per topic de onderdelen in de volgorde van de disclosure requirements. Voor *Climate change (E1)*: E1-1 tot en met E1-6 (groep), de datauitvraag, *Energy and emissions* (E1-7 en E1-8) en de scope 3-bedragen als onderdeel van E1-8. Review en goedkeuring staan als laatste blok, omdat ze over het hele rapport gaan. Broodkruimels en paginatitels noemen dezelfde ESRS-verwijzing.
+- **Entiteiten in het menu:** gebruikers met een groepsrol zien de entiteiten standaard niet in het menu. Met een schakelaar (*Show/Hide*) zetten ze de lijst aan; de keuze wordt per gebruiker bewaard en gelogd. Een geopende entiteit staat altijd in het menu. Entiteitsgebruikers zien altijd alleen hun eigen entiteiten. Dit verandert geen rechten.
 - **Prestaties:** ten minste **50 gelijktijdige gebruikers** zonder merkbare vertraging (bevestigd door opdrachtgever). Wordt getest met een belastingtest voordat fase 1 als klaar geldt. Grote uploads (grootboekexport) mogen op de achtergrond verwerkt worden, met een duidelijke voortgangsmelding.
 
 ## 9. Buiten scope (fase 1)
@@ -337,3 +339,4 @@ Alle AI-voorstellen zijn herkenbaar als voorstel en worden gelogd.
 | 2026-12-10 | 0.11 | Sectie 8: schermopbouw toegevoegd (zakelijke layout met linker navigatie, broodkruimels en opdrachtbalk, drie patronen, statuskleuren alleen voor status); geen wijziging in functies of rekenregels | Claude + Thimo |
 | 2026-12-10 | 0.12 | Besluiten na vergelijking met de workflow van de opdrachtgever: consolidatieboom met sub-consolidaties (5.1), "geldt voor" per materieel sub-topic (5.2) en vragen alleen voor entiteiten waarvoor het sub-topic geldt (5.3), stappenbalk per entiteit, intercompany-instructie (6.3) en open vraag 9; scoring blijft per sub-topic; waardeketen, plausibiliteitscontroles en auditdossier-export later; ESRS 2 en overige topics in latere stappen (9) | Claude + Thimo |
 | 2026-12-10 | 0.13 | Sectie 5.3: invulscherm per thema (één raster per thema met het profiel bovenaan, alles-of-niets opslaan) en Calculate als voorlopige berekening per entiteit (niet opgeslagen, geen rekenrun); geen wijziging in rekenregels | Claude + Thimo |
+| 2026-12-10 | 0.14 | Sectie 8: menu en stappenbalk in de volgorde van de simplified ESRS (ESRS 2, dan E1-1 tot en met E1-8, dan review); scope 3 en emissies onder E1; schakelaar *Show entities* voor groepsrollen, standaard uit; geen wijziging in functies, rechten of rekenregels | Claude + Thimo |

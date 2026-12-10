@@ -1,6 +1,6 @@
 {% extends "patterns/workbench.html" %}
 {% block title %}{{ code }}{% endblock %}
-{% block breadcrumbs %}<span class="sep">/</span><span>{% t "nav.section.reporting" %}</span><span class="sep">/</span><a href="{% url 'disclosures:overview' group.id %}?period={{ period.id }}">{% t "disclosures.title" %}</a><span class="sep">/</span><a href="{% url 'disclosures:items' group.id period.id kind %}">{{ code }}</a>{% endblock %}
+{% block breadcrumbs %}<span class="sep">/</span><span>{% t "nav.section.e1" %}</span><span class="sep">/</span><a href="{% url 'disclosures:overview' group.id %}?period={{ period.id }}">{% t "disclosures.title" %}</a><span class="sep">/</span><a href="{% url 'disclosures:items' group.id period.id kind %}">{{ code }}</a>{% endblock %}
 {% block page_title %}{{ code }} {% if item %}{{ item.name }}{% else %}{% t "disclosures.add."|add:kind %}{% endif %}{% endblock %}
 {% block commands %}{% if item and kind == "targets" %}<a class="button" href="{% url 'disclosures:target' group.id period.id item.id %}">{% t "disclosures.progress.values" %}</a>{% endif %}<a class=<form method="post" class="panel">{% csrf_token %}
   {% include "form_fields.html" %}

@@ -45,16 +45,19 @@ def _steps(group, path):
         done["emissions"] = period.calculation_runs.exists()
         done["review"] = PeriodApproval.objects.filter(period=period, status=ApprovalStatus.APPROVED).exists()
         done["e1"] = DisclosureSection.objects.filter(period=period, status=SectionStatus.APPROVED).exists()
+    # Order of the simplified ESRS (2026/1563): ESRS 2 first, then the topic E1 in the order of its disclosure
+    # requirements, then the approval of the whole report (SPEC 8).
     steps = [
         ("dma", "nav.dma", reverse("materiality:overview", args=[group.id])),
-        ("request", "nav.data_request", reverse("datarequests:overview", args=[group.id])),
-        ("scope3", "nav.scope3", reverse("scope3:overview", args=[group.id])),
-        ("emissions", "nav.emissions", reverse("calculations:overview", args=[group.id])),
-        ("review", "nav.review", reverse("review:group", args=[group.id])),
         ("e1", "nav.e1", reverse("disclosures:overview", args=[group.id])),
+        ("request", "nav.data_request", reverse("datarequests:overview", args=[group.id])),
+        ("emissions", "nav.emissions", reverse("calculations:overview", args=[group.id])),
+        ("scope3", "nav.scope3", reverse("scope3:overview", args=[group.id])),
+        ("review", "nav.review", reverse("review:group", args=[group.id])),
     ]
     return [
-        {"key": key, "number": n, "label": label, "url": url, "done": done.get(key, False), "current": path.startswith(url)}
+        {"key": key, "number": n, "label": label, "short": f"step.{key}", "url": url, "done": done.get(key, False),
+         "current": path.startswith(url)}
         for n, (key, label, url) in enumerate(steps, start=1)
     ]
 
@@ -79,14 +82,10 @@ def _entity_steps(entity, path):
         done["submitted"] = bool(energy and energy.is_locked)
         done["reviewed"] = review_status(entity, period) == ReviewStatus.REVIEWED
     detail = reverse("submissions:entity_detail", args=[entity.id])
-    from datarequests.grid import PROFILE_TOPIC, topics_for
+    from datarequests.grid import PROFILE_TOPIC
 
     grid_prefix = reverse("datarequests:topic", args=[entity.id, PROFILE_TOPIC]).removesuffix(f"{PROFILE_TOPIC}/")
-    questions_url, on_grid = detail, path.startswith(grid_prefix)
-    if request is not None:
-        topics = [t for t in topics_for(request, entity) if t != PROFILE_TOPIC]
-        if topics:  # the step opens the input grid of the first topic (SPEC 5.3, step 10)
-            questions_url = reverse("datarequests:topic", args=[entity.id, topics[0]])
+    questions_url, on_grid = _grid_url(entity), path.startswith(grid_prefix)
     steps = [
         ("questions", "entity.step.questions", questions_url, path == detail or on_grid),
         ("scope3", "entity.step.scope3", reverse("scope3:entity", args=[entity.id]), None),
@@ -112,23 +111,31 @@ def layout(request):
         return context
     context["layout_period"] = current_period(group)
     if decide(user, Action.VIEW_DMA, group):
-        nav.append({"section": "nav.section.reporting", "links": [_link(s["label"], s["url"], path) for s in _steps(group, path)]})
+        links = {s["key"]: _link(s["label"], s["url"], path) for s in _steps(group, path)}
+        links["scope3"]["sub"] = True  # scope 3 amounts are part of the GHG emissions (E1-8)
+        nav.append({"section": "nav.section.esrs2", "links": [links["dma"]]})
+        nav.append({"section": "nav.section.e1", "links": [links[k] for k in ("e1", "request", "emissions", "scope3")]})
+        nav.append({"section": "nav.section.approval", "links": [links["review"]]})
         context["layout_steps_factory"] = lambda: _steps(group, path)
     if entity is not None:  # on an entity's pages, the step bar shows where that entity stands
         context["layout_steps_factory"] = lambda: _entity_steps(entity, path)
     entities = list(entities_visible_to(user, group))
-    if entities:
+    has_group_role = bool(decide(user, Action.VIEW_GROUP, group))
+    if has_group_role and not user.show_entities:  # group roles choose whether the menu lists the entities (SPEC 8)
+        entities = [entity] if entity is not None else []
+    if entities or has_group_role:
         links = []
         for e in entities:
             base = reverse("submissions:entity_detail", args=[e.id])
             links.append(_link_entity(e, base, path))
             if entity is not None and entity.id == e.id:
                 links += [
+                    _link("nav.entity_grid", _grid_url(e), path, sub=True),
                     _link("nav.entity_scope3", reverse("scope3:entity", args=[e.id]), path, sub=True),
                     _link("nav.entity_emissions", reverse("calculations:entity", args=[e.id]), path, sub=True),
                     _link("nav.entity_review", reverse("review:entity", args=[e.id]), path, sub=True),
                 ]
-        nav.append({"section": "nav.section.entities", "links": links})
+        nav.append({"section": "nav.section.entities", "links": links, "toggle": has_group_role, "showing": user.show_entities})
     admin_links = []
     if decide(user, Action.MANAGE_USERS, group):
         admin_links += [
@@ -142,6 +149,18 @@ def layout(request):
     if admin_links:
         nav.append({"section": "nav.section.admin", "links": admin_links})
     return context
+
+
+def _grid_url(entity):
+    """The input grid of the first topic of the entity, or the entity page when there is no data request yet."""
+    from datarequests.grid import PROFILE_TOPIC, topics_for
+    from datarequests.services import current_request
+
+    request = current_request(entity.group)
+    topics = [t for t in topics_for(request, entity) if t != PROFILE_TOPIC] if request else []
+    if topics:
+        return reverse("datarequests:topic", args=[entity.id, topics[0]])
+    return reverse("submissions:entity_detail", args=[entity.id])
 
 
 def _link_entity(entity, url, path):

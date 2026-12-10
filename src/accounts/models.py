@@ -26,6 +26,7 @@ class User(AbstractBaseUser):
     full_name = models.CharField(max_length=200)
     is_active = models.BooleanField(default=True)
     must_change_password = models.BooleanField(default=True)
+    show_entities = models.BooleanField(default=False, help_text="Menu preference for group roles: list every entity in the left menu")
     created_at = models.DateTimeField(auto_now_add=True)
 
     objects = UserManager()

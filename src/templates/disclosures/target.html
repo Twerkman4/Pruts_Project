@@ -1,6 +1,6 @@
 {% extends "patterns/workbench.html" %}
 {% block title %}{{ target.name }}{% endblock %}
-{% block breadcrumbs %}<span class="sep">/</span><span>{% t "nav.section.reporting" %}</span><span class="sep">/</span><a href="{% url 'disclosures:overview' group.id %}?period={{ period.id }}">{% t "disclosures.title" %}</a><span class="sep">/</span><a href="{% url 'disclosures:items' group.id period.id 'targets' %}">{% t "disclosures.crumb.targets" %}</a><span class="sep">/</span><span>{{ target.name }}</span>{% endblock %}
+{% block breadcrumbs %}<span class="sep">/</span><span>{% t "nav.section.e1" %}</span><span class="sep">/</span><a href="{% url 'disclosures:overview' group.id %}?period={{ period.id }}">{% t "disclosures.title" %}</a><span class="sep">/</span><a href="{% url 'disclosures:items' group.id period.id 'targets' %}">{% t "disclosures.crumb.targets" %}</a><span class="sep">/</span><span>{{ target.name }}</span>{% endblock %}
 {% block page_title %}{{ target.name }}{% endblock %}
 {% block commands %}<a class="button" href="{% url 'disclosures:item_edit' group.id period.id 'targets' target.id %}">{% t "disclosures.values.edit_target" %}</a><a class="button secondary" href="{% url 'disclosures:items' group.id period.id 'targets' %}">{% t "nav.back" %}</a>{% endblock %}
 {% block page_help %}<p class="help">{% t "disclosures.values.help" %}</p>{% endblock %}

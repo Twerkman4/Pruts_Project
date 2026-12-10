@@ -1,6 +1,6 @@
 {% extends "patterns/workbench.html" %}
 {% block title %}{% t "datarequest.title" %}{% endblock %}
-{% block breadcrumbs %}<span class="sep">/</span><span>{% t "nav.section.reporting" %}</span><span class="sep">/</span><span>{% t "datarequest.title" %}</span>{% endblock %}
+{% block breadcrumbs %}<span class="sep">/</span><span>{% t "nav.section.e1" %}</span><span class="sep">/</span><span>{% t "datarequest.title" %}</span>{% endblock %}
 {% block page_title %}{% t "datarequest.title" %}{% endblock %}
 {% block commands %}{% if data_request and needs_update and can_manage %}<form method="post" action="{% url 'datarequests:update' group.id %}">{% csrf_token %}<button type="submit">{% t "datarequest.update" %}</button></form>{% endif %}{% endblock %}
 {% block page_help %}<p class="help">{% t "datarequest.help" %}</p>{% endblock %}
