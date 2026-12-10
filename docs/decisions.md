@@ -170,6 +170,12 @@ Each decision has a date, the choice, and the reason. The owner approved all dec
 - **Fixed line numbers:** each fact carries the type and ID of its source row (`ANS-12`, `EMR-40`, `MIX-run-entity-key`), so a row can be traced back and stays the same in each export.
 - **Run choice:** the approved run of the period, else the latest run.
 
+## 2026-12-10 · Consolidation service (step 17, refactor step 2)
+
+- **Totals in one service:** `calculations/consolidation.py`. Screens only format. The same `totals()` makes entity, sub-consolidation and group totals.
+- **100% per subsidiary** (owner decision): the ownership share is stored but not applied; no eliminations.
+- **Energy has one source:** the total and the renewable part come from the E1-7 mix. Before, the summary showed renewable = guarantees of origin + own generation only, which differed from E1-7_04.
+
 ## Open · Hosting
 
 - EU only. Not needed for step 02 (everything runs locally and in CI). Proposal: Scaleway (Amsterdam or Paris), with managed PostgreSQL and S3-compatible object storage for evidence files. Decide before the first test environment.
