@@ -1,0 +1,250 @@
+"""E1 reporting by the group (SPEC 5.5): transition plan, risks and resilience, policies, actions and targets.
+
+The ESRS datapoints themselves are not stored here. They are read from the reference file (see reference.py).
+"""
+
+from django.conf import settings
+from django.core.validators import MaxValueValidator, MinValueValidator
+from django.db import models
+
+from materiality.models import IRO, SubTopic
+from tenancy.models import ReportingGroup, ReportingPeriod
+
+PERCENT = [MinValueValidator(0), MaxValueValidator(100)]
+NOT_NEGATIVE = [MinValueValidator(0)]
+
+
+class SectionStatus(models.TextChoices):
+    DRAFT = "draft", "Draft"
+    APPROVED = "approved", "Approved"
+
+
+class PhaseInCategory(models.TextChoices):
+    """The three phase-in columns of the reference file (ESRS 1 paragraphs 125 to 127)."""
+
+    WAVE_ONE_LARGE = "wave_one_large", "Wave-one, large"
+    WAVE_ONE_OTHER = "wave_one_other", "Wave-one, other"
+    OTHER_UNDERTAKINGS = "other_undertakings", "Other undertakings"
+
+
+class DisclosureSection(models.Model):
+    """The group's E1 disclosures for one reporting period."""
+
+    group = models.ForeignKey(ReportingGroup, on_delete=models.PROTECT, related_name="disclosure_sections")
+    period = models.ForeignKey(ReportingPeriod, on_delete=models.PROTECT, related_name="disclosure_sections")
+    topic_code = models.CharField(max_length=10, default="E1")
+    reference_sha256 = models.CharField(max_length=64)
+    # Questions that decide which datapoints apply. None means: not answered yet.
+    has_transition_plan = models.BooleanField(null=True, blank=True)
+    has_fossil_capex = models.BooleanField(null=True, blank=True)
+    uses_scenario_analysis = models.BooleanField(null=True, blank=True)
+    # Which phase-in column applies. Shown as information only; blank shows all columns.
+    phase_in_category = models.CharField(max_length=20, choices=PhaseInCategory.choices, blank=True)
+    # ESRS 2 paragraph 39 and 52: when the group has no policies, actions or targets.
+    no_policies_reason = models.TextField(blank=True)
+    no_actions_reason = models.TextField(blank=True)
+    no_targets_reason = models.TextField(blank=True)
+    status = models.CharField(max_length=10, choices=SectionStatus.choices, default=SectionStatus.DRAFT)
+    approved_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+")
+    approved_at = models.DateTimeField(null=True, blank=True)
+    approval_record = models.JSONField(null=True, blank=True, help_text="Full content at approval")
+    reopened_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+")
+    reopened_at = models.DateTimeField(null=True, blank=True)
+    reopen_reason = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["period", "topic_code"], name="one_section_per_period_topic")]
+
+    @property
+    def is_approved(self):
+        return self.status == SectionStatus.APPROVED
+
+    def __str__(self):
+        return f"{self.topic_code} disclosures {self.period}"
+
+
+class NarrativeAnswer(models.Model):
+    """The answer to one datapoint (or one part of it, for example one fossil fuel type)."""
+
+    section = models.ForeignKey(DisclosureSection, on_delete=models.PROTECT, related_name="answers")
+    datapoint_id = models.CharField(max_length=40)
+    part = models.CharField(max_length=20, blank=True)
+    text = models.TextField(blank=True)
+    amount = models.DecimalField(max_digits=20, decimal_places=2, null=True, blank=True)
+    year = models.PositiveSmallIntegerField(null=True, blank=True)
+    not_applicable = models.BooleanField(default=False)
+    not_applicable_reason = models.TextField(blank=True)
+    updated_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+")
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["section", "datapoint_id", "part"], name="one_answer_per_datapoint_part"),
+            models.CheckConstraint(name="not_applicable_needs_reason", condition=models.Q(not_applicable=False) | ~models.Q(not_applicable_reason="")),
+        ]
+
+    def __str__(self):
+        return f"{self.datapoint_id}{'/' + self.part if self.part else ''}"
+
+
+class RiskType(models.TextChoices):
+    PHYSICAL = "physical", "Physical risk"
+    TRANSITION = "transition", "Transition risk"
+
+
+class RiskClassification(models.Model):
+    """ESRS E1 paragraph 15: each material climate-related risk is a physical or a transition risk."""
+
+    section = models.ForeignKey(DisclosureSection, on_delete=models.PROTECT, related_name="risk_classifications")
+    iro = models.ForeignKey(IRO, on_delete=models.PROTECT, related_name="+")
+    risk_type = models.CharField(max_length=12, choices=RiskType.choices)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["section", "iro"], name="one_classification_per_risk")]
+
+    def __str__(self):
+        return f"{self.iro_id}: {self.risk_type}"
+
+
+class Policy(models.Model):
+    """ESRS E1-4 with ESRS 2 GDR-P paragraph 42 (a) to (c)."""
+
+    section = models.ForeignKey(DisclosureSection, on_delete=models.PROTECT, related_name="policies")
+    name = models.CharField(max_length=200)
+    key_contents = models.TextField()
+    scope = models.TextField()
+    third_party_standards = models.TextField(blank=True)
+    iros = models.ManyToManyField(IRO, blank=True, related_name="+")
+    sub_topics = models.ManyToManyField(SubTopic, blank=True, related_name="+")
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["id"]
+
+    def __str__(self):
+        return self.name
+
+
+class ActionKind(models.TextChoices):
+    MITIGATION = "mitigation", "Climate change mitigation"
+    ADAPTATION = "adaptation", "Climate change adaptation"
+
+
+class Action(models.Model):
+    """ESRS E1-5 with ESRS 2 GDR-A paragraphs 45 and 46, and E1 paragraph 22."""
+
+    section = models.ForeignKey(DisclosureSection, on_delete=models.PROTECT, related_name="actions")
+    name = models.CharField(max_length=200)
+    kind = models.CharField(max_length=12, choices=ActionKind.choices)
+    description = models.TextField()
+    timeframe = models.CharField(max_length=200)
+    scope = models.TextField()
+    expected_outcomes = models.TextField()
+    decarbonisation_lever = models.CharField(max_length=200, blank=True)
+    achieved_reduction_tco2e = models.DecimalField(max_digits=20, decimal_places=3, null=True, blank=True, validators=NOT_NEGATIVE)
+    expected_reduction_tco2e = models.DecimalField(max_digits=20, decimal_places=3, null=True, blank=True, validators=NOT_NEGATIVE)
+    resources_type = models.TextField(blank=True)
+    preconditions = models.TextField(blank=True)
+    resources_amount_eur = models.DecimalField(max_digits=20, decimal_places=2, null=True, blank=True, validators=NOT_NEGATIVE)
+    resources_line_item = models.CharField(max_length=300, blank=True)
+    future_resources_min_eur = models.DecimalField(max_digits=20, decimal_places=2, null=True, blank=True, validators=NOT_NEGATIVE)
+    future_resources_max_eur = models.DecimalField(max_digits=20, decimal_places=2, null=True, blank=True, validators=NOT_NEGATIVE)
+    policies = models.ManyToManyField(Policy, blank=True, related_name="actions")
+    iros = models.ManyToManyField(IRO, blank=True, related_name="+")
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["id"]
+
+    def __str__(self):
+        return self.name
+
+
+class MetricKind(models.TextChoices):
+    ABSOLUTE = "absolute", "Absolute"
+    INTENSITY = "intensity", "Intensity"
+
+
+class Scope2Method(models.TextChoices):
+    LOCATION = "location_based", "Location-based"
+    MARKET = "market_based", "Market-based"
+
+
+class Target(models.Model):
+    """ESRS E1-6 with ESRS 2 GDR-T paragraph 51, and E1 paragraph 24 for GHG emission reduction targets."""
+
+    section = models.ForeignKey(DisclosureSection, on_delete=models.PROTECT, related_name="targets")
+    name = models.CharField(max_length=200)
+    relation_to_policies = models.TextField()
+    metric_kind = models.CharField(max_length=10, choices=MetricKind.choices)
+    unit = models.CharField(max_length=100)
+    intensity_denominator = models.CharField(max_length=200, blank=True)
+    scope_description = models.TextField()
+    milestones_description = models.TextField(blank=True)
+    methodology = models.TextField()
+    required_by_law = models.BooleanField()
+    scenarios = models.TextField(blank=True)
+    science_based = models.BooleanField()
+    is_ghg_target = models.BooleanField(default=True)
+    covers_scope1 = models.BooleanField(default=False)
+    covers_scope2 = models.BooleanField(default=False)
+    covers_scope3 = models.BooleanField(default=False)
+    scope2_method = models.CharField(max_length=20, choices=Scope2Method.choices, blank=True)
+    share_scope1 = models.DecimalField(max_digits=6, decimal_places=2, null=True, blank=True, validators=PERCENT)
+    share_scope2 = models.DecimalField(max_digits=6, decimal_places=2, null=True, blank=True, validators=PERCENT)
+    share_scope3 = models.DecimalField(max_digits=6, decimal_places=2, null=True, blank=True, validators=PERCENT)
+    diverges_from_inventory = models.BooleanField(default=False)
+    coverage_scope1 = models.DecimalField(max_digits=6, decimal_places=2, null=True, blank=True, validators=PERCENT)
+    coverage_scope2 = models.DecimalField(max_digits=6, decimal_places=2, null=True, blank=True, validators=PERCENT)
+    coverage_scope3 = models.DecimalField(max_digits=6, decimal_places=2, null=True, blank=True, validators=PERCENT)
+    gases_covered = models.TextField(blank=True)
+    statement_1_5 = models.TextField(blank=True)
+    framework_and_pathway = models.TextField(blank=True)
+    future_developments = models.TextField(blank=True)
+    policies = models.ManyToManyField(Policy, blank=True, related_name="targets")
+    actions = models.ManyToManyField(Action, blank=True, related_name="targets")
+    iros = models.ManyToManyField(IRO, blank=True, related_name="+")
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["id"]
+
+    def __str__(self):
+        return self.name
+
+    @property
+    def covered_scopes(self):
+        return [n for n, flag in [(1, self.covers_scope1), (2, self.covers_scope2), (3, self.covers_scope3)] if flag]
+
+
+class ValueKind(models.TextChoices):
+    BASELINE = "baseline", "Baseline"
+    MILESTONE = "milestone", "Milestone"
+    TARGET = "target", "Target"
+
+
+class TargetValue(models.Model):
+    """Baseline, milestone or target value of a target, in the target's unit. Entered by the group."""
+
+    target = models.ForeignKey(Target, on_delete=models.PROTECT, related_name="values")
+    kind = models.CharField(max_length=10, choices=ValueKind.choices)
+    year = models.PositiveSmallIntegerField(validators=[MinValueValidator(1990), MaxValueValidator(2100)])
+    value = models.DecimalField(max_digits=20, decimal_places=4, validators=NOT_NEGATIVE)
+    source = models.CharField(max_length=300, blank=True)
+
+    class Meta:
+        ordering = ["year", "kind"]
+        constraints = [
+            models.UniqueConstraint(fields=["target", "kind", "year"], name="one_value_per_target_kind_year"),
+            models.UniqueConstraint(fields=["target"], condition=models.Q(kind="baseline"), name="one_baseline_per_target"),
+        ]
+
+    def __str__(self):
+        return f"{self.target_id} {self.kind} {self.year}"
+
+    @property
+    def from_run_id(self):
+        """The calculation run the value was taken from, when the tool took it from approved figures."""
+        prefix = "approved_run:"
+        return int(self.source[len(prefix):]) if self.source.startswith(prefix) and self.source[len(prefix):].isdigit() else None

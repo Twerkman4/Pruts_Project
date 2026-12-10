@@ -1,0 +1,9 @@
+{% if paragraphs %}
+<details class="card">
+  <summary>{% t "disclosures.official_text" %}</summary>
+  {% for p in paragraphs %}
+  <p><strong>{{ p.standard }} {% t "disclosures.paragraph" %} {{ p.paragraph }}</strong> <span class="helptext">{% t "disclosures.page" page=p.page %}</span></p>
+  <p>{{ p.text }}</p>
+  {% endfor %}
+</details>
+{% endif %}

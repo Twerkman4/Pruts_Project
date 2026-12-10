@@ -1,0 +1,215 @@
+from django import forms
+
+from core.forms import TextLabelsMixin
+from core.texts import t
+
+from . import structure
+from .models import Action, ActionKind, MetricKind, PhaseInCategory, Policy, RiskType, Scope2Method, Target, ValueKind
+
+YES_NO_OPEN = [("", "disclosures.answer.open"), ("yes", "disclosures.answer.yes"), ("no", "disclosures.answer.no")]
+
+
+def _choices(pairs):
+    return [(value, t(key)) for value, key in pairs]
+
+
+def _enum(enum, prefix, blank=False):
+    items = [(v, t(f"{prefix}.{v}")) for v in enum.values]
+    return ([("", t("disclosures.answer.choose"))] + items) if blank else items
+
+
+class SwitchForm(TextLabelsMixin, forms.Form):
+    text_prefix = "form.disclosures_switch"
+    switch = forms.ChoiceField(choices=[(s, s) for s in structure.SWITCHES], widget=forms.HiddenInput)
+    value = forms.ChoiceField()
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["value"].choices = _choices(YES_NO_OPEN)
+        self.fields["value"].required = False
+
+
+class PhaseInForm(TextLabelsMixin, forms.Form):
+    text_prefix = "form.disclosures_phase_in"
+    category = forms.ChoiceField(required=False)
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["category"].choices = [("", t("disclosures.phase_in_all"))] + [
+            (v, t(f"disclosures.phase_in_category.{v}")) for v in PhaseInCategory.values
+        ]
+
+
+class NoItemsForm(TextLabelsMixin, forms.Form):
+    text_prefix = "form.disclosures_no_items"
+    reason = forms.CharField(widget=forms.Textarea(attrs={"rows": 3}), max_length=5000, required=False)
+
+
+class NarrativeForm(forms.Form):
+    """One field group per datapoint (and part) that applies. Labels are the datapoint names from the reference file."""
+
+    def __init__(self, *args, section, requirement, ref, answers, risks, classifications, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.rows = []
+        for ask in requirement.asks:
+            if not structure.applies(ask, section):
+                continue
+            dp = ref.datapoint(ask.datapoint_id)
+            if ask.kind == structure.CLASSIFICATION:
+                for iro in risks:
+                    name = f"risk__{iro.pk}"
+                    self.fields[name] = forms.ChoiceField(required=False, label=f"{iro.item.sub_topic.code}: {iro.description[:200]}")
+                    self.fields[name].choices = _enum(RiskType, "disclosures.risk_type", blank=True)
+                    self.initial[name] = classifications.get(iro.pk, "")
+                self.rows.append({"ask": ask, "dp": dp, "kind": ask.kind, "parts": [{"fields": [f"risk__{i.pk}" for i in risks]}]})
+                continue
+            parts = []
+            for part in ask.parts or ("",):
+                prefix = f"{ask.datapoint_id}__{part}"
+                answer = answers.get((ask.datapoint_id, part))
+                label = t(f"disclosures.part.{part}") if part else t("disclosures.answer.label")
+                if ask.kind == structure.AMOUNT:
+                    field = forms.DecimalField(required=False, max_digits=20, decimal_places=2, min_value=0, label=f"{label} ({t('disclosures.unit.eur')})")
+                    initial = answer.amount if answer else None
+                elif ask.kind == structure.YEAR:
+                    field = forms.IntegerField(required=False, min_value=1990, max_value=2100, label=label)
+                    initial = answer.year if answer else None
+                elif ask.kind == structure.YES_NO:
+                    field = forms.ChoiceField(required=False, choices=_choices(YES_NO_OPEN), label=label)
+                    initial = answer.text if answer else ""
+                else:
+                    field = forms.CharField(required=False, widget=forms.Textarea(attrs={"rows": 4}), max_length=20000, label=label)
+                    initial = answer.text if answer else ""
+                self.fields[f"{prefix}__value"] = field
+                self.fields[f"{prefix}__na"] = forms.BooleanField(required=False, label=t("disclosures.answer.not_applicable"))
+                self.fields[f"{prefix}__reason"] = forms.CharField(
+                    required=False, max_length=5000, label=t("disclosures.answer.reason"), widget=forms.Textarea(attrs={"rows": 2})
+                )
+                self.initial[f"{prefix}__value"] = initial
+                self.initial[f"{prefix}__na"] = answer.not_applicable if answer else False
+                self.initial[f"{prefix}__reason"] = answer.not_applicable_reason if answer else ""
+                parts.append({"part": part, "fields": [f"{prefix}__value", f"{prefix}__na", f"{prefix}__reason"]})
+            self.rows.append({"ask": ask, "dp": dp, "kind": ask.kind, "parts": parts})
+
+    def bound_rows(self):
+        for row in self.rows:
+            yield {**row, "parts": [{**p, "bound": [self[name] for name in p["fields"]]} for p in row["parts"]]}
+
+
+class _LinkedForm(TextLabelsMixin, forms.ModelForm):
+    link_fields = ()
+
+    def __init__(self, *args, section, status, **kwargs):
+        super().__init__(*args, **kwargs)
+        querysets = {
+            "iros": status.iros,
+            "sub_topics": status.sub_topics,
+            "policies": list(section.policies.all()),
+            "actions": list(section.actions.all()),
+        }
+        for name in self.link_fields:
+            items = querysets[name]
+            field = self.fields[name]
+            field.queryset = field.queryset.filter(pk__in=[i.pk for i in items])
+            field.required = False
+        for name, datapoint_id in self.datapoints().items():
+            if name in self.fields:
+                field = self.fields[name]
+                field.help_text = f"{field.help_text} [{datapoint_id}]".strip()
+
+    def datapoints(self):
+        return {}
+
+    def links(self):
+        return {name: list(self.cleaned_data.get(name) or []) for name in self.link_fields}
+
+    def values(self):
+        return {name: self.cleaned_data[name] for name in self.fields if name not in self.link_fields}
+
+
+class PolicyForm(_LinkedForm):
+    text_prefix = "form.disclosures_policy"
+    link_fields = ("sub_topics", "iros")
+
+    class Meta:
+        model = Policy
+        fields = ["name", "key_contents", "scope", "third_party_standards", "sub_topics", "iros"]
+        widgets = {f: forms.Textarea(attrs={"rows": 4}) for f in ["key_contents", "scope", "third_party_standards"]} | {
+            f: forms.CheckboxSelectMultiple for f in ["sub_topics", "iros"]
+        }
+
+    def datapoints(self):
+        return structure.POLICY_FIELDS
+
+
+class ActionForm(_LinkedForm):
+    text_prefix = "form.disclosures_action"
+    link_fields = ("policies", "iros")
+
+    class Meta:
+        model = Action
+        fields = [
+            "name", "kind", "description", "timeframe", "scope", "expected_outcomes", "decarbonisation_lever",
+            "achieved_reduction_tco2e", "expected_reduction_tco2e", "resources_type", "preconditions", "resources_amount_eur",
+            "resources_line_item", "future_resources_min_eur", "future_resources_max_eur", "policies", "iros",
+        ]
+        widgets = {f: forms.Textarea(attrs={"rows": 3}) for f in ["description", "scope", "expected_outcomes", "resources_type", "preconditions"]} | {
+            f: forms.CheckboxSelectMultiple for f in ["policies", "iros"]
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["kind"].choices = _enum(ActionKind, "disclosures.action_kind", blank=True)
+
+    def datapoints(self):
+        return structure.ACTION_FIELDS
+
+
+BOOL_CHOICES = [("", "disclosures.answer.choose"), ("true", "disclosures.answer.yes"), ("false", "disclosures.answer.no")]
+
+
+class TargetForm(_LinkedForm):
+    text_prefix = "form.disclosures_target"
+    link_fields = ("policies", "actions", "iros")
+
+    class Meta:
+        model = Target
+        fields = [
+            "name", "relation_to_policies", "is_ghg_target", "metric_kind", "unit", "intensity_denominator", "scope_description",
+            "milestones_description", "methodology", "required_by_law", "scenarios", "science_based", "covers_scope1", "covers_scope2",
+            "covers_scope3", "scope2_method", "share_scope1", "share_scope2", "share_scope3", "diverges_from_inventory",
+            "coverage_scope1", "coverage_scope2", "coverage_scope3", "gases_covered", "statement_1_5", "framework_and_pathway",
+            "future_developments", "policies", "actions", "iros",
+        ]
+        widgets = {
+            f: forms.Textarea(attrs={"rows": 3})
+            for f in ["relation_to_policies", "scope_description", "milestones_description", "methodology", "scenarios", "gases_covered",
+                      "statement_1_5", "framework_and_pathway", "future_developments"]
+        } | {f: forms.CheckboxSelectMultiple for f in ["policies", "actions", "iros"]}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["metric_kind"].choices = _enum(MetricKind, "disclosures.metric_kind", blank=True)
+        self.fields["scope2_method"].choices = _enum(Scope2Method, "calc.method", blank=True)
+        self.fields["unit"].required = False
+        for name in ["required_by_law", "science_based"]:
+            self.fields[name] = forms.TypedChoiceField(
+                choices=_choices(BOOL_CHOICES), coerce=lambda v: v == "true", label=self.fields[name].label, help_text=self.fields[name].help_text
+            )
+            if self.instance.pk:
+                self.initial[name] = "true" if getattr(self.instance, name) else "false"
+
+    def datapoints(self):
+        return structure.TARGET_FIELDS
+
+
+class TargetValueForm(TextLabelsMixin, forms.Form):
+    text_prefix = "form.disclosures_value"
+    kind = forms.ChoiceField()
+    year = forms.IntegerField(min_value=1990, max_value=2100)
+    value = forms.DecimalField(max_digits=20, decimal_places=4, min_value=0)
+    source = forms.CharField(max_length=300, required=False)
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["kind"].choices = _enum(ValueKind, "disclosures.value_kind")

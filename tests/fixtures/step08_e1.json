@@ -1,0 +1,24 @@
+{
+  "_comment": "Fictional approved totals (tonnes CO2e) and targets. Expected values are calculated by hand: reduction = (baseline - current) / baseline x 100, progress = (baseline - current) / (baseline - goal) x 100, both rounded half up to one decimal. Current is the sum of the covered scopes, rounded half up to 0.001 t.",
+  "approved_totals": {"scope1": "120.5", "scope2_location": "80.25", "scope2_market": "95.75", "scope3": "370.932580423652836"},
+  "targets": [
+    {
+      "name": "Scope 1 and 2 market-based",
+      "scopes": [1, 2], "scope2_method": "market_based", "shares": {"1": "55.00", "2": "45.00"},
+      "values": [["baseline", 2027, "300.000"], ["target", 2030, "150.000"]],
+      "expected": {"current": "216.250", "reduction_pct": "27.9", "progress_pct": "55.8"}
+    },
+    {
+      "name": "Scope 3",
+      "scopes": [3], "scope2_method": "", "shares": {},
+      "values": [["baseline", 2027, "400.000"], ["milestone", 2028, "300.000"], ["target", 2030, "200.000"]],
+      "expected": {"current": "370.933", "reduction_pct": "7.3", "progress_pct": "14.5"}
+    },
+    {
+      "name": "Scope 2 location-based, no change yet",
+      "scopes": [2], "scope2_method": "location_based", "shares": {},
+      "values": [["baseline", 2027, "80.250"], ["target", 2032, "40.000"]],
+      "expected": {"current": "80.250", "reduction_pct": "0.0", "progress_pct": "0.0"}
+    }
+  ]
+}

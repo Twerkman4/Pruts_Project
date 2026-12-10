@@ -107,6 +107,16 @@ Each decision has a date, the choice, and the reason. The owner approved all dec
 - **Lock while approved:** reopening, the review status and scope 3 category statuses are locked while the period is approved; withdrawing (with a reason) opens them again.
 - **Readiness check:** all active entities submitted (energy and scope 3) and reviewed, no open comments, and the latest run started after the last submission.
 
+## 2026-12-10 · E1 reporting (step 08)
+
+- **Numbering:** the tool follows Delegated Regulation (EU) 2026/1563 (E1-4 policies, E1-5 actions, E1-6 targets), not the 2023 numbering.
+- **Two sources:** the official PDF is leading for the paragraph texts. The EFRAG draft datapoint list is non-authoritative; it is used only for datapoint IDs, data types and phase-ins. Both files are uploaded by the owner; the tool does not download them. Their sha256 values are in the reference file.
+- **Datapoints from a file, not tables:** the reference file is part of the repository and cannot change at run time. Each section stores its sha256, and approval is refused if the file has changed since the start.
+- **Which datapoint applies:** decided by three start questions and stored in `disclosures/structure.py`. This mapping is a choice of the tool, not ESRS text.
+- **Progress:** only for absolute GHG targets, from the approved run's group totals. Reduction and progress percentages are rounded half up to one decimal; current emissions to 0.001 t.
+- **Baseline:** there is no baseline yet. The group admin can take it from the approved figures of the period. The value is copied by the tool and marked with the run id.
+- **No reviewer comments and no entity questions** in this step (owner decision).
+
 ## Open · Hosting
 
 - EU only. Not needed for step 02 (everything runs locally and in CI). Proposal: Scaleway (Amsterdam or Paris), with managed PostgreSQL and S3-compatible object storage for evidence files. Decide before the first test environment.

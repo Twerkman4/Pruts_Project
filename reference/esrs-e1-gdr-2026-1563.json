@@ -1,0 +1,1072 @@
+{
+  "_comment": "Paragraph texts are copied verbatim from the official regulation (line breaks joined). Datapoint IDs, names, data types and phase-ins come from the EFRAG draft list, which is non-authoritative; the paragraph text is leading.",
+  "name": "ESRS E1 (E1-1 to E1-6) and ESRS 2 GDR-P, GDR-A, GDR-T",
+  "esrs_version": "Delegated Regulation (EU) 2026/1563",
+  "source": "Commission Delegated Regulation (EU) 2026/1563 of 3 July 2026 (OJ L, 21.9.2026): Annex I ESRS 2 paragraphs 39 to 52 and ESRS E1 paragraphs 12 to 24",
+  "source_url": "http://data.europa.eu/eli/reg_del/2026/1563/oj",
+  "source_file": {
+    "name": "ESRS - Simplified EU Delegated Regulation 2026.1563.pdf",
+    "sha256": "cff2ff88c4afc0e9120bfcacc078ddee1b16a99521ab964869d0e62dd31cd3d5"
+  },
+  "datapoint_list": {
+    "name": "EFRAG Secretariat, Revised ESRS - EC Delegated Act 3 July 2026 - Draft List of Datapoints, version 28 August 2026",
+    "file": "Draft List of Datapoints Effective From 2026 - Revised ESRS Delegated Act 3 July 2026 - Clean Version_1.xlsx",
+    "sha256": "479c8d155ad429ce365745c2292a51143ef2ea3f4c0126d51f8dc89e5f9832e0",
+    "status": "non-authoritative supporting material"
+  },
+  "phase_in_columns": {
+    "wave_one_large": "Wave-one undertakings exceeding 450 millions of net turnover and average number of 1000 employees (ESRS 1 paragraph 125)",
+    "wave_one_other": "Wave-one undertakings NOT exceeding 450 millions of net turnover and average number of 1000 employees (ESRS 1 paragraph 126)",
+    "other_undertakings": "Other undertakings (ESRS 1 paragraph 127)"
+  },
+  "disclosure_requirements": [
+    {
+      "code": "E1-1",
+      "title": "Transition plan for climate change mitigation"
+    },
+    {
+      "code": "E1-2",
+      "title": "Identification of climate-related risks and scenario analysis"
+    },
+    {
+      "code": "E1-3",
+      "title": "Resilience in relation to climate change"
+    },
+    {
+      "code": "E1-4",
+      "title": "Policies related to climate change mitigation and adaptation"
+    },
+    {
+      "code": "E1-5",
+      "title": "Actions and resources in relation to climate change mitigation and adaptation"
+    },
+    {
+      "code": "E1-6",
+      "title": "Targets related to climate change"
+    }
+  ],
+  "general_requirements": [
+    {
+      "code": "GDR-P",
+      "title": "General Disclosure Requirement for policies"
+    },
+    {
+      "code": "GDR-A",
+      "title": "General Disclosure Requirement for actions and resources"
+    },
+    {
+      "code": "GDR-T",
+      "title": "General Disclosure Requirement for targets"
+    }
+  ],
+  "paragraphs": {
+    "E1.12": {
+      "standard": "ESRS E1",
+      "paragraph": "12",
+      "page": 64,
+      "text": "The information about the transition plan for climate change mitigation (22) shall include: (a) a description of its key features. This includes GHG emission reduction targets, the decarbonisation levers, key actions, investments and funding needed to support the implementation of the plan, the approval of the plan by the administrative, management and supervisory bodies, and how the plan is embedded in and aligned with the undertaking’s overall business strategy. It shall also include information on how the undertaking’s strategy and business model are or will be compatible, pursuant to the implementation of the plan, with the limiting of global warming to 1,5 °C in line with the Paris Agreement and with the EU’s objective of achieving climate neutrality by 2050; (b) CapEx amounts invested during the reporting period related to coal, oil and gas economic activities (23) if the undertaking has them; (c) information about key assumptions used and dependencies on which the plan relies; (d) a qualitative assessment and explanation of how potential locked-in GHG emissions from key physical assets and products may jeopardise the achievement of the plan and drive transition risk; and (e) an explanation of the undertaking’s progress in implementing the transition plan."
+    },
+    "E1.13": {
+      "standard": "ESRS E1",
+      "paragraph": "13",
+      "page": 64,
+      "text": "If the undertaking does not have in place a transition plan for climate change mitigation which includes the key features listed in paragraph 12(a), it shall disclose this fact and indicate whether and, if so, when it expects to adopt one."
+    },
+    "E1.15": {
+      "standard": "ESRS E1",
+      "paragraph": "15",
+      "page": 65,
+      "text": "The undertaking shall explain for each material climate-related risk identified (per ESRS 2 IRO-2, paragraph 37) whether it classifies the risk as a climate-related physical risk or a climate-related transition risk."
+    },
+    "E1.16": {
+      "standard": "ESRS E1",
+      "paragraph": "16",
+      "page": 65,
+      "text": "In addition to the disclosure provided in accordance with ESRS 2 IRO-1, the undertaking shall disclose key elements of the methodology used to assess how its assets and business activities in its own operations and its upstream and downstream value chain may be exposed and be sensitive over the short, medium and long term to: (a) climate-related hazards; and (b) climate-related transition events and trends."
+    },
+    "E1.17": {
+      "standard": "ESRS E1",
+      "paragraph": "17",
+      "page": 65,
+      "text": "If climate-related scenario analysis is used, the undertaking shall disclose: (a) the ranges of scenarios applied, including: i. whether for climate-related physical risks at least one high-emission scenario was used; ii. whether for climate-related transition risks at least one scenario in line with limiting global warming to 1,5 °C with no or limited overshooting was used; and iii. the associated global average temperature projection of the scenarios and why they are considered relevant; (b) the scope of operations used (e.g. operating locations, business units); (c) the key assumptions made (e.g. public policies, macroeconomic trends, national or regional variables, energy use and mix, technology developments); and (d) the time period when it was carried out."
+    },
+    "E1.19": {
+      "standard": "ESRS E1",
+      "paragraph": "19",
+      "page": 66,
+      "text": "In addition to the disclosure in ESRS 2 SBM-3, the undertaking shall disclose the following information on the resilience of its strategy and business model to climate-related risks: (a) the results of its analysis of climate resilience in relation to climate-related risks. The undertaking shall explain: (i) the implications of the assessment, if any, for its strategy and business model; (ii) how the effects identified through the climate-related scenario analysis, if used, inform the undertaking’s potential response to climate-related risks; and (iii) how its transition plan, if existent, and its current and planned mitigation and adaptation actions (ESRS E1-5) contribute to its resilience to climate-related risks; (b) significant areas of uncertainty in the assessment of its climate resilience; and (c) its capacity to adjust or adapt its strategy and business model to climate change over the short, medium and long term."
+    },
+    "E1.20": {
+      "standard": "ESRS E1",
+      "paragraph": "20",
+      "page": 68,
+      "text": "The undertaking shall disclose its climate change mitigation and climate change adaptation policies in accordance with the provisions of ESRS 2 GDR-P."
+    },
+    "E1.21": {
+      "standard": "ESRS E1",
+      "paragraph": "21",
+      "page": 68,
+      "text": "The undertaking shall disclose its key climate change mitigation and the climate change adaptation actions and resources allocated to their implementation, in accordance with the provisions of ESRS 2 GDR-A."
+    },
+    "E1.22": {
+      "standard": "ESRS E1",
+      "paragraph": "22",
+      "page": 68,
+      "text": "In addition to ESRS 2 GDR-A, when disclosing current and planned actions, the undertaking shall disclose: (a) its key climate change mitigation actions by decarbonisation lever; and (b) the achieved and expected GHG emission reduction by decarbonisation lever."
+    },
+    "E1.23": {
+      "standard": "ESRS E1",
+      "paragraph": "23",
+      "page": 68,
+      "text": "The undertaking shall disclose its climate change targets in accordance with the provisions of ESRS 2 GDR-T."
+    },
+    "E1.24": {
+      "standard": "ESRS E1",
+      "paragraph": "24",
+      "page": 68,
+      "text": "The undertaking shall disclose the GHG emission reduction targets (24) it has set, including: (a) absolute GHG emission reduction targets for scopes 1, 2 and 3, either separately or combined, and where relevant, in intensity value. The undertaking shall specify, in case of combined GHG emission reduction targets, which GHG emission scopes (1, 2 and/or 3) are covered by the target and the share related to each respective GHG emission scope; (b) if the scope (geography, GHGs covered, entities included) of the GHG emission reduction target diverges from the scope of the GHG inventory (reported under ESRS E1-8), the percentages for scopes 1, 2 and 3 covered by the target, as well as which GHGs are covered; and (c) a statement on whether the GHG emission reduction targets are science-based and compatible with limiting global warming to 1,5 °C. The undertaking shall state which framework and methodology has been used to determine these targets, including whether they are derived using a sectoral decarbonisation pathway, and the underlying climate and policy scenarios. As part of the critical assumptions used for setting GHG emission reduction targets, the undertaking shall briefly explain how it has considered future developments (e.g. changes in sales volumes, shifts in customer preferences and demand, regulatory factors, and new technologies) and how these will potentially impact both its GHG emissions and emissions reductions."
+    },
+    "ESRS2.39": {
+      "standard": "ESRS 2",
+      "paragraph": "39",
+      "page": 48,
+      "text": "If the undertaking does not have policies, actions, or targets with reference to a topic related to material impacts, risks and opportunities, it shall disclose this fact."
+    },
+    "ESRS2.42": {
+      "standard": "ESRS 2",
+      "paragraph": "42",
+      "page": 48,
+      "text": "The undertaking shall disclose the following information about policies adopted to manage its material impacts, risks and opportunities: (a) a description of the key contents of the policy, including its general objectives and the material impacts, risks or opportunities it relates to, and, if there have been changes to the policies adopted during the reporting period, a description of those changes; (b) a description of the scope of the policy, or of its exclusions, in terms of the undertaking’s own operations, its upstream or downstream value chain and geographies and, if defined, the affected stakeholder groups; (c) if the policy refers to third-party standards or initiatives that the undertaking commits to respect through the implementation of the policy, a reference to the third-party standard or initiative in question; and (d) for social topics, a description of the consideration given to the interest of affected stakeholders in setting this policy, if such considerations have been given."
+    },
+    "ESRS2.45": {
+      "standard": "ESRS 2",
+      "paragraph": "45",
+      "page": 49,
+      "text": "When the undertaking implements key actions to manage material impacts, risks and opportunities, it shall disclose: (a) a description of the key actions taken in the reporting year and those planned for the future, including their timeframe; (b) a description of the scope of the key actions; and (c) the expected outcomes of the key actions and, where applicable, how their implementation contributes to achieving the related policy objectives."
+    },
+    "ESRS2.46": {
+      "standard": "ESRS 2",
+      "paragraph": "46",
+      "page": 49,
+      "text": "Where significant financial resources (operational or capital expenditure) have been or are expected to be allocated to the implementation of the key actions, the undertaking shall: (a) describe the type of current and future significant financial resources allocated to the key actions, and whether the ability to implement these key actions depends on specific preconditions (e.g. granting of financial support or public policy and market developments); (b) disclose the amount of significant financial resources allocated to the key actions in the reporting period (if any), and indicate the corresponding line items or notes where they are included in the financial statements; and (c) provide an indicative range of future financial resources expected to be allocated for the implementation of the key actions."
+    },
+    "ESRS2.51": {
+      "standard": "ESRS 2",
+      "paragraph": "51",
+      "page": 51,
+      "text": "The undertaking shall disclose the measurable, time-bound, outcome-oriented qualitative or quantitative targets it has set related to its material impacts, risks and opportunities. For each target, the undertaking shall disclose: (a) a description of the relationship of the target to its policy objectives and actions; (b) the defined target value (or level if the target is qualitative) to be achieved, including whether the target is absolute or relative if these are defined as such and in which unit it is measured; (c) the scope of the target, in terms of the undertaking’s activities within its own operations or its upstream and downstream value chain, as well as geographical boundaries; (d) the baseline value (or level if the target is qualitative) and the base year from which progress is measured, if defined by the undertaking; (e) the target year or period to which the target applies and a description of any milestones or interim targets that the undertaking has set; (f) the methodologies and significant assumptions used to define targets; (g) whether the target is required by law; (h) where applicable, the selected scenarios on which it is based, the key data sources and the level of compatibility with national, EU or international policy goals; and (i) whether the undertaking’s targets related to environmental topics are based on conclusive scientific evidence."
+    },
+    "ESRS2.52": {
+      "standard": "ESRS 2",
+      "paragraph": "52",
+      "page": 51,
+      "text": "If the undertaking has not set any measurable outcome-oriented targets, it shall disclose whether and, if so, how it nevertheless tracks the effectiveness of its policies and actions in relation to its material impacts, risks and opportunities."
+    }
+  },
+  "datapoints": [
+    {
+      "id": "ESRS26_E1-1_01",
+      "dr": "E1-1",
+      "paragraph": "12 a",
+      "paragraph_key": "E1.12",
+      "related_guidance": "AR 1, AR 2",
+      "name": "Description of key features of transition plan for climate change mitigation",
+      "disaggregation": "",
+      "data_type": "narrative",
+      "conditional": "",
+      "phase_in": {
+        "wave_one_other": "prior to FY 2027"
+      }
+    },
+    {
+      "id": "ESRS26_E1-1_02",
+      "dr": "E1-1",
+      "paragraph": "12 b",
+      "paragraph_key": "E1.12",
+      "related_guidance": "",
+      "name": "CapEx amounts invested during the reporting period related to coal, oil and gas activities",
+      "disaggregation": "Fossil fuel type*",
+      "data_type": "monetary",
+      "conditional": "Conditional",
+      "phase_in": {
+        "wave_one_other": "prior to FY 2027"
+      }
+    },
+    {
+      "id": "ESRS26_E1-1_03",
+      "dr": "E1-1",
+      "paragraph": "12 c",
+      "paragraph_key": "E1.12",
+      "related_guidance": "AR 3",
+      "name": "Information about key assumptions used and dependencies on which the transition plan for climate change mitigation relies",
+      "disaggregation": "",
+      "data_type": "narrative",
+      "conditional": "",
+      "phase_in": {
+        "wave_one_other": "prior to FY 2027"
+      }
+    },
+    {
+      "id": "ESRS26_E1-1_04",
+      "dr": "E1-1",
+      "paragraph": "12 d",
+      "paragraph_key": "E1.12",
+      "related_guidance": "AR 4",
+      "name": "Qualitative assessment of how potential locked-in GHG emissions from key assets and products may jeopardise the achievement of the transition plan and drive transition risk",
+      "disaggregation": "",
+      "data_type": "narrative",
+      "conditional": "",
+      "phase_in": {
+        "wave_one_other": "prior to FY 2027"
+      }
+    },
+    {
+      "id": "ESRS26_E1-1_05",
+      "dr": "E1-1",
+      "paragraph": "12 e",
+      "paragraph_key": "E1.12",
+      "related_guidance": "AR 5",
+      "name": "Explanation of progress in implementing transition plan for climate change mitigation",
+      "disaggregation": "",
+      "data_type": "narrative, monetary",
+      "conditional": "",
+      "phase_in": {
+        "wave_one_other": "prior to FY 2027"
+      }
+    },
+    {
+      "id": "ESRS26_E1-1_06",
+      "dr": "E1-1",
+      "paragraph": "13",
+      "paragraph_key": "E1.13",
+      "related_guidance": "",
+      "name": "Transition plan for climate change mitigation not in place or expected to be adopted",
+      "disaggregation": "",
+      "data_type": "semi-narrative",
+      "conditional": "Conditional",
+      "phase_in": {
+        "wave_one_other": "prior to FY 2027"
+      }
+    },
+    {
+      "id": "ESRS26_E1-1_07",
+      "dr": "E1-1",
+      "paragraph": "13",
+      "paragraph_key": "E1.13",
+      "related_guidance": "",
+      "name": "Date of adoption of transition plan for undertakings not having adopted transition plan yet",
+      "disaggregation": "",
+      "data_type": "gyear",
+      "conditional": "Conditional",
+      "phase_in": {
+        "wave_one_other": "prior to FY 2027"
+      }
+    },
+    {
+      "id": "ESRS26_E1-2_01",
+      "dr": "E1-2",
+      "paragraph": "15",
+      "paragraph_key": "E1.15",
+      "related_guidance": "",
+      "name": "Classification of material climate-related risk identified (physical or transition risks)",
+      "disaggregation": "Impact, risk or opportunity*",
+      "data_type": "semi-narrative",
+      "conditional": "",
+      "phase_in": {
+        "wave_one_other": "prior to FY 2027"
+      }
+    },
+    {
+      "id": "ESRS26_E1-2_02",
+      "dr": "E1-2",
+      "paragraph": "16 a",
+      "paragraph_key": "E1.16",
+      "related_guidance": "AR 6",
+      "name": "Disclosure of key elements of the methodology used to assess how its assets and business activities may be exposed to climate-related hazards over the short, medium and long term",
+      "disaggregation": "",
+      "data_type": "narrative",
+      "conditional": "",
+      "phase_in": {
+        "wave_one_other": "prior to FY 2027"
+      }
+    },
+    {
+      "id": "ESRS26_E1-2_03",
+      "dr": "E1-2",
+      "paragraph": "16 b",
+      "paragraph_key": "E1.16",
+      "related_guidance": "AR 6",
+      "name": "Disclosure of key elements of the methodology used to assess how its assets and business activities may be exposed to climate-related transition events and trends over the short, medium and long term",
+      "disaggregation": "",
+      "data_type": "narrative",
+      "conditional": "",
+      "phase_in": {
+        "wave_one_other": "prior to FY 2027"
+      }
+    },
+    {
+      "id": "ESRS26_E1-2_04",
+      "dr": "E1-2",
+      "paragraph": "17 a",
+      "paragraph_key": "E1.17",
+      "related_guidance": "AR 6",
+      "name": "Disclosure of the ranges of the climate-related scenarios applied",
+      "disaggregation": "",
+      "data_type": "narrative",
+      "conditional": "Conditional",
+      "phase_in": {
+        "wave_one_other": "prior to FY 2027"
+      }
+    },
+    {
+      "id": "ESRS26_E1-2_05",
+      "dr": "E1-2",
+      "paragraph": "17 a i",
+      "paragraph_key": "E1.17",
+      "related_guidance": "AR 6",
+      "name": "At least one high-emission climate-related scenario was used for the climate-related physical risks analysis",
+      "disaggregation": "",
+      "data_type": "semi-narrative",
+      "conditional": "Conditional",
+      "phase_in": {
+        "wave_one_other": "prior to FY 2027"
+      }
+    },
+    {
+      "id": "ESRS26_E1-2_06",
+      "dr": "E1-2",
+      "paragraph": "17 a ii",
+      "paragraph_key": "E1.17",
+      "related_guidance": "AR 6",
+      "name": "At least one high-emission climate-related scenario in line with limiting global warming to 1.5°C with no or limited overshooting was used",
+      "disaggregation": "",
+      "data_type": "semi-narrative",
+      "conditional": "Conditional",
+      "phase_in": {
+        "wave_one_other": "prior to FY 2027"
+      }
+    },
+    {
+      "id": "ESRS26_E1-2_07",
+      "dr": "E1-2",
+      "paragraph": "17 a iii",
+      "paragraph_key": "E1.17",
+      "related_guidance": "AR 6",
+      "name": "Disclosure of the global average temperature projection of the climate-related scenarios and why they are considered relevant",
+      "disaggregation": "",
+      "data_type": "narrative",
+      "conditional": "Conditional",
+      "phase_in": {
+        "wave_one_other": "prior to FY 2027"
+      }
+    },
+    {
+      "id": "ESRS26_E1-2_08",
+      "dr": "E1-2",
+      "paragraph": "17 b",
+      "paragraph_key": "E1.17",
+      "related_guidance": "AR 6",
+      "name": "Disclosure of the scope of operations used when climate-related scenario analysis is used, like operating locations or business units",
+      "disaggregation": "",
+      "data_type": "narrative",
+      "conditional": "Conditional",
+      "phase_in": {
+        "wave_one_other": "prior to FY 2027"
+      }
+    },
+    {
+      "id": "ESRS26_E1-2_09",
+      "dr": "E1-2",
+      "paragraph": "17 c",
+      "paragraph_key": "E1.17",
+      "related_guidance": "AR 6",
+      "name": "Disclosure of the key assumptions made when climate-related scenario analysis is used, like public policies, macroeconomic trends, national or regional variables, energy use and mix or technology developments",
+      "disaggregation": "",
+      "data_type": "narrative",
+      "conditional": "Conditional",
+      "phase_in": {
+        "wave_one_other": "prior to FY 2027"
+      }
+    },
+    {
+      "id": "ESRS26_E1-2_10",
+      "dr": "E1-2",
+      "paragraph": "17 d",
+      "paragraph_key": "E1.17",
+      "related_guidance": "AR 6",
+      "name": "Time period of when climate-related scenario analysis was carried out",
+      "disaggregation": "",
+      "data_type": "gYear",
+      "conditional": "Conditional",
+      "phase_in": {
+        "wave_one_other": "prior to FY 2027"
+      }
+    },
+    {
+      "id": "ESRS26_E1-3_01",
+      "dr": "E1-3",
+      "paragraph": "19 a",
+      "paragraph_key": "E1.19",
+      "related_guidance": "AR 7, AR 8, AR 9",
+      "name": "Description of the results of the analysis of climate resilience in relation to climate-related risks",
+      "disaggregation": "",
+      "data_type": "narrative",
+      "conditional": "",
+      "phase_in": {
+        "wave_one_other": "prior to FY 2027"
+      }
+    },
+    {
+      "id": "ESRS26_E1-3_02",
+      "dr": "E1-3",
+      "paragraph": "19 b",
+      "paragraph_key": "E1.19",
+      "related_guidance": "AR 7, AR 8",
+      "name": "Significant areas of uncertainty in the assessment of climate resilience",
+      "disaggregation": "",
+      "data_type": "narrative",
+      "conditional": "",
+      "phase_in": {
+        "wave_one_other": "prior to FY 2027"
+      }
+    },
+    {
+      "id": "ESRS26_E1-3_03",
+      "dr": "E1-3",
+      "paragraph": "19 c",
+      "paragraph_key": "E1.19",
+      "related_guidance": "AR 7, AR 8, AR 10",
+      "name": "Capacity to adjust or adapt strategy and business model to climate change over the short, medium and long-term",
+      "disaggregation": "Time horizon*",
+      "data_type": "narrative",
+      "conditional": "",
+      "phase_in": {
+        "wave_one_other": "prior to FY 2027"
+      }
+    },
+    {
+      "id": "ESRS26_E1.GDR-P",
+      "dr": "E1-4",
+      "paragraph": "20",
+      "paragraph_key": "E1.20",
+      "related_guidance": "",
+      "name": "Policies related to climate change mitigation and adaptation in accordance with GDR-P",
+      "disaggregation": "",
+      "data_type": "GDR-P",
+      "conditional": "",
+      "phase_in": {
+        "wave_one_other": "prior to FY 2027"
+      }
+    },
+    {
+      "id": "ESRS26_E1.GDR-A",
+      "dr": "E1-5",
+      "paragraph": "21",
+      "paragraph_key": "E1.21",
+      "related_guidance": "",
+      "name": "Actions and resources in relation to climate change mitigation and adaptation in accordance with GDR-A",
+      "disaggregation": "",
+      "data_type": "GDR-A",
+      "conditional": "",
+      "phase_in": {
+        "wave_one_other": "prior to FY 2027"
+      }
+    },
+    {
+      "id": "ESRS26_E1-5_01",
+      "dr": "E1-5",
+      "paragraph": "22 a",
+      "paragraph_key": "E1.22",
+      "related_guidance": "",
+      "name": "Climate change mitigation actions",
+      "disaggregation": "Decarbonisation lever*",
+      "data_type": "narrative",
+      "conditional": "",
+      "phase_in": {
+        "wave_one_other": "prior to FY 2027"
+      }
+    },
+    {
+      "id": "ESRS26_E1-5_02",
+      "dr": "E1-5",
+      "paragraph": "22 b",
+      "paragraph_key": "E1.22",
+      "related_guidance": "",
+      "name": "Achieved GHG emission reductions",
+      "disaggregation": "Decarbonisation lever*",
+      "data_type": "ghgemissions",
+      "conditional": "",
+      "phase_in": {
+        "wave_one_other": "prior to FY 2027"
+      }
+    },
+    {
+      "id": "ESRS26_E1-5_03",
+      "dr": "E1-5",
+      "paragraph": "22 b",
+      "paragraph_key": "E1.22",
+      "related_guidance": "",
+      "name": "Expected GHG emission reductions",
+      "disaggregation": "Decarbonisation lever*",
+      "data_type": "ghgemissions",
+      "conditional": "",
+      "phase_in": {
+        "wave_one_other": "prior to FY 2027"
+      }
+    },
+    {
+      "id": "ESRS26_E1.GDR-T",
+      "dr": "E1-6",
+      "paragraph": "23",
+      "paragraph_key": "E1.23",
+      "related_guidance": "AR 11",
+      "name": "Targets related to climate change in accordance with GDR-T",
+      "disaggregation": "",
+      "data_type": "GDR-T",
+      "conditional": "",
+      "phase_in": {
+        "wave_one_other": "prior to FY 2027"
+      }
+    },
+    {
+      "id": "ESRS26_E1-6_01",
+      "dr": "E1-6",
+      "paragraph": "24 a",
+      "paragraph_key": "E1.24",
+      "related_guidance": "AR 12, AR 13, AR 14, AR 15, AR16",
+      "name": "Absolute value of scope 1 GHG emissions reduction / Share of target related to scope 1 GHG emissions, in case of combined GHG emission reduction targets",
+      "disaggregation": "Year(Baseline,Milestone,Target)* / Entity / Geography",
+      "data_type": "ghgemissions/percent",
+      "conditional": "Alternative presentation",
+      "phase_in": {
+        "wave_one_other": "prior to FY 2027"
+      }
+    },
+    {
+      "id": "ESRS26_E1-6_02",
+      "dr": "E1-6",
+      "paragraph": "24 a",
+      "paragraph_key": "E1.24",
+      "related_guidance": "AR 12, AR 13, AR 14, AR 15, AR16",
+      "name": "Absolute value scope 2 GHG emissions reduction (location-based) / Share of target related to scope 2 GHG emissions (location-based), in case of combined GHG emission reduction targets",
+      "disaggregation": "Year(Baseline,Milestone,Target)* / Entity / Geography",
+      "data_type": "ghgemissions/percent",
+      "conditional": "Alternative presentation",
+      "phase_in": {
+        "wave_one_other": "prior to FY 2027"
+      }
+    },
+    {
+      "id": "ESRS26_E1-6_03",
+      "dr": "E1-6",
+      "paragraph": "24 a",
+      "paragraph_key": "E1.24",
+      "related_guidance": "AR 12, AR 13, AR 14, AR 15, AR16",
+      "name": "Absolute value of scope 2 GHG emissions reduction (market-based) / Share of target related to scope 2 GHG emissions (market-based), in case of combined GHG emission reduction targets",
+      "disaggregation": "Year(Baseline,Milestone,Target)* / Entity / Geography",
+      "data_type": "ghgemissions/percent",
+      "conditional": "Alternative presentation",
+      "phase_in": {
+        "wave_one_other": "prior to FY 2027"
+      }
+    },
+    {
+      "id": "ESRS26_E1-6_04",
+      "dr": "E1-6",
+      "paragraph": "24 a",
+      "paragraph_key": "E1.24",
+      "related_guidance": "AR 12, AR 13, AR 14, AR 15, AR16",
+      "name": "Absolute value of scope 3 GHG emissions reduction / Share of target related to scope 3 GHG emissions, in case of combined GHG emission reduction targets",
+      "disaggregation": "Year(Baseline,Milestone,Target)* / Entity / Geography",
+      "data_type": "ghgemissions/percent",
+      "conditional": "Alternative presentation",
+      "phase_in": {
+        "wave_one_other": "prior to FY 2027"
+      }
+    },
+    {
+      "id": "ESRS26_E1-6_05",
+      "dr": "E1-6",
+      "paragraph": "24 a",
+      "paragraph_key": "E1.24",
+      "related_guidance": "AR 12, AR 13, AR 14, AR 15, AR16",
+      "name": "Absolute combined GHG emission reduction target",
+      "disaggregation": "Year(Baseline,Milestone,Target)* / Entity / Geography",
+      "data_type": "ghgemissions",
+      "conditional": "Conditional",
+      "phase_in": {
+        "wave_one_other": "prior to FY 2027"
+      }
+    },
+    {
+      "id": "ESRS26_E1-6_06",
+      "dr": "E1-6",
+      "paragraph": "24 a",
+      "paragraph_key": "E1.24",
+      "related_guidance": "AR 12, AR 13, AR 14, AR 15, AR16",
+      "name": "Intensity value of scope 1 GHG emissions reduction",
+      "disaggregation": "Year(Baseline,Milestone,Target)* / Entity / Geography",
+      "data_type": "decimal",
+      "conditional": "Conditional",
+      "phase_in": {
+        "wave_one_other": "prior to FY 2027"
+      }
+    },
+    {
+      "id": "ESRS26_E1-6_07",
+      "dr": "E1-6",
+      "paragraph": "24 a",
+      "paragraph_key": "E1.24",
+      "related_guidance": "AR 12, AR 13, AR 14, AR 15, AR16",
+      "name": "Intensity value of scope 2 GHG emissions reduction (location-based)",
+      "disaggregation": "Year(Baseline,Milestone,Target)* / Entity / Geography",
+      "data_type": "decimal",
+      "conditional": "Conditional",
+      "phase_in": {
+        "wave_one_other": "prior to FY 2027"
+      }
+    },
+    {
+      "id": "ESRS26_E1-6_08",
+      "dr": "E1-6",
+      "paragraph": "24 a",
+      "paragraph_key": "E1.24",
+      "related_guidance": "AR 12, AR 13, AR 14, AR 15, AR16",
+      "name": "Intensity value of scope 2 GHG emissions reduction (market-based)",
+      "disaggregation": "Year(Baseline,Milestone,Target)* / Entity / Geography",
+      "data_type": "decimal",
+      "conditional": "Conditional",
+      "phase_in": {
+        "wave_one_other": "prior to FY 2027"
+      }
+    },
+    {
+      "id": "ESRS26_E1-6_09",
+      "dr": "E1-6",
+      "paragraph": "24 a",
+      "paragraph_key": "E1.24",
+      "related_guidance": "AR 12, AR 13, AR 14, AR 15, AR16",
+      "name": "Intensity value of scope 3 GHG emissions reduction",
+      "disaggregation": "Year(Baseline,Milestone,Target)* / Entity / Geography",
+      "data_type": "decimal",
+      "conditional": "Conditional",
+      "phase_in": {
+        "wave_one_other": "prior to FY 2027"
+      }
+    },
+    {
+      "id": "ESRS26_E1-6_10",
+      "dr": "E1-6",
+      "paragraph": "24 a",
+      "paragraph_key": "E1.24",
+      "related_guidance": "AR 12, AR 13, AR 14, AR 15, AR16",
+      "name": "Intensity value of combined GHG emissions reduction",
+      "disaggregation": "Year(Baseline,Milestone,Target)* / Entity / Geography",
+      "data_type": "decimal",
+      "conditional": "Conditional",
+      "phase_in": {
+        "wave_one_other": "prior to FY 2027"
+      }
+    },
+    {
+      "id": "ESRS26_E1-6_11",
+      "dr": "E1-6",
+      "paragraph": "24 b",
+      "paragraph_key": "E1.24",
+      "related_guidance": "AR 16",
+      "name": "Percentage of GHG emission target with diverging scope (entity, gas types, geography) related to overall emission scope 1",
+      "disaggregation": "Entity / Geography",
+      "data_type": "percent",
+      "conditional": "Conditional",
+      "phase_in": {
+        "wave_one_other": "prior to FY 2027"
+      }
+    },
+    {
+      "id": "ESRS26_E1-6_12",
+      "dr": "E1-6",
+      "paragraph": "24 b",
+      "paragraph_key": "E1.24",
+      "related_guidance": "AR 16",
+      "name": "Percentage of GHG emission target with diverging scope (entity, gas types, geography) related to overall emission scope 2 (market-based)",
+      "disaggregation": "Entity / Geography",
+      "data_type": "percent",
+      "conditional": "Conditional",
+      "phase_in": {
+        "wave_one_other": "prior to FY 2027"
+      }
+    },
+    {
+      "id": "ESRS26_E1-6_13",
+      "dr": "E1-6",
+      "paragraph": "24 b",
+      "paragraph_key": "E1.24",
+      "related_guidance": "AR 16",
+      "name": "Percentage of GHG emission target with diverging scope (entity, gas types, geography) related to overall emission scope 2 (location-based)",
+      "disaggregation": "Entity / Geography",
+      "data_type": "percent",
+      "conditional": "Conditional",
+      "phase_in": {
+        "wave_one_other": "prior to FY 2027"
+      }
+    },
+    {
+      "id": "ESRS26_E1-6_14",
+      "dr": "E1-6",
+      "paragraph": "24 b",
+      "paragraph_key": "E1.24",
+      "related_guidance": "AR 16",
+      "name": "Percentage of GHG emission target with diverging scope (entity, gas types, geography) related to overall emission scope 3",
+      "disaggregation": "Entity / Geography",
+      "data_type": "percent",
+      "conditional": "Conditional",
+      "phase_in": {
+        "wave_one_other": "prior to FY 2027"
+      }
+    },
+    {
+      "id": "ESRS26_E1-6_15",
+      "dr": "E1-6",
+      "paragraph": "24 b",
+      "paragraph_key": "E1.24",
+      "related_guidance": "AR 12, AR 13, AR 14, AR 15, AR16",
+      "name": "Greenhouse gas types covered by the reduction target",
+      "disaggregation": "Year(Baseline,Milestone,Target)* / Entity / Geography",
+      "data_type": "semi-narrative",
+      "conditional": "Conditional",
+      "phase_in": {
+        "wave_one_other": "prior to FY 2027"
+      }
+    },
+    {
+      "id": "ESRS26_E1-6_16",
+      "dr": "E1-6",
+      "paragraph": "24 c",
+      "paragraph_key": "E1.24",
+      "related_guidance": "AR 12, AR 13, AR 14, AR 15, AR 16, AR 17",
+      "name": "GHG emission reduction targets are science-based and compatible with limiting global warming to 1.5ºC",
+      "disaggregation": "",
+      "data_type": "semi-narrative",
+      "conditional": "",
+      "phase_in": {
+        "wave_one_other": "prior to FY 2027"
+      }
+    },
+    {
+      "id": "ESRS26_E1-6_17",
+      "dr": "E1-6",
+      "paragraph": "24 c",
+      "paragraph_key": "E1.24",
+      "related_guidance": "AR 12, AR 13, AR 14, AR 15, AR 16, AR 17",
+      "name": "Framework and methodology used to determine targets are derived using a sectoral decarbonisation pathway",
+      "disaggregation": "",
+      "data_type": "semi-narrative",
+      "conditional": "",
+      "phase_in": {
+        "wave_one_other": "prior to FY 2028"
+      }
+    },
+    {
+      "id": "ESRS26_E1-6_18",
+      "dr": "E1-6",
+      "paragraph": "24 c",
+      "paragraph_key": "E1.24",
+      "related_guidance": "AR 12, AR 13, AR 14, AR 15, AR 16, AR 17",
+      "name": "Explanation of how the undertaking has considered future developments and how these will potentially impact both its GHG emissions and emissions reductions",
+      "disaggregation": "",
+      "data_type": "narrative",
+      "conditional": "",
+      "phase_in": {
+        "wave_one_other": "prior to FY 2029"
+      }
+    },
+    {
+      "id": "ESRS26_GDR_01",
+      "dr": "GDR",
+      "paragraph": "39",
+      "paragraph_key": "ESRS2.39",
+      "related_guidance": "AR 31",
+      "name": "Sustainability topics related to material impacts, risks or opportunities for which the undertaking does not have policies, actions, or targets",
+      "disaggregation": "",
+      "data_type": "semi-narrative",
+      "conditional": "Conditional",
+      "phase_in": {}
+    },
+    {
+      "id": "ESRS26_GDR-P_01",
+      "dr": "GDR-P",
+      "paragraph": "42 a",
+      "paragraph_key": "ESRS2.42",
+      "related_guidance": "",
+      "name": "Description of the key contents of the policy, including its general objectives and the material impacts, risks or opportunities it relates to, and, if there have been changes to the policies adopted during the reporting period, a description of the changes to the policies adopted during the reporting period",
+      "disaggregation": "Policy(ies)",
+      "data_type": "narrative",
+      "conditional": "",
+      "phase_in": {}
+    },
+    {
+      "id": "ESRS26_GDR-P_02",
+      "dr": "GDR-P",
+      "paragraph": "42 b",
+      "paragraph_key": "ESRS2.42",
+      "related_guidance": "",
+      "name": "Description of scope of policy or of its exclusions (own operations, value chain, geographies, affected stakeholder groups)",
+      "disaggregation": "Policy(ies)",
+      "data_type": "narrative",
+      "conditional": "",
+      "phase_in": {}
+    },
+    {
+      "id": "ESRS26_GDR-P_03",
+      "dr": "GDR-P",
+      "paragraph": "42 c",
+      "paragraph_key": "ESRS2.42",
+      "related_guidance": "",
+      "name": "Reference to third-party standards or initiatives that the undertaking commits to respect through the implementation of the policy",
+      "disaggregation": "Policy(ies)",
+      "data_type": "narrative",
+      "conditional": "Conditional",
+      "phase_in": {}
+    },
+    {
+      "id": "ESRS26_GDR-P_04",
+      "dr": "GDR-P",
+      "paragraph": "42 d",
+      "paragraph_key": "ESRS2.42",
+      "related_guidance": "",
+      "name": "Description of consideration given to interests of key stakeholders in setting policy for social topics",
+      "disaggregation": "Policy(ies)",
+      "data_type": "narrative",
+      "conditional": "Conditional",
+      "phase_in": {}
+    },
+    {
+      "id": "ESRS26_GDR-A_01",
+      "dr": "GDR-A",
+      "paragraph": "45 a",
+      "paragraph_key": "ESRS2.45",
+      "related_guidance": "AR 35, AR 36, AR 37, AR 38",
+      "name": "Description of key action in the reporting year and related actions planned for the future",
+      "disaggregation": "Action(s)",
+      "data_type": "narrative",
+      "conditional": "",
+      "phase_in": {}
+    },
+    {
+      "id": "ESRS26_GDR-A_02",
+      "dr": "GDR-A",
+      "paragraph": "45 a",
+      "paragraph_key": "ESRS2.45",
+      "related_guidance": "AR 35",
+      "name": "Disclosure of the relevant timeframe of the planned key action, with timeframe referring to the time horizons over which the undertaking intends to complete each action",
+      "disaggregation": "Action(s)",
+      "data_type": "semi-narrative",
+      "conditional": "",
+      "phase_in": {}
+    },
+    {
+      "id": "ESRS26_GDR-A_03",
+      "dr": "GDR-A",
+      "paragraph": "45 b",
+      "paragraph_key": "ESRS2.45",
+      "related_guidance": "AR 35, AR 36, AR 38",
+      "name": "Description of scope of key action (own operations, value chain, subsidiaries, geographies, affected stakeholder groups)",
+      "disaggregation": "Action(s)",
+      "data_type": "narrative",
+      "conditional": "",
+      "phase_in": {}
+    },
+    {
+      "id": "ESRS26_GDR-A_04",
+      "dr": "GDR-A",
+      "paragraph": "45 c",
+      "paragraph_key": "ESRS2.45",
+      "related_guidance": "AR 35, AR 36",
+      "name": "Expected outcomes of key action and, where applicable, how they contribute to the related policy objectives",
+      "disaggregation": "Action(s)",
+      "data_type": "narrative",
+      "conditional": "",
+      "phase_in": {}
+    },
+    {
+      "id": "ESRS26_GDR-A_05",
+      "dr": "GDR-A",
+      "paragraph": "46 a",
+      "paragraph_key": "ESRS2.46",
+      "related_guidance": "AR 39",
+      "name": "Description of the type of current and future significant financial resources allocated to the key action",
+      "disaggregation": "Action(s)",
+      "data_type": "narrative",
+      "conditional": "Conditional",
+      "phase_in": {}
+    },
+    {
+      "id": "ESRS26_GDR-A_06",
+      "dr": "GDR-A",
+      "paragraph": "46 a",
+      "paragraph_key": "ESRS2.46",
+      "related_guidance": "AR 39",
+      "name": "Ability to implement a key action depends on specific preconditions",
+      "disaggregation": "Action(s)",
+      "data_type": "semi-narrative",
+      "conditional": "Conditional",
+      "phase_in": {}
+    },
+    {
+      "id": "ESRS26_GDR-A_07",
+      "dr": "GDR-A",
+      "paragraph": "46 b",
+      "paragraph_key": "ESRS2.46",
+      "related_guidance": "AR 39, AR 40, AR 41",
+      "name": "Disclosure of the amount of significant financial resources allocated to the key action in the reporting period, with a reference to a corresponding line items or notes to where they are included in the financial statements",
+      "disaggregation": "Action(s)",
+      "data_type": "monetary",
+      "conditional": "Conditional",
+      "phase_in": {}
+    },
+    {
+      "id": "ESRS26_GDR-A_08",
+      "dr": "GDR-A",
+      "paragraph": "46 c",
+      "paragraph_key": "ESRS2.46",
+      "related_guidance": "AR 39, AR 40, AR 41",
+      "name": "Indicative range of future financial resources expected to be allocated for the implementation of the key actions",
+      "disaggregation": "Action(s)",
+      "data_type": "monetary",
+      "conditional": "Conditional",
+      "phase_in": {}
+    },
+    {
+      "id": "ESRS26_GDR-T_01",
+      "dr": "GDR-T",
+      "paragraph": "51 a",
+      "paragraph_key": "ESRS2.51",
+      "related_guidance": "AR 46",
+      "name": "Description of the relationship of target to its policy objectives and actions",
+      "disaggregation": "Target(s)",
+      "data_type": "narrative",
+      "conditional": "",
+      "phase_in": {}
+    },
+    {
+      "id": "ESRS26_GDR-T_02",
+      "dr": "GDR-T",
+      "paragraph": "51 b, d",
+      "paragraph_key": "ESRS2.51",
+      "related_guidance": "AR 46",
+      "name": "Defined target value (baseline, milestones or interim targets, target)",
+      "disaggregation": "Year(Baseline,Milestone,Target)* / Target(s)",
+      "data_type": "**",
+      "conditional": "Conditional",
+      "phase_in": {}
+    },
+    {
+      "id": "ESRS26_GDR-T_03",
+      "dr": "GDR-T",
+      "paragraph": "51 b",
+      "paragraph_key": "ESRS2.51",
+      "related_guidance": "",
+      "name": "Target is absolute or relative and its unit of measurement",
+      "disaggregation": "Target(s)",
+      "data_type": "semi-narrative",
+      "conditional": "Conditional",
+      "phase_in": {}
+    },
+    {
+      "id": "ESRS26_GDR-T_04",
+      "dr": "GDR-T",
+      "paragraph": "51 c",
+      "paragraph_key": "ESRS2.51",
+      "related_guidance": "AR 46",
+      "name": "Scope of the target (in terms of own activities, value chain, and geographical boundaries)",
+      "disaggregation": "Target(s)",
+      "data_type": "narrative",
+      "conditional": "",
+      "phase_in": {}
+    },
+    {
+      "id": "ESRS26_GDR-T_05",
+      "dr": "GDR-T",
+      "paragraph": "51 d, e",
+      "paragraph_key": "ESRS2.51",
+      "related_guidance": "AR 46",
+      "name": "Years to which baseline, milestones or interim targets and target apply",
+      "disaggregation": "Target(s)",
+      "data_type": "gYear",
+      "conditional": "",
+      "phase_in": {}
+    },
+    {
+      "id": "ESRS26_GDR-T_06",
+      "dr": "GDR-T",
+      "paragraph": "51 e",
+      "paragraph_key": "ESRS2.51",
+      "related_guidance": "AR 46",
+      "name": "Description of milestones or interim targets",
+      "disaggregation": "Target(s)",
+      "data_type": "narrative",
+      "conditional": "Conditional",
+      "phase_in": {}
+    },
+    {
+      "id": "ESRS26_GDR-T_07",
+      "dr": "GDR-T",
+      "paragraph": "51 f",
+      "paragraph_key": "ESRS2.51",
+      "related_guidance": "AR 46",
+      "name": "Disclosure of methodologies and significant assumptions used to define target",
+      "disaggregation": "Target(s)",
+      "data_type": "narrative",
+      "conditional": "",
+      "phase_in": {}
+    },
+    {
+      "id": "ESRS26_GDR-T_08",
+      "dr": "GDR-T",
+      "paragraph": "51 g",
+      "paragraph_key": "ESRS2.51",
+      "related_guidance": "AR 46",
+      "name": "Target is required by law",
+      "disaggregation": "Target(s)",
+      "data_type": "semi-narrative",
+      "conditional": "",
+      "phase_in": {}
+    },
+    {
+      "id": "ESRS26_GDR-T_09",
+      "dr": "GDR-T",
+      "paragraph": "51 h",
+      "paragraph_key": "ESRS2.51",
+      "related_guidance": "AR 46",
+      "name": "Disclosure of the selected scenarios on which it is based, the key data sources and the level of compatibility with national, EU or international policy goals",
+      "disaggregation": "Target(s)",
+      "data_type": "narrative",
+      "conditional": "Conditional",
+      "phase_in": {}
+    },
+    {
+      "id": "ESRS26_GDR-T_10",
+      "dr": "GDR-T",
+      "paragraph": "51 i",
+      "paragraph_key": "ESRS2.51",
+      "related_guidance": "AR 47",
+      "name": "Undertaking's target related to environmental topics is based on conclusive scientific evidence",
+      "disaggregation": "Target(s)",
+      "data_type": "semi-narrative",
+      "conditional": "",
+      "phase_in": {}
+    },
+    {
+      "id": "ESRS26_GDR-T_11",
+      "dr": "GDR-T",
+      "paragraph": "52",
+      "paragraph_key": "ESRS2.52",
+      "related_guidance": "",
+      "name": "Disclosure of whether and how undertaking tracks the effectiveness of its policies and actions in relation to its material impacts, risks or opportunities if no measurable outcome-oriented targets are adopted",
+      "disaggregation": "",
+      "data_type": "semi-narrative, narrative",
+      "conditional": "Conditional",
+      "phase_in": {}
+    }
+  ]
+}

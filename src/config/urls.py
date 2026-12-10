@@ -11,6 +11,7 @@ urlpatterns = [
     path("emissions/", include("calculations.urls")),
     path("scope3/", include("scope3.urls")),
     path("review/", include("review.urls")),
+    path("e1/", include("disclosures.urls")),
 ]
 
 handler403 = "core.views.permission_denied"

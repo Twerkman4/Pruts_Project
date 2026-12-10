@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block title %}{% t "disclosures.title" %}{% endblock %}
+{% block content %}
+<h1>{% t "disclosures.title" %}</h1>
+<p class="help">{% t "disclosures.help" %}</p>
+
+{% if not period %}
+  <div class="card">{% t "dma.no_period" %}</div>
+{% else %}
+<div class="card">
+  <form method="get" style="margin:0">
+    <label for="period">{% t "dma.period" %}</label>
+    <select name="period" id="period">{% for p in periods %}<option value="{{ p.id }}" {% if p.id == period.id %}selected{% endif %}>{{ p.name }}</option>{% endfor %}</select>
+    <button type="submit" class="secondary" style="margin:0 0 0 8px">{% t "dma.show" %}</button>
+  </form>
+</div>
+
+{% if not status.dma_approved %}
+  <div class="card">{% t "disclosures.problem.dma_not_approved" %}</div>
+{% elif not status.material %}
+  <div class="card">{% t "disclosures.problem.not_material" %}</div>
+{% endif %}
+
+{% if not section %}
+  {% if status.material %}
+  <div class="card">
+    <p>{% t "disclosures.not_started" %}</p>
+    {% if can_edit %}
+    <form method="post" action="{% url 'disclosures:start' group.id period.id %}">{% csrf_token %}
+      <button type="submit">{% t "disclosures.start" %}</button>
+    </form>
+    {% endif %}
+  </div>
+  {% endif %}
+{% else %}
+<div class="card">
+  <p>{% t "dma.status" %}
+    {% if section.is_approved %}<span class="badge locked">{% t "disclosures.status.approved" %}</span>
+      {% t "dma.approved_by" name=section.approved_by.full_name date=section.approved_at|date:"j M Y" %}
+    {% else %}<span class="badge">{% t "disclosures.status.draft" %}</span>{% endif %}
+  </p>
+  {% if section.reopen_reason and not section.is_approved %}<p class="helptext">{% t "disclosures.reopened_because" %} {{ section.reopen_reason }}</p>{% endif %}
+</div>
+
+<h2>{% t "disclosures.questions" %}</h2>
+<p class="helptext">{% t "disclosures.questions_help" %}</p>
+<table>
+  {% for s in switches %}
+  <tr><td>{% t "disclosures.switch."|add:s.name %}</td>
+    <td>{% if can_edit %}
+      <form method="post" action="{% url 'disclosures:switch' group.id period.id %}" style="margin:0">{% csrf_token %}
+        {{ s.form.switch }}{{ s.form.value }}
+        <button type="submit" class="secondary" style="margin:0 0 0 8px">{% t "action.save" %}</button>
+      </form>
+    {% else %}{% if s.value is None %}{% t "disclosures.answer.open" %}{% elif s.value %}{% t "disclosures.answer.yes" %}{% else %}{% t "disclosures.answer.no" %}{% endif %}{% endif %}</td></tr>
+  {% endfor %}
+</table>
+
+<h2>{% t "disclosures.phase_in_title" %}</h2>
+<p class="helptext">{% t "disclosures.phase_in_help" %}</p>
+{% if can_edit %}
+<form method="post" action="{% url 'disclosures:phase_in' group.id period.id %}" class="card">{% csrf_token %}
+  {% with form=phase_in_form %}{% include "form_fields.html" %}{% endwith %}
+  <button type="submit" class="secondary">{% t "action.save" %}</button>
+</form>
+{% else %}<div class="card">{% if section.phase_in_category %}{% t "disclosures.phase_in_category."|add:section.phase_in_category %}{% else %}{% t "disclosures.phase_in_all" %}{% endif %}</div>{% endif %}
+
+<h2>{% t "disclosures.parts" %}</h2>
+<table>
+  <tr><th>{% t "disclosures.col.code" %}</th><th>{% t "disclosures.col.title" %}</th><th>{% t "disclosures.col.content" %}</th></tr>
+  {% for r in requirements %}
+  <tr><td>{{ r.code }}</td><td><a href="{% url 'disclosures:narrative' group.id period.id r.code %}">{{ r.title }}</a></td><td>{% t "disclosures.content.narrative" %}</td></tr>
+  {% endfor %}
+  {% for l in lists %}
+  <tr><td>{{ l.code }}</td><td><a href="{% url 'disclosures:items' group.id period.id l.kind %}">{{ l.title }}</a></td>
+    <td>{% if l.count %}{% t "disclosures.content.count" count=l.count %}{% elif l.reason %}{% t "disclosures.content.none_with_reason" %}{% else %}{% t "disclosures.content.empty" %}{% endif %}</td></tr>
+  {% endfor %}
+</table>
+
+<h2>{% t "disclosures.approval" %}</h2>
+<div class="card">
+  {% if problems %}
+    <p>{% t "disclosures.problems_title" %}</p>
+    <ul>{% for key, label in problems %}<li>{% t key %}{% if label %} {% if label|slice:":12" == "disclosures." %}{% t label %}{% else %}{{ label }}{% endif %}{% endif %}</li>{% endfor %}</ul>
+  {% elif not section.is_approved %}
+    <p>{% t "disclosures.ready" %}</p>
+  {% endif %}
+  {% if can_approve %}
+  <form method="post" action="{% url 'disclosures:approve' group.id period.id %}">{% csrf_token %}
+    <button type="submit" {% if problems %}disabled{% endif %}>{% t "disclosures.approve" %}</button>
+  </form>
+  {% endif %}
+  {% if can_reopen %}
+  <form method="post" action="{% url 'disclosures:reopen' group.id period.id %}">{% csrf_token %}
+    {% with form=reason_form %}{% include "form_fields.html" %}{% endwith %}
+    <button type="submit" class="secondary">{% t "disclosures.reopen" %}</button>
+  </form>
+  {% endif %}
+</div>
+{% endif %}
+{% endif %}
+{% endblock %}

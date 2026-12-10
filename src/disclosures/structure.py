@@ -1,0 +1,133 @@
+"""How the tool asks for each datapoint. This is a choice of the tool, not ESRS text.
+
+The ESRS text, names, data types and phase-ins come from the reference file (reference.py).
+"""
+
+from dataclasses import dataclass, field
+
+TEXT, AMOUNT, YEAR, YES_NO, CLASSIFICATION = "text", "amount", "year", "yes_no", "classification"
+
+PLAN, CAPEX, SCENARIO = "has_transition_plan", "has_fossil_capex", "uses_scenario_analysis"
+SWITCHES = [PLAN, CAPEX, SCENARIO]
+
+
+@dataclass(frozen=True)
+class Ask:
+    datapoint_id: str
+    kind: str = TEXT
+    parts: tuple = ()
+    when: tuple = ()  # pairs of (switch, value) that must all hold
+    optional: bool = False
+
+
+@dataclass(frozen=True)
+class NarrativeRequirement:
+    code: str
+    asks: tuple = field(default_factory=tuple)
+    switches: tuple = ()
+
+
+NARRATIVE = {
+    "E1-1": NarrativeRequirement(
+        code="E1-1",
+        switches=(PLAN, CAPEX),
+        asks=(
+            Ask("ESRS26_E1-1_01", when=((PLAN, True),)),
+            Ask("ESRS26_E1-1_02", kind=AMOUNT, parts=("coal", "oil", "gas"), when=((PLAN, True), (CAPEX, True))),
+            Ask("ESRS26_E1-1_03", when=((PLAN, True),)),
+            Ask("ESRS26_E1-1_04", when=((PLAN, True),)),
+            Ask("ESRS26_E1-1_05", when=((PLAN, True),)),
+            Ask("ESRS26_E1-1_06", when=((PLAN, False),)),
+            Ask("ESRS26_E1-1_07", kind=YEAR, when=((PLAN, False),), optional=True),
+        ),
+    ),
+    "E1-2": NarrativeRequirement(
+        code="E1-2",
+        switches=(SCENARIO,),
+        asks=(
+            Ask("ESRS26_E1-2_01", kind=CLASSIFICATION),
+            Ask("ESRS26_E1-2_02"),
+            Ask("ESRS26_E1-2_03"),
+            Ask("ESRS26_E1-2_04", when=((SCENARIO, True),)),
+            Ask("ESRS26_E1-2_05", kind=YES_NO, when=((SCENARIO, True),)),
+            Ask("ESRS26_E1-2_06", kind=YES_NO, when=((SCENARIO, True),)),
+            Ask("ESRS26_E1-2_07", when=((SCENARIO, True),)),
+            Ask("ESRS26_E1-2_08", when=((SCENARIO, True),)),
+            Ask("ESRS26_E1-2_09", when=((SCENARIO, True),)),
+            Ask("ESRS26_E1-2_10", kind=YEAR, when=((SCENARIO, True),)),
+        ),
+    ),
+    "E1-3": NarrativeRequirement(
+        code="E1-3",
+        asks=(
+            Ask("ESRS26_E1-3_01"),
+            Ask("ESRS26_E1-3_02"),
+            Ask("ESRS26_E1-3_03", parts=("short", "medium", "long")),
+        ),
+    ),
+}
+
+# The switch that the capex question depends on.
+SWITCH_NEEDS = {CAPEX: (PLAN, True)}
+
+# Which datapoint each field of a policy, action or target answers.
+POLICY_FIELDS = {
+    "key_contents": "ESRS26_GDR-P_01",
+    "scope": "ESRS26_GDR-P_02",
+    "third_party_standards": "ESRS26_GDR-P_03",
+}
+ACTION_FIELDS = {
+    "description": "ESRS26_GDR-A_01",
+    "timeframe": "ESRS26_GDR-A_02",
+    "scope": "ESRS26_GDR-A_03",
+    "expected_outcomes": "ESRS26_GDR-A_04",
+    "resources_type": "ESRS26_GDR-A_05",
+    "preconditions": "ESRS26_GDR-A_06",
+    "resources_amount_eur": "ESRS26_GDR-A_07",
+    "resources_line_item": "ESRS26_GDR-A_07",
+    "future_resources_min_eur": "ESRS26_GDR-A_08",
+    "future_resources_max_eur": "ESRS26_GDR-A_08",
+    "decarbonisation_lever": "ESRS26_E1-5_01",
+    "achieved_reduction_tco2e": "ESRS26_E1-5_02",
+    "expected_reduction_tco2e": "ESRS26_E1-5_03",
+}
+TARGET_FIELDS = {
+    "relation_to_policies": "ESRS26_GDR-T_01",
+    "metric_kind": "ESRS26_GDR-T_03",
+    "unit": "ESRS26_GDR-T_03",
+    "scope_description": "ESRS26_GDR-T_04",
+    "milestones_description": "ESRS26_GDR-T_06",
+    "methodology": "ESRS26_GDR-T_07",
+    "required_by_law": "ESRS26_GDR-T_08",
+    "scenarios": "ESRS26_GDR-T_09",
+    "science_based": "ESRS26_GDR-T_10",
+    "share_scope1": "ESRS26_E1-6_01",
+    "share_scope2": "ESRS26_E1-6_03",
+    "share_scope3": "ESRS26_E1-6_04",
+    "coverage_scope1": "ESRS26_E1-6_11",
+    "coverage_scope2": "ESRS26_E1-6_12",
+    "coverage_scope3": "ESRS26_E1-6_14",
+    "gases_covered": "ESRS26_E1-6_15",
+    "statement_1_5": "ESRS26_E1-6_16",
+    "framework_and_pathway": "ESRS26_E1-6_17",
+    "future_developments": "ESRS26_E1-6_18",
+}
+VALUE_DATAPOINTS = ("ESRS26_GDR-T_02", "ESRS26_GDR-T_05")
+NO_POLICIES = NO_ACTIONS = "ESRS26_GDR_01"
+NO_TARGETS = "ESRS26_GDR-T_11"
+
+
+def all_referenced_ids():
+    ids = {a.datapoint_id for r in NARRATIVE.values() for a in r.asks}
+    ids |= set(POLICY_FIELDS.values()) | set(ACTION_FIELDS.values()) | set(TARGET_FIELDS.values())
+    ids |= set(VALUE_DATAPOINTS) | {NO_POLICIES, NO_TARGETS}
+    return ids
+
+
+def applies(ask, section):
+    return all(getattr(section, switch) is value for switch, value in ask.when)
+
+
+def switch_applies(switch, section):
+    need = SWITCH_NEEDS.get(switch)
+    return need is None or getattr(section, need[0]) is need[1]

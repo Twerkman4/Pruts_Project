@@ -39,6 +39,10 @@ class Action(StrEnum):
     MARK_REVIEWED = "mark_reviewed"
     APPROVE_PERIOD = "approve_period"
     WITHDRAW_APPROVAL = "withdraw_approval"
+    VIEW_DISCLOSURE = "view_disclosure"
+    EDIT_DISCLOSURE = "edit_disclosure"
+    APPROVE_DISCLOSURE = "approve_disclosure"
+    REOPEN_DISCLOSURE = "reopen_disclosure"
 
 
 GROUP_LEVEL_ACTIONS = {
@@ -56,7 +60,12 @@ GROUP_LEVEL_ACTIONS = {
     Action.MANAGE_SCOPE3,
     Action.APPROVE_PERIOD,
     Action.WITHDRAW_APPROVAL,
+    Action.VIEW_DISCLOSURE,
+    Action.EDIT_DISCLOSURE,
+    Action.APPROVE_DISCLOSURE,
+    Action.REOPEN_DISCLOSURE,
 }
+DISCLOSURE_ACTIONS = {Action.VIEW_DISCLOSURE, Action.EDIT_DISCLOSURE, Action.APPROVE_DISCLOSURE, Action.REOPEN_DISCLOSURE}
 DMA_ACTIONS = {Action.VIEW_DMA, Action.EDIT_DMA, Action.APPROVE_DMA, Action.REOPEN_DMA}
 ENTITY_LEVEL_ACTIONS = {
     Action.VIEW_ENTITY_DATA,
@@ -165,6 +174,8 @@ def decide(user, action: Action, target, period: ReportingPeriod | None = None) 
         return ALLOW if group_roles & {Role.GROUP_ADMIN, Role.AUDITOR} else deny("access.audit_log_not_allowed")
     if action in DMA_ACTIONS:
         return _decide_dma(action, group, group_roles, period)
+    if action in DISCLOSURE_ACTIONS:
+        return _decide_disclosure(action, group_roles, period)
 
     # Entity-level actions.
     if action == Action.VIEW_ENTITY_DATA:
@@ -250,6 +261,29 @@ def _decide_dma(action, group, group_roles, period):
     if action == Action.REOPEN_DMA:
         return ALLOW if approved else deny("access.dma_not_approved")
     raise ValueError(f"Unknown DMA action {action}")
+
+
+def _decide_disclosure(action, group_roles, period):
+    """E1 reporting rules (SPEC 5.5): the group admin edits, approves and reopens; group roles read; entity roles nothing."""
+    if not group_roles:
+        return deny("access.group_role_required")
+    if action == Action.VIEW_DISCLOSURE:
+        return ALLOW
+    if Role.GROUP_ADMIN not in group_roles:
+        return deny("access.read_only_role")
+    if period is None:
+        return deny("access.dma_no_period")
+    if period.status == PeriodStatus.CLOSED:
+        return deny("access.period_not_open")
+    from disclosures.models import DisclosureSection, SectionStatus
+
+    status = DisclosureSection.objects.filter(period=period, topic_code="E1").values_list("status", flat=True).first()
+    approved = status == SectionStatus.APPROVED
+    if action in {Action.EDIT_DISCLOSURE, Action.APPROVE_DISCLOSURE}:
+        return deny("access.disclosure_approved") if approved else ALLOW
+    if action == Action.REOPEN_DISCLOSURE:
+        return ALLOW if approved else deny("access.disclosure_not_approved")
+    raise ValueError(f"Unknown disclosure action {action}")
 
 
 def require(user, action: Action, target, period: ReportingPeriod | None = None) -> Decision:

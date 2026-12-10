@@ -1,0 +1,586 @@
+"""All changes to the E1 disclosures go through these functions. Each one checks access and writes the audit log.
+
+Numbers are never made up here. The only calculation is the progress of a GHG target against the approved figures,
+done with exact decimals.
+"""
+
+from dataclasses import dataclass
+from decimal import ROUND_HALF_UP, Decimal
+
+from django.core.exceptions import ValidationError
+from django.db import transaction
+from django.forms.models import model_to_dict
+from django.utils import timezone
+
+from access.policy import Action as Do
+from access.policy import require
+from audit.models import AuditAction
+from audit.services import normalise, record
+from materiality.models import IRO, AssessmentStatus, MaterialityAssessment, SubTopic
+
+from . import reference, structure
+from .models import (
+    Action,
+    ActionKind,
+    DisclosureSection,
+    MetricKind,
+    NarrativeAnswer,
+    Policy,
+    RiskClassification,
+    RiskType,
+    SectionStatus,
+    Target,
+    TargetValue,
+    ValueKind,
+)
+
+TOPIC = "E1"
+RUN_SOURCE = "approved_run:"
+ONE_DECIMAL = Decimal("0.1")
+TONNES = Decimal("0.001")
+HUNDRED = Decimal("100")
+SCOPE_KEYS = {1: "scope1", 3: "scope3"}
+
+
+class DisclosureError(ValueError):
+    """Raised with a language-file key."""
+
+
+# Materiality ------------------------------------------------------------------------------------------------------
+
+
+@dataclass
+class E1Status:
+    dma_approved: bool
+    material: bool
+    sub_topics: list
+    iros: list
+
+    @property
+    def risks(self):
+        return [i for i in self.iros if i.iro_type == "risk"]
+
+
+def e1_status(period) -> E1Status:
+    """Is E1 material in the approved DMA of this period? Which E1 sub-topics and IROs are there?"""
+    from materiality.services import item_is_material
+
+    assessment = MaterialityAssessment.objects.filter(period=period).first()
+    if assessment is None or assessment.status != AssessmentStatus.APPROVED:
+        return E1Status(False, False, [], [])
+    items = list(assessment.items.filter(sub_topic__topic__code=TOPIC).select_related("sub_topic"))
+    material_items = [i for i in items if item_is_material(i, assessment)]
+    iros = list(IRO.objects.filter(item__in=material_items).select_related("item__sub_topic").order_by("item__sub_topic__order", "id"))
+    return E1Status(True, bool(material_items), [i.sub_topic for i in material_items], iros)
+
+
+def section_for(period):
+    return DisclosureSection.objects.filter(period=period, topic_code=TOPIC).first()
+
+
+def _editable(actor, section):
+    require(actor, Do.EDIT_DISCLOSURE, section.group, section.period)
+    status = e1_status(section.period)
+    if not status.dma_approved:
+        raise DisclosureError("disclosures.error.dma_not_approved")
+    if not status.material:
+        raise DisclosureError("disclosures.error.not_material")
+    return status
+
+
+@transaction.atomic
+def start_section(actor, group, period):
+    require(actor, Do.EDIT_DISCLOSURE, group, period)
+    existing = section_for(period)
+    if existing is not None:
+        return existing
+    status = e1_status(period)
+    if not status.dma_approved:
+        raise DisclosureError("disclosures.error.dma_not_approved")
+    if not status.material:
+        raise DisclosureError("disclosures.error.not_material")
+    try:
+        ref = reference.for_period(period)
+    except reference.NoReference as exc:
+        raise DisclosureError("disclosures.error.no_reference") from exc
+    section = DisclosureSection.objects.create(group=group, period=period, topic_code=TOPIC, reference_sha256=ref.sha256)
+    record(AuditAction.CREATE, actor=actor, obj=section, new={"period": period.name, "topic": TOPIC, "reference_sha256": ref.sha256})
+    return section
+
+
+def _locked_section(section):
+    return DisclosureSection.objects.select_for_update().get(pk=section.pk)
+
+
+# Questions that decide which datapoints apply ----------------------------------------------------------------------
+
+
+@transaction.atomic
+def set_switch(actor, section, switch, value):
+    _editable(actor, section)
+    if switch not in structure.SWITCHES or value not in (True, False, None):
+        raise DisclosureError("disclosures.error.invalid")
+    section = _locked_section(section)
+    old = getattr(section, switch)
+    setattr(section, switch, value)
+    section.save(update_fields=[switch])
+    record(AuditAction.UPDATE, actor=actor, obj=section, old={switch: old}, new={switch: value})
+    return section
+
+
+@transaction.atomic
+def set_phase_in_category(actor, section, category):
+    _editable(actor, section)
+    from .models import PhaseInCategory
+
+    if category not in ("", *PhaseInCategory.values):
+        raise DisclosureError("disclosures.error.invalid")
+    section = _locked_section(section)
+    old = section.phase_in_category
+    section.phase_in_category = category
+    section.save(update_fields=["phase_in_category"])
+    record(AuditAction.UPDATE, actor=actor, obj=section, old={"phase_in_category": old}, new={"phase_in_category": category})
+    return section
+
+
+def phase_in_for(datapoint, section):
+    """The phase-in entries of a datapoint that apply to this section: one column if the category is set, else all."""
+    phase_in = datapoint.get("phase_in", {})
+    if section.phase_in_category:
+        return {k: v for k, v in phase_in.items() if k == section.phase_in_category}
+    return phase_in
+
+
+@transaction.atomic
+def set_no_items_reason(actor, section, kind, text):
+    _editable(actor, section)
+    field = {"policies": "no_policies_reason", "actions": "no_actions_reason", "targets": "no_targets_reason"}.get(kind)
+    if field is None:
+        raise DisclosureError("disclosures.error.invalid")
+    section = _locked_section(section)
+    old = getattr(section, field)
+    setattr(section, field, (text or "").strip())
+    section.save(update_fields=[field])
+    record(AuditAction.UPDATE, actor=actor, obj=section, old={field: old}, new={field: getattr(section, field)})
+    return section
+
+
+# Narrative datapoints ---------------------------------------------------------------------------------------------
+
+
+def _ask(datapoint_id):
+    for requirement in structure.NARRATIVE.values():
+        for ask in requirement.asks:
+            if ask.datapoint_id == datapoint_id:
+                return ask
+    raise DisclosureError("disclosures.error.invalid")
+
+
+def _answer_snapshot(answer):
+    return {
+        "text": answer.text,
+        "amount": answer.amount,
+        "year": answer.year,
+        "not_applicable": answer.not_applicable,
+        "not_applicable_reason": answer.not_applicable_reason,
+    }
+
+
+@transaction.atomic
+def save_answer(actor, section, datapoint_id, part="", *, text="", amount=None, year=None, not_applicable=False, reason=""):
+    """Store the group's answer. Empty input clears the answer. 'Not applicable' needs a reason."""
+    _editable(actor, section)
+    ask = _ask(datapoint_id)
+    if ask.kind == structure.CLASSIFICATION:
+        raise DisclosureError("disclosures.error.invalid")
+    if (ask.parts and part not in ask.parts) or (not ask.parts and part):
+        raise DisclosureError("disclosures.error.invalid")
+    text, reason = (text or "").strip(), (reason or "").strip()
+    if not_applicable:
+        if not reason:
+            raise DisclosureError("disclosures.error.reason_required")
+        text, amount, year = "", None, None
+    else:
+        reason = ""
+        if ask.kind == structure.AMOUNT:
+            text, year = "", None
+            if amount is not None and amount < 0:
+                raise DisclosureError("disclosures.error.negative")
+        elif ask.kind == structure.YEAR:
+            text, amount = "", None
+            if year is not None and not 1990 <= year <= 2100:
+                raise DisclosureError("disclosures.error.year_range")
+        elif ask.kind == structure.YES_NO:
+            amount, year = None, None
+            if text not in ("", "yes", "no"):
+                raise DisclosureError("disclosures.error.invalid")
+        else:
+            amount, year = None, None
+    answer = NarrativeAnswer.objects.select_for_update().filter(section=section, datapoint_id=datapoint_id, part=part).first()
+    old = _answer_snapshot(answer) if answer else None
+    if answer is None:
+        answer = NarrativeAnswer(section=section, datapoint_id=datapoint_id, part=part)
+    answer.text, answer.amount, answer.year = text, amount, year
+    answer.not_applicable, answer.not_applicable_reason = not_applicable, reason
+    answer.updated_by = actor
+    new = _answer_snapshot(answer)
+    if old == new:
+        return answer
+    answer.save()
+    record(AuditAction.UPDATE if old else AuditAction.CREATE, actor=actor, obj=answer, old=old, new=new)
+    return answer
+
+
+def answer_is_given(answer, ask):
+    if answer is None:
+        return False
+    if answer.not_applicable:
+        return True
+    if ask.kind == structure.AMOUNT:
+        return answer.amount is not None
+    if ask.kind == structure.YEAR:
+        return answer.year is not None
+    return bool(answer.text.strip())
+
+
+@transaction.atomic
+def classify_risk(actor, section, iro, risk_type):
+    status = _editable(actor, section)
+    if iro not in status.risks:
+        raise DisclosureError("disclosures.error.not_an_e1_risk")
+    existing = RiskClassification.objects.select_for_update().filter(section=section, iro=iro).first()
+    if risk_type in ("", None):
+        if existing:
+            record(AuditAction.DELETE, actor=actor, obj=existing, old={"iro": iro.id, "risk_type": existing.risk_type})
+            existing.delete()
+        return None
+    if risk_type not in RiskType.values:
+        raise DisclosureError("disclosures.error.invalid")
+    if existing and existing.risk_type == risk_type:
+        return existing
+    old = {"iro": iro.id, "risk_type": existing.risk_type} if existing else None
+    item = existing or RiskClassification(section=section, iro=iro)
+    item.risk_type = risk_type
+    item.save()
+    record(AuditAction.UPDATE if old else AuditAction.CREATE, actor=actor, obj=item, old=old, new={"iro": iro.id, "risk_type": risk_type})
+    return item
+
+
+# Policies, actions and targets ------------------------------------------------------------------------------------
+
+
+def _snapshot(obj, links=()):
+    data = model_to_dict(obj, exclude=["id", "section", *links])
+    for name in links:
+        data[name] = sorted(x.pk for x in getattr(obj, name).all()) if obj.pk else []
+    return normalise(data)
+
+
+def _check_links(section, status, links):
+    allowed = {
+        "iros": {i.pk for i in status.iros},
+        "sub_topics": {s.pk for s in status.sub_topics},
+        "policies": set(section.policies.values_list("pk", flat=True)),
+        "actions": set(section.actions.values_list("pk", flat=True)),
+    }
+    for name, objs in links.items():
+        if any(o.pk not in allowed[name] for o in objs):
+            raise DisclosureError("disclosures.error.link_outside_section")
+
+
+def _check_rules(obj):
+    if isinstance(obj, Action):
+        if obj.kind == ActionKind.MITIGATION and not obj.decarbonisation_lever.strip():
+            raise DisclosureError("disclosures.error.lever_required")
+        if obj.kind == ActionKind.ADAPTATION and (obj.decarbonisation_lever or obj.achieved_reduction_tco2e is not None or obj.expected_reduction_tco2e is not None):
+            raise DisclosureError("disclosures.error.lever_only_mitigation")
+        low, high = obj.future_resources_min_eur, obj.future_resources_max_eur
+        if (low is None) != (high is None):
+            raise DisclosureError("disclosures.error.range_incomplete")
+        if low is not None and low > high:
+            raise DisclosureError("disclosures.error.range_order")
+    if isinstance(obj, Target):
+        _check_target(obj)
+
+
+def _check_target(target):
+    scopes = target.covered_scopes
+    shares = {1: target.share_scope1, 2: target.share_scope2, 3: target.share_scope3}
+    coverage = {1: target.coverage_scope1, 2: target.coverage_scope2, 3: target.coverage_scope3}
+    if target.metric_kind == MetricKind.INTENSITY and not target.intensity_denominator.strip():
+        raise DisclosureError("disclosures.error.denominator_required")
+    if target.metric_kind == MetricKind.ABSOLUTE:
+        target.intensity_denominator = ""
+    if not target.unit.strip() and not (target.is_ghg_target and target.metric_kind == MetricKind.ABSOLUTE):
+        raise DisclosureError("disclosures.error.unit_required")
+    if not target.is_ghg_target:
+        if scopes or target.scope2_method or any(v is not None for v in [*shares.values(), *coverage.values()]) or target.diverges_from_inventory:
+            raise DisclosureError("disclosures.error.scopes_only_for_ghg")
+        return
+    if not scopes:
+        raise DisclosureError("disclosures.error.scope_required")
+    if target.covers_scope2 != bool(target.scope2_method):
+        raise DisclosureError("disclosures.error.scope2_method")
+    if any(shares[n] is not None for n in (1, 2, 3) if n not in scopes):
+        raise DisclosureError("disclosures.error.share_for_uncovered_scope")
+    if len(scopes) > 1:
+        if any(shares[n] is None for n in scopes):
+            raise DisclosureError("disclosures.error.shares_required")
+        if sum(shares[n] for n in scopes) != HUNDRED:
+            raise DisclosureError("disclosures.error.shares_total")
+    if target.diverges_from_inventory:
+        if any(coverage[n] is None for n in scopes) or not target.gases_covered.strip():
+            raise DisclosureError("disclosures.error.coverage_required")
+    if any(coverage[n] is not None for n in (1, 2, 3) if n not in scopes or not target.diverges_from_inventory):
+        raise DisclosureError("disclosures.error.coverage_only_when_diverging")
+    if target.metric_kind == MetricKind.ABSOLUTE:
+        target.unit = "tCO2e"
+
+
+LINKS = {Policy: ("iros", "sub_topics"), Action: ("policies", "iros"), Target: ("policies", "actions", "iros")}
+
+
+@transaction.atomic
+def save_item(actor, section, model, fields, links, instance=None):
+    """Create or change a policy, action or target. `fields` are plain values, `links` are lists of objects."""
+    status = _editable(actor, section)
+    if instance is not None and instance.section_id != section.id:
+        raise DisclosureError("disclosures.error.link_outside_section")
+    _check_links(section, status, links)
+    obj = instance if instance is not None else model(section=section)
+    old = _snapshot(obj, LINKS[model]) if instance is not None else None
+    for name, value in fields.items():
+        setattr(obj, name, value.strip() if isinstance(value, str) else value)
+    _check_rules(obj)
+    try:
+        obj.full_clean(exclude=["section"])
+    except ValidationError as exc:
+        raise DisclosureError("disclosures.error.invalid") from exc
+    obj.save()
+    for name in LINKS[model]:
+        getattr(obj, name).set(links.get(name, []))
+    new = _snapshot(obj, LINKS[model])
+    if old != new:
+        record(AuditAction.UPDATE if old else AuditAction.CREATE, actor=actor, obj=obj, old=old, new=new)
+    return obj
+
+
+@transaction.atomic
+def delete_item(actor, obj):
+    _editable(actor, obj.section)
+    model = type(obj)
+    if isinstance(obj, Target):
+        for value in obj.values.all():
+            record(AuditAction.DELETE, actor=actor, obj=value, old=_value_snapshot(value))
+            value.delete()
+    record(AuditAction.DELETE, actor=actor, obj=obj, old=_snapshot(obj, LINKS[model]))
+    for name in LINKS[model]:
+        getattr(obj, name).clear()
+    obj.delete()
+
+
+def _value_snapshot(value):
+    return {"target": value.target_id, "kind": value.kind, "year": value.year, "value": value.value, "source": value.source}
+
+
+@transaction.atomic
+def add_target_value(actor, target, kind, year, value, source="", *, from_run=False):
+    _editable(actor, target.section)
+    if kind not in ValueKind.values:
+        raise DisclosureError("disclosures.error.invalid")
+    if TargetValue.objects.filter(target=target, kind=kind, year=year).exists():
+        raise DisclosureError("disclosures.error.value_exists")
+    if kind == ValueKind.BASELINE and target.values.filter(kind=ValueKind.BASELINE).exists():
+        raise DisclosureError("disclosures.error.one_baseline")
+    source = (source or "").strip()
+    if source.startswith(RUN_SOURCE) and not from_run:
+        raise DisclosureError("disclosures.error.invalid")
+    item = TargetValue(target=target, kind=kind, year=year, value=value, source=source)
+    try:
+        item.full_clean()
+    except ValidationError as exc:
+        raise DisclosureError("disclosures.error.invalid") from exc
+    item.save()
+    record(AuditAction.CREATE, actor=actor, obj=item, new=_value_snapshot(item))
+    return item
+
+
+@transaction.atomic
+def baseline_from_approved_figures(actor, target):
+    """Use the approved figures of this period as the baseline. The tool takes the value; nobody types it."""
+    from review.services import live_approval
+
+    period = target.section.period
+    _editable(actor, target.section)
+    if not target.is_ghg_target or target.metric_kind != MetricKind.ABSOLUTE:
+        raise DisclosureError("disclosures.error.baseline_only_absolute_ghg")
+    approval = live_approval(period)
+    if approval is None:
+        raise DisclosureError("disclosures.error.no_approved_figures")
+    current = _approved_total(target, approval)
+    return add_target_value(actor, target, ValueKind.BASELINE, period.end_date.year, current, f"{RUN_SOURCE}{approval.run_id}", from_run=True)
+
+
+@transaction.atomic
+def delete_target_value(actor, value):
+    _editable(actor, value.target.section)
+    record(AuditAction.DELETE, actor=actor, obj=value, old=_value_snapshot(value))
+    value.delete()
+
+
+# Progress of a GHG target (deterministic) -------------------------------------------------------------------------
+
+
+@dataclass
+class Progress:
+    status: str  # a key suffix: ok, not_absolute_ghg, no_approved_figures
+    current: Decimal | None = None
+    run_id: int | None = None
+    baseline: TargetValue | None = None
+    goal: TargetValue | None = None
+    reduction_pct: Decimal | None = None
+    progress_pct: Decimal | None = None
+
+
+def _approved_total(target, approval):
+    """Sum of the approved group totals (tonnes CO2e) for the scopes the target covers, rounded half up to 0.001 t."""
+    totals = approval.totals["group"]
+    keys = [SCOPE_KEYS.get(n) or f"scope2_{target.scope2_method.split('_')[0]}" for n in target.covered_scopes]
+    return sum((Decimal(totals[k]) for k in keys), Decimal("0")).quantize(TONNES, rounding=ROUND_HALF_UP)
+
+
+def _pct(numerator, denominator):
+    return (numerator / denominator * HUNDRED).quantize(ONE_DECIMAL, rounding=ROUND_HALF_UP)
+
+
+def progress(target, period):
+    """Current emissions in the target's scopes from the approved figures, and the progress against baseline and goal.
+
+    reduction_pct = (baseline - current) / baseline x 100
+    progress_pct  = (baseline - current) / (baseline - goal) x 100
+    Both are rounded half up to one decimal. The goal is the target value with the latest year.
+    """
+    from review.services import live_approval
+
+    if not target.is_ghg_target or target.metric_kind != MetricKind.ABSOLUTE:
+        return Progress("not_absolute_ghg")
+    approval = live_approval(period)
+    if approval is None:
+        return Progress("no_approved_figures")
+    current = _approved_total(target, approval)
+    values = list(target.values.all())
+    baseline = next((v for v in values if v.kind == ValueKind.BASELINE), None)
+    goals = sorted((v for v in values if v.kind == ValueKind.TARGET), key=lambda v: v.year)
+    goal = goals[-1] if goals else None
+    result = Progress("ok", current=current, run_id=approval.run_id, baseline=baseline, goal=goal)
+    if baseline is not None and baseline.value != 0:
+        result.reduction_pct = _pct(baseline.value - current, baseline.value)
+        if goal is not None and goal.value != baseline.value:
+            result.progress_pct = _pct(baseline.value - current, baseline.value - goal.value)
+    return result
+
+
+# Completeness, approval and reopening -----------------------------------------------------------------------------
+
+
+def problems(section):
+    """What is still missing before the group admin can approve. A list of (language key, label)."""
+    out = []
+    section = DisclosureSection.objects.get(pk=section.pk)
+    status = e1_status(section.period)
+    if not status.dma_approved:
+        out.append(("disclosures.problem.dma_not_approved", ""))
+    elif not status.material:
+        out.append(("disclosures.problem.not_material", ""))
+    answers = {(a.datapoint_id, a.part): a for a in section.answers.all()}
+    classified = set(section.risk_classifications.values_list("iro_id", flat=True))
+    for requirement in structure.NARRATIVE.values():
+        for switch in requirement.switches:
+            if structure.switch_applies(switch, section) and getattr(section, switch) is None:
+                out.append(("disclosures.problem.question_open", f"disclosures.switch.{switch}"))
+        for ask in requirement.asks:
+            if not structure.applies(ask, section) or ask.optional:
+                continue
+            if any(getattr(section, s) is None for s, _ in ask.when):
+                continue
+            if ask.kind == structure.CLASSIFICATION:
+                if any(r.pk not in classified for r in status.risks):
+                    out.append(("disclosures.problem.risks_unclassified", ask.datapoint_id))
+                continue
+            for part in ask.parts or ("",):
+                if not answer_is_given(answers.get((ask.datapoint_id, part)), ask):
+                    out.append(("disclosures.problem.datapoint_open", ask.datapoint_id + (f" ({part})" if part else "")))
+    for kind, queryset, reason in [
+        ("policies", section.policies.all(), section.no_policies_reason),
+        ("actions", section.actions.all(), section.no_actions_reason),
+        ("targets", section.targets.all(), section.no_targets_reason),
+    ]:
+        if not queryset.exists() and not reason.strip():
+            out.append((f"disclosures.problem.no_{kind}", ""))
+    for policy in section.policies.all():
+        if not policy.iros.exists() and not policy.sub_topics.exists():
+            out.append(("disclosures.problem.policy_unlinked", policy.name))
+    for target in section.targets.prefetch_related("values"):
+        kinds = {v.kind for v in target.values.all()}
+        if ValueKind.TARGET not in kinds:
+            out.append(("disclosures.problem.target_value_missing", target.name))
+        if target.is_ghg_target and not all(x.strip() for x in [target.statement_1_5, target.framework_and_pathway, target.future_developments]):
+            out.append(("disclosures.problem.ghg_statements_missing", target.name))
+    return out
+
+
+def content(section):
+    """The full content of the section, as stored at approval."""
+    return normalise(
+        {
+            "reference_sha256": section.reference_sha256,
+            "switches": {s: getattr(section, s) for s in structure.SWITCHES},
+            "phase_in_category": section.phase_in_category,
+            "no_items_reasons": {
+                "policies": section.no_policies_reason,
+                "actions": section.no_actions_reason,
+                "targets": section.no_targets_reason,
+            },
+            "answers": [
+                {"datapoint_id": a.datapoint_id, "part": a.part, **_answer_snapshot(a)}
+                for a in section.answers.order_by("datapoint_id", "part")
+            ],
+            "risk_classifications": [{"iro": c.iro_id, "risk_type": c.risk_type} for c in section.risk_classifications.order_by("iro_id")],
+            "policies": [{"id": p.pk, **_snapshot(p, LINKS[Policy])} for p in section.policies.all()],
+            "actions": [{"id": a.pk, **_snapshot(a, LINKS[Action])} for a in section.actions.all()],
+            "targets": [
+                {"id": t.pk, **_snapshot(t, LINKS[Target]), "values": [_value_snapshot(v) for v in t.values.all()]}
+                for t in section.targets.all()
+            ],
+        }
+    )
+
+
+@transaction.atomic
+def approve(actor, section):
+    require(actor, Do.APPROVE_DISCLOSURE, section.group, section.period)
+    section = _locked_section(section)
+    if problems(section):
+        raise DisclosureError("disclosures.error.incomplete")
+    if reference.for_period(section.period).sha256 != section.reference_sha256:
+        raise DisclosureError("disclosures.error.reference_changed")
+    record_ = content(section)
+    section.status = SectionStatus.APPROVED
+    section.approved_by, section.approved_at, section.approval_record = actor, timezone.now(), record_
+    section.save(update_fields=["status", "approved_by", "approved_at", "approval_record"])
+    record(AuditAction.APPROVE, actor=actor, obj=section, old={"status": "draft"}, new={"status": "approved", "content": record_})
+    return section
+
+
+@transaction.atomic
+def reopen(actor, section, reason):
+    reason = (reason or "").strip()
+    if not reason:
+        raise DisclosureError("submission.error.reason_required")
+    require(actor, Do.REOPEN_DISCLOSURE, section.group, section.period)
+    section = _locked_section(section)
+    section.status = SectionStatus.DRAFT
+    section.reopened_by, section.reopened_at, section.reopen_reason = actor, timezone.now(), reason
+    section.save(update_fields=["status", "reopened_by", "reopened_at", "reopen_reason"])
+    record(AuditAction.REOPEN, actor=actor, obj=section, old={"status": "approved"}, new={"status": "draft"}, reason=reason)
+    return section

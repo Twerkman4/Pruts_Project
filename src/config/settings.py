@@ -47,6 +47,7 @@ INSTALLED_APPS = [
     "calculations",
     "scope3",
     "review",
+    "disclosures",
 ]
 
 MIDDLEWARE = [
