@@ -1,21 +1,18 @@
-{% extends "base.html" %}
+{% extends "patterns/workbench.html" %}
 {% block title %}{% t "calc.title" %}{% endblock %}
-{% block content %}
-<h1>{% t "calc.title" %}</h1>
-<p class="help">{% t "calc.help" %}</p>
+{% block breadcrumbs %}<span class="sep">/</span><span>{% t "nav.section.reporting" %}</span><span class="sep">/</span><span>{% t "calc.title" %}</span>{% endblock %}
+{% block page_title %}{% t "calc.title" %}{% endblock %}
+{% block commands %}{% if period and can_run %}<form method="post" action="{% url 'calculations:start' group.id %}">{% csrf_token %}<button type="submit">{% t "calc.run" %}</button></form>{% endif %}{% endblock %}
+{% block page_help %}<p class="help">{% t "calc.help" %}</p>{% endblock %}
+{% block work %}
 {% if not period %}
-  <div class="card">{% t "datarequest.no_period" %}</div>
+  <div class="panel">{% t "datarequest.no_period" %}</div>
 {% else %}
-{% if can_run %}
-<form method="post" action="{% url 'calculations:start' group.id %}" class="card">{% csrf_token %}
-  <p>{% t "calc.run_help" %}</p>
-  <button type="submit">{% t "calc.run" %}</button>
-</form>
-{% endif %}
+{% if can_run %}<p class="helptext">{% t "calc.run_help" %}</p>{% endif %}
 {% if not run %}
-  <div class="card">{% t "calc.no_run" %}</div>
+  <div class="panel">{% t "calc.no_run" %}</div>
 {% else %}
-<div class="card">
+<div class="panel">
   <p>{% t "calc.run_info" number=run.id %} {{ run.started_at|date:"j M Y H:i" }} · {{ run.started_by.full_name }}{% if run.id == approved_run_id %} <span class="badge ok">{% t "review.approved_badge" %}</span>{% endif %}</p>
   <p class="helptext">{% t "calc.libraries" %} {% for lib in run.libraries %}{{ lib.name }} {{ lib.version }}{% if not forloop.last %}; {% endif %}{% endfor %}</p>
   {% with s=summary %}{% include "calculations/summary.html" %}{% endwith %}
@@ -23,7 +20,7 @@
 
 <h2>{% t "calc.per_entity" %}</h2>
 <table>
-  <tr><th>{% t "home.col.entity" %}</th><th>{% t "calc.col.scope1" %}</th><th>{% t "calc.col.scope2_location" %}</th><th>{% t "calc.col.scope2_market" %}</th><th>{% t "calc.col.scope3" %}</th><th>{% t "calc.col.energy" %}</th><th>{% t "calc.col.submitted" %}</th></tr>
+  <thead><tr><th>{% t "home.col.entity" %}</th><th>{% t "calc.col.scope1" %}</th><th>{% t "calc.col.scope2_location" %}</th><th>{% t "calc.col.scope2_market" %}</th><th>{% t "calc.col.scope3" %}</th><th>{% t "calc.col.energy" %}</th><th>{% t "calc.col.submitted" %}</th></tr></thead>
   {% for row in per_entity %}
   <tr><td><a href="{% url 'calculations:entity' row.entity.id %}">{{ row.entity.name }}</a></td>
     <td>{{ row.summary.scope1 }}</td><td>{{ row.summary.scope2_location }}</td><td>{{ row.summary.scope2_market }}</td><td>{{ row.summary.scope3 }}</td><td>{{ row.summary.energy_total }}</td>
@@ -34,7 +31,7 @@
 {% if scope3_rows %}
 <h2>{% t "calc.scope3_title" %}</h2>
 <table>
-  <tr><th>{% t "scope3.col.category" %}</th><th>{% t "calc.col.tonnes" %}</th><th>{% t "calc.col.open" %}</th></tr>
+  <thead><tr><th>{% t "scope3.col.category" %}</th><th>{% t "calc.col.tonnes" %}</th><th>{% t "calc.col.open" %}</th></tr></thead>
   {% for row in scope3_rows %}{% with n=row.number|stringformat:"d" %}
   <tr><td>{{ n }}. {% t "scope3.category."|add:n %}</td><td>{{ row.tonnes }}</td><td>{{ row.missing }}</td></tr>
   {% endwith %}{% endfor %}
@@ -45,7 +42,7 @@
 <h2>{% t "calc.open_title" %}</h2>
 <p class="helptext">{% t "calc.open_help" %}</p>
 <table>
-  <tr><th>{% t "home.col.entity" %}</th><th>{% t "entity.col.question" %}</th><th>{% t "calc.col.quantity" %}</th><th>{% t "calc.col.method" %}</th><th>{% t "entity.col.status" %}</th></tr>
+  <thead><tr><th>{% t "home.col.entity" %}</th><th>{% t "entity.col.question" %}</th><th>{% t "calc.col.quantity" %}</th><th>{% t "calc.col.method" %}</th><th>{% t "entity.col.status" %}</th></tr></thead>
   {% for row in open_rows %}
   <tr><td>{{ row.r.entity.name }}</td><td>{% include "calculations/what.html" %}</td>
     <td>{% include "calculations/quantity.html" %}</td><td>{% t "calc.method."|add:row.r.method %}</td><td>{% t "calc.status."|add:row.r.status %}</td></tr>
@@ -55,7 +52,7 @@
 
 <h2>{% t "calc.runs_title" %}</h2>
 <table>
-  <tr><th>{% t "calc.col.run" %}</th><th>{% t "calc.col.started" %}</th><th>{% t "calc.col.by" %}</th></tr>
+  <thead><tr><th>{% t "calc.col.run" %}</th><th>{% t "calc.col.started" %}</th><th>{% t "calc.col.by" %}</th></tr></thead>
   {% for r in runs %}<tr><td><a href="?run={{ r.id }}">{{ r.id }}</a>{% if r.id == approved_run_id %} <span class="badge ok">{% t "review.approved_badge" %}</span>{% endif %}</td><td>{{ r.started_at|date:"j M Y H:i" }}</td><td>{{ r.started_by.full_name }}</td></tr>{% endfor %}
 </table>
 {% endif %}
