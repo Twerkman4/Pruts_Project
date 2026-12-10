@@ -1,14 +1,16 @@
-{% extends "base.html" %}
+{% extends "patterns/list.html" %}
 {% block title %}{% t "audit.title" %}{% endblock %}
-{% block content %}
-<h1>{% t "audit.title" %}</h1>
-<p class="help">{% t "audit.help" %}</p>
-<div class="card">
+{% block breadcrumbs %}<span class="sep">/</span><span>{% t "nav.section.admin" %}</span><span class="sep">/</span><span>{% t "audit.title" %}</span>{% endblock %}
+{% block page_title %}{% t "audit.title" %}{% endblock %}
+{% block commands %}{% endblock %}
+{% block page_help %}<p class="help">{% t "audit.help" %}</p>{% endblock %}
+{% block list %}
+<div class="panel">
   {% if chain.ok %}<span class="badge ok">{% t "audit.chain_ok" count=chain.checked %}</span>
   {% else %}<span class="badge locked">{% t "audit.chain_broken" entry=chain.first_broken_id %}</span>{% endif %}
 </div>
 <table>
-  <tr><th>{% t "audit.col.when" %}</th><th>{% t "audit.col.who" %}</th><th>{% t "audit.col.action" %}</th><th>{% t "audit.col.object" %}</th><th>{% t "audit.col.old" %}</th><th>{% t "audit.col.new" %}</th><th>{% t "audit.col.reason" %}</th></tr>
+  <thead><tr><th>{% t "audit.col.when" %}</th><th>{% t "audit.col.who" %}</th><th>{% t "audit.col.action" %}</th><th>{% t "audit.col.object" %}</th><th>{% t "audit.col.old" %}</th><th>{% t "audit.col.new" %}</th><th>{% t "audit.col.reason" %}</th></tr></thead>
   {% for e in page %}
   <tr><td>{{ e.timestamp|date:"j M Y H:i:s" }}</td><td>{{ e.actor_label }}</td><td>{% t "audit_action."|add:e.action %}</td>
       <td>{{ e.object_label }}</td><td><code>{{ e.old_value|default_if_none:"" }}</code></td><td><code>{{ e.new_value|default_if_none:"" }}</code></td><td>{{ e.reason }}</td></tr>
