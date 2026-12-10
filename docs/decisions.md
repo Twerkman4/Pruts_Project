@@ -145,6 +145,11 @@ Each decision has a date, the choice, and the reason. The owner approved all dec
 - **Phase-in choice per period and datapoint** in its own table (`esrs.PhaseInChoice`), never deleted; the audit trail keeps every change. It only switches off completeness checks; rights are unchanged.
 - **"In the tool" is an explicit list,** not a search: E1 disclosures asks, the GDR items, and the seven E1-7/E1-8 datapoints that the calculation fills.
 
+## 2026-12-10 · Other E1 disclosures (step 13)
+
+- **Generic group answers** (`esrs.DatapointAnswer`) for datapoints without a screen of their own. The way a datapoint is asked follows its EFRAG data type (text, or an exact number in a fixed unit); "Time horizon*" gives one answer per horizon. New topics reuse this page.
+- **Same lock as E1:** editing uses the E1 disclosure rights, so the answers lock with the E1 approval and are part of its record.
+
 ## Open · Hosting
 
 - EU only. Not needed for step 02 (everything runs locally and in CI). Proposal: Scaleway (Amsterdam or Paris), with managed PostgreSQL and S3-compatible object storage for evidence files. Decide before the first test environment.
