@@ -1,19 +1,27 @@
-{% extends "base.html" %}
+{% extends "patterns/list.html" %}
 {% block title %}{% t "entities.title" %}{% endblock %}
-{% block content %}
-<h1>{% t "entities.title" %}</h1>
-<p class="help">{% t "entities.help" %}</p>
+{% block breadcrumbs %}<span class="sep">/</span><span>{% t "nav.section.admin" %}</span><span class="sep">/</span><span>{% t "entities.title" %}</span>{% endblock %}
+{% block page_title %}{% t "entities.title" %}{% endblock %}
+{% block commands %}<a class="button" href="#add">{% t "entities.add" %}</a>{% endblock %}
+{% block page_help %}<p class="help">{% t "entities.help" %}</p>{% endblock %}
+{% block list %}
 <table>
-  <tr><th>{% t "entities.col.name" %}</th><th>{% t "entities.col.country" %}</th><th>{% t "entities.col.currency" %}</th><th>{% t "entities.col.status" %}</th><th></th></tr>
+  <thead><tr><th>{% t "entities.col.name" %}</th><th>{% t "entities.col.country" %}</th><th>{% t "entities.col.currency" %}</th><th>{% t "entities.col.status" %}</th><th></th></tr></thead>
+  <tbody>
   {% for e in entities %}
   <tr><td>{{ e.name }}</td><td>{{ e.country }}</td><td>{{ e.local_currency }}</td>
       <td>{% if e.is_active %}<span class="badge ok">{% t "entities.active" %}</span>{% else %}<span class="badge">{% t "entities.inactive" %}</span>{% endif %}</td>
       <td><a href="{% url 'tenancy:entity_edit' group.id e.id %}">{% t "action.edit" %}</a></td></tr>
   {% empty %}<tr><td colspan="5">{% t "entities.none" %}</td></tr>{% endfor %}
+  </tbody>
 </table>
-<h2>{% t "entities.add" %}</h2>
-<form method="post" class="card">{% csrf_token %}
-  {% include "form_fields.html" %}
-  <button type="submit">{% t "entities.add" %}</button>
-</form>
+{% endblock %}
+{% block after_list %}
+<section class="panel" id="add">
+  <h2>{% t "entities.add" %}</h2>
+  <form method="post">{% csrf_token %}
+    {% include "form_fields.html" %}
+    <button type="submit">{% t "entities.add" %}</button>
+  </form>
+</section>
 {% endblock %}

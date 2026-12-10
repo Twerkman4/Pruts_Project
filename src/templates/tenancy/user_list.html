@@ -1,25 +1,33 @@
-{% extends "base.html" %}
+{% extends "patterns/list.html" %}
 {% block title %}{% t "users.title" %}{% endblock %}
-{% block content %}
-<h1>{% t "users.title" %}</h1>
-<p class="help">{% t "users.help" %}</p>
+{% block breadcrumbs %}<span class="sep">/</span><span>{% t "nav.section.admin" %}</span><span class="sep">/</span><span>{% t "users.title" %}</span>{% endblock %}
+{% block page_title %}{% t "users.title" %}{% endblock %}
+{% block commands %}<a class="button" href="#add">{% t "users.add" %}</a>{% endblock %}
+{% block page_help %}<p class="help">{% t "users.help" %}</p>
 {% if temporary_password %}
-<div class="card">
+<section class="panel">
   <strong>{% t "users.created" email=created_user.email %}</strong>
   <p>{% t "users.temporary_password" %} <code class="secret">{{ temporary_password }}</code></p>
   <p class="helptext">{% t "users.temporary_password_help" %}</p>
   <a href="{% url 'tenancy:user_detail' group.id created_user.id %}">{% t "users.assign_role_now" %}</a>
-</div>
-{% endif %}
+</section>
+{% endif %}{% endblock %}
+{% block list %}
 <table>
-  <tr><th>{% t "users.col.email" %}</th><th>{% t "users.col.name" %}</th><th></th></tr>
+  <thead><tr><th>{% t "users.col.email" %}</th><th>{% t "users.col.name" %}</th><th></th></tr></thead>
+  <tbody>
   {% for u in users %}
   <tr><td>{{ u.email }}</td><td>{{ u.full_name }}</td><td><a href="{% url 'tenancy:user_detail' group.id u.id %}">{% t "users.manage" %}</a></td></tr>
   {% endfor %}
+  </tbody>
 </table>
-<h2>{% t "users.add" %}</h2>
-<form method="post" class="card">{% csrf_token %}
-  {% include "form_fields.html" %}
-  <button type="submit">{% t "users.add" %}</button>
-</form>
+{% endblock %}
+{% block after_list %}
+<section class="panel" id="add">
+  <h2>{% t "users.add" %}</h2>
+  <form method="post">{% csrf_token %}
+    {% include "form_fields.html" %}
+    <button type="submit">{% t "users.add" %}</button>
+  </form>
+</section>
 {% endblock %}
