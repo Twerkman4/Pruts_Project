@@ -125,6 +125,14 @@ Each decision has a date, the choice, and the reason. The owner approved all dec
 - **Old answers stay:** when a question stops applying to an entity, its earlier answers are kept and still used in a calculation run. Nothing is deleted.
 - **Intercompany:** only in the instruction for scope 3 amounts (no purchases from group entities). Excluding deliveries to group entities belongs to later metrics such as revenue and waste (SPEC open question 9).
 
+## 2026-12-10 · Input grid per topic and Calculate preview (step 10)
+
+- **One grid per topic:** an entity fills in all questions of a topic on one screen, profile first, as in a consolidation tool. The topic comes from the first ESRS reference of a question (`E1-7` → E1, `ESRS 2 SBM-1` → profile), so a new topic needs no code change, only texts.
+- **Same rules as per question:** the grid writes through `save_answer` and `delete_answer`, so validation, rights, locking and the audit trail are shared. Only changed cells are written, so the audit trail shows one entry per real change.
+- **All or nothing:** one wrong cell rolls back the whole save. The screen keeps what the user typed and marks each wrong row.
+- **Emptying a row removes the answer** (refused while evidence is attached). Evidence stays on the screen per question, linked from each row.
+- **Calculate is a preview:** the same engine and the newest released factors, for one entity, scope 1 and 2. Nothing is stored and it is not a calculation run; the official run stays with the group admin. Anyone who may see the entity may calculate.
+
 ## Open · Hosting
 
 - EU only. Not needed for step 02 (everything runs locally and in CI). Proposal: Scaleway (Amsterdam or Paris), with managed PostgreSQL and S3-compatible object storage for evidence files. Decide before the first test environment.

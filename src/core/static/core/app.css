@@ -89,6 +89,12 @@ table { width: 100%; border-collapse: collapse; background: var(--panel); border
 th, td { text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
 th { background: #f8f9fb; font-size: 12px; color: var(--muted); font-weight: 600; position: sticky; top: calc(var(--topbar-h)); }
 tr:hover td { background: #fafbfc; }
+/* Input grid per topic: compact cells so a whole topic fits on one screen */
+table.input-grid input, table.input-grid select { min-width: 0; width: 100%; padding: 3px 6px; }
+table.input-grid select { min-width: 130px; }
+table.input-grid td { padding: 4px 8px; }
+table.input-grid tr.error td { background: #fdf3f2; }
+table.input-grid td.preview { min-width: 200px; }
 td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .filterbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; margin-bottom: 10px; }
 .filterbar form { display: flex; gap: 8px; align-items: end; margin: 0; }

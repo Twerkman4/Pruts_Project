@@ -69,6 +69,7 @@ def _entity_steps(entity, path):
 
     period = current_period(entity.group)
     done = {}
+    request = None
     if period is not None:
         request = request_for(period)
         energy = EntitySubmission.objects.filter(entity=entity, period=period).first()
@@ -78,8 +79,16 @@ def _entity_steps(entity, path):
         done["submitted"] = bool(energy and energy.is_locked)
         done["reviewed"] = review_status(entity, period) == ReviewStatus.REVIEWED
     detail = reverse("submissions:entity_detail", args=[entity.id])
+    from datarequests.grid import PROFILE_TOPIC, topics_for
+
+    grid_prefix = reverse("datarequests:topic", args=[entity.id, PROFILE_TOPIC]).removesuffix(f"{PROFILE_TOPIC}/")
+    questions_url, on_grid = detail, path.startswith(grid_prefix)
+    if request is not None:
+        topics = [t for t in topics_for(request, entity) if t != PROFILE_TOPIC]
+        if topics:  # the step opens the input grid of the first topic (SPEC 5.3, step 10)
+            questions_url = reverse("datarequests:topic", args=[entity.id, topics[0]])
     steps = [
-        ("questions", "entity.step.questions", detail, path == detail),
+        ("questions", "entity.step.questions", questions_url, path == detail or on_grid),
         ("scope3", "entity.step.scope3", reverse("scope3:entity", args=[entity.id]), None),
         ("submitted", "entity.step.submitted", detail + "#submit", False),
         ("reviewed", "entity.step.reviewed", reverse("review:entity", args=[entity.id]), None),

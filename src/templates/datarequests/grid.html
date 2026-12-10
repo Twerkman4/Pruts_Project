@@ -1,0 +1,83 @@
+{% extends "patterns/workbench.html" %}
+{% block title %}{% t "grid.topic."|add:topic %} · {{ entity.name }}{% endblock %}
+{% block breadcrumbs %}<span class="sep">/</span><span>{% t "nav.section.entities" %}</span><span class="sep">/</span><a href="{% url 'submissions:entity_detail' entity.id %}">{{ entity.name }}</a><span class="sep">/</span><span>{% t "grid.topic."|add:topic %}</span>{% endblock %}
+{% block page_title %}{% t "grid.topic."|add:topic %}{% endblock %}
+{% block commands %}
+  {% for tp in topics %}{% if tp != "ESRS2" and tp != topic %}<a class="button secondary" href="{% url 'datarequests:topic' entity.id tp %}">{% t "grid.topic."|add:tp %}</a>{% endif %}{% endfor %}
+  <a class="button secondary" href="{% url 'scope3:entity' entity.id %}">{% t "entity.scope3_link" %}</a>
+  <a class="button secondary" href="{% url 'submissions:entity_detail' entity.id %}">{% t "nav.back" %}</a>
+{% endblock %}
+{% block page_help %}<p class="help">{{ entity.name }} · {% t "grid.help" %}</p>{% endblock %}
+{% block work %}
+<form method="post" id="grid">{% csrf_token %}
+{% for section in sections %}
+<section class="panel">
+  <h2>{% t "grid.topic."|add:section.topic %}</h2>
+  {% if section.sites_status %}
+  <p>{% t "q.P1.title" %}: <a href="{% url 'datarequests:question' entity.id section.sites_status.requested_question.id %}">{% t "entity.sites_link" count=section.sites_status.sites_count %}</a></p>
+  {% endif %}
+  {% for s in section.blocked %}<p><span class="badge warn">{% t "q."|add:s.question.key|add:".title" %}</span> {% t "entity.add_site_first" %}</p>{% endfor %}
+  {% if section.rows %}
+  <table class="input-grid">
+    <thead><tr>
+      <th>{% t "entity.col.question" %}</th><th>{% t "entity.col.where" %}</th><th>{% t "grid.col.value" %}</th><th>{% t "grid.col.unit" %}</th>
+      <th>{% t "answer.col.label" %}</th><th>{% t "grid.col.reason" %}</th><th>{% t "answer.col.evidence" %}</th>
+      {% if preview %}<th>{% t "grid.col.preview" %}</th>{% endif %}
+    </tr></thead>
+    <tbody>
+    {% for row in section.rows %}
+    <tr{% if row.error %} class="error"{% endif %}>
+      <td>{% t "q."|add:row.question.key|add:".title" %}{% if row.kind %}<br><span class="helptext">{% t "kind."|add:row.kind %}</span>{% endif %}
+        {% if row.error %}<br><span class="badge warn">{% t row.error %}</span>{% endif %}</td>
+      <td>{% if row.site %}{{ row.site.name }}{% else %}{% t "entity.whole_entity" %}{% endif %}</td>
+      <td>
+        {% if row.has_value %}<input name="v-{{ row.key }}" value="{{ row.value }}" inputmode="decimal" size="12" aria-label="{% t 'grid.col.value' %}"{% if not can_edit %} disabled{% endif %}>{% endif %}
+        {% if row.has_text %}<input name="x-{{ row.key }}" value="{{ row.text }}" size="14" placeholder="{% t 'q.'|add:row.question.key|add:'.text_label' %}" aria-label="{% t 'q.'|add:row.question.key|add:'.text_label' %}"{% if not can_edit %} disabled{% endif %}>{% endif %}
+      </td>
+      <td>{% if row.has_value and row.unit %}{% t "unit."|add:row.unit %}{% endif %}</td>
+      <td><select name="l-{{ row.key }}" aria-label="{% t 'answer.col.label' %}"{% if not can_edit %} disabled{% endif %}>
+        {% for l in labels %}<option value="{{ l }}"{% if row.label == l %} selected{% endif %}>{% t "answer.label."|add:l %}</option>{% endfor %}
+      </select></td>
+      <td><input name="r-{{ row.key }}" value="{{ row.reason }}" size="18" aria-label="{% t 'grid.col.reason' %}"{% if not can_edit %} disabled{% endif %}></td>
+      <td>
+        {% if row.question.evidence_required and row.answer and row.label != "not_applicable" %}
+          {% if row.evidence_missing %}<span class="badge warn">{% t "entity.q_evidence_missing" %}</span>{% else %}<span class="badge ok">{% t "entity.q_done" %}</span>{% endif %}
+        {% endif %}
+        <a href="{% if row.site %}{% url 'datarequests:question_site' entity.id row.requested_question.id row.site.id %}{% else %}{% url 'datarequests:question' entity.id row.requested_question.id %}{% endif %}">{% t "grid.details" %}</a>
+      </td>
+      {% if preview %}<td class="preview">
+        {% for p in row.preview %}
+          <div>{% t "calc.method."|add:p.line.method %}: {% if p.line.status == "ok" %}{{ p.tonnes }} t{% else %}<span class="badge warn">{% t "calc.status."|add:p.line.status %}</span>{% endif %}
+            {% if p.factor %}<br><span class="helptext">{{ p.factor }} {{ p.line.factor_unit }}{% if p.special %} · {{ p.source }}{% endif %} · {% t "calc.quality."|add:p.line.data_quality %}</span>{% endif %}</div>
+        {% empty %}–{% endfor %}
+      </td>{% endif %}
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+</section>
+{% endfor %}
+{% if preview %}
+<section class="panel" id="preview">
+  <h2>{% t "grid.preview_title" %} <span class="badge">{% t "grid.preview_badge" %}</span></h2>
+  <p class="helptext">{% t "grid.preview_help" %}</p>
+  <table>
+    <tr><th>{% t "calc.col.scope1" %}</th><th>{% t "calc.col.scope2_location" %}</th><th>{% t "calc.col.scope2_market" %}</th><th>{% t "calc.col.open" %}</th></tr>
+    <tr><td>{{ preview.scope1 }}</td><td>{{ preview.scope2_location }}</td><td>{{ preview.scope2_market }}</td>
+      <td>{% if preview.missing %}<span class="badge warn">{{ preview.missing }}</span>{% else %}0{% endif %}</td></tr>
+  </table>
+  <p class="helptext">{% t "calc.units_help" %} {% t "grid.preview_factors" %} {{ preview.libraries|join:"; " }}</p>
+</section>
+{% endif %}
+<div class="panel">
+  {% if can_edit %}
+  <button type="submit" name="action" value="save">{% t "action.save" %}</button>
+  <button type="submit" name="action" value="calculate" class="secondary">{% t "grid.save_calculate" %}</button>
+  {% else %}
+  <p class="helptext">{% t "grid.read_only" %}</p>
+  <a class="button secondary" href="?calculate=1#preview">{% t "grid.calculate" %}</a>
+  {% endif %}
+</div>
+</form>
+{% endblock %}

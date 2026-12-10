@@ -8,6 +8,8 @@ from access.policy import Action, current_period, decide, require
 from core.forms import ReasonForm
 from core.texts import t
 from datarequests import services as request_services
+from datarequests.grid import PROFILE_TOPIC
+from datarequests.grid import topics_for as grid_topics
 from datarequests.models import AnswerType, Level
 from tenancy.models import Entity
 
@@ -38,6 +40,7 @@ def entity_detail(request, entity_id):
         "can_reopen": bool(decide(user, Action.REOPEN_ENTITY, entity, period)) if period else False,
         "reason_form": ReasonForm(),
         "review_open": open_comments(period, entity).count() if period else 0,
+        "topics": [tp for tp in grid_topics(data_request, entity) if tp != PROFILE_TOPIC] if data_request else [],
     }
     return render(request, "submissions/entity_detail.html", context)
 

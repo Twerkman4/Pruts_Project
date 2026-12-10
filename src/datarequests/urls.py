@@ -10,6 +10,7 @@ urlpatterns = [
     path("group/<int:group_id>/update/", views.update, name="update"),
     path("entity/<int:entity_id>/question/<int:rq_id>/", views.question, name="question"),
     path("entity/<int:entity_id>/question/<int:rq_id>/site/<int:site_id>/", views.question, name="question_site"),
+    path("entity/<int:entity_id>/topic/<str:topic>/", views.topic_grid, name="topic"),
     path("entity/<int:entity_id>/sites/add/", views.site_add, name="site_add"),
     path("site/<int:site_id>/toggle/", views.site_toggle, name="site_toggle"),
     path("answer/<int:answer_id>/delete/", views.answer_delete, name="answer_delete"),

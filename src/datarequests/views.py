@@ -12,9 +12,9 @@ from attachments.models import Attachment
 from core.texts import t
 from tenancy.models import Entity, ReportingGroup
 
-from . import services
+from . import grid, services
 from .forms import AnswerForm, EvidenceForm, SiteForm, StartRequestForm
-from .models import Answer, AnswerType, Level, RequestedQuestion, Site
+from .models import Answer, AnswerLabel, AnswerType, Level, RequestedQuestion, Site
 
 
 def _group_url(group):
@@ -294,3 +294,74 @@ def _sites_page(entity):
         if rq is not None:
             return redirect("datarequests:question", entity_id=entity.id, rq_id=rq.id)
     return _entity_url(entity)
+
+
+# Input grid per topic (SPEC 5.3, step 10) --------------------------------------------------------------
+
+def _preview_cells(user, entity, sections):
+    """Calculate: run the engine on this entity's current answers and put the lines next to their rows. Not stored."""
+    from calculations import services as calc_services
+    from calculations.views import SPECIAL_SOURCES, fmt
+
+    preview = calc_services.preview_entity(user, entity)
+    by_answer = {}
+    for line in preview["lines"]:
+        by_answer.setdefault(line.answer_id, []).append(
+            {
+                "line": line,
+                "tonnes": fmt(line.kg_co2e / 1000) if line.kg_co2e is not None else "",
+                "factor": f"{line.factor_value.normalize():f}" if line.factor_value is not None else "",
+                "source": t(f"calc.source.{line.factor_source}") if line.factor_source in SPECIAL_SOURCES else line.factor_source,
+                "special": line.factor_source in SPECIAL_SOURCES,  # other sources are listed once under the preview
+            }
+        )
+    for section in sections:
+        for row in section.rows:
+            row.preview = by_answer.get(row.answer.id, []) if row.answer else []
+    s = preview["summary"]
+    return {
+        "scope1": fmt(s["tonnes"]["scope1"]),
+        "scope2_location": fmt(s["tonnes"]["scope2_location"]),
+        "scope2_market": fmt(s["tonnes"]["scope2_market"]),
+        "missing": s["missing"],
+        "libraries": preview["libraries"],
+    }
+
+
+def topic_grid(request, entity_id, topic):
+    entity, data_request = _entity_and_request(request.user, entity_id)
+    topics = grid.topics_for(data_request, entity)
+    if topic not in topics:
+        raise Http404
+    period = data_request.period
+    can_edit = bool(decide(request.user, Action.EDIT_ENTITY_DATA, entity, period))
+    sections = grid.build(data_request, entity, topic)
+    preview = None
+    if request.method == "POST":
+        require(request.user, Action.EDIT_ENTITY_DATA, entity, period)
+        try:
+            changed = grid.save(request.user, entity, data_request, sections, request.POST)
+            if changed:
+                messages.success(request, t("grid.saved", count=changed))
+            target = request.path + ("?calculate=1#preview" if request.POST.get("action") == "calculate" else "")
+            return redirect(target)
+        except grid.GridError:
+            messages.error(request, t("grid.error.not_saved"))
+    elif request.GET.get("calculate"):
+        from calculations.services import CalculationError
+
+        try:
+            preview = _preview_cells(request.user, entity, sections)
+        except CalculationError as exc:
+            messages.error(request, t(str(exc)))
+    context = {
+        "entity": entity,
+        "data_request": data_request,
+        "topic": topic,
+        "topics": topics,
+        "sections": sections,
+        "can_edit": can_edit,
+        "labels": AnswerLabel.values,
+        "preview": preview,
+    }
+    return render(request, "datarequests/grid.html", context)

@@ -2,7 +2,7 @@
 {% block title %}{{ entity.name }}{% endblock %}
 {% block breadcrumbs %}<span class="sep">/</span><span>{% t "nav.section.entities" %}</span><span class="sep">/</span><span>{{ entity.name }}</span>{% endblock %}
 {% block page_title %}{{ entity.name }}{% endblock %}
-{% block commands %}{% endblock %}
+{% block commands %}{% for tp in topics %}<a class="button" href="{% url 'datarequests:topic' entity.id tp %}">{% t "grid.topic."|add:tp %}</a>{% endfor %}{% endblock %}
 {% block page_help %}<p class="help">{% t "entity.help" %}</p>{% endblock %}
 {% block work %}
 {% if not period %}

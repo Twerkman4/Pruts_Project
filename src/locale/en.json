@@ -1117,5 +1117,22 @@
   "entity.step.questions": "Energy questions",
   "entity.step.scope3": "Scope 3 amounts",
   "entity.step.submitted": "Submitted",
-  "entity.step.reviewed": "Reviewed"
+  "entity.step.reviewed": "Reviewed",
+  "grid.topic.ESRS2": "Profile (ESRS 2)",
+  "grid.topic.E1": "Climate change (E1)",
+  "grid.help": "Fill in all questions of this topic in one grid. Change the cells you need and click Save. Nothing is saved if one cell is wrong.",
+  "grid.col.value": "Value",
+  "grid.col.unit": "Unit",
+  "grid.col.reason": "Reason",
+  "grid.col.preview": "Preview (t CO2e)",
+  "grid.details": "Details and evidence",
+  "grid.saved": "Saved. Changed answers: {count}.",
+  "grid.error.not_saved": "Nothing was saved. Correct the rows marked in red and save again.",
+  "grid.save_calculate": "Save and calculate",
+  "grid.calculate": "Calculate",
+  "grid.read_only": "You can read this grid but not change it.",
+  "grid.preview_title": "Calculation preview",
+  "grid.preview_badge": "Preview",
+  "grid.preview_help": "This is a preview with the current answers of this entity. It is not saved and it is not the official calculation. The group admin starts the official calculation.",
+  "grid.preview_factors": "Emission factors used:"
 }
