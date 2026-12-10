@@ -205,9 +205,19 @@ def question(request, entity_id, rq_id, site_id=None):
             "evidence_form": EvidenceForm(),
             "answers": [(a, evidence.get(str(a.id), [])) for a in answers],
             **_review_context(request.user, entity, period, [("answer", a) for a in answers]),
+            "history": _history(request.user, entity, list(answers) + [f for files in evidence.values() for f in files]),
         }
     )
     return render(request, "datarequests/question.html", context)
+
+
+def _history(user, entity, objects):
+    """Audit entries for the side panel. Only roles that may read the audit log see them (SPEC 4); else None."""
+    from audit.services import history
+
+    if not decide(user, Action.VIEW_AUDIT_LOG, entity.group):
+        return None
+    return history(entity.group.tenant, objects)
 
 
 def _back_to_question(answer):

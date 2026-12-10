@@ -13,7 +13,7 @@
 <section class="panel">
   <p class="panel-title">{% t "entities.col.status" %}</p>
   {% if entity.is_active %}<span class="badge ok">{% t "entities.active" %}</span>{% else %}<span class="badge">{% t "entities.inactive" %}</span>{% endif %}
-  <dl class="facts" style="margin-top:10px">
+  <dl class="facts spaced">
     <dt>{% t "entities.col.country" %}</dt><dd>{{ entity.country }}</dd>
     <dt>{% t "entities.col.currency" %}</dt><dd>{{ entity.local_currency }}</dd>
   </dl>

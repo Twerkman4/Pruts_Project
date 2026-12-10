@@ -188,6 +188,14 @@ Each decision has a date, the choice, and the reason. The owner approved all dec
 - **Empty is not 0** (owner decision): a question with kinds counts as answered only when every kind has an answer or the question is *not applicable*. Totals count delivered lines; a total without delivered lines shows a dash.
 - **Locks stay in `access.policy.decide`:** the audit counted lock checks per view, but they already go through the one policy function; no change needed.
 
+## 2026-12-10 · History in the side panel (step 20, refactor step 5)
+
+- **History reads the audit log:** `audit.services.history()` selects entries by object type and id within the tenant. No second history table.
+- **Same rights as the audit log:** only group admin and auditor see the panel (`Action.VIEW_AUDIT_LOG`). Entity users already see who entered each value and when.
+- **Deleted lines** are not on the page any more, so they are not in its panel; they stay in the full audit log and its CSV.
+- **Evidence and comments** were already on the question page per line; the panel adds only what was missing.
+- **No inline styles:** a test fails when a template holds `style="`.
+
 ## Open · Hosting
 
 - EU only. Not needed for step 02 (everything runs locally and in CI). Proposal: Scaleway (Amsterdam or Paris), with managed PostgreSQL and S3-compatible object storage for evidence files. Decide before the first test environment.

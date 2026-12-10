@@ -2,7 +2,7 @@
 {% block title %}{% t "audit.title" %}{% endblock %}
 {% block breadcrumbs %}<span class="sep">/</span><span>{% t "nav.section.admin" %}</span><span class="sep">/</span><span>{% t "audit.title" %}</span>{% endblock %}
 {% block page_title %}{% t "audit.title" %}{% endblock %}
-{% block commands %}{% endblock %}
+{% block commands %}<a class="button secondary" href="{% url 'audit:audit_export' group.id %}" title="{% t 'audit.download_help' %}">{% t "facts.download" %}</a>{% endblock %}
 {% block page_help %}<p class="help">{% t "audit.help" %}</p>{% endblock %}
 {% block list %}
 <div class="panel">
