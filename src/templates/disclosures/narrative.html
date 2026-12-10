@@ -14,6 +14,7 @@
   <div class="panel">
     <h2>{{ row.dp.name }}</h2>
     <p class="helptext">{{ row.dp.id }} · {{ row.dp.dr }} {% t "disclosures.paragraph" %} {{ row.dp.paragraph }}{% if row.dp.related_guidance %} · {{ row.dp.related_guidance }}{% endif %}{% if row.ask.optional %} · {% t "disclosures.optional" %}{% endif %}</p>
+    {% if row.omitted %}<p><span class="badge warn">{% t "phase_in.badge_omitted" %}</span></p>{% endif %}
     {% if row.phase_in %}<p class="helptext">{% t "disclosures.phase_in" %} {% for k, v in row.phase_in.items %}{% t "disclosures.phase_in_column."|add:k %} {{ v }}{% if not forloop.last %} · {% endif %}{% endfor %}</p>{% endif %}
     {% if row.kind == "classification" %}<p class="helptext">{% t "disclosures.narrative.classification_help" %}</p>{% endif %}
     {% for part in row.parts %}

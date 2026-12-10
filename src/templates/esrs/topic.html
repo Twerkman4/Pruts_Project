@@ -1,0 +1,44 @@
+{% extends "patterns/workbench.html" %}
+{% block title %}{{ topic.standard }} {{ topic.title }}{% endblock %}
+{% block breadcrumbs %}<span class="sep">/</span><a href="{% url 'esrs:overview' group.id %}">{% t "esrs.title" %}</a><span class="sep">/</span><span>{{ topic.standard }}</span>{% endblock %}
+{% block page_title %}{{ topic.standard }} {{ topic.title }}{% endblock %}
+{% block commands %}<a class="button secondary" href="{% url 'esrs:overview' group.id %}">{% t "nav.back" %}</a>{% endblock %}
+{% block page_help %}<p class="help">{% t "esrs.topic_help" %}</p>{% endblock %}
+{% block work %}
+<p>{% t "esrs.topic_counts" total=topic.total in_tool=topic.in_tool phase_in=topic.with_phase_in omitted=topic.omitted %}</p>
+{% for dr in topic.drs %}
+<section class="panel">
+  <h2>{{ dr.code }} {{ dr.title }}</h2>
+  <table>
+    <thead><tr><th>{% t "esrs.col.id" %}</th><th>{% t "esrs.col.name" %}</th><th>{% t "esrs.col.type" %}</th><th>{% t "esrs.col.where" %}</th><th>{% t "esrs.col.phase_in" %}</th></tr></thead>
+    {% for r in dr.rows %}
+    <tr id="{{ r.dp.id }}">
+      <td>{{ r.dp.id }}<br><span class="helptext">{% t "esrs.paragraph" %} {{ r.dp.paragraph }}</span></td>
+      <td>{{ r.dp.name }}</td>
+      <td>{{ r.dp.data_type }}</td>
+      <td>{% if r.where %}<span class="badge ok">{% t "esrs.where."|add:r.where %}</span>{% else %}<span class="badge">{% t "esrs.where.none" %}</span>{% endif %}</td>
+      <td>
+        {% if r.dp.phase_in %}
+          {% for k, v in r.dp.phase_in.items %}<span class="helptext">{% t "disclosures.phase_in_column."|add:k %} {{ v }}</span>{% endfor %}
+          {% if r.omitted %}<span class="badge warn">{% t "phase_in.badge_omitted" %}</span><span class="helptext">{{ r.choice.reason }}</span>{% endif %}
+          {% if can_manage %}
+          <form method="post" action="{% url 'esrs:phase_in' group.id %}" class="inline-form">{% csrf_token %}
+            <input type="hidden" name="datapoint_id" value="{{ r.dp.id }}">
+            {% if r.omitted %}
+              <input type="hidden" name="omitted" value="0">
+              <button type="submit" class="secondary">{% t "phase_in.report" %}</button>
+            {% else %}
+              <input type="hidden" name="omitted" value="1">
+              <input name="reason" placeholder="{% t 'phase_in.reason' %}" aria-label="{% t 'phase_in.reason' %}" required>
+              <button type="submit" class="secondary">{% t "phase_in.omit" %}</button>
+            {% endif %}
+          </form>
+          {% endif %}
+        {% else %}–{% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+  </table>
+</section>
+{% endfor %}
+{% endblock %}

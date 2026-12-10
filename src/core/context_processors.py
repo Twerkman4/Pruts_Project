@@ -113,8 +113,18 @@ def layout(request):
     if decide(user, Action.VIEW_DMA, group):
         links = {s["key"]: _link(s["label"], s["url"], path) for s in _steps(group, path)}
         links["scope3"]["sub"] = True  # scope 3 amounts are part of the GHG emissions (E1-8)
-        nav.append({"section": "nav.section.esrs2", "links": [links["dma"]]})
-        nav.append({"section": "nav.section.e1", "links": [links[k] for k in ("e1", "request", "emissions", "scope3")]})
+        overview = _link("nav.esrs", reverse("esrs:overview", args=[group.id]), path)
+        overview["active"] = path == overview["url"]
+        nav.append({"section": "nav.section.esrs2", "links": [links["dma"], overview, _topic_link(group, "ESRS2", path)]})
+        nav.append({"section": "nav.section.e1",
+                    "links": [links[k] for k in ("e1", "request", "emissions", "scope3")] + [_topic_link(group, "E1", path)]})
+        # The other topics in ESRS order (SPEC 8): for now each shows its datapoints and phase-ins (SPEC 5.6).
+        from esrs.catalogue import load
+
+        for topic in load().topics:
+            if topic["code"] in ("ESRS2", "E1"):
+                continue
+            nav.append({"section_text": f'{topic["standard"]} {topic["title"]}', "links": [_topic_link(group, topic["code"], path)]})
         nav.append({"section": "nav.section.approval", "links": [links["review"]]})
         context["layout_steps_factory"] = lambda: _steps(group, path)
     if entity is not None:  # on an entity's pages, the step bar shows where that entity stands
@@ -149,6 +159,10 @@ def layout(request):
     if admin_links:
         nav.append({"section": "nav.section.admin", "links": admin_links})
     return context
+
+
+def _topic_link(group, code, path):
+    return _link("nav.topic_datapoints", reverse("esrs:topic", args=[group.id, code]), path)
 
 
 def _grid_url(entity):

@@ -138,6 +138,13 @@ Each decision has a date, the choice, and the reason. The owner approved all dec
 - **One order everywhere:** menu, step bar, breadcrumbs and page titles follow the simplified ESRS: ESRS 2 first, then each topic in the order of its disclosure requirements, then approval. New topics add a menu section of their own.
 - **Entities on request:** a menu preference on the user (`show_entities`), not a right. Rights stay in the access policy; the preference only hides links. Changes are logged like other changes.
 
+## 2026-12-10 · ESRS datapoints and phase-in (step 12)
+
+- **One catalogue file for all topics,** built by `reference/tools/build_esrs_catalogue.py`. Paragraphs are found by number in the official text; page footnotes, application requirements and headings are left out. The build stops when a datapoint has no text. The result equals the hand-checked E1 file of step 08 for every shared paragraph (test).
+- **The step 08 E1 file stays** as it is, because approved E1 sections store its hash.
+- **Phase-in choice per period and datapoint** in its own table (`esrs.PhaseInChoice`), never deleted; the audit trail keeps every change. It only switches off completeness checks; rights are unchanged.
+- **"In the tool" is an explicit list,** not a search: E1 disclosures asks, the GDR items, and the seven E1-7/E1-8 datapoints that the calculation fills.
+
 ## Open · Hosting
 
 - EU only. Not needed for step 02 (everything runs locally and in CI). Proposal: Scaleway (Amsterdam or Paris), with managed PostgreSQL and S3-compatible object storage for evidence files. Decide before the first test environment.

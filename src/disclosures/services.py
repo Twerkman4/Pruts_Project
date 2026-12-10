@@ -494,12 +494,15 @@ def problems(section):
         out.append(("disclosures.problem.not_material", ""))
     answers = {(a.datapoint_id, a.part): a for a in section.answers.all()}
     classified = set(section.risk_classifications.values_list("iro_id", flat=True))
+    from esrs.services import omitted_ids
+
+    omitted = omitted_ids(section.period)  # left out by the group admin because of a phase-in (SPEC 5.6)
     for requirement in structure.NARRATIVE.values():
         for switch in requirement.switches:
             if structure.switch_applies(switch, section) and getattr(section, switch) is None:
                 out.append(("disclosures.problem.question_open", f"disclosures.switch.{switch}"))
         for ask in requirement.asks:
-            if not structure.applies(ask, section) or ask.optional:
+            if not structure.applies(ask, section) or ask.optional or ask.datapoint_id in omitted:
                 continue
             if any(getattr(section, s) is None for s, _ in ask.when):
                 continue
@@ -529,6 +532,12 @@ def problems(section):
     return out
 
 
+def _omitted(period):
+    from esrs.services import omitted_ids
+
+    return omitted_ids(period)
+
+
 def content(section):
     """The full content of the section, as stored at approval."""
     return normalise(
@@ -536,6 +545,7 @@ def content(section):
             "reference_sha256": section.reference_sha256,
             "switches": {s: getattr(section, s) for s in structure.SWITCHES},
             "phase_in_category": section.phase_in_category,
+            "omitted_by_phase_in": sorted(_omitted(section.period)),
             "no_items_reasons": {
                 "policies": section.no_policies_reason,
                 "actions": section.no_actions_reason,
