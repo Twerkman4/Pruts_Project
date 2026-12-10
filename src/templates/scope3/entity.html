@@ -20,7 +20,7 @@
   <tr>
     <td>{{ line.spend_category.name }}</td>
     <td>{{ line.spend_category.scope3_number }}</td>
-    <td>{{ line.amount }} {{ line.currency }}</td>
+    <td>{{ line.amount|num:2 }} {{ line.currency }}</td>
     <td>{{ line.supplier_country }}</td>
     <td>{{ line.description }}</td>
     <td>{% t "scope3.label."|add:line.label %}{% if line.reason %}<br><span class="helptext">{{ line.reason }}</span>{% endif %}</td>

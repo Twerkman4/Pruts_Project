@@ -7,6 +7,7 @@ from django.db import transaction
 from access.policy import Action, is_period_approved, require
 from audit.models import AuditAction
 from audit.services import record
+from core import numbers
 
 from . import catalogue
 from .models import DatapointAnswer, PhaseInChoice
@@ -104,8 +105,8 @@ def _parse(value, unit):
     if isinstance(value, float):
         raise EsrsError("group_answer.error.value_number")  # exact decimals only
     try:
-        number = Decimal(str(value).strip())
-    except (InvalidOperation, ValueError):
+        number = numbers.parse(value)  # in the notation of the user (SPEC 5.7)
+    except (numbers.NumberFormatError, InvalidOperation, ValueError):
         raise EsrsError("group_answer.error.value_number") from None
     if not number.is_finite() or number < 0 or number > MAX_VALUE or number.as_tuple().exponent < -4:
         raise EsrsError("group_answer.error.value_number")

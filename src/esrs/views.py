@@ -8,6 +8,7 @@ from django.urls import reverse
 from django.views.decorators.http import require_POST
 
 from access.policy import Action, current_period, decide, require
+from core import numbers
 from core.texts import t
 from tenancy.models import ReportingGroup
 
@@ -76,7 +77,7 @@ def _rows(period, topic_code):
             rows.append({
                 "dp": d, "kind": kind, "unit": unit, "part": part, "key": f"{d['id']}-{part or '_'}", "answer": a,
                 "omitted": d["id"] in omitted, "error": "",
-                "value": "" if a is None or a.value is None else format(a.value.normalize(), "f"),
+                "value": numbers.format_number(None if a is None else a.value),
                 "text": a.text if a else "", "na": bool(a and a.not_applicable), "reason": a.reason if a else "",
             })
     return rows

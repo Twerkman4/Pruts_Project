@@ -1,12 +1,12 @@
 """Calculation screens. Group roles see the whole group; entity roles see only their own entity."""
 
-from decimal import ROUND_HALF_UP, Decimal
 
 from django.contrib import messages
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
 from access.policy import Action, current_period, decide, require
+from core import numbers
 from core.texts import t
 from tenancy.models import Entity, ReportingGroup
 
@@ -18,9 +18,7 @@ SPECIAL_SOURCES = {"guarantees_of_origin", "supplier_factor"}
 
 
 def fmt(value, places=3):
-    if value is None:
-        return ""
-    return f"{value.quantize(Decimal(1).scaleb(-places), rounding=ROUND_HALF_UP):,}"
+    return numbers.format_number(value, places)  # in the notation of the user (SPEC 5.7)
 
 
 def _rows(emissions):
