@@ -1,0 +1,31 @@
+<h2>{% t "conditions.title" %}</h2>
+<p class="helptext">{% t "conditions.help" %}</p>
+{% if top_management %}
+<h3>{% t "conditions.top_management" %}</h3>
+<table>
+  <thead><tr><th>{% t "workforce.col.gender" %}</th><th>{% t "conditions.col.count" %}</th><th>{% t "conditions.col.share" %}</th></tr></thead>
+  {% for r in top_management %}<tr><td>{% t "kind."|add:r.gender %}</td><td>{{ r.count|default:"–" }}</td><td>{% if r.share is None %}–{% else %}{{ r.share }} %{% endif %}</td></tr>{% endfor %}
+</table>
+<p class="helptext">{% t "conditions.group_help" %} {{ conditions_group_datapoints.top_management }} · {{ conditions_group_datapoints.remuneration_ratio }}</p>
+<p>{% t "conditions.metric.remuneration_ratio" %}: <strong>{{ remuneration_ratio|default:"–" }}</strong></p>
+{% endif %}
+<table>
+  <thead><tr><th>{% t "conditions.col.metric" %}</th><th>{% t "conditions.col.value" %}</th><th>{% t "conditions.col.datapoint" %}</th></tr></thead>
+  {% for r in conditions %}
+  <tr><td>{% t "conditions.metric."|add:r.metric %}</td><td>{% if r.value is None %}–{% else %}{{ r.value }}{% if r.unit %} {% t "conditions.unit."|add:r.unit %}{% endif %}{% endif %}</td><td>{{ r.datapoint }}</td></tr>
+  {% endfor %}
+</table>
+<h3>{% t "conditions.accident_rate_by_worker" %}</h3>
+<table>
+  <thead><tr><th>{% t "conditions.col.worker" %}</th><th>{% t "conditions.metric.accident_rate" %}</th></tr></thead>
+  {% for r in conditions_workers %}<tr><td>{% t "kind."|add:r.worker %}</td><td>{{ r.rate|default:"–" }}</td></tr>{% endfor %}
+</table>
+{% if conditions_countries %}
+<h3>{% t "conditions.below_wage_by_country" %}</h3>
+<table>
+  <thead><tr><th>{% t "workforce.col.country" %}</th><th>{% t "conditions.metric.below_wage" %}</th></tr></thead>
+  {% for c in conditions_countries %}<tr><td>{{ c.country }}</td><td>{{ c.below_wage }} %</td></tr>{% endfor %}
+</table>
+{% endif %}
+{% if conditions_errors %}<div class="panel"><p><span class="badge warn">{% t "workforce.errors_title" %}</span></p><ul>{% for e, key in conditions_errors %}<li>{{ e.name }}: {% t key %}</li>{% endfor %}</ul></div>{% endif %}
+{% if conditions_incomplete %}<div class="panel"><p><span class="badge warn">{% t "conditions.incomplete_title" %}</span></p><ul>{% for e in conditions_incomplete %}<li>{{ e.name }}</li>{% endfor %}</ul></div>{% endif %}

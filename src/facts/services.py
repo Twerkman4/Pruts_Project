@@ -16,6 +16,7 @@ from . import dimensions as dim
 from . import mapping
 
 KG_PER_TONNE = Decimal("1000")
+LOCAL_CURRENCY = "local_currency"  # unit of an amount in the entity's own currency (S1_20, S1_23)
 TEXT_LIMIT = 2000  # long narrative texts are cut in the export; the full text stays in the tool
 
 
@@ -87,9 +88,18 @@ def _answer_facts(period, entities, group):
     materials_by_id = {m.id: m for m in key_materials(period)}
     rows = (Answer.objects.filter(requested_question__request__period=period, entity__in=entities)
             .exclude(label=AnswerLabel.NOT_APPLICABLE).exclude(value__isnull=True)
-            .select_related("entity__unit", "site", "entered_by", "requested_question__question").order_by("id"))
+            .select_related("entity__unit", "site", "entered_by", "requested_question__question", "requested_question__request").order_by("id"))
+    from datarequests.conditions import condition_met, kind_allowed
+
+    allowed = {}  # (requested question id, kind) -> asked; switched-off questions and kinds give no fact (step 27b)
     for a in rows:
         key = a.requested_question.question.key
+        flag = (a.requested_question_id, a.kind)
+        if flag not in allowed:
+            request = a.requested_question.request
+            allowed[flag] = condition_met(a.requested_question.question, request) and kind_allowed(a.kind, request)
+        if not allowed[flag]:
+            continue
         datapoint = mapping.question_datapoint(key, a.kind)
         material = None
         if key == KEY_MATERIALS:  # weight per key material (step 24b): UD6 is the key material
@@ -104,8 +114,9 @@ def _answer_facts(period, entities, group):
             ud[column] = part
         if material is not None:
             ud["ud6"] = material.name
+        unit = a.entity.local_currency if a.unit == LOCAL_CURRENCY else a.unit
         yield Fact(entity=a.entity.name, parent=_parent(a.entity, group), period=period.name, datapoint=datapoint,
-                   unit=a.unit, origin=_origin(a.label), line=f"ANS-{a.id}", amount=a.value, text=a.text,
+                   unit=unit, origin=_origin(a.label), line=f"ANS-{a.id}", amount=a.value, text=a.text,
                    site=a.site.name if a.site_id else dim.NONE, ud=ud, method=f"{key}{':' + a.kind if a.kind else ''}",
                    entered_by=a.entered_by.full_name, entered_at=a.entered_at)
 
@@ -284,6 +295,55 @@ def _workforce_facts(period, entities, group):
                        method=f"workforce_{metric}", ud={**ud, "ud5": "consolidated_group"})
 
 
+def _conditions_facts(period, entities, group):
+    """S1-9 and S1-11 to S1-16 per entity (step 27b): the shares, hours per employee, coverage, rates, gender pay gap and
+    fines in EUR that the tool calculates. The counts themselves are the answer facts."""
+    from calculations import working_conditions as wc
+    from calculations import workforce
+    from datarequests.services import request_for
+
+    request = request_for(period)
+    if request is None:
+        return
+    for row in wc.entities(request, entities, workforce.entities(request, entities), period):
+        t_ = wc.totals([row])
+        entity = row.entity
+        values = [(m, {}, "percent", getattr(t_, m)()) for m in ("below_wage", "disability", "reviews", "hs_coverage",
+                                                               "family_leave", "pay_gap")]
+        values += [("training", {}, "hours", t_.training()), ("accident_rate", {}, "rate", t_.accident_rate()),
+                   ("fines", {}, "EUR", t_.fines())]
+        values += [("accident_rate", {"ud2": w}, "rate", t_.accident_rate(w)) for w in row.workers]
+        for metric, ud, unit, amount in values:
+            if amount is None:
+                continue
+            suffix = "-".join(ud.values()) or "all"
+            yield Fact(entity=entity.name, parent=_parent(entity, group), period=period.name, datapoint=wc.DATAPOINTS[metric],
+                       unit=unit, origin="calculated", line=f"WCO-{entity.id}-{metric}-{suffix}", amount=amount,
+                       method=f"conditions_{metric}", ud={**ud, "ud5": "consolidated_group"})
+
+
+def _group_s1_facts(period, group):
+    """The group's calculated S1 figures (step 27b): top management per gender in % (S1-8_02) and the remuneration
+    ratio (S1-15_02). The two amounts of the ratio are not exported: only the group and the auditor see them."""
+    from calculations import working_conditions as wc
+
+    counts, highest, median = wc.group_inputs(period)
+    shares = wc.top_management(counts)
+    values = [("top_management", {"ud1": g}, "percent", shares[g]) for g in shares]
+    values.append(("remuneration_ratio", {}, "ratio", wc.remuneration_ratio(highest, median)))
+    for metric, ud, unit, amount in values:
+        if amount is None:
+            continue
+        suffix = "-".join(ud.values()) or "all"
+        yield Fact(entity=group.name, parent=dim.NONE, period=period.name, datapoint=wc.DATAPOINTS[metric], unit=unit,
+                   origin="calculated", line=f"GS1-{metric}-{suffix}", amount=amount, method=f"conditions_{metric}", ud=ud)
+
+
+# Group answers that are not a fact themselves (step 27b): the two amounts of the remuneration ratio (S1-15_02).
+PRIVATE_GROUP_DATAPOINTS = {"ESRS26_S1-15_02"}
+COUNT_DATAPOINTS = {"ESRS26_S1-8_01": "ud1"}  # group counts per gender: unit persons, the part is the gender
+
+
 def _group_facts(period, group):
     from disclosures.models import NarrativeAnswer
     from esrs.models import DatapointAnswer
@@ -295,10 +355,17 @@ def _group_facts(period, group):
                    ud={"ud3": a.part} if a.part else {}, entered_by=a.updated_by.full_name, entered_at=a.updated_at)
     for n in (NarrativeAnswer.objects.filter(section__period=period, not_applicable=False)
               .select_related("updated_by").order_by("id")):
+        if n.datapoint_id in PRIVATE_GROUP_DATAPOINTS:
+            continue
         amount = n.amount if n.amount is not None else (Decimal(n.year) if n.year else None)
         unit = "EUR" if n.amount is not None else ("year" if n.year else dim.NONE)
+        ud, text = {}, n.text[:TEXT_LIMIT]
+        if n.datapoint_id in COUNT_DATAPOINTS:
+            unit, ud = "persons", {COUNT_DATAPOINTS[n.datapoint_id]: n.part}
+        elif n.part and n.datapoint_id.startswith("ESRS26_S1-10_"):
+            text = f"{n.part}: {text}"  # one yes/no per country of the entities (S1-10, step 27b)
         yield Fact(entity=group.name, parent=dim.NONE, period=period.name, datapoint=n.datapoint_id, unit=unit,
-                   origin="measured", line=f"NAR-{n.id}", amount=amount, text=n.text[:TEXT_LIMIT],
+                   origin="measured", line=f"NAR-{n.id}", amount=amount, text=text, ud=ud,
                    entered_by=n.updated_by.full_name if n.updated_by_id else "", entered_at=n.updated_at)
 
 
@@ -315,6 +382,7 @@ def facts(actor, group, period, entity=None) -> list[Fact]:
     out += list(_water_facts(period, entities, group))
     out += list(_waste_facts(period, entities, group))
     out += list(_workforce_facts(period, entities, group))
+    out += list(_conditions_facts(period, entities, group))
     out += list(_material_facts(period, entities, group))
     run = _run(group, period)
     if run is not None:
@@ -324,4 +392,5 @@ def facts(actor, group, period, entity=None) -> list[Fact]:
         out += list(_group_facts(period, group))
         out += list(_key_material_facts(period, group))
         out += list(_key_product_facts(period, group))
+        out += list(_group_s1_facts(period, group))
     return out

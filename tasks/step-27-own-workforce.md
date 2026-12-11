@@ -13,7 +13,7 @@
 
 ## Not in scope
 - The EEA / non-EEA split of S1-7 (paragraphs 24 (b), 24 (c), 25 (a)): waits for the EEA list and the UN M49 regions, which the owner adds (TODO).
-- S1-8 to S1-16: step 28 (part 2).
+- S1-8 to S1-16: step 27b (part 2).
 - Submitting each topic on its own: as for E3 and E5, the S1 questions are part of the entity's data request submission.
 
 ## Done-criteria

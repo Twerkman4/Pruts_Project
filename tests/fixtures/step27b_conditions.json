@@ -1,0 +1,348 @@
+{
+  "_comment": "Fictional test data for step 27b (own workforce part 2, ESRS S1-8, S1-9 and S1-11 to S1-16). Counts, hours and amounts per entity, never data of a person. Used on top of step27_workforce.json (employees A 70, B 50, group 120; non-employees A 8, B 2, group 10). Both entities use EUR. Expected values calculated by hand, rounded half up to 0.1 (amounts to cents). Shares: disability A 2/70 = 2.857 -> 2.9, B 1/50 = 2.0, group 3/120 = 2.5; reviews A 55/70 = 78.571 -> 78.6, B 50/50 = 100.0, group 105/120 = 87.5; family leave A 70/70 = 100.0, B 40/50 = 80.0, group 110/120 = 91.666 -> 91.7; below wage (group says not all paid adequately) A 3/70 = 4.285 -> 4.3, B 0/50 = 0.0, group 3/120 = 2.5. Training hours per employee: A 840/70 = 12.0, B 650/50 = 13.0, group 1490/120 = 12.416 -> 12.4. Health and safety coverage with non-employees switched on: A (60+6)/(70+8) = 66/78 = 84.615 -> 84.6, B (50+2)/(50+2) = 100.0, group 118/130 = 90.769 -> 90.8; with non-employees off: group (60+50)/120 = 91.666 -> 91.7. Fatalities from accidents: A 0+0+1 = 1, B 0, group 1. Recordable accidents (on): A 2+1 = 3, B 1+0 = 1, group 4; (off) group 2+1 = 3. Accident rate per 1,000,000 hours (on): A 3/121000 x 1e6 = 24.793 -> 24.8, B 1/87000 x 1e6 = 11.494 -> 11.5, group 4/208000 x 1e6 = 19.230 -> 19.2; employees 3/192000 x 1e6 = 15.625 -> 15.6; non-employees 1/16000 x 1e6 = 62.5; (off) group = employees = 15.6. Ill health 1+0 = 1; days lost 14+3 = 17; discrimination 1; human rights 0. Gender pay gap in EUR: A men 2400000/76000 = 31.5789, women 1100000/38000 = 28.9474, gap 2.6316/31.5789 = 8.333 -> 8.3; B 30 and 30 -> 0.0; group men 3900000/126000 = 30.9524, women 2300000/78000 = 29.4872, gap 1.4652/30.9524 = 4.733 -> 4.7. With B in GBP (Cornerstone 2026: GBP 0.74283, EUR 0.85878 per USD): B men 1500000/0.74283 x 0.85878 = 1734111.98 EUR, women 1200000/0.74283 x 0.85878 = 1387289.58 EUR; group men (2400000 + 1734111.98)/126000 = 32.8104, women (1100000 + 1387289.58)/78000 = 31.8883, gap 0.9221/32.8104 = 2.810 -> 2.8; fines 5000 EUR + 300 GBP = 5000 + 300/0.74283 x 0.85878 = 5000 + 346.83 = 5346.83 EUR. Group: top management male 5, female 3, other 0, not reported 0: 5/8 = 62.5, 3/8 = 37.5, 0.0, 0.0. Remuneration ratio 410000/52000 = 7.884 -> 7.9.",
+  "answers": [
+    {
+      "entity": "A",
+      "q": "S1_9",
+      "value": "2"
+    },
+    {
+      "entity": "A",
+      "q": "S1_10",
+      "value": "55"
+    },
+    {
+      "entity": "A",
+      "q": "S1_11",
+      "value": "840"
+    },
+    {
+      "entity": "A",
+      "q": "S1_12",
+      "value": "60",
+      "kind": "employee"
+    },
+    {
+      "entity": "A",
+      "q": "S1_12",
+      "value": "6",
+      "kind": "non_employee"
+    },
+    {
+      "entity": "A",
+      "q": "S1_13",
+      "value": "0",
+      "kind": "employee"
+    },
+    {
+      "entity": "A",
+      "q": "S1_13",
+      "value": "0",
+      "kind": "non_employee"
+    },
+    {
+      "entity": "A",
+      "q": "S1_13",
+      "value": "1",
+      "kind": "other_worker"
+    },
+    {
+      "entity": "A",
+      "q": "S1_14",
+      "value": "0"
+    },
+    {
+      "entity": "A",
+      "q": "S1_15",
+      "value": "2",
+      "kind": "employee"
+    },
+    {
+      "entity": "A",
+      "q": "S1_15",
+      "value": "1",
+      "kind": "non_employee"
+    },
+    {
+      "entity": "A",
+      "q": "S1_16",
+      "value": "112000",
+      "kind": "employee"
+    },
+    {
+      "entity": "A",
+      "q": "S1_16",
+      "value": "9000",
+      "kind": "non_employee"
+    },
+    {
+      "entity": "A",
+      "q": "S1_17",
+      "value": "1"
+    },
+    {
+      "entity": "A",
+      "q": "S1_18",
+      "value": "14"
+    },
+    {
+      "entity": "A",
+      "q": "S1_19",
+      "value": "70"
+    },
+    {
+      "entity": "A",
+      "q": "S1_20",
+      "value": "2400000",
+      "kind": "male.gross_pay"
+    },
+    {
+      "entity": "A",
+      "q": "S1_20",
+      "value": "1100000",
+      "kind": "female.gross_pay"
+    },
+    {
+      "entity": "A",
+      "q": "S1_20",
+      "value": "76000",
+      "kind": "male.paid_hours"
+    },
+    {
+      "entity": "A",
+      "q": "S1_20",
+      "value": "38000",
+      "kind": "female.paid_hours"
+    },
+    {
+      "entity": "A",
+      "q": "S1_21",
+      "value": "1"
+    },
+    {
+      "entity": "A",
+      "q": "S1_22",
+      "value": "0"
+    },
+    {
+      "entity": "A",
+      "q": "S1_23",
+      "value": "5000"
+    },
+    {
+      "entity": "B",
+      "q": "S1_9",
+      "value": "1"
+    },
+    {
+      "entity": "B",
+      "q": "S1_10",
+      "value": "50"
+    },
+    {
+      "entity": "B",
+      "q": "S1_11",
+      "value": "650"
+    },
+    {
+      "entity": "B",
+      "q": "S1_12",
+      "value": "50",
+      "kind": "employee"
+    },
+    {
+      "entity": "B",
+      "q": "S1_12",
+      "value": "2",
+      "kind": "non_employee"
+    },
+    {
+      "entity": "B",
+      "q": "S1_13",
+      "value": "0",
+      "kind": "employee"
+    },
+    {
+      "entity": "B",
+      "q": "S1_13",
+      "value": "0",
+      "kind": "non_employee"
+    },
+    {
+      "entity": "B",
+      "q": "S1_13",
+      "value": "0",
+      "kind": "other_worker"
+    },
+    {
+      "entity": "B",
+      "q": "S1_14",
+      "value": "0"
+    },
+    {
+      "entity": "B",
+      "q": "S1_15",
+      "value": "1",
+      "kind": "employee"
+    },
+    {
+      "entity": "B",
+      "q": "S1_15",
+      "value": "0",
+      "kind": "non_employee"
+    },
+    {
+      "entity": "B",
+      "q": "S1_16",
+      "value": "80000",
+      "kind": "employee"
+    },
+    {
+      "entity": "B",
+      "q": "S1_16",
+      "value": "7000",
+      "kind": "non_employee"
+    },
+    {
+      "entity": "B",
+      "q": "S1_17",
+      "value": "0"
+    },
+    {
+      "entity": "B",
+      "q": "S1_18",
+      "value": "3"
+    },
+    {
+      "entity": "B",
+      "q": "S1_19",
+      "value": "40"
+    },
+    {
+      "entity": "B",
+      "q": "S1_20",
+      "value": "1500000",
+      "kind": "male.gross_pay"
+    },
+    {
+      "entity": "B",
+      "q": "S1_20",
+      "value": "1200000",
+      "kind": "female.gross_pay"
+    },
+    {
+      "entity": "B",
+      "q": "S1_20",
+      "value": "50000",
+      "kind": "male.paid_hours"
+    },
+    {
+      "entity": "B",
+      "q": "S1_20",
+      "value": "40000",
+      "kind": "female.paid_hours"
+    },
+    {
+      "entity": "B",
+      "q": "S1_21",
+      "value": "0"
+    },
+    {
+      "entity": "B",
+      "q": "S1_22",
+      "value": "0"
+    },
+    {
+      "entity": "B",
+      "q": "S1_23",
+      "value": "0"
+    }
+  ],
+  "below_wage": [
+    {
+      "entity": "A",
+      "q": "S1_8",
+      "value": "3"
+    },
+    {
+      "entity": "B",
+      "q": "S1_8",
+      "value": "0"
+    }
+  ],
+  "top_management": {
+    "male": "5",
+    "female": "3",
+    "other": "0",
+    "not_reported": "0"
+  },
+  "ratio": {
+    "highest": "410000",
+    "median": "52000"
+  },
+  "expected": {
+    "A": {
+      "disability": "2.9",
+      "reviews": "78.6",
+      "family_leave": "100.0",
+      "below_wage": "4.3",
+      "training": "12.0",
+      "hs_coverage": "84.6",
+      "fatal_accidents": "1",
+      "accidents": "3",
+      "accident_rate": "24.8",
+      "pay_gap": "8.3",
+      "fines": "5000.00"
+    },
+    "B": {
+      "disability": "2.0",
+      "reviews": "100.0",
+      "family_leave": "80.0",
+      "below_wage": "0.0",
+      "training": "13.0",
+      "hs_coverage": "100.0",
+      "fatal_accidents": "0",
+      "accidents": "1",
+      "accident_rate": "11.5",
+      "pay_gap": "0.0",
+      "fines": "0.00"
+    },
+    "group": {
+      "disability": "2.5",
+      "reviews": "87.5",
+      "family_leave": "91.7",
+      "below_wage": "2.5",
+      "training": "12.4",
+      "hs_coverage": "90.8",
+      "fatal_accidents": "1",
+      "accidents": "4",
+      "accident_rate": "19.2",
+      "accident_rate_employee": "15.6",
+      "accident_rate_non_employee": "62.5",
+      "fatal_ill_health": "0",
+      "ill_health": "1",
+      "days_lost": "17",
+      "discrimination": "1",
+      "human_rights": "0",
+      "pay_gap": "4.7",
+      "fines": "5000.00"
+    },
+    "group_off": {
+      "hs_coverage": "91.7",
+      "accidents": "3",
+      "accident_rate": "15.6",
+      "fatal_accidents": "1"
+    },
+    "group_gbp": {
+      "pay_gap": "2.8",
+      "fines": "5346.83"
+    },
+    "top_management": {
+      "male": "62.5",
+      "female": "37.5",
+      "other": "0.0",
+      "not_reported": "0.0"
+    },
+    "ratio": "7.9"
+  }
+}

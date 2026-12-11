@@ -17,7 +17,8 @@ MEMBERS = {
             "diesel", "petrol", "heating_oil", "other_fuel"},
     # Worker type (S1) or pollutant / hazard class (E2, E5): never both on one fact. Members come with the S1/E2 steps;
     # waste hazardousness (E5-5) since step 24.
-    "ud2": {"hazardous", "non_hazardous", "permanent", "temporary"},  # contract type (S1-5) since step 27
+    "ud2": {"hazardous", "non_hazardous", "permanent", "temporary",  # contract type (S1-5) since step 27
+            "employee", "non_employee", "other_worker"},  # worker type (S1-13) since step 27b
     "ud3": {"short", "medium", "long"},  # time horizon
     "ud4": {"scope1", "scope2_location", "scope2_market"} | {f"scope3_cat{n}" for n in range(1, 16)},  # GHG category
     "ud5": {"consolidated_group", "other"},  # consolidation scope (E1-8)

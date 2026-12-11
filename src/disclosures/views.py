@@ -1,5 +1,7 @@
 """Group disclosure screens per topic (E1 to E5). Every view asks the central access policy; services check again before changing anything."""
 
+from decimal import Decimal
+
 from django.contrib import messages
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
@@ -238,6 +240,8 @@ def _save_narrative(user, section, form, status):
                 kwargs = {"not_applicable": form.cleaned_data.get(f"{prefix}__na"), "reason": form.cleaned_data.get(f"{prefix}__reason")}
                 if ask.kind == structure.AMOUNT:
                     kwargs["amount"] = value
+                elif ask.kind == structure.COUNT:
+                    kwargs["amount"] = None if value is None else Decimal(value)
                 elif ask.kind == structure.YEAR:
                     kwargs["year"] = value
                 else:

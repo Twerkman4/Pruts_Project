@@ -63,6 +63,17 @@ CALCULATED = {  # Energy and emissions (E1-7, E1-8): calculated from the data re
     "ESRS26_S1-6_01": "calc",
     "ESRS26_S1-7_01": "calc",
     "ESRS26_S1-7_05": "calc",
+    # Own workforce part 2 (step 27b): counts from the entities (S1_8 to S1_23) and the group's counts of top management;
+    # shares, rates, the gender pay gap and fines in EUR by calculations/working_conditions.py
+    "ESRS26_S1-8_02": "calc",
+    "ESRS26_S1-9_03": "calc",
+    "ESRS26_S1-11_01": "calc",
+    "ESRS26_S1-12_01": "calc",
+    "ESRS26_S1-12_02": "calc",
+    **{f"ESRS26_S1-13_{n:02d}": "calc" for n in range(1, 8)},
+    "ESRS26_S1-14_01": "calc",
+    "ESRS26_S1-15_01": "calc",
+    **{f"ESRS26_S1-16_{n:02d}": "calc" for n in range(1, 4)},
 }
 
 

@@ -250,6 +250,14 @@ Each decision has a date, the choice, and the reason. The owner approved all dec
 - **Questions switched on by the group:** `datarequests/conditions.py` lists questions that depend on a start question of the group. S1_5 (non-employees) only appears when the S1 section says yes (S1 AR 12). The check sits in `entity_status`, `save_answer` and the question page, so it cannot be skipped from the browser.
 - **EEA split waits:** S1-7 paragraphs 24 (b), 24 (c) and 25 (a) need the official EEA list and a region list. The owner adds these files; until then the page says so and shows every country.
 
+## 2026-12-11 · Own workforce, part 2 (step 27b)
+
+- **Kinds switched on by the group:** `datarequests/conditions.py` now also lists kind parts (`KIND_CONDITIONS`). The kind `non_employee` of the health and safety questions only appears when non-employees are switched on. `kinds.keys_of` filters them, so the grid, the answer service and the question page follow. S1_8 depends on the adequate wage start question being "no".
+- **Group asks per sub-topic and per country:** an `Ask` can name sub-topics (only asked when one is material) and can take one part per country of the group's active entities (`per_country`, S1-10). New ask kind `count` (whole number of people, stored in the amount) for top management.
+- **Local currency:** S1_20 and S1_23 store the unit `local_currency`; the calculation uses the entity's currency and converts to EUR with the Cornerstone rates of the period year, as scope 3 does. No rate gives no EUR value and the entity is listed.
+- **Gender pay gap weighted by hours:** the group figure is (sum of men's pay / sum of men's hours − same for women) / men's hourly pay, not the average of the entities' gaps.
+- **Remuneration ratio:** only the ratio is a fact. The two amounts stay on the group's S1 page (group roles and auditor).
+
 ## Open · Hosting
 
 - EU only. Not needed for step 02 (everything runs locally and in CI). Proposal: Scaleway (Amsterdam or Paris), with managed PostgreSQL and S3-compatible object storage for evidence files. Decide before the first test environment.

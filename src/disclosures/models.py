@@ -42,6 +42,7 @@ class DisclosureSection(models.Model):
     applies_circular_principles = models.BooleanField(null=True, blank=True)  # E5-1 start question (step 24c)
     # S1 (step 27): non-employees are connected to material impacts, risks or opportunities (S1 AR 12).
     non_employees_material = models.BooleanField(null=True, blank=True)
+    all_paid_adequate_wage = models.BooleanField(null=True, blank=True)  # S1-9 paragraph 29 / AR 18 (step 27b)
     # Which phase-in column applies. Shown as information only; blank shows all columns.
     phase_in_category = models.CharField(max_length=20, choices=PhaseInCategory.choices, blank=True)
     # ESRS 2 paragraph 39 and 52: when the group has no policies, actions or targets.

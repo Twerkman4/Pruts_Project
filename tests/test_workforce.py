@@ -216,7 +216,7 @@ def test_non_employees_are_added_up(fx, group, period, answers, users):
 
 def test_s1_group_disclosures(fx, group, period, request_):
     section = services.start_section(fx.users["admin"], group, period, "S1")
-    assert list(structure.narrative_for("S1")) == ["S1-1", "S1-2", "S1-3", "S1-5", "S1-7"]
+    assert list(structure.narrative_for("S1")) == ["S1-1", "S1-2", "S1-3", "S1-5", "S1-7", "S1-8", "S1-9", "S1-10", "S1-15"]
     assert structure.ITEM_REQUIREMENTS["S1"] == {"policies": "S1-1", "actions": "S1-3", "targets": "S1-4"}
     problems = services.problems(section)
     assert ("disclosures.problem.question_open", "disclosures.switch.non_employees_material") in problems

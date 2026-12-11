@@ -27,9 +27,27 @@ QUESTION_DATAPOINT = {
     "S1_5": "ESRS26_S1-6_01",  # non-employees
     "S1_6": "ESRS26_S1-7_01",  # employees covered by collective bargaining -> coverage
     "S1_7": "ESRS26_S1-7_05",  # employees at sites with workers' representatives -> coverage
+    # Own workforce part 2 (step 27b): counts, hours and amounts per entity; the tool calculates the percentages.
+    "S1_8": "ESRS26_S1-9_03",  # employees below the adequate wage benchmark -> share
+    "S1_9": "ESRS26_S1-11_01",  # employees with disabilities -> share
+    "S1_10": "ESRS26_S1-12_01",  # employees with a performance and career development review -> share
+    "S1_11": "ESRS26_S1-12_02",  # training hours -> hours per employee
+    "S1_12": "ESRS26_S1-13_01",  # people covered by the health and safety management system -> coverage
+    "S1_13": "ESRS26_S1-13_02",  # fatalities from work-related accidents
+    "S1_14": "ESRS26_S1-13_03",  # fatalities from work-related ill health
+    "S1_15": "ESRS26_S1-13_04",  # recordable work-related accidents
+    "S1_16": "ESRS26_S1-13_05",  # hours worked -> rate of recordable work-related accidents
+    "S1_17": "ESRS26_S1-13_06",  # cases of recordable work-related ill health
+    "S1_18": "ESRS26_S1-13_07",  # days lost
+    "S1_19": "ESRS26_S1-14_01",  # employees entitled to family-related leave -> share
+    "S1_20": "ESRS26_S1-15_01",  # gross pay and paid hours per gender -> gender pay gap
+    "S1_21": "ESRS26_S1-16_01",  # incidents of discrimination
+    "S1_22": "ESRS26_S1-16_02",  # human rights incidents
+    "S1_23": "ESRS26_S1-16_03",  # fines, penalties and compensation (local currency)
 }
 # Questions with combined kinds: the user-defined dimension of each part of the kind, in order (SPEC 5.7).
-QUESTION_KIND_DIMENSIONS = {"E5_1": ("ud2", "ud7"), "S1_1": ("ud1", "ud2")}  # hazardousness, waste treatment; gender, contract
+QUESTION_KIND_DIMENSIONS = {"E5_1": ("ud2", "ud7"), "S1_1": ("ud1", "ud2"), "S1_12": ("ud2",), "S1_13": ("ud2",),
+                            "S1_15": ("ud2",), "S1_16": ("ud2",), "S1_20": ("ud1",)}  # worker type; gender (step 27b)  # hazardousness, waste treatment; gender, contract
 # Weight per key material (E5_3, step 24b): the second part of the kind gives the datapoint; UD6 is the key material.
 MATERIAL_PART_DATAPOINT = {"total": "ESRS26_E5-4_03", "secondary": "ESRS26_E5-4_04"}
 QUESTION_KIND_DATAPOINT = {
@@ -66,8 +84,8 @@ def question_datapoint(key, kind=""):
 
 
 def all_datapoints():
-    from calculations import materials, waste, water, workforce
+    from calculations import materials, waste, water, workforce, working_conditions
     from calculations.energy_mix import DATAPOINTS
 
     ids = set(QUESTION_DATAPOINT.values()) | set(QUESTION_KIND_DATAPOINT.values()) | {SPEND_DATAPOINT, ENERGY_DATAPOINT}
-    return ids | {d for d, _ in EMISSION_DATAPOINT.values()} | set(DATAPOINTS.values()) | set(water.DATAPOINTS.values()) | set(waste.DATAPOINTS.values()) | set(materials.DATAPOINTS.values()) | set(materials.PRODUCT_DATAPOINTS.values()) | set(workforce.DATAPOINTS.values())
+    return ids | {d for d, _ in EMISSION_DATAPOINT.values()} | set(DATAPOINTS.values()) | set(water.DATAPOINTS.values()) | set(waste.DATAPOINTS.values()) | set(materials.DATAPOINTS.values()) | set(materials.PRODUCT_DATAPOINTS.values()) | set(workforce.DATAPOINTS.values()) | set(working_conditions.DATAPOINTS.values())

@@ -17,6 +17,7 @@
     {% if row.omitted %}<p><span class="badge warn">{% t "phase_in.badge_omitted" %}</span></p>{% endif %}
     {% if row.phase_in %}<p class="helptext">{% t "disclosures.phase_in" %} {% for k, v in row.phase_in.items %}{% t "disclosures.phase_in_column."|add:k %} {{ v }}{% if not forloop.last %} · {% endif %}{% endfor %}</p>{% endif %}
     {% if row.kind == "classification" %}<p class="helptext">{% t "disclosures.narrative.classification_help" %}</p>{% endif %}
+    {% if row.ask.per_country %}<p class="helptext">{% t "disclosures.narrative.social_protection_help" %}</p>{% endif %}
     {% for part in row.parts %}
       {% for field in part.bound %}
         {% if can_edit %}

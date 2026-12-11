@@ -11,6 +11,7 @@ from core.texts import t
 from tenancy.models import Entity, ReportingGroup
 
 from . import consolidation, energy_mix, materials, services, waste, water, workforce
+from . import working_conditions as conditions
 from .models import CalculationRun
 from review.services import approved_run_id
 
@@ -328,7 +329,57 @@ def _workforce_context(entities_qs, period):
         total = workforce.totals(rows)
         context.update({"total": _workforce_summary(total), "detail": _workforce_detail(total), "incomplete": total.incomplete,
                         "errors": total.errors})
+        context.update(_conditions_context(data_request, entities_qs, rows, period))
     return context, rows
+
+
+# How each metric of S1-8 to S1-16 is shown: (metric, unit text key or "", places). Step 27b.
+CONDITION_METRICS = [
+    ("below_wage", "percent", 1), ("disability", "percent", 1), ("reviews", "percent", 1), ("training", "hours", 1),
+    ("hs_coverage", "percent", 1), ("fatal_accidents", "", 0), ("fatal_ill_health", "", 0), ("accidents", "", 0),
+    ("accident_rate", "", 1), ("ill_health", "", 0), ("days_lost", "days", 0), ("family_leave", "percent", 1),
+    ("pay_gap", "percent", 1), ("discrimination", "", 0), ("human_rights", "", 0), ("fines", "eur", 2),
+]
+
+
+def _conditions_values(t_):
+    """The metrics of S1-8 to S1-16 of a selection of entities. Raw decimals; formatted in _conditions_rows."""
+    return {
+        "below_wage": t_.below_wage(), "disability": t_.disability(), "reviews": t_.reviews(), "training": t_.training(),
+        "hs_coverage": t_.hs_coverage(), "fatal_accidents": t_.fatal_accidents(), "fatal_ill_health": t_.total("fatal_ill_health"),
+        "accidents": t_.accidents(), "accident_rate": t_.accident_rate(), "ill_health": t_.total("ill_health"),
+        "days_lost": t_.total("days_lost"), "family_leave": t_.family_leave(), "pay_gap": t_.pay_gap(),
+        "discrimination": t_.total("discrimination"), "human_rights": t_.total("human_rights"), "fines": t_.fines(),
+    }
+
+
+def _conditions_rows(t_):
+    values = _conditions_values(t_)
+    return [{"metric": m, "value": _dash(values[m], places), "unit": unit, "datapoint": conditions.DATAPOINTS[m]}
+            for m, unit, places in CONDITION_METRICS]
+
+
+def _conditions_context(data_request, entities_qs, workforce_rows, period):
+    rows = conditions.entities(data_request, entities_qs, workforce_rows, period)
+    total = conditions.totals(rows)
+    workers = [w for w in total.workers]
+    return {
+        "conditions": _conditions_rows(total),
+        "conditions_workers": [{"worker": w, "rate": _dash(total.accident_rate(w), 1)} for w in workers],
+        "conditions_countries": [{"country": c["country"], "below_wage": _dash(c["below_wage"], 1)} for c in total.countries()
+                                 if c["below_wage"] is not None],
+        "conditions_incomplete": total.incomplete, "conditions_errors": total.errors,
+    }
+
+
+def _group_conditions(period):
+    """The group's own S1 figures: top management per gender (S1-8_02) and the remuneration ratio (S1-15_02)."""
+    counts, highest, median = conditions.group_inputs(period)
+    shares = conditions.top_management(counts)
+    return {"top_management": [{"gender": g, "count": _count(counts[g]), "share": _dash(shares[g], 1)} for g in workforce.GENDERS],
+            "remuneration_ratio": _dash(conditions.remuneration_ratio(highest, median), 1),
+            "conditions_group_datapoints": {"top_management": conditions.DATAPOINTS["top_management"],
+                                             "remuneration_ratio": conditions.DATAPOINTS["remuneration_ratio"]}}
 
 
 def workforce_group(request, group_id):
@@ -339,6 +390,7 @@ def workforce_group(request, group_id):
     context["group"] = group
     if context["data_request"]:
         context["rows"] = [{**r, "values": _workforce_summary(r["totals"])} for r in workforce.per_structure(group, rows)]
+        context.update(_group_conditions(context["period"]))
     return render(request, "calculations/workforce_group.html", context)
 
 
