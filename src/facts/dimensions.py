@@ -31,5 +31,7 @@ MEMBERS = {
     # Supplier category (G1-6): the categories that the group admin lists (owner decision, 11 December 2026, step 28a).
     "ud8": set(),
 }
-OPEN_MEMBERS = {"ud6", "ud8"}  # dimensions whose members come from a list of the group
+# Dimensions whose members (also) come from a list of the group. UD2 since step 30a: the material pollutants that the
+# group admin lists (E2-4); its fixed members above stay the only values for the other topics.
+OPEN_MEMBERS = {"ud2", "ud6", "ud8"}
 ORIGINS = {"measured", "calculated", "estimated"}

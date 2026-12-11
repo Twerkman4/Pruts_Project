@@ -542,6 +542,60 @@ def water_stress_site_ids(period):
                .values_list("site_id", flat=True))
 
 
+# Pollutants (E2 paragraph 15, step 30a) -----------------------------------------------------------------------------
+
+POLLUTION = "E2"
+
+
+def add_pollutant(actor, section, medium, annex_row=None, name=""):
+    """Add a material pollutant for one medium: a row of IEPR Annex II for that medium, or the group's own pollutant
+    (AR 2) by name. Only the group admin, only in E2, only for a medium whose sub-topic is material. Logged."""
+    from . import pollutants as annex
+    from .models import Pollutant
+
+    if section.topic_code != POLLUTION or medium not in annex.MEDIA:
+        raise DisclosureError("disclosures.error.invalid")
+    _editable(actor, section)
+    if annex.MEDIUM_SUB_TOPIC[medium] not in {st.code for st in topic_status(section.period, POLLUTION).sub_topics}:
+        raise DisclosureError("disclosures.error.pollutant_medium_not_material")
+    cas = ""
+    if annex_row is not None:
+        row = annex.load().rows.get(annex_row)
+        if row is None or medium not in row["media"]:
+            raise DisclosureError("disclosures.error.pollutant_not_in_annex")
+        name, cas = row["name"], row["cas"]
+    name = (name or "").strip()
+    if not name or len(name) > 200:
+        raise DisclosureError("disclosures.error.pollutant_name")
+    if Pollutant.objects.filter(section=section, medium=medium, name__iexact=name).exists():
+        raise DisclosureError("disclosures.error.pollutant_exists")
+    pollutant = Pollutant.objects.create(section=section, medium=medium, annex_row=annex_row, name=name, cas=cas, updated_by=actor)
+    record(AuditAction.CREATE, actor=actor, obj=pollutant, new={"medium": medium, "annex_row": annex_row, "name": name, "cas": cas})
+    return pollutant
+
+
+def delete_pollutant(actor, section, pollutant):
+    """Remove a pollutant. Not when an entity has already given an amount for it."""
+    from datarequests.kinds import pollutant_part
+    from datarequests.models import Answer
+
+    if pollutant.section_id != section.id:
+        raise DisclosureError("disclosures.error.invalid")
+    _editable(actor, section)
+    if Answer.objects.filter(requested_question__request__period_id=section.period_id, kind=pollutant_part(pollutant.id)).exists():
+        raise DisclosureError("disclosures.error.pollutant_in_use")
+    record(AuditAction.DELETE, actor=actor, obj=pollutant,
+           old={"medium": pollutant.medium, "annex_row": pollutant.annex_row, "name": pollutant.name, "cas": pollutant.cas})
+    pollutant.delete()
+
+
+def pollutants(period):
+    """The material pollutants of the E2 section of the period (UD2)."""
+    from .models import Pollutant
+
+    return list(Pollutant.objects.filter(section__period=period, section__topic_code=POLLUTION))
+
+
 # Key materials (E5 paragraph 13, step 24b) --------------------------------------------------------------------------
 
 CIRCULAR = "E5"
@@ -821,6 +875,13 @@ def problems(section):
         for site, mark in water_stress_sites(section):
             if mark is None:
                 out.append(("disclosures.problem.water_stress_unmarked", f"{site.entity.name} · {site.name}"))
+    if topic == POLLUTION:
+        from . import pollutants as annex
+
+        listed = set(section.pollutants.values_list("medium", flat=True))
+        for medium, code in annex.MEDIUM_SUB_TOPIC.items():
+            if any(st.code == code for st in status.sub_topics) and medium not in listed:
+                out.append(("disclosures.problem.no_pollutants", f"disclosures.pollutants.medium.{medium}"))
     if topic == CIRCULAR and any(st.code == "E5.1" for st in status.sub_topics) and not section.key_materials.exists():
         out.append(("disclosures.problem.no_key_materials", ""))  # resource inflows are material (E5 paragraph 13)
     if topic == CIRCULAR and any(st.code == "E5.2" for st in status.sub_topics) and not section.key_products.exists():
@@ -881,6 +942,8 @@ def content(section):
             "risk_classifications": [{"iro": c.iro_id, "risk_type": c.risk_type} for c in section.risk_classifications.order_by("iro_id")],
             "water_stress_sites": [{"site": m.site_id, "in_area": m.in_area, "basis": m.basis}
                                    for m in section.water_stress_sites.order_by("site_id")],
+            "pollutants": [{"id": p.id, "medium": p.medium, "annex_row": p.annex_row, "name": p.name, "cas": p.cas}
+                           for p in section.pollutants.order_by("id")],
             "key_materials": [{"id": m.id, "name": m.name, "description": m.description, "raw_materials": m.raw_materials}
                               for m in section.key_materials.order_by("id")],
             "key_products": [{"id": k.id, **_product_snapshot({f: getattr(k, f) for f in ("name", *PRODUCT_TEXTS, *PRODUCT_WEIGHTS)})}

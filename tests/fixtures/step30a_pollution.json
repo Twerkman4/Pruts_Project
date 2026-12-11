@@ -1,0 +1,38 @@
+{
+  "_comment": "Fictional test data for step 30a (pollution, ESRS E2-4). Expected values calculated by hand as the sum per pollutant. Plant B1 gave no value for the welding fume (empty, not 0).",
+  "sites": [
+    {"entity": "A", "name": "Plant A1", "site_type": "production", "country": "NL"},
+    {"entity": "A", "name": "Office A2", "site_type": "office", "country": "NL"},
+    {"entity": "B", "name": "Plant B1", "site_type": "production", "country": "DE"}
+  ],
+  "pollutants": [
+    {"key": "nmvoc", "medium": "air", "annex_row": 7},
+    {"key": "nox", "medium": "air", "annex_row": 8},
+    {"key": "nitrogen", "medium": "water", "annex_row": 12},
+    {"key": "fume", "medium": "air", "name": "Welding fume"}
+  ],
+  "answers": [
+    {"entity": "A", "site": "Plant A1", "pollutant": "nmvoc", "value": "120"},
+    {"entity": "A", "site": "Plant A1", "pollutant": "nox", "value": "340.5"},
+    {"entity": "A", "site": "Plant A1", "pollutant": "nitrogen", "value": "15"},
+    {"entity": "A", "site": "Plant A1", "pollutant": "fume", "value": "2.25"},
+    {"entity": "A", "site": "Office A2", "pollutant": "nmvoc", "value": "0"},
+    {"entity": "A", "site": "Office A2", "pollutant": "nox", "value": "12"},
+    {"entity": "A", "site": "Office A2", "pollutant": "nitrogen", "value": "0"},
+    {"entity": "A", "site": "Office A2", "pollutant": "fume", "value": "0"},
+    {"entity": "B", "site": "Plant B1", "pollutant": "nmvoc", "value": "80"},
+    {"entity": "B", "site": "Plant B1", "pollutant": "nox", "value": "100"},
+    {"entity": "B", "site": "Plant B1", "pollutant": "nitrogen", "value": "4.5"}
+  ],
+  "microplastics": [
+    {"entity": "A", "kind": "microplastics_used", "value": "800"},
+    {"entity": "A", "kind": "microplastics_released", "value": "2"},
+    {"entity": "B", "kind": "microplastics_used", "value": "0"},
+    {"entity": "B", "kind": "microplastics_released", "value": "0"}
+  ],
+  "expected": {
+    "group": {"nmvoc": "200", "nox": "452.5", "nitrogen": "19.5", "fume": "2.25", "microplastics_used": "800", "microplastics_released": "2"},
+    "A": {"nmvoc": "120", "nox": "352.5", "nitrogen": "15", "fume": "2.25", "microplastics_used": "800", "microplastics_released": "2"},
+    "B": {"nmvoc": "80", "nox": "100", "nitrogen": "4.5", "fume": null, "microplastics_used": "0", "microplastics_released": "0"}
+  }
+}

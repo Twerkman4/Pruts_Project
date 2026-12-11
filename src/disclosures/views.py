@@ -507,3 +507,35 @@ def supplier_categories(request, group_id, period_id, topic="G1"):
         "group": group, "period": period, "section": section, "categories": section.supplier_categories.all(),
         "paragraphs": _paragraphs(reference.for_period(period), ["G1.18"]), **rights,
     })
+
+
+def pollutant_list(request, group_id, period_id, topic="E2"):
+    """E2 only: the group admin lists the material pollutants per medium, from IEPR Annex II or its own (step 30a)."""
+    from . import pollutants as annex
+
+    if topic != services.POLLUTION:
+        raise Http404
+    group, period, section = _section_or_404(request, group_id, period_id, topic=topic)
+    rights = _rights(request.user, group, period, topic)
+    if request.method == "POST":
+        require(request.user, Do.EDIT_DISCLOSURE, group, period, topic=topic)
+        try:
+            if request.POST.get("delete"):
+                pollutant = get_object_or_404(section.pollutants, pk=request.POST.get("delete"))
+                services.delete_pollutant(request.user, section, pollutant)
+            else:
+                row = request.POST.get("annex_row", "")
+                services.add_pollutant(request.user, section, request.POST.get("medium", ""),
+                                       annex_row=int(row) if row.isdigit() else None, name=request.POST.get("name", ""))
+            messages.success(request, t("disclosures.saved"))
+        except services.DisclosureError as exc:
+            _error(request, exc)
+        return redirect("disclosures:pollutants", group_id=group.id, period_id=period.id, topic=topic)
+    material = {st.code for st in services.topic_status(period, topic).sub_topics}
+    ref = annex.load()
+    media = [{"key": m, "material": annex.MEDIUM_SUB_TOPIC[m] in material, "annex": ref.for_medium(m),
+              "listed": [p for p in section.pollutants.all() if p.medium == m]} for m in annex.MEDIA]
+    return render(request, "disclosures/pollutants.html", {
+        "group": group, "period": period, "section": section, "media": media, "annex_verified": ref.verified,
+        "annex_file": ref.data["source_file"], "paragraphs": _paragraphs(reference.for_period(period), ["E2.15"]), **rights,
+    })

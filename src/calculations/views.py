@@ -11,7 +11,7 @@ from core.texts import t
 from tenancy.models import Entity, ReportingGroup
 
 from . import business_conduct as conduct
-from . import consolidation, energy_mix, materials, services, waste, water, workforce
+from . import consolidation, energy_mix, materials, pollution, services, waste, water, workforce
 from . import working_conditions as conditions
 from .models import CalculationRun
 from review.services import approved_run_id
@@ -450,3 +450,38 @@ def conduct_entity(request, entity_id):
     context, _ = _conduct_context([entity], current_period(entity.group))
     context["entity"] = entity
     return render(request, "calculations/business_conduct.html", context)
+
+
+def _pollution_context(entities_qs, period):
+    from datarequests.services import request_for
+    from disclosures import pollutants as annex
+    from disclosures.services import pollutants
+
+    data_request = request_for(period) if period else None
+    context = {"period": period, "data_request": data_request, "annex_verified": annex.load().verified}
+    if data_request:
+        t_ = pollution.totals(pollutants(period), pollution.values(data_request, entities_qs))
+        context.update({
+            "rows": [{"name": r.pollutant.name, "cas": r.pollutant.cas, "medium": r.pollutant.medium,
+                      "own": r.pollutant.annex_row is None, "kg": _dash(r.kg, 3)} for r in t_.rows],
+            "microplastics": [{"kind": k, "kg": _dash(v, 3)} for k, v in t_.microplastics.items()],
+        })
+    return context
+
+
+def pollution_group(request, group_id):
+    """Pollution metrics of the group (E2-4). Calculated on the fly from the answers."""
+    group = get_object_or_404(ReportingGroup, pk=group_id)
+    require(request.user, Action.VIEW_GROUP, group)
+    context = _pollution_context(group.entities.all(), current_period(group))
+    context["group"] = group
+    return render(request, "calculations/pollution.html", context)
+
+
+def pollution_entity(request, entity_id):
+    """Pollution metrics of one entity. An entity user sees only their own entity (server-side check)."""
+    entity = get_object_or_404(Entity.objects.select_related("group"), pk=entity_id)
+    require(request.user, Action.VIEW_ENTITY_DATA, entity)
+    context = _pollution_context([entity], current_period(entity.group))
+    context["entity"] = entity
+    return render(request, "calculations/pollution.html", context)

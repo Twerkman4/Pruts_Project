@@ -17,10 +17,24 @@ SEP = "."
 KEY_MATERIALS = "E5_3"
 MATERIAL_PARTS = ["total", "secondary"]
 _MATERIAL = re.compile(r"km(\d+)")
+# The amount per material pollutant (E2_1, step 30a): one kind 'pl<id>' for every pollutant that the group admin
+# lists in the E2 section, for air, water or soil.
+POLLUTANTS = "E2_1"
+_POLLUTANT = re.compile(r"pl(\d+)")
 
 
 def is_from_group_list(question) -> bool:
-    return question.key == KEY_MATERIALS
+    return question.key in (KEY_MATERIALS, POLLUTANTS)
+
+
+def pollutant_part(pollutant_id) -> str:
+    return f"pl{pollutant_id}"
+
+
+def pollutant_id(part):
+    """The pollutant id of a kind 'pl12', else None."""
+    found = _POLLUTANT.fullmatch(part or "")
+    return int(found.group(1)) if found else None
 
 
 def material_part(material_id) -> str:
@@ -39,8 +53,11 @@ def keys_of(question, request) -> list:
         from .conditions import kind_allowed
 
         return [k["key"] for k in question.kinds if kind_allowed(k["key"], request)]
-    from disclosures.models import KeyMaterial
+    from disclosures.models import KeyMaterial, Pollutant
 
+    if question.key == POLLUTANTS:
+        ids = Pollutant.objects.filter(section__period_id=request.period_id, section__topic_code="E2").values_list("id", flat=True)
+        return [pollutant_part(i) for i in ids]
     ids = KeyMaterial.objects.filter(section__period_id=request.period_id, section__topic_code="E5").values_list("id", flat=True)
     return [SEP.join((material_part(i), p)) for i in ids for p in MATERIAL_PARTS]
 
@@ -71,7 +88,13 @@ def label(kind: str) -> str:
     out = []
     for p in parts(kind):
         mid = material_id(p)
-        if mid is None:
+        pid = pollutant_id(p)
+        if pid is not None:
+            from disclosures.models import Pollutant
+
+            found = Pollutant.objects.filter(pk=pid).values_list("name", "medium").first()
+            out.append(f"{found[0]} ({t(f'disclosures.pollutants.medium.{found[1]}')})" if found else p)
+        elif mid is None:
             out.append(t(f"kind.{p}"))
         else:
             from disclosures.models import KeyMaterial

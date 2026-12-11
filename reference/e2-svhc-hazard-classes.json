@@ -1,0 +1,88 @@
+{
+  "name": "SVHC hazard classes (REACH Art. 57)",
+  "source_file": "E2_SVHC_hazard_classes.xlsx",
+  "source_sha256": "90b1b45e74e3d3de01b5c78a110bb6fd7523a32fe70d4953b991442dc093f662",
+  "status": "draft_unverified",
+  "readme": [
+    "ESRS E2 – SVHC hazard classes",
+    "Created 11 Dec 2026.",
+    "Source: EFRAG Knowledge Hub Q&A 556 (https://knowledgehub.efrag.org/eng/qa-table/556), SVHC criteria under REACH Art. 57.",
+    "STATUS: not yet checked against the ECHA / EUR-Lex text. ECHA and EUR-Lex were not reachable from this session. TODO: check against REACH Art. 57 and ECHA.",
+    "The letters of the Art. 57 points (a)-(f) are added from the REACH article structure; the EFRAG page lists the classes without letters.",
+    "Key: SVHC_ID. Blue text = fixed input values."
+  ],
+  "hazard_classes": [
+    {
+      "id": "SVHC01",
+      "reach_art57_point": "57(a)",
+      "hazard_class": "Carcinogenicity",
+      "category": "1A",
+      "basis": "CLP (Reg. (EC) 1272/2008)",
+      "source_note": "EFRAG Q&A 556 (released 30 Apr 2024)"
+    },
+    {
+      "id": "SVHC02",
+      "reach_art57_point": "57(a)",
+      "hazard_class": "Carcinogenicity",
+      "category": "1B",
+      "basis": "CLP (Reg. (EC) 1272/2008)",
+      "source_note": "EFRAG Q&A 556 (released 30 Apr 2024)"
+    },
+    {
+      "id": "SVHC03",
+      "reach_art57_point": "57(b)",
+      "hazard_class": "Germ cell mutagenicity",
+      "category": "1A",
+      "basis": "CLP (Reg. (EC) 1272/2008)",
+      "source_note": "EFRAG Q&A 556 (released 30 Apr 2024)"
+    },
+    {
+      "id": "SVHC04",
+      "reach_art57_point": "57(b)",
+      "hazard_class": "Germ cell mutagenicity",
+      "category": "1B",
+      "basis": "CLP (Reg. (EC) 1272/2008)",
+      "source_note": "EFRAG Q&A 556 (released 30 Apr 2024)"
+    },
+    {
+      "id": "SVHC05",
+      "reach_art57_point": "57(c)",
+      "hazard_class": "Toxic for reproduction",
+      "category": "1A",
+      "basis": "CLP (Reg. (EC) 1272/2008)",
+      "source_note": "EFRAG Q&A 556 (released 30 Apr 2024)"
+    },
+    {
+      "id": "SVHC06",
+      "reach_art57_point": "57(c)",
+      "hazard_class": "Toxic for reproduction",
+      "category": "1B",
+      "basis": "CLP (Reg. (EC) 1272/2008)",
+      "source_note": "EFRAG Q&A 556 (released 30 Apr 2024)"
+    },
+    {
+      "id": "SVHC07",
+      "reach_art57_point": "57(d)",
+      "hazard_class": "Persistent, bioaccumulative and toxic (PBT)",
+      "category": "",
+      "basis": "REACH Annex XIII",
+      "source_note": "EFRAG Q&A 556 (released 30 Apr 2024)"
+    },
+    {
+      "id": "SVHC08",
+      "reach_art57_point": "57(e)",
+      "hazard_class": "Very persistent and very bioaccumulative (vPvB)",
+      "category": "",
+      "basis": "REACH Annex XIII",
+      "source_note": "EFRAG Q&A 556 (released 30 Apr 2024)"
+    },
+    {
+      "id": "SVHC09",
+      "reach_art57_point": "57(f)",
+      "hazard_class": "Other substances of equivalent concern, case by case (for example endocrine disrupting properties)",
+      "category": "",
+      "basis": "REACH Art. 57(f)",
+      "source_note": "EFRAG Q&A 556 (released 30 Apr 2024); no fixed category"
+    }
+  ]
+}
