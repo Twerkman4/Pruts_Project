@@ -10,7 +10,7 @@ from core import numbers
 from core.texts import t
 from tenancy.models import Entity, ReportingGroup
 
-from . import consolidation, energy_mix, services, waste, water
+from . import consolidation, energy_mix, materials, services, waste, water
 from .models import CalculationRun
 from review.services import approved_run_id
 
@@ -250,3 +250,42 @@ def waste_entity(request, entity_id):
     context, _ = _waste_context([entity], current_period(entity.group))
     context["entity"] = entity
     return render(request, "calculations/waste_entity.html", context)
+
+
+def _materials_context(entities_qs, period):
+    from datarequests.services import request_for
+    from disclosures.services import key_materials
+
+    data_request = request_for(period) if period else None
+    context = {"period": period, "data_request": data_request, "datapoints": materials.DATAPOINTS}
+    if data_request:
+        listed = key_materials(period)
+        rows = materials.values(data_request, entities_qs)
+        t_ = materials.totals(listed, rows)
+        context.update({
+            "rows": [{"name": r.material.name, "raw_materials": r.material.raw_materials, "total": _dash(r.total, 3),
+                      "share": _dash(r.share, 1), "secondary": _dash(r.secondary, 3), "secondary_share": _dash(r.secondary_share, 1)}
+                     for r in t_.rows],
+            "total": _dash(t_.total, 3), "secondary": _dash(t_.secondary, 3), "secondary_share": _dash(t_.secondary_share, 1),
+            "problems": [{"entity": e, "material": m} for e, m in materials.problems(rows)],
+            "names": {m.id: m.name for m in listed},
+        })
+    return context
+
+
+def materials_group(request, group_id):
+    """Key-material metrics of the group (E5-4). Calculated on the fly from the answers."""
+    group = get_object_or_404(ReportingGroup, pk=group_id)
+    require(request.user, Action.VIEW_GROUP, group)
+    context = _materials_context(group.entities.all(), current_period(group))
+    context.update({"group": group, "entity_names": dict(group.entities.values_list("id", "name"))})
+    return render(request, "calculations/materials.html", context)
+
+
+def materials_entity(request, entity_id):
+    """Key-material metrics of one entity. An entity user sees only their own entity (server-side check)."""
+    entity = get_object_or_404(Entity.objects.select_related("group"), pk=entity_id)
+    require(request.user, Action.VIEW_ENTITY_DATA, entity)
+    context = _materials_context([entity], current_period(entity.group))
+    context.update({"entity": entity, "entity_names": {entity.id: entity.name}})
+    return render(request, "calculations/materials.html", context)

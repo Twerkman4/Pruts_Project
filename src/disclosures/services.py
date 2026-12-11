@@ -551,6 +551,72 @@ def water_stress_site_ids(period):
                .values_list("site_id", flat=True))
 
 
+# Key materials (E5 paragraph 13, step 24b) --------------------------------------------------------------------------
+
+CIRCULAR = "E5"
+
+
+def _material_fields(name, description, raw_materials):
+    name, description, raw_materials = (name or "").strip(), (description or "").strip(), (raw_materials or "").strip()
+    if not name or not description:
+        raise DisclosureError("disclosures.error.key_material_fields")
+    if len(name) > 100:
+        raise DisclosureError("disclosures.error.invalid")
+    return {"name": name, "description": description, "raw_materials": raw_materials}
+
+
+def _material_in_use(material):
+    from datarequests.kinds import SEP, material_part
+    from datarequests.models import Answer
+
+    return Answer.objects.filter(requested_question__request__period_id=material.section.period_id,
+                                 kind__startswith=material_part(material.id) + SEP).exists()
+
+
+def save_key_material(actor, section, name, description, raw_materials, material=None):
+    """Add a key material to the group's list, or change one. Only the group admin, only in E5, logged."""
+    from .models import KeyMaterial
+
+    if section.topic_code != CIRCULAR or (material is not None and material.section_id != section.id):
+        raise DisclosureError("disclosures.error.invalid")
+    _editable(actor, section)
+    fields = _material_fields(name, description, raw_materials)
+    if KeyMaterial.objects.filter(section=section, name__iexact=fields["name"]).exclude(pk=getattr(material, "pk", None)).exists():
+        raise DisclosureError("disclosures.error.key_material_exists")
+    if material is None:
+        material = KeyMaterial.objects.create(section=section, updated_by=actor, **fields)
+        record(AuditAction.CREATE, actor=actor, obj=material, new=fields)
+        return material
+    material = KeyMaterial.objects.select_for_update().get(pk=material.pk)
+    old = {"name": material.name, "description": material.description, "raw_materials": material.raw_materials}
+    if old != fields:
+        for k, v in fields.items():
+            setattr(material, k, v)
+        material.updated_by = actor
+        material.save()
+        record(AuditAction.UPDATE, actor=actor, obj=material, old=old, new=fields)
+    return material
+
+
+def delete_key_material(actor, section, material):
+    """Remove a key material. Not when an entity has already given a weight for it: those answers would lose their row."""
+    if material.section_id != section.id:
+        raise DisclosureError("disclosures.error.invalid")
+    _editable(actor, section)
+    if _material_in_use(material):
+        raise DisclosureError("disclosures.error.key_material_in_use")
+    old = {"name": material.name, "description": material.description, "raw_materials": material.raw_materials}
+    record(AuditAction.DELETE, actor=actor, obj=material, old=old)
+    material.delete()
+
+
+def key_materials(period):
+    """The key materials of the E5 section of the period (UD6)."""
+    from .models import KeyMaterial
+
+    return list(KeyMaterial.objects.filter(section__period=period, section__topic_code=CIRCULAR))
+
+
 # Completeness, approval and reopening -----------------------------------------------------------------------------
 
 
@@ -601,6 +667,8 @@ def problems(section):
         for site, mark in water_stress_sites(section):
             if mark is None:
                 out.append(("disclosures.problem.water_stress_unmarked", f"{site.entity.name} · {site.name}"))
+    if topic == CIRCULAR and any(st.code == "E5.1" for st in status.sub_topics) and not section.key_materials.exists():
+        out.append(("disclosures.problem.no_key_materials", ""))  # resource inflows are material (E5 paragraph 13)
     for policy in section.policies.all():
         if not policy.iros.exists() and not policy.sub_topics.exists():
             out.append(("disclosures.problem.policy_unlinked", policy.name))
@@ -649,6 +717,8 @@ def content(section):
             "risk_classifications": [{"iro": c.iro_id, "risk_type": c.risk_type} for c in section.risk_classifications.order_by("iro_id")],
             "water_stress_sites": [{"site": m.site_id, "in_area": m.in_area, "basis": m.basis}
                                    for m in section.water_stress_sites.order_by("site_id")],
+            "key_materials": [{"id": m.id, "name": m.name, "description": m.description, "raw_materials": m.raw_materials}
+                              for m in section.key_materials.order_by("id")],
             "policies": [{"id": p.pk, **_snapshot(p, LINKS[Policy])} for p in section.policies.all()],
             "actions": [{"id": a.pk, **_snapshot(a, LINKS[Action])} for a in section.actions.all()],
             "targets": [

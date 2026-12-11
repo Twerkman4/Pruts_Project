@@ -21,9 +21,12 @@ MEMBERS = {
     "ud3": {"short", "medium", "long"},  # time horizon
     "ud4": {"scope1", "scope2_location", "scope2_market"} | {f"scope3_cat{n}" for n in range(1, 16)},  # GHG category
     "ud5": {"consolidated_group", "other"},  # consolidation scope (E1-8)
-    "ud6": set(),  # material: key material, key product (E5)
+    # Material (E5): the key materials that the group admin lists (owner decision, 11 December 2026). The members are
+    # that list, so they are not fixed here (OPEN_MEMBERS).
+    "ud6": set(),
     # Waste treatment (E5-5 paragraph 16 (c) to (e), step 24).
     "ud7": {"preparation_for_reuse", "recycling", "other_recovery", "incineration", "landfill", "other_disposal", "unknown"},
     "ud8": set(),  # reserved
 }
+OPEN_MEMBERS = {"ud6"}  # dimensions whose members come from a list of the group
 ORIGINS = {"measured", "calculated", "estimated"}

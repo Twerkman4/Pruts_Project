@@ -12,4 +12,6 @@ urlpatterns = [
     path("entity/<int:entity_id>/water/", views.water_entity, name="water_entity"),
     path("group/<int:group_id>/waste/", views.waste_group, name="waste_group"),
     path("entity/<int:entity_id>/waste/", views.waste_entity, name="waste_entity"),
+    path("group/<int:group_id>/key-materials/", views.materials_group, name="materials_group"),
+    path("entity/<int:entity_id>/key-materials/", views.materials_entity, name="materials_entity"),
 ]

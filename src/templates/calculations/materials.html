@@ -1,0 +1,25 @@
+{% extends "patterns/workbench.html" %}
+{% block title %}{% t "materials.metrics.title" %}{% endblock %}
+{% block breadcrumbs %}{% if entity %}<span class="sep">/</span><span>{% t "nav.section.entities" %}</span><span class="sep">/</span><a href="{% url 'submissions:entity_detail' entity.id %}">{{ entity.name }}</a>{% else %}<span class="sep">/</span><span>{% t "grid.topic.E5" %}</span>{% endif %}<span class="sep">/</span><span>{% t "materials.metrics.title" %}</span>{% endblock %}
+{% block page_title %}{% t "materials.metrics.title" %}{% endblock %}
+{% block page_help %}<p class="help">{% t "materials.metrics.help" %}</p>{% endblock %}
+{% block work %}
+{% if not data_request %}
+  <div class="panel">{% t "waste.no_request" %}</div>
+{% else %}
+<table>
+  <thead><tr><th>{% t "materials.col.name" %}</th><th>{% t "materials.col.raw_materials" %}</th><th>{% t "materials.col.total" %} ({% t "unit.t" %})</th><th>{% t "materials.col.share" %}</th><th>{% t "materials.col.secondary" %} ({% t "unit.t" %})</th><th>{% t "materials.col.secondary_share" %}</th></tr></thead>
+  {% for r in rows %}
+  <tr><td>{{ r.name }}</td><td>{{ r.raw_materials|default:"–" }}</td><td>{% if r.total is None %}–{% else %}{{ r.total }}{% endif %}</td><td>{% if r.share is None %}–{% else %}{{ r.share }} %{% endif %}</td>
+    <td>{% if r.secondary is None %}–{% else %}{{ r.secondary }}{% endif %}</td><td>{% if r.secondary_share is None %}–{% else %}{{ r.secondary_share }} %{% endif %}</td></tr>
+  {% empty %}
+  <tr><td colspan="6">{% t "materials.none" %}</td></tr>
+  {% endfor %}
+  <tr><td><strong>{% t "materials.all" %}</strong></td><td></td><td><strong>{% if total is None %}–{% else %}{{ total }}{% endif %}</strong></td><td></td>
+    <td><strong>{% if secondary is None %}–{% else %}{{ secondary }}{% endif %}</strong></td><td><strong>{% if secondary_share is None %}–{% else %}{{ secondary_share }} %{% endif %}</strong></td></tr>
+</table>
+<p class="helptext">{% t "materials.units_help" %}</p>
+<p class="helptext">{% t "materials.col.total" %}: {{ datapoints.total }} · {% t "materials.all" %}: {{ datapoints.all_total }} · {% t "materials.col.secondary" %}: {{ datapoints.secondary }}</p>
+{% if problems %}<div class="panel"><p><span class="badge warn">{% t "materials.problems_title" %}</span></p><ul>{% for p in problems %}<li>{{ entity_names|get_item:p.entity }} · {{ names|get_item:p.material }}</li>{% endfor %}</ul></div>{% endif %}
+{% endif %}
+{% endblock %}

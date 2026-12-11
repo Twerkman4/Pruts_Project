@@ -33,18 +33,17 @@ class AnswerForm(TextLabelsMixin, forms.Form):
     label = forms.ChoiceField()
     reason = forms.CharField(widget=forms.Textarea(attrs={"rows": 3}), max_length=2000, required=False)
 
-    def __init__(self, *args, question, **kwargs):
+    def __init__(self, *args, question, kind_keys=None, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["label"].choices = [(v, t(f"answer.label.{v}")) for v in AnswerLabel.values]
-        if question.kinds:
-            self.fields["kind"].choices = [
-                (k["key"], f'{kind_label(k["key"])} ({t(f"unit.{k["unit"]}")})') for k in question.kinds
-            ]
+        keys = [k["key"] for k in question.kinds] if kind_keys is None else kind_keys
+        if keys:
+            self.fields["kind"].choices = [(k, f'{kind_label(k)} ({t(f"unit.{question.unit_for(k)}")})') for k in keys]
             self.fields["kind"].required = False
         else:
             del self.fields["kind"]
         if question.answer_type == AnswerType.NUMBER:
-            self.fields["value"].label = t("form.answer.value.label_unit", unit=t(f"unit.{question.unit}")) if not question.kinds else t(
+            self.fields["value"].label = t("form.answer.value.label_unit", unit=t(f"unit.{question.unit}")) if not keys else t(
                 "form.answer.value.label"
             )
             if question.asks_text:

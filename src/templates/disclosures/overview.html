@@ -73,6 +73,9 @@
   {% if topic == "E3" %}
   <tr><td>E3-1, E3-4</td><td><a href="{% url 'disclosures:water_stress' group.id topic period.id %}">{% t "water.stress.title" %}</a></td><td>{% t "water.stress.content" %}</td></tr>
   {% endif %}
+  {% if topic == "E5" %}
+  <tr><td>E5-4</td><td><a href="{% url 'disclosures:key_materials' group.id topic period.id %}">{% t "materials.title" %}</a></td><td>{% t "materials.content" %}</td></tr>
+  {% endif %}
 </table>
 
 <h2>{% t "disclosures.approval" %}</h2>

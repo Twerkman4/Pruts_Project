@@ -182,6 +182,26 @@ class WaterStressSite(models.Model):
         return f"{self.site_id}: {'water stress' if self.in_area else 'no water stress'}"
 
 
+class KeyMaterial(models.Model):
+    """ESRS E5 paragraph 13 (a): a key material of the group, with the critical and strategic raw materials it contains.
+    The group admin makes this list in the E5 section (owner decision, 11 December 2026); it is UD6 'Material' for the
+    key materials. Entities give the weight per key material in their E5 grid (question E5_3, step 24b)."""
+
+    section = models.ForeignKey(DisclosureSection, on_delete=models.PROTECT, related_name="key_materials")
+    name = models.CharField(max_length=100)
+    description = models.TextField()
+    raw_materials = models.TextField(blank=True, help_text="Critical and strategic raw materials it contains; empty when none")
+    updated_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["name", "id"]
+        constraints = [models.UniqueConstraint(fields=["section", "name"], name="unique_key_material_name")]
+
+    def __str__(self):
+        return self.name
+
+
 class MetricKind(models.TextChoices):
     ABSOLUTE = "absolute", "Absolute"
     INTENSITY = "intensity", "Intensity"

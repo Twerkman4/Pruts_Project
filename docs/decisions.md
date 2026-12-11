@@ -227,6 +227,14 @@ Each decision has a date, the choice, and the reason. The owner approved all dec
 - **Facts:** the cells are facts on E5-5_06 with UD2 and UD7, so the total is their sum and is not repeated. The shares are per entity, because percentages do not add up across entities.
 - **Key materials wait:** E5-4 and the key products of E5-5 need a list of key materials (UD6). Who makes that list is asked to the owner first.
 
+## 2026-12-11 · Key materials (step 24b)
+
+- **The group admin makes the list** (owner, 11 December 2026). It lives on the E5 section, so it follows the E5 lock and approval and is per period.
+- **Kinds from the group's list:** E5_3 has no kinds in the catalogue; `datarequests.kinds.keys_of` builds them from the list (`km<id>.total`, `km<id>.secondary`). Grid, progress, form and the answer service all use it, so validation stays in one place.
+- **Ids, not names, in the kind:** renaming a key material keeps the entity answers. Removing one with answers is refused.
+- **Waiting for the group:** while the list is empty the question is open and not complete, with a short explanation in the grid.
+- **UD6 is open:** its members are the group's list, so the facts test allows any member for UD6 only.
+
 ## Open · Hosting
 
 - EU only. Not needed for step 02 (everything runs locally and in CI). Proposal: Scaleway (Amsterdam or Paris), with managed PostgreSQL and S3-compatible object storage for evidence files. Decide before the first test environment.

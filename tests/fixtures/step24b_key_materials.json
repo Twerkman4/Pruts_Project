@@ -1,0 +1,22 @@
+{
+  "_comment": "Fictional test data for step 24b (key materials, ESRS E5-4). Expected values calculated by hand: total = sum of the totals; share = total of the material / total of all x 100; secondary share = secondary / total of the material x 100; all rounded half up to 0.1. Group: steel 200 t (90.1%), copper wire 15 t (6.8%), battery cells 7 t (3.2%); all 222 t, of which 56 t secondary (25.2%). Entity A: 140 t, of which 36 t secondary (25.7%); steel 85.7%, copper wire 10.7%, battery cells 3.6%.",
+  "materials": [
+    {"name": "Steel", "description": "Steel sheet and profiles for machine frames.", "raw_materials": ""},
+    {"name": "Copper wire", "description": "Copper wire for motors and cables.", "raw_materials": "Copper"},
+    {"name": "Battery cells", "description": "Lithium-ion cells for battery packs.", "raw_materials": "Cobalt, lithium, natural graphite"}
+  ],
+  "answers": [
+    {"entity": "A", "material": "Steel", "total": "120", "secondary": "30"},
+    {"entity": "A", "material": "Copper wire", "total": "15", "secondary": "6"},
+    {"entity": "A", "material": "Battery cells", "total": "5", "secondary": "0"},
+    {"entity": "B", "material": "Steel", "total": "80", "secondary": "20"},
+    {"entity": "B", "material": "Copper wire", "total": "0", "secondary": "0"},
+    {"entity": "B", "material": "Battery cells", "total": "2", "secondary": "0"}
+  ],
+  "expected": {
+    "group": {"total": "222", "secondary": "56", "secondary_share": "25.2",
+              "materials": {"Steel": ["200", "90.1", "50", "25.0"], "Copper wire": ["15", "6.8", "6", "40.0"], "Battery cells": ["7", "3.2", "0", "0.0"]}},
+    "A": {"total": "140", "secondary": "36", "secondary_share": "25.7",
+          "materials": {"Steel": ["120", "85.7", "30", "25.0"], "Copper wire": ["15", "10.7", "6", "40.0"], "Battery cells": ["5", "3.6", "0", "0.0"]}}
+  }
+}
