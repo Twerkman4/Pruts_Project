@@ -1,0 +1,11 @@
+<p><label>{% t "products.col.name" %}<br><input type="text" name="name" value="{{ p.name|default:'' }}" maxlength="100"></label></p>
+<p><label>{% t "products.col.durability" %}<br><textarea name="durability" rows="2" maxlength="2000">{{ p.durability|default:'' }}</textarea></label></p>
+<p><label>{% t "products.col.repairability" %}<br><textarea name="repairability" rows="2" maxlength="2000">{{ p.repairability|default:'' }}</textarea></label></p>
+<p class="inline-form">
+  <label>{% t "products.col.product_weight" %} <input type="text" name="product_weight" value="{% if p %}{{ p.product_weight|num }}{% endif %}" size="10"></label>
+  <label>{% t "products.col.product_recyclable_weight" %} <input type="text" name="product_recyclable_weight" value="{% if p %}{{ p.product_recyclable_weight|num }}{% endif %}" size="10"></label>
+</p>
+<p class="inline-form">
+  <label>{% t "products.col.packaging_weight" %} <input type="text" name="packaging_weight" value="{% if p and p.packaging_weight is not None %}{{ p.packaging_weight|num }}{% endif %}" size="10"></label>
+  <label>{% t "products.col.packaging_recyclable_weight" %} <input type="text" name="packaging_recyclable_weight" value="{% if p and p.packaging_recyclable_weight is not None %}{{ p.packaging_recyclable_weight|num }}{% endif %}" size="10"></label>
+</p>

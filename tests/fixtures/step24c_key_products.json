@@ -1,0 +1,10 @@
+{
+  "_comment": "Fictional test data for step 24c (key products, ESRS E5 paragraph 15). Expected rates calculated by hand: recyclable weight / weight x 100, rounded half up to 0.1. Compact press: 212.5 / 250 = 85.0%; packaging 11 / 12 = 91.666... = 91.7%. Battery pack: 11.7 / 18 = 65.0%; no packaging.",
+  "products": [
+    {"name": "Compact press", "durability": "Designed for 20 years of use in two shifts.", "repairability": "All wear parts can be replaced on site; spare parts for 15 years.",
+     "product_weight": "250", "product_recyclable_weight": "212.5", "packaging_weight": "12", "packaging_recyclable_weight": "11"},
+    {"name": "Battery pack", "durability": "2,000 charge cycles.", "repairability": "Cells can be replaced by a service partner.",
+     "product_weight": "18", "product_recyclable_weight": "11.7", "packaging_weight": null, "packaging_recyclable_weight": null}
+  ],
+  "expected": {"Compact press": ["85.0", "91.7"], "Battery pack": ["65.0", null]}
+}

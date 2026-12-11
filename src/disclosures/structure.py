@@ -142,8 +142,10 @@ E3_NARRATIVE = {"E3-1": NarrativeRequirement(code="E3-1", asks=(Ask("ESRS26_E3-1
 WATER_STRESS_ACTIONS = "ESRS26_E3-2_01"
 # E5 (step 24): paragraph 9 (circular principles in key products) and paragraph 16 (a) (the waste streams). The key
 # materials and key products (paragraphs 13 and 15) follow once their list is decided.
+CIRCULAR_PRINCIPLES = "applies_circular_principles"  # start question of E5-1 (owner, 11 December 2026)
 E5_NARRATIVE = {
-    "E5-1": NarrativeRequirement(code="E5-1", asks=(Ask("ESRS26_E5-1_01"),)),
+    "E5-1": NarrativeRequirement(code="E5-1", switches=(CIRCULAR_PRINCIPLES,),
+                                 asks=(Ask("ESRS26_E5-1_01", when=((CIRCULAR_PRINCIPLES, True),)),)),
     "E5-5": NarrativeRequirement(code="E5-5", asks=(Ask("ESRS26_E5-5_05"),)),
 }
 # S1 (step 27): the group's texts of S1-1 to S1-3, the explanation of S1-5 paragraph 20 (e) and the European Works
@@ -168,7 +170,7 @@ S1_NARRATIVE = {
     "S1-7": NarrativeRequirement(code="S1-7", asks=(Ask("ESRS26_S1-7_06", kind=YES_NO),)),
 }
 TOPIC_NARRATIVE = {"E1": NARRATIVE, "E3": E3_NARRATIVE, "E5": E5_NARRATIVE, "S1": S1_NARRATIVE}
-TOPIC_SWITCHES = {"E1": SWITCHES, "S1": [NON_EMPLOYEES]}
+TOPIC_SWITCHES = {"E1": SWITCHES, "E5": [CIRCULAR_PRINCIPLES], "S1": [NON_EMPLOYEES]}
 ALL_SWITCHES = [s for switches in TOPIC_SWITCHES.values() for s in switches]
 
 

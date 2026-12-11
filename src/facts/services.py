@@ -238,6 +238,27 @@ def _key_material_facts(period, group):
                    entered_by=m.updated_by.full_name, entered_at=m.updated_at)
 
 
+def _key_product_facts(period, group):
+    """E5 paragraph 15 per key product of the group's list (step 24c): durability and repairability as text, the
+    designed recyclability rates of the product and its packaging calculated from the weights. UD6 is the product."""
+    from calculations import materials
+    from disclosures.services import key_products
+
+    for p in key_products(period):
+        rates = materials.recyclability(p)
+        base = {"entity": group.name, "parent": dim.NONE, "period": period.name, "entered_by": p.updated_by.full_name,
+                "entered_at": p.updated_at}
+        for key in ("durability", "repairability"):
+            yield Fact(datapoint=materials.PRODUCT_DATAPOINTS[key], unit=dim.NONE, origin="measured", line=f"KPR-{p.id}-{key}",
+                       text=getattr(p, key)[:TEXT_LIMIT], ud={"ud6": p.name}, **base)
+        for key in ("product_rate", "packaging_rate"):
+            amount = getattr(rates, key)
+            if amount is None:
+                continue
+            yield Fact(datapoint=materials.PRODUCT_DATAPOINTS[key], unit="percent", origin="calculated", line=f"KPR-{p.id}-{key}",
+                       amount=amount, method="recyclable_weight_share", ud={"ud6": p.name}, **base)
+
+
 def _workforce_facts(period, entities, group):
     """S1-5 and S1-7 per entity (step 27): employees in total and per gender (UD1), the rate of turnover and the coverage
     by collective bargaining and by workers' representatives. Each entity is one country (owner decision, 10 December
@@ -302,4 +323,5 @@ def facts(actor, group, period, entity=None) -> list[Fact]:
     if entity is None:
         out += list(_group_facts(period, group))
         out += list(_key_material_facts(period, group))
+        out += list(_key_product_facts(period, group))
     return out

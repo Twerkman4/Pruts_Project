@@ -39,6 +39,7 @@ class DisclosureSection(models.Model):
     has_transition_plan = models.BooleanField(null=True, blank=True)
     has_fossil_capex = models.BooleanField(null=True, blank=True)
     uses_scenario_analysis = models.BooleanField(null=True, blank=True)
+    applies_circular_principles = models.BooleanField(null=True, blank=True)  # E5-1 start question (step 24c)
     # S1 (step 27): non-employees are connected to material impacts, risks or opportunities (S1 AR 12).
     non_employees_material = models.BooleanField(null=True, blank=True)
     # Which phase-in column applies. Shown as information only; blank shows all columns.
@@ -199,6 +200,30 @@ class KeyMaterial(models.Model):
     class Meta:
         ordering = ["name", "id"]
         constraints = [models.UniqueConstraint(fields=["section", "name"], name="unique_key_material_name")]
+
+    def __str__(self):
+        return self.name
+
+
+class KeyProduct(models.Model):
+    """ESRS E5 paragraph 15: a key product of the group with its expected durability and repairability (text) and the
+    weights from which the tool calculates the designed recyclability rate of the product and of its packaging. The
+    group admin makes this list in the E5 section (step 24c); it is UD6 'Material' for the key products."""
+
+    section = models.ForeignKey(DisclosureSection, on_delete=models.PROTECT, related_name="key_products")
+    name = models.CharField(max_length=100)
+    durability = models.TextField()
+    repairability = models.TextField()
+    product_weight = models.DecimalField(max_digits=14, decimal_places=4)
+    product_recyclable_weight = models.DecimalField(max_digits=14, decimal_places=4)
+    packaging_weight = models.DecimalField(max_digits=14, decimal_places=4, null=True, blank=True, help_text="Empty when the product has no packaging")
+    packaging_recyclable_weight = models.DecimalField(max_digits=14, decimal_places=4, null=True, blank=True)
+    updated_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["name", "id"]
+        constraints = [models.UniqueConstraint(fields=["section", "name"], name="unique_key_product_name")]
 
     def __str__(self):
         return self.name

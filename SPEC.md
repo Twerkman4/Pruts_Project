@@ -1,6 +1,6 @@
 # SPEC: CSRD-rapportagetool
 
-**Status:** concept v0.28 · **Eigenaar:** Thimo · **Laatst bijgewerkt:** 11 december 2026
+**Status:** concept v0.29 · **Eigenaar:** Thimo · **Laatst bijgewerkt:** 11 december 2026
 **Taal van dit document:** Nederlands (werkdocument). **Taal van de tool:** Engels (zie sectie 2 en 8).
 
 > Dit document is de enige bron van waarheid voor de tool. Wat hier niet staat, bouwen we niet.
@@ -188,15 +188,19 @@ Onderwerpen volgens de ESRS-structuur: ESRS 2 (algemeen), E1 klimaat, E2 vervuil
 **E5 Circulaire economie, afval (step 24)**
 - **Entiteit (raster *Fill in (E5)*):** afval uit de eigen bedrijfsvoering (E5_1, met bewijs: het jaaroverzicht van de afvalverwerker) in ton, per entiteit, in 14 cellen: *hazardous* of *non-hazardous* × *preparation for reuse*, *recycling*, *other recovery*, *incineration*, *landfill*, *other disposal* of *destination unknown* (E5 par. 16). Bij *other recovery* is een korte omschrijving verplicht. Gewicht zoals het afval de locatie verliet. Alleen afval naar partijen buiten de groep. Radioactief afval (E5_2) in kg, per entiteit (par. 17). Alleen als E5.3 materieel is. Leeg is niet aangeleverd; 0 moet expliciet.
 - **Berekening (code, exacte decimalen, niet opgeslagen):** totaal = som van de cellen (par. 16 b). Aandeel *diverted from disposal* (preparation for reuse, recycling, other recovery), *directed to disposal* (incineration, landfill, other disposal) en *destination unknown* als percentage van het totaal, met uitsplitsing naar hazardous / non-hazardous en naar verwerking (par. 16 c tot en met e). Elk percentage wordt apart half naar boven afgerond op 0,1, dus de som kan 99,9 of 100,1 zijn. Geen percentage bij een totaal van 0 of zonder aangeleverde cellen. Een entiteit die niet alle 14 cellen heeft ingevuld staat in een lijst. Totalen per entiteit, sub-consolidatie en groep (100% per dochter).
-- **Groep:** E5-1_01 (circulaire principes in key products) en E5-5_05 (beschrijving van de afvalstromen) als tekst; policies, actions en targets zoals in 5.6.
+- **Groep:** E5-1 begint met een ja/nee-startvraag (past de groep circulaire principes of eco-design toe in de key products?); alleen bij ja volgt E5-1_01 als tekst (opdrachtgever, 11 december 2026). E5-5_05 (beschrijving van de afvalstromen) als tekst; policies, actions en targets zoals in 5.6.
 - **Export:** elke afvalcel als feit op E5-5_06 met UD2 (hazardousness) en UD7 (waste treatment); E5_2 op E5-5_10; de percentages per entiteit berekend op E5-5_07 tot en met E5-5_09, ook per UD2 en per UD7.
-- **Nog niet:** key products (E5-5_01 tot en met _04).
 
 **E5 Circulaire economie, key materials (step 24b)**
 - **Lijst (groep):** de groepsadmin maakt in de E5-sectie de lijst met key materials: naam, korte omschrijving en de critical of strategic raw materials die erin zitten (E5 par. 13 a). Besluit opdrachtgever, 11 december 2026: de groepsadmin maakt deze lijst; dit is de enige vrije dimensie die de groep vult (UD6). Elke wijziging staat in de audit trail. Een key material waarvoor al een gewicht is ingevuld, kan niet worden verwijderd. Als E5.1 materieel is, kan E5 pas worden goedgekeurd met minstens één key material. Na goedkeuring is de lijst vergrendeld.
 - **Entiteit (raster *Fill in (E5)*):** per key material het totaalgewicht en het deel secundair materiaal, in ton (E5_3, par. 13 c en d). Alleen als E5.1 materieel is. Zolang de lijst leeg is, staat de vraag open met de uitleg dat de groep eerst de lijst maakt.
 - **Berekening (code, exacte decimalen, niet opgeslagen):** totaal van alle key materials (13 b), per key material het gewicht en het aandeel in het totaal (13 c), en het secundaire gewicht met het aandeel per key material en voor alles samen (13 d). Half naar boven afgerond op 0,1. Meer secundair dan totaal staat in een lijst.
 - **Export:** de gewichten op E5-4_03 (totaal) en E5-4_04 (secundair) met UD6 = key material; E5-4_02 per entiteit berekend; elk key material als tekst op E5-4_01 bij de groep.
+
+**E5 Circulaire economie, key products (step 24c)**
+- **Lijst (groep):** de groepsadmin maakt in de E5-sectie de lijst met key products: naam, verwachte levensduur (E5-5_01) en repareerbaarheid (E5-5_02) als tekst, het gewicht van één product en het deel dat ontworpen is om te recyclen, en hetzelfde voor de verpakking (beide leeg als er geen verpakking is), in kg. Elke wijziging staat in de audit trail; na goedkeuring vergrendeld. Als E5.2 materieel is, kan E5 pas worden goedgekeurd met minstens één key product.
+- **Berekening (code, exacte decimalen, niet opgeslagen):** designed recyclability rate = recyclebaar gewicht / gewicht × 100, half naar boven afgerond op 0,1, voor het product (E5-5_03) en de verpakking (E5-5_04). Een recyclebaar deel boven het gewicht wordt geweigerd.
+- **Export:** per key product bij de groep, met UD6 = key product: de twee teksten en de twee percentages.
 
 ### 5.9 S1 tot en met S4
 
@@ -432,4 +436,5 @@ Alle AI-voorstellen zijn herkenbaar als voorstel en worden gelogd.
 | 2026-12-11 | 0.25 | Sectie 5.8 toegevoegd: E3 Water (vragen E3_1 tot en met E3_4 per locatie in m³, verbruik = onttrekking − lozing, waterstress-markering door de groepsadmin met onderbouwing, E3-1 ja/nee, E3-2 per action, export) | Claude + Thimo |
 | 2026-12-11 | 0.26 | Sectie 5.8: E5 afval (E5_1 per hazardousness × verwerking in ton, met omschrijving bij other recovery; E5_2 radioactief afval in kg; percentages berekend; E5-1_01 en E5-5_05 als tekst; export). Sectie 5.7: UD7 *Waste treatment*, leden van UD2 voor afval | Claude + Thimo |
 | 2026-12-11 | 0.27 | Sectie 5.8: E5 key materials (lijst door de groepsadmin, E5_3 gewicht en secundair deel per key material in ton, berekening, export). Sectie 5.7: UD6-leden komen uit de lijst van de groep (besluit opdrachtgever) | Claude + Thimo |
-| 2026-12-11 | 0.28 | Sectie 5.9 toegevoegd: S1 tot en met S4 (plan akkoord 10 december 2026). S1 deel 1 (step 27): vragen S1_1 tot en met S1_7 per entiteit in hele aantallen, S1_5 alleen na de startvraag over non-employees, verloop, cao-dekking en dekking workers' representatives berekend, landen uit de entiteitsgegevens, EER-splitsing TODO, groepsteksten S1-1, S1-2, S1-3, S1-5 en S1-7. Sectie 5.7: UD2-leden *permanent* en *temporary*. Sectie 9 aangepast | Claude + Thimo |
+| 2026-12-11 | 0.28 | Sectie 5.8: E5 key products (lijst door de groepsadmin met levensduur, repareerbaarheid en gewichten; designed recyclability rate van product en verpakking berekend; export). E5-1 krijgt een ja/nee-startvraag | Claude + Thimo |
+| 2026-12-11 | 0.29 | Sectie 5.9 toegevoegd: S1 tot en met S4 (plan akkoord 10 december 2026). S1 deel 1 (step 27): vragen S1_1 tot en met S1_7 per entiteit in hele aantallen, S1_5 alleen na de startvraag over non-employees, verloop, cao-dekking en dekking workers' representatives berekend, landen uit de entiteitsgegevens, EER-splitsing TODO, groepsteksten S1-1, S1-2, S1-3, S1-5 en S1-7. Sectie 5.7: UD2-leden *permanent* en *temporary*. Sectie 9 aangepast | Claude + Thimo |
