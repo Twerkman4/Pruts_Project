@@ -116,6 +116,8 @@ class _LinkedForm(TextLabelsMixin, forms.ModelForm):
         if self.topic != "E1":
             for name in self.climate_fields:
                 self.fields.pop(name, None)
+        if self.topic != "E3":
+            self.fields.pop("related_to_water_stress", None)  # ESRS E3-2 paragraph 13: water only
         for name, datapoint_id in self.datapoints().items():
             if name in self.fields:
                 field = self.fields[name]
@@ -158,7 +160,7 @@ class ActionForm(_LinkedForm):
         fields = [
             "name", "kind", "description", "timeframe", "scope", "expected_outcomes", "decarbonisation_lever",
             "achieved_reduction_tco2e", "expected_reduction_tco2e", "resources_type", "preconditions", "resources_amount_eur",
-            "resources_line_item", "future_resources_min_eur", "future_resources_max_eur", "policies", "iros",
+            "resources_line_item", "future_resources_min_eur", "future_resources_max_eur", "related_to_water_stress", "policies", "iros",
         ]
         widgets = {f: forms.Textarea(attrs={"rows": 3}) for f in ["description", "scope", "expected_outcomes", "resources_type", "preconditions"]} | {
             f: forms.CheckboxSelectMultiple for f in ["policies", "iros"]

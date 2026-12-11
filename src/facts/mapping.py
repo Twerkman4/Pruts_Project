@@ -13,6 +13,10 @@ QUESTION_DATAPOINT = {
     "E1_7": "ESRS26_E1-7_06",  # fuel for vehicles (see QUESTION_KIND_DATAPOINT)
     "E1_8": "ESRS26_E1-8_01",  # refrigerant added -> scope 1
     "E1_9": "ESRS26_E1-8_04",  # supplier emission factor -> market-based scope 2
+    "E3_1": "ESRS26_E3-4_03",  # water withdrawn (step 23)
+    "E3_2": "ESRS26_E3-4_04",  # water discharged
+    "E3_3": "ESRS26_E3-4_05",  # water recycled and reused
+    "E3_4": "ESRS26_E3-4_06",  # water stored
 }
 QUESTION_KIND_DATAPOINT = {
     ("E1_4", "heating_oil"): "ESRS26_E1-7_06", ("E1_4", "lpg"): "ESRS26_E1-7_06", ("E1_4", "diesel"): "ESRS26_E1-7_06",
@@ -43,7 +47,8 @@ def question_datapoint(key, kind=""):
 
 
 def all_datapoints():
+    from calculations import water
     from calculations.energy_mix import DATAPOINTS
 
     ids = set(QUESTION_DATAPOINT.values()) | set(QUESTION_KIND_DATAPOINT.values()) | {SPEND_DATAPOINT, ENERGY_DATAPOINT}
-    return ids | {d for d, _ in EMISSION_DATAPOINT.values()} | set(DATAPOINTS.values())
+    return ids | {d for d, _ in EMISSION_DATAPOINT.values()} | set(DATAPOINTS.values()) | set(water.DATAPOINTS.values())

@@ -8,4 +8,6 @@ urlpatterns = [
     path("group/<int:group_id>/", views.overview, name="overview"),
     path("group/<int:group_id>/run/", views.start, name="start"),
     path("entity/<int:entity_id>/", views.entity_results, name="entity"),
+    path("group/<int:group_id>/water/", views.water_group, name="water_group"),
+    path("entity/<int:entity_id>/water/", views.water_entity, name="water_entity"),
 ]

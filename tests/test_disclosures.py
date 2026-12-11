@@ -140,7 +140,8 @@ def test_reference_comes_from_the_official_file(db):
 
 def test_every_datapoint_the_tool_asks_is_in_the_reference(db):
     ref = reference.load(VERSION)
-    assert structure.all_referenced_ids() <= set(ref.datapoints)
+    for datapoint_id in structure.all_referenced_ids():
+        assert ref.datapoint(datapoint_id)["id"] == datapoint_id  # E1 file, else the official catalogue (E2 to E5)
 
 
 def test_unknown_esrs_version_has_no_reference(db):

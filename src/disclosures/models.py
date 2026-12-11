@@ -152,6 +152,7 @@ class Action(models.Model):
     resources_line_item = models.CharField(max_length=300, blank=True)
     future_resources_min_eur = models.DecimalField(max_digits=20, decimal_places=2, null=True, blank=True, validators=NOT_NEGATIVE)
     future_resources_max_eur = models.DecimalField(max_digits=20, decimal_places=2, null=True, blank=True, validators=NOT_NEGATIVE)
+    related_to_water_stress = models.BooleanField(default=False, help_text="ESRS E3-2 paragraph 13; water (E3) only")
     policies = models.ManyToManyField(Policy, blank=True, related_name="actions")
     iros = models.ManyToManyField(IRO, blank=True, related_name="+")
     updated_at = models.DateTimeField(auto_now=True)
@@ -161,6 +162,24 @@ class Action(models.Model):
 
     def __str__(self):
         return self.name
+
+
+class WaterStressSite(models.Model):
+    """ESRS E3 paragraphs 11, 13 and 16(b): the group admin marks a site as in an area with water stress, with the basis
+    (for example WRI Aqueduct baseline water stress 'High', AR 2). The tool holds no map data itself (step 23)."""
+
+    section = models.ForeignKey(DisclosureSection, on_delete=models.PROTECT, related_name="water_stress_sites")
+    site = models.ForeignKey("datarequests.Site", on_delete=models.PROTECT, related_name="+")
+    in_area = models.BooleanField()
+    basis = models.TextField()
+    updated_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["section", "site"], name="one_water_stress_mark_per_site")]
+
+    def __str__(self):
+        return f"{self.site_id}: {'water stress' if self.in_area else 'no water stress'}"
 
 
 class MetricKind(models.TextChoices):

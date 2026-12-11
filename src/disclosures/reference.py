@@ -25,10 +25,22 @@ class Reference:
         return {d["id"]: d for d in self.data["datapoints"]}
 
     def datapoint(self, datapoint_id):
-        return self.datapoints[datapoint_id]
+        """From this file (E1 and ESRS 2 GDR), else from the official datapoint catalogue (E2 to E5; step 23)."""
+        if datapoint_id in self.datapoints:
+            return self.datapoints[datapoint_id]
+        from esrs.catalogue import load as load_catalogue
+
+        found = load_catalogue().datapoint(datapoint_id)
+        if found is None:
+            raise KeyError(datapoint_id)
+        return found
 
     def paragraph(self, key):
-        return self.data["paragraphs"][key]
+        if key in self.data["paragraphs"]:
+            return self.data["paragraphs"][key]
+        from esrs.catalogue import load as load_catalogue
+
+        return load_catalogue().paragraph(key)
 
     def title(self, code):
         for item in self.data["disclosure_requirements"] + self.data["general_requirements"]:

@@ -90,6 +90,7 @@ ACTION_FIELDS = {
     "decarbonisation_lever": "ESRS26_E1-5_01",
     "achieved_reduction_tco2e": "ESRS26_E1-5_02",
     "expected_reduction_tco2e": "ESRS26_E1-5_03",
+    "related_to_water_stress": "ESRS26_E3-2_01",
 }
 TARGET_FIELDS = {
     "relation_to_policies": "ESRS26_GDR-T_01",
@@ -118,7 +119,7 @@ NO_TARGETS = "ESRS26_GDR-T_11"
 
 
 def all_referenced_ids():
-    ids = {a.datapoint_id for r in NARRATIVE.values() for a in r.asks}
+    ids = {a.datapoint_id for n in (NARRATIVE, E3_NARRATIVE) for r in n.values() for a in r.asks} | {WATER_STRESS_ACTIONS}
     ids |= set(POLICY_FIELDS.values()) | set(ACTION_FIELDS.values()) | set(TARGET_FIELDS.values())
     ids |= set(VALUE_DATAPOINTS) | {NO_POLICIES, NO_TARGETS}
     return ids
@@ -136,7 +137,10 @@ def switch_applies(switch, section):
 # Per topic (step 22): the narrative requirements and start questions of each topic. Policies, actions and targets
 # (GDR-P, GDR-A, GDR-T) are the same screens for every topic. E2 to E5 get their own asks in their own steps.
 TOPICS = ("E1", "E2", "E3", "E4", "E5")
-TOPIC_NARRATIVE = {"E1": NARRATIVE}
+# E3 (step 23): paragraph 11, only a yes/no; paragraph 13 is a mark per action (Action.related_to_water_stress).
+E3_NARRATIVE = {"E3-1": NarrativeRequirement(code="E3-1", asks=(Ask("ESRS26_E3-1_01", kind=YES_NO),))}
+WATER_STRESS_ACTIONS = "ESRS26_E3-2_01"
+TOPIC_NARRATIVE = {"E1": NARRATIVE, "E3": E3_NARRATIVE}
 TOPIC_SWITCHES = {"E1": SWITCHES}
 
 

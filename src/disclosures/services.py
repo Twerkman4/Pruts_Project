@@ -35,6 +35,7 @@ from .models import (
 )
 
 TOPIC = "E1"
+WATER = "E3"
 RUN_SOURCE = "approved_run:"
 ONE_DECIMAL = Decimal("0.1")
 TONNES = Decimal("0.001")
@@ -312,6 +313,8 @@ def _check_climate_fields(obj, topic):
 
 def _check_rules(obj, topic=TOPIC):
     _check_climate_fields(obj, topic)
+    if isinstance(obj, Action) and obj.related_to_water_stress and topic != WATER:
+        raise DisclosureError("disclosures.error.water_stress_only_e3")
     if isinstance(obj, Action):
         if obj.kind == ActionKind.MITIGATION and not obj.decarbonisation_lever.strip():
             raise DisclosureError("disclosures.error.lever_required")
@@ -503,6 +506,51 @@ def progress(target, period):
     return result
 
 
+# Water stress per site (E3, step 23) ------------------------------------------------------------------------------
+
+
+def water_stress_sites(section):
+    """Every active site of the group with its mark, or None when the group admin has not marked it yet."""
+    from datarequests.models import Site
+
+    marks = {m.site_id: m for m in section.water_stress_sites.all()}
+    sites = Site.objects.filter(entity__group=section.group, is_active=True).select_related("entity").order_by("entity__name", "name")
+    return [(site, marks.get(site.id)) for site in sites]
+
+
+@transaction.atomic
+def set_water_stress(actor, section, site, in_area, basis):
+    """Mark a site as in an area with water stress or not (E3 paragraphs 11, 13, 16(b)), with the basis (AR 2)."""
+    from .models import WaterStressSite
+
+    if section.topic_code != WATER:
+        raise DisclosureError("disclosures.error.invalid")
+    _editable(actor, section)
+    if site.entity.group_id != section.group_id or in_area not in (True, False):
+        raise DisclosureError("disclosures.error.invalid")
+    basis = (basis or "").strip()
+    if not basis:
+        raise DisclosureError("disclosures.error.water_stress_basis_required")
+    mark = WaterStressSite.objects.select_for_update().filter(section=section, site=site).first()
+    old = {"in_area": mark.in_area, "basis": mark.basis} if mark else None
+    if mark is None:
+        mark = WaterStressSite(section=section, site=site)
+    mark.in_area, mark.basis, mark.updated_by = in_area, basis, actor
+    mark.save()
+    new = {"site": site.name, "in_area": in_area, "basis": basis}
+    if old != {"in_area": in_area, "basis": basis}:
+        record(AuditAction.UPDATE if old else AuditAction.CREATE, actor=actor, obj=mark, old=old, new=new)
+    return mark
+
+
+def water_stress_site_ids(period):
+    """Sites marked as in an area with water stress in the E3 section of the period."""
+    from .models import WaterStressSite
+
+    return set(WaterStressSite.objects.filter(section__period=period, section__topic_code=WATER, in_area=True)
+               .values_list("site_id", flat=True))
+
+
 # Completeness, approval and reopening -----------------------------------------------------------------------------
 
 
@@ -549,6 +597,10 @@ def problems(section):
     ]:
         if not queryset.exists() and not reason.strip():
             out.append((f"disclosures.problem.no_{kind}", ""))
+    if topic == WATER:
+        for site, mark in water_stress_sites(section):
+            if mark is None:
+                out.append(("disclosures.problem.water_stress_unmarked", f"{site.entity.name} · {site.name}"))
     for policy in section.policies.all():
         if not policy.iros.exists() and not policy.sub_topics.exists():
             out.append(("disclosures.problem.policy_unlinked", policy.name))
@@ -595,6 +647,8 @@ def content(section):
                 for a in section.answers.order_by("datapoint_id", "part")
             ],
             "risk_classifications": [{"iro": c.iro_id, "risk_type": c.risk_type} for c in section.risk_classifications.order_by("iro_id")],
+            "water_stress_sites": [{"site": m.site_id, "in_area": m.in_area, "basis": m.basis}
+                                   for m in section.water_stress_sites.order_by("site_id")],
             "policies": [{"id": p.pk, **_snapshot(p, LINKS[Policy])} for p in section.policies.all()],
             "actions": [{"id": a.pk, **_snapshot(a, LINKS[Action])} for a in section.actions.all()],
             "targets": [

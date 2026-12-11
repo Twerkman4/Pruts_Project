@@ -211,6 +211,13 @@ Each decision has a date, the choice, and the reason. The owner approved all dec
 - **URLs:** pages with the topic in the path under the same names; the old E1 paths stay so no link breaks. The app moved from `/e1/` to `/disclosures/`.
 - **Combined kinds without a new table:** the catalogue loader expands axes into ordinary kinds; the key joins the parts with a dot. Answers, grid, locking and "every kind must be filled" work unchanged.
 
+## 2026-12-11 · Water (step 23)
+
+- **Calculated, not stored:** water metrics are calculated from the answers each time (like Calculate on the grid). No calculation run is needed: there are no factors. The approval of E3 stores the marks; the figures follow the locked answers.
+- **Consumption is always withdrawal minus discharge** (owner, proposal 3). A negative result is a data error: the site is listed and left out, never set to 0.
+- **Water stress belongs to the group:** the mark is on the E3 section, not on the site, so it does not touch entity data or its lock, and it is per period.
+- **Catalogue v4 without moving requests:** keys of v3 did not change, so a request moves to v4 through the normal update by the group admin, which also adds the water questions when E3.1 is material.
+
 ## Open · Hosting
 
 - EU only. Not needed for step 02 (everything runs locally and in CI). Proposal: Scaleway (Amsterdam or Paris), with managed PostgreSQL and S3-compatible object storage for evidence files. Decide before the first test environment.

@@ -46,6 +46,17 @@ def water(fx, group, period, dma):
     return services.start_section(fx.users["admin"], group, period, "E3")
 
 
+@pytest.fixture
+def waste(fx, group, period):
+    """E5 has no topic-specific rules yet (step 24), so it shows the general GDR behaviour only."""
+    admin = fx.users["admin"]
+    dma = dma_services.start_assessment(admin, group, period)
+    for item in dma.items.select_related("sub_topic"):
+        dma_services.assess_item(admin, item, 4 if item.code in ("E1.1", "E5.1") else 1, 1, "Workshop, 12 Nov 2026.")
+    dma_services.approve(admin, dma)
+    return services.start_section(admin, group, period, "E5")
+
+
 def _policy(fx, section):
     fields = {"name": "Water policy", "key_contents": "Use less water.", "scope": "All sites.", "third_party_standards": ""}
     sub_topics = services.topic_status(section.period, section.topic_code).sub_topics
@@ -143,27 +154,27 @@ def test_forms_of_other_topics_have_no_climate_fields(fx, water):
 
 # Approval and lock per topic -----------------------------------------------------------------------------------------
 
-def test_problems_of_water_are_the_general_ones_only(fx, water):
-    keys = [k for k, _ in services.problems(water)]
+def test_problems_of_a_topic_without_own_rules_are_the_general_ones_only(fx, waste):
+    keys = [k for k, _ in services.problems(waste)]
     assert keys == ["disclosures.problem.no_policies", "disclosures.problem.no_actions", "disclosures.problem.no_targets"]
 
 
-def test_approving_water_locks_water_and_not_climate(fx, group, period, water):
+def test_approving_a_topic_locks_that_topic_and_not_climate(fx, group, period, waste):
     admin = fx.users["admin"]
     climate = services.start_section(admin, group, period, "E1")
     for kind in ("policies", "actions", "targets"):
-        services.set_no_items_reason(admin, water, kind, "Not yet adopted; planned for 2028.")
-    services.approve(admin, water)
-    water.refresh_from_db()
-    assert water.is_approved and water.approval_record["topic"] == "E3" and "other_e1_answers" not in water.approval_record
-    assert not decide(admin, Action.EDIT_DISCLOSURE, group, period, topic="E3").allowed
+        services.set_no_items_reason(admin, waste, kind, "Not yet adopted; planned for 2028.")
+    services.approve(admin, waste)
+    waste.refresh_from_db()
+    assert waste.is_approved and waste.approval_record["topic"] == "E5" and "other_e1_answers" not in waste.approval_record
+    assert not decide(admin, Action.EDIT_DISCLOSURE, group, period, topic="E5").allowed
     assert decide(admin, Action.EDIT_DISCLOSURE, group, period, topic="E1").allowed
     with pytest.raises(AccessDenied):
-        _policy(fx, water)
+        _policy(fx, waste)
     _policy(fx, climate)  # E1 stays open
-    services.reopen(admin, water, "New water policy adopted.")
-    water.refresh_from_db()
-    assert not water.is_approved
+    services.reopen(admin, waste, "New waste policy adopted.")
+    waste.refresh_from_db()
+    assert not waste.is_approved
 
 
 # Screens -------------------------------------------------------------------------------------------------------------

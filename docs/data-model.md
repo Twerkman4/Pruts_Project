@@ -98,6 +98,7 @@ The ESRS datapoints are not stored in the database. They are read from `referenc
 | --- | --- | --- |
 | DisclosureSection | The group's disclosures of one topic (E1 to E5) for one period; each topic has its own lock and approval | group, period, topic (E1 to E5), reference sha256, start questions (transition plan, fossil CapEx, scenario analysis), phase-in category (information only), explanations when there are no policies / actions / targets, status (draft / approved), approved by/at, approval record (full content), reopened by/at, reason |
 | NarrativeAnswer | Answer to one datapoint, or one part of it | section, datapoint id, part (for example coal or short), text, amount (EUR), year, not applicable, reason, updated by/at |
+| WaterStressSite | E3 only: the group admin's mark that a site is in an area with water stress, per E3 section | section, site, in area (yes/no), basis, updated by/at |
 | RiskClassification | Physical or transition risk for one material E1 risk | section, IRO, risk type |
 | Policy | E1-4 / GDR-P | section, name, key contents, scope, third-party standards, linked sub-topics and IROs |
 | Action | E1-5 / GDR-A and E1 par. 22 | section, name, kind (mitigation / adaptation), description, timeframe, scope, expected outcomes, decarbonisation lever, achieved and expected reduction (t CO2e, estimate), resources (type, preconditions, amount, line item, future range), linked policies and IROs |

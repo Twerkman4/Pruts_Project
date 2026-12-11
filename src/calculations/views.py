@@ -10,7 +10,7 @@ from core import numbers
 from core.texts import t
 from tenancy.models import Entity, ReportingGroup
 
-from . import consolidation, energy_mix, services
+from . import consolidation, energy_mix, services, water
 from .models import CalculationRun
 from review.services import approved_run_id
 
@@ -146,3 +146,52 @@ def entity_results(request, entity_id):
                         "energy_rows": [{"r": e, "quantity": fmt(e.quantity), "mwh": fmt(e.mwh), "renewable": fmt(e.renewable_mwh)} for e in energy],
                         "mix": _mix_view(energy_mix.lines_of_run(run, entity))})
     return render(request, "calculations/entity.html", context)
+
+
+# Water metrics (ESRS E3-4, step 23) ---------------------------------------------------------------------------------
+
+
+def fmt_m3(value):
+    return fmt(value, 2)  # m³ with two decimals, only for showing
+
+
+def _water_view(t_):
+    return {m: (fmt_m3(t_.totals[m]) if t_.totals[m] is not None else None) for m in water.METRICS}
+
+
+def water_group(request, group_id):
+    """Water metrics of the group, per sub-consolidation and entity. Calculated on the fly from the answers."""
+    from datarequests.services import request_for
+    from disclosures.services import water_stress_site_ids
+
+    group = get_object_or_404(ReportingGroup, pk=group_id)
+    require(request.user, Action.VIEW_GROUP, group)
+    period = current_period(group)
+    data_request = request_for(period) if period else None
+    context = {"group": group, "period": period, "data_request": data_request, "metrics": water.METRICS, "datapoints": water.DATAPOINTS}
+    if data_request:
+        site_rows = water.sites(data_request, group.entities.all(), water_stress_site_ids(period))
+        total = water.totals(site_rows)
+        context.update({"total": _water_view(total), "open_sites": total.open_sites, "negative_sites": total.negative_sites,
+                        "rows": [{**r, "values": _water_view(r["totals"])} for r in water.per_structure(group, site_rows)]})
+    return render(request, "calculations/water_group.html", context)
+
+
+def water_entity(request, entity_id):
+    """Water metrics of one entity, per site. An entity user sees only their own entity (server-side check)."""
+    from datarequests.services import request_for
+    from disclosures.services import water_stress_site_ids
+
+    entity = get_object_or_404(Entity.objects.select_related("group"), pk=entity_id)
+    require(request.user, Action.VIEW_ENTITY_DATA, entity)
+    period = current_period(entity.group)
+    data_request = request_for(period) if period else None
+    context = {"entity": entity, "period": period, "data_request": data_request, "metrics": water.METRICS, "datapoints": water.DATAPOINTS}
+    if data_request:
+        site_rows = water.sites(data_request, [entity], water_stress_site_ids(period))
+        context.update({
+            "total": _water_view(water.totals(site_rows)),
+            "sites": [{"s": s, "values": {**{m: fmt_m3(v) for m, v in s.values.items()},
+                                          "consumption": fmt_m3(s.consumption) if s.consumption is not None else None}} for s in site_rows],
+        })
+    return render(request, "calculations/water_entity.html", context)
