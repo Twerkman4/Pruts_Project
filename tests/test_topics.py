@@ -90,7 +90,7 @@ def test_item_requirements_come_from_the_catalogue():
             assert all(catalogue.paragraph(k)["text"] for k in keys)
             assert keys[0] == catalogue.datapoint(f"ESRS26_{topic}.{structure.GDR[kind]}")["paragraph_key"]
     with pytest.raises(KeyError):
-        structure.ITEM_REQUIREMENTS["S2"]
+        structure.ITEM_REQUIREMENTS["G1"]
 
 
 def test_gdr_datapoints_of_e2_to_e5_are_covered_by_the_item_screens():
@@ -110,7 +110,7 @@ def test_a_material_topic_gets_its_own_section(fx, group, period, water):
     assert entry.new_value["topic"] == "E3"
 
 
-@pytest.mark.parametrize("topic, key", [("E2", "disclosures.error.not_material"), ("S2", "disclosures.error.invalid")])
+@pytest.mark.parametrize("topic, key", [("E2", "disclosures.error.not_material"), ("G1", "disclosures.error.invalid")])
 def test_no_section_for_a_topic_that_is_not_material_or_not_e1_to_e5(fx, group, period, dma, topic, key):
     with pytest.raises(services.DisclosureError, match=key):
         services.start_section(fx.users["admin"], group, period, topic)
@@ -198,8 +198,8 @@ def test_entity_users_do_not_see_topic_disclosures(fx, client_for, group, period
 
 def test_unknown_topic_is_not_found(fx, client_for, group, period, water):
     client = client_for(fx.users["admin"])
-    assert client.get(reverse("disclosures:overview", args=[group.id, "S2"])).status_code == 404
-    assert client.get(reverse("disclosures:items", args=[group.id, "S2", period.id, "policies"])).status_code == 404
+    assert client.get(reverse("disclosures:overview", args=[group.id, "G1"])).status_code == 404
+    assert client.get(reverse("disclosures:items", args=[group.id, "G1", period.id, "policies"])).status_code == 404
 
 
 def test_menu_shows_disclosures_of_material_topics_only(fx, client_for, group, period, dma):

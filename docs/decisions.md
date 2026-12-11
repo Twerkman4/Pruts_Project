@@ -258,6 +258,11 @@ Each decision has a date, the choice, and the reason. The owner approved all dec
 - **Gender pay gap weighted by hours:** the group figure is (sum of men's pay / sum of men's hours − same for women) / men's hourly pay, not the average of the entities' gaps.
 - **Remuneration ratio:** only the ratio is a fact. The two amounts stay on the group's S1 page (group roles and auditor).
 
+## 2026-12-11 · Group-only social topics (steps 27c to 27e)
+
+- **Asks from the catalogue:** `disclosures.structure.from_catalogue(topic, kinds, parts)` builds the narrative requirements of S2, S3 and S4 from the official datapoint list. Every datapoint except GDR is a text ask; the tool names the yes/no datapoints. A datapoint marked conditional is optional. So adding a group-only topic is mostly catalogue data, texts and tests.
+- **Leave out a whole topic:** `esrs.services.set_topic_omitted` sets the existing per-datapoint phase-in choice for every datapoint with a phase-in, with one reason and one log entry each. Only for S2, S3 and S4 (ESRS 1 paragraph 127 (a), as in the plan). Approval skips the policies, actions and targets checks when their GDR datapoint is left out.
+
 ## Open · Hosting
 
 - EU only. Not needed for step 02 (everything runs locally and in CI). Proposal: Scaleway (Amsterdam or Paris), with managed PostgreSQL and S3-compatible object storage for evidence files. Decide before the first test environment.

@@ -167,7 +167,7 @@ def parts_of(ask, section):
 
 # Per topic (step 22): the narrative requirements and start questions of each topic. Policies, actions and targets
 # (GDR-P, GDR-A, GDR-T) are the same screens for every topic. E2 to E5 get their own asks in their own steps.
-TOPICS = ("E1", "E2", "E3", "E4", "E5", "S1")
+TOPICS = ("E1", "E2", "E3", "E4", "E5", "S1", "S2")
 # E3 (step 23): paragraph 11, only a yes/no; paragraph 13 is a mark per action (Action.related_to_water_stress).
 E3_NARRATIVE = {"E3-1": NarrativeRequirement(code="E3-1", asks=(Ask("ESRS26_E3-1_01", kind=YES_NO),))}
 WATER_STRESS_ACTIONS = "ESRS26_E3-2_01"
@@ -218,7 +218,32 @@ S1_NARRATIVE = {
         Ask("ESRS26_S1-15_02", kind=AMOUNT, parts=("highest", "median"), sub_topics=("S1.1",)),
     )),
 }
-TOPIC_NARRATIVE = {"E1": NARRATIVE, "E3": E3_NARRATIVE, "E5": E5_NARRATIVE, "S1": S1_NARRATIVE}
+
+
+def from_catalogue(topic, kinds=None, parts=None):
+    """The narrative requirements of a topic that only the group fills in (S2 to S4, plan "Plan S1 tot en met S4"):
+    every datapoint of the topic in the official catalogue, except the policies, actions and targets (GDR), as a text
+    ask. `kinds` and `parts` change the kind or the parts of a datapoint. A datapoint that the catalogue marks as
+    conditional is optional: the group answers it when it applies (owner decision, 10 December 2026)."""
+    from esrs.catalogue import load
+
+    kinds, parts = kinds or {}, parts or {}
+    out = {}
+    for d in load().datapoints:
+        if d["topic"] != topic or ".GDR-" in d["id"]:
+            continue
+        ask = Ask(d["id"], kind=kinds.get(d["id"], TEXT), parts=parts.get(d["id"], ()), optional=bool(d.get("conditional")))
+        requirement = out.setdefault(d["dr"], NarrativeRequirement(code=d["dr"]))
+        out[d["dr"]] = NarrativeRequirement(code=d["dr"], asks=requirement.asks + (ask,))
+    return out
+
+
+# S2 (step 27c): workers in the value chain. Only the group fills it in; no grid for entities. Three yes/no datapoints:
+# the policy covers trafficking, forced labour and child labour (S2-1_02), a supplier code of conduct (S2-1_03), a
+# grievance mechanism (S2-2_05).
+S2_NARRATIVE = from_catalogue("S2", kinds={"ESRS26_S2-1_02": YES_NO, "ESRS26_S2-1_03": YES_NO, "ESRS26_S2-2_05": YES_NO},
+                              parts={"ESRS26_S2-1_02": ("trafficking", "forced_labour", "child_labour")})
+TOPIC_NARRATIVE = {"E1": NARRATIVE, "E3": E3_NARRATIVE, "E5": E5_NARRATIVE, "S1": S1_NARRATIVE, "S2": S2_NARRATIVE}
 TOPIC_SWITCHES = {"E1": SWITCHES, "E5": [CIRCULAR_PRINCIPLES], "S1": [NON_EMPLOYEES, ADEQUATE_WAGE]}
 # Start questions that are themselves the answer to a datapoint (step 27b)
 SWITCH_DATAPOINTS = {ADEQUATE_WAGE: "ESRS26_S1-9_01"}

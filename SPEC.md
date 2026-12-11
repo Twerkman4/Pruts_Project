@@ -1,6 +1,6 @@
 # SPEC: CSRD-rapportagetool
 
-**Status:** concept v0.30 · **Eigenaar:** Thimo · **Laatst bijgewerkt:** 11 december 2026
+**Status:** concept v0.31 · **Eigenaar:** Thimo · **Laatst bijgewerkt:** 11 december 2026
 **Taal van dit document:** Nederlands (werkdocument). **Taal van de tool:** Engels (zie sectie 2 en 8).
 
 > Dit document is de enige bron van waarheid voor de tool. Wat hier niet staat, bouwen we niet.
@@ -227,6 +227,11 @@ Onderwerpen volgens de ESRS-structuur: ESRS 2 (algemeen), E1 klimaat, E2 vervuil
 - **Export:** S1_8 op S1-9_03, S1_9 op S1-11_01, S1_10 op S1-12_01, S1_11 op S1-12_02, S1_12 op S1-13_01, S1_13 op S1-13_02, S1_14 op S1-13_03, S1_15 op S1-13_04, S1_16 op S1-13_05, S1_17 op S1-13_06, S1_18 op S1-13_07, S1_19 op S1-14_01, S1_20 op S1-15_01 (UD1 gender), S1_21 tot en met S1_23 op S1-16_01 tot en met _03; UD2 = soort werker (employee, non-employee, other worker). Per entiteit berekend: de aandelen, uren per werknemer, dekking, rates (ook per soort), gender pay gap en boetes in EUR. Groep: S1-8_01 (UD1 gender), S1-8_02 en de ratio S1-15_02.
 - **Niet in deze stap:** gedeeltelijke phase-in (alleen het deel non-employees of buiten de EER uitzetten); de groepsadmin zet een heel datapunt uit zoals in 5.6.
 
+**S2 Workers in the value chain (step 27c)**
+- **Alleen de groep:** geen vragen voor entiteiten. De groep vult policies, actions en targets in (5.6) en alle andere datapunten van S2 uit de catalogus: S2-1_01 (tekst), S2-1_02 (ja/nee voor trafficking, forced labour en child labour), S2-1_03 supplier code of conduct (ja/nee), S2-2_01 tot en met _06 (tekst; _05 grievance mechanism ja/nee), S2-3_01 tot en met _03 (tekst).
+- **Generieke pagina:** de tool leest de datapunten van het topic uit de catalogus. Elk datapunt is tekst, behalve de ja/nee-datapunten die de tool aanwijst. Datapunten die de catalogus *conditional* noemt (S2-2_02, S2-2_03, S2-3_02), zijn optioneel: de groep vult ze in als ze van toepassing zijn.
+- **Hele topic weglaten (phase-in, ESRS 1 par. 127 a):** op de ESRS-pagina van S2 kan de groepsadmin met één reden alle datapunten met een phase-in tegelijk uitzetten, en later weer aanzetten. Elk datapunt krijgt een eigen keuze en logregel. Dit kan alleen bij S2, S3 en S4. Zijn de policies, actions of targets (GDR) uitgezet, dan vraagt de goedkeuring daar niet meer naar. Na goedkeuring van het topic kan de keuze niet meer veranderen.
+
 ## 6. Emissieberekening: regels
 
 ### 6.1 Volgorde van betrouwbaarheid (automatische terugval)
@@ -448,3 +453,4 @@ Alle AI-voorstellen zijn herkenbaar als voorstel en worden gelogd.
 | 2026-12-11 | 0.28 | Sectie 5.8: E5 key products (lijst door de groepsadmin met levensduur, repareerbaarheid en gewichten; designed recyclability rate van product en verpakking berekend; export). E5-1 krijgt een ja/nee-startvraag | Claude + Thimo |
 | 2026-12-11 | 0.29 | Sectie 5.9 toegevoegd: S1 tot en met S4 (plan akkoord 10 december 2026). S1 deel 1 (step 27): vragen S1_1 tot en met S1_7 per entiteit in hele aantallen, S1_5 alleen na de startvraag over non-employees, verloop, cao-dekking en dekking workers' representatives berekend, landen uit de entiteitsgegevens, EER-splitsing TODO, groepsteksten S1-1, S1-2, S1-3, S1-5 en S1-7. Sectie 5.7: UD2-leden *permanent* en *temporary*. Sectie 9 aangepast | Claude + Thimo |
 | 2026-12-11 | 0.30 | Sectie 5.9: S1 deel 2 (step 27b): vragen S1_8 tot en met S1_23 per entiteit (catalogus v8), S1_8 alleen als niet alle werknemers een adequate wage krijgen, soort non-employee alleen na de startvraag; groepsvragen S1-8, S1-9, S1-10 per land en S1-15_02; aandelen, trainingsuren, arbo-dekking, ongevallenrate, gender pay gap in EUR, ratio en boetes berekend. Sectie 5.7: UD2-leden *employee*, *non_employee*, *other_worker* | Claude + Thimo |
+| 2026-12-11 | 0.31 | Sectie 5.9: S2 (step 27c): groepspagina uit de catalogus, conditionele datapunten optioneel, ja/nee voor S2-1_02, S2-1_03 en S2-2_05; hele topic weglaten via phase-in voor S2, S3 en S4 | Claude + Thimo |
