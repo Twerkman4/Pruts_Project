@@ -23,7 +23,26 @@ def _group(request, group_id):
 
 def overview(request, group_id):
     group, period = _group(request, group_id)
-    return render(request, "esrs/overview.html", {"group": group, "period": period, "topics": services.overview(period)})
+    can_manage = period is not None and bool(decide(request.user, Action.MANAGE_PHASE_IN, group, period))
+    return render(request, "esrs/overview.html", {
+        "group": group, "period": period, "topics": services.overview(period), "can_manage": can_manage,
+        "column": services.group_column(period), "columns": services.COLUMNS,
+        "mismatched": services.mismatched_omissions(period) if period else []})
+
+
+@require_POST
+def phase_in_column(request, group_id):
+    """The group admin chooses the phase-in column of the group for the period (step 29)."""
+    group, period = _group(request, group_id)
+    require(request.user, Action.MANAGE_PHASE_IN, group, period)
+    if period is None:
+        raise Http404
+    try:
+        services.set_group_column(request.user, period, request.POST.get("category", ""))
+        messages.success(request, t("phase_in.column_saved"))
+    except services.EsrsError as exc:
+        messages.error(request, t(str(exc)))
+    return redirect("esrs:overview", group_id=group.id)
 
 
 def topic(request, group_id, code):
@@ -37,7 +56,7 @@ def topic(request, group_id, code):
         request,
         "esrs/topic.html",
         {"group": group, "period": period, "topic": topics[0], "can_manage": can_manage,
-         "whole_topic": code in services.WHOLE_TOPIC_PHASE_IN,
+         "whole_topic": code in services.WHOLE_TOPIC_PHASE_IN, "column": services.group_column(period),
          "columns": cat.data["phase_in_columns"], "paragraphs": cat.data["paragraphs"]},
     )
 

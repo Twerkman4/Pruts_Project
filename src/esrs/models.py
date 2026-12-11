@@ -7,6 +7,21 @@ from django.db import models
 from tenancy.models import ReportingPeriod
 
 
+class PhaseInColumn(models.Model):
+    """Which phase-in column of the catalogue applies to the group in a reporting period (ESRS 1 paragraphs 125 to 127).
+    Chosen by the group admin on the BP-2 page (owner decision, 11 December 2026, step 29). A datapoint can only be left
+    out when it has a phase-in in this column."""
+
+    period = models.OneToOneField(ReportingPeriod, on_delete=models.PROTECT, related_name="phase_in_column")
+    category = models.CharField(max_length=20, choices=[("wave_one_large", "Wave-one, large"), ("wave_one_other", "Wave-one, other"),
+                                                        ("other_undertakings", "Other undertakings")])
+    changed_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
+    changed_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f"{self.category} ({self.period})"
+
+
 class PhaseInChoice(models.Model):
     """The group admin leaves out a datapoint that has a phase-in. One row per period and datapoint; never deleted."""
 

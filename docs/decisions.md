@@ -276,6 +276,13 @@ Each decision has a date, the choice, and the reason. The owner approved all dec
 - **Type of recipient in UD2:** political party, elected representative or candidate, intermediary organisation. UD2 already holds members that never meet on one fact.
 - **Two invoice counts on one datapoint:** both counts of G1_4 feed G1-6_04; the answer facts are told apart by their method (`G1_4:all_invoices`, `G1_4:within_terms`), the calculated percentage is its own fact.
 
+## 2026-12-11 · Phase-in column of the group (step 29)
+
+- **One column per period (owner decision, 11 December 2026):** model `esrs.PhaseInColumn`, set by the group admin on the BP-2 page, logged. It replaces `DisclosureSection.phase_in_category` (per topic, information only), which is removed.
+- **Leave out only in that column:** `set_omitted` and `set_topic_omitted` refuse a datapoint without a phase-in in the group's column, and refuse everything while no column is chosen. Reporting again is always possible.
+- **Old choices are kept:** a choice outside the column stays, is shown with a warning (`mismatched_omissions`) and blocks the approval of its topic. Nothing is deleted by the tool.
+- **No year check yet:** whether the period still falls within "first two FY of reporting" is not checked.
+
 ## Open · Hosting
 
 - EU only. Not needed for step 02 (everything runs locally and in CI). Proposal: Scaleway (Amsterdam or Paris), with managed PostgreSQL and S3-compatible object storage for evidence files. Decide before the first test environment.

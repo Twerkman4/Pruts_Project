@@ -4,7 +4,7 @@ from core.forms import NotationDecimalField, TextLabelsMixin
 from core.texts import t
 
 from . import structure
-from .models import Action, ActionKind, MetricKind, PhaseInCategory, Policy, RiskType, Scope2Method, Target, ValueKind
+from .models import Action, ActionKind, MetricKind, Policy, RiskType, Scope2Method, Target, ValueKind
 
 YES_NO_OPEN = [("", "disclosures.answer.open"), ("yes", "disclosures.answer.yes"), ("no", "disclosures.answer.no")]
 
@@ -27,17 +27,6 @@ class SwitchForm(TextLabelsMixin, forms.Form):
         super().__init__(*args, **kwargs)
         self.fields["value"].choices = _choices(YES_NO_OPEN)
         self.fields["value"].required = False
-
-
-class PhaseInForm(TextLabelsMixin, forms.Form):
-    text_prefix = "form.disclosures_phase_in"
-    category = forms.ChoiceField(required=False)
-
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        self.fields["category"].choices = [("", t("disclosures.phase_in_all"))] + [
-            (v, t(f"disclosures.phase_in_category.{v}")) for v in PhaseInCategory.values
-        ]
 
 
 class NoItemsForm(TextLabelsMixin, forms.Form):

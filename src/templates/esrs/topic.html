@@ -6,7 +6,7 @@
 {% block page_help %}<p class="help">{% t "esrs.topic_help" %}</p>{% endblock %}
 {% block work %}
 <p>{% t "esrs.topic_counts" total=topic.total in_tool=topic.in_tool phase_in=topic.with_phase_in omitted=topic.omitted %}</p>
-{% if can_manage and whole_topic %}
+{% if can_manage and whole_topic and column %}
 <section class="panel">
   <h2>{% t "phase_in.topic_title" %}</h2>
   <p class="helptext">{% t "phase_in.topic_help" %}</p>
@@ -35,10 +35,11 @@
       <td>{{ r.dp.data_type }}</td>
       <td>{% if r.where == "group" %}<a class="badge ok" href="{% url 'esrs:answers' group.id topic.code %}#{{ r.dp.id }}-{% if r.dp.disaggregation|slice:':13' == 'Time horizon*' %}short{% else %}_{% endif %}">{% t "esrs.where.group" %}</a>{% elif r.where %}<span class="badge ok">{% t "esrs.where."|add:r.where %}</span>{% else %}<span class="badge">{% t "esrs.where.none" %}</span>{% endif %}</td>
       <td>
-        {% if r.dp.phase_in %}
-          {% for k, v in r.dp.phase_in.items %}<span class="helptext">{% t "disclosures.phase_in_column."|add:k %} {{ v }}</span>{% endfor %}
+        {% if r.phase_in or r.omitted %}
+          {% for k, v in r.phase_in.items %}<span class="helptext">{% t "disclosures.phase_in_column."|add:k %} {{ v }}</span>{% endfor %}
           {% if r.omitted %}<span class="badge warn">{% t "phase_in.badge_omitted" %}</span><span class="helptext">{{ r.choice.reason }}</span>{% endif %}
-          {% if can_manage %}
+          {% if r.mismatched %}<span class="badge warn">{% t "phase_in.badge_mismatched" %}</span>{% endif %}
+          {% if can_manage and r.omitted or can_manage and r.can_omit %}
           <form method="post" action="{% url 'esrs:phase_in' group.id %}" class="inline-form">{% csrf_token %}
             <input type="hidden" name="datapoint_id" value="{{ r.dp.id }}">
             {% if r.omitted %}

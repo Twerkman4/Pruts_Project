@@ -10,7 +10,7 @@ from audit.services import record
 from core import numbers
 
 from . import catalogue
-from .models import DatapointAnswer, PhaseInChoice
+from .models import DatapointAnswer, PhaseInChoice, PhaseInColumn
 
 
 class EsrsError(ValueError):
@@ -25,6 +25,58 @@ def omitted_ids(period) -> set[str]:
     if period is None:
         return set()
     return set(PhaseInChoice.objects.filter(period=period, omitted=True).values_list("datapoint_id", flat=True))
+
+
+COLUMNS = ("wave_one_large", "wave_one_other", "other_undertakings")
+
+
+def group_column(period) -> str:
+    """The phase-in column that applies to the group in this period (step 29), or "" when not chosen yet."""
+    if period is None:
+        return ""
+    return PhaseInColumn.objects.filter(period=period).values_list("category", flat=True).first() or ""
+
+
+def in_column(datapoint, column) -> bool:
+    """True when the datapoint has a phase-in in the given column."""
+    return bool(column and datapoint.get("phase_in", {}).get(column))
+
+
+@transaction.atomic
+def set_group_column(actor, period, category):
+    """The group admin chooses the phase-in column of the group for a period (owner decision, 11 December 2026).
+    Choices already made stay; those outside the new column are shown and block approval (mismatched_omissions)."""
+    require(actor, Action.MANAGE_PHASE_IN, period.group, period)
+    if category not in COLUMNS:
+        raise PhaseInError("phase_in.error.unknown_column")
+    if is_period_approved(period):
+        raise PhaseInError("phase_in.error.period_approved")
+    row = PhaseInColumn.objects.select_for_update().filter(period=period).first()
+    old = {"category": row.category if row else ""}
+    if row is None:
+        row = PhaseInColumn(period=period)
+    if old["category"] == category:
+        return row
+    row.category, row.changed_by = category, actor
+    row.save()
+    record(AuditAction.UPDATE if old["category"] else AuditAction.CREATE, actor=actor, obj=row, old=old, new={"category": category})
+    return row
+
+
+def mismatched_omissions(period, topic_code=None) -> list[str]:
+    """Datapoints left out for this period that have no phase-in in the group's column (or no column is chosen).
+    They block the approval of their topic until they are reported again (step 29)."""
+    column = group_column(period)
+    cat = catalogue.load()
+    out = []
+    for datapoint_id in sorted(omitted_ids(period)):
+        try:
+            d = cat.datapoint(datapoint_id)
+        except KeyError:
+            continue
+        if (topic_code is None or d["topic"] == topic_code) and not in_column(d, column):
+            out.append(datapoint_id)
+    return out
 
 
 def _topic_locked(period, topic):
@@ -49,6 +101,12 @@ def set_omitted(actor, period, datapoint_id, omitted, reason=""):
         raise PhaseInError("phase_in.error.period_approved")
     if _topic_locked(period, datapoint["topic"]):
         raise PhaseInError("phase_in.error.topic_approved")
+    if omitted:  # only in the group's own phase-in column (step 29); reporting again is always possible
+        column = group_column(period)
+        if not column:
+            raise PhaseInError("phase_in.error.no_column")
+        if not in_column(datapoint, column):
+            raise PhaseInError("phase_in.error.not_in_column")
     choice = PhaseInChoice.objects.select_for_update().filter(period=period, datapoint_id=datapoint_id).first()
     old = {"omitted": choice.omitted, "reason": choice.reason} if choice else {"omitted": False, "reason": ""}
     if choice is None:
@@ -70,7 +128,13 @@ def set_topic_omitted(actor, period, topic_code, omitted, reason=""):
     paragraph 127 (a), step 27c). Each datapoint gets its own choice and log entry, as with set_omitted."""
     if topic_code not in WHOLE_TOPIC_PHASE_IN:
         raise PhaseInError("phase_in.error.no_topic_phase_in")
-    ids = [d["id"] for d in catalogue.load().datapoints if d["topic"] == topic_code and d["phase_in"]]
+    if omitted:  # the datapoints with a phase-in in the group's column (step 29)
+        column = group_column(period)
+        if not column:
+            raise PhaseInError("phase_in.error.no_column")
+        ids = [d["id"] for d in catalogue.load().datapoints if d["topic"] == topic_code and in_column(d, column)]
+    else:  # report again every datapoint of the topic that is left out
+        ids = [d["id"] for d in catalogue.load().datapoints if d["topic"] == topic_code and d["phase_in"]]
     return [set_omitted(actor, period, datapoint_id, omitted, reason) for datapoint_id in ids]
 
 
@@ -84,6 +148,7 @@ def overview(period, topic_code=None):
     """Per topic and disclosure requirement: every datapoint, where the tool asks for it, and its phase-in choice."""
     cat = catalogue.load()
     choices = {c.datapoint_id: c for c in PhaseInChoice.objects.filter(period=period)} if period else {}
+    column = group_column(period)
     topics = []
     for topic in cat.topics:
         if topic_code and topic["code"] != topic_code:
@@ -95,8 +160,10 @@ def overview(period, topic_code=None):
                 if d["topic"] != topic["code"] or d["dr"] != dr["code"]:
                     continue
                 choice = choices.get(d["id"])
-                rows.append({"dp": d, "where": catalogue.where_in_tool(d["id"]), "choice": choice,
-                             "omitted": bool(choice and choice.omitted)})
+                omitted = bool(choice and choice.omitted)
+                rows.append({"dp": d, "where": catalogue.where_in_tool(d["id"]), "choice": choice, "omitted": omitted,
+                             "phase_in": {column: d["phase_in"][column]} if in_column(d, column) else ({} if column else d["phase_in"]),
+                             "can_omit": in_column(d, column), "mismatched": omitted and not in_column(d, column)})
             drs.append({**dr, "rows": rows})
         rows = [r for dr in drs for r in dr["rows"]]
         topics.append({
@@ -104,7 +171,8 @@ def overview(period, topic_code=None):
             "drs": drs,
             "total": len(rows),
             "in_tool": sum(1 for r in rows if r["where"]),
-            "with_phase_in": sum(1 for r in rows if r["dp"]["phase_in"]),
+            "with_phase_in": sum(1 for r in rows if r["phase_in"]),
+            "mismatched": sum(1 for r in rows if r["mismatched"]),
             "omitted": sum(1 for r in rows if r["omitted"]),
         })
     return topics

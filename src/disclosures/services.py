@@ -138,26 +138,15 @@ def set_switch(actor, section, switch, value):
     return section
 
 
-@transaction.atomic
-def set_phase_in_category(actor, section, category):
-    _editable(actor, section)
-    from .models import PhaseInCategory
-
-    if category not in ("", *PhaseInCategory.values):
-        raise DisclosureError("disclosures.error.invalid")
-    section = _locked_section(section)
-    old = section.phase_in_category
-    section.phase_in_category = category
-    section.save(update_fields=["phase_in_category"])
-    record(AuditAction.UPDATE, actor=actor, obj=section, old={"phase_in_category": old}, new={"phase_in_category": category})
-    return section
-
-
 def phase_in_for(datapoint, section):
-    """The phase-in entries of a datapoint that apply to this section: one column if the category is set, else all."""
+    """The phase-in entries of a datapoint that apply to the group: the group's column of the period (step 29), else
+    all columns while none is chosen."""
+    from esrs.services import group_column
+
     phase_in = datapoint.get("phase_in", {})
-    if section.phase_in_category:
-        return {k: v for k, v in phase_in.items() if k == section.phase_in_category}
+    column = group_column(section.period)
+    if column:
+        return {k: v for k, v in phase_in.items() if k == column}
     return phase_in
 
 
@@ -815,6 +804,10 @@ def problems(section):
     if topic == TOPIC:
         for label in group_problems(section.period, "E1"):  # E1-8 to E1-11 on the page "Other E1 disclosures" (SPEC 5.6)
             out.append(("disclosures.problem.group_answer_open", label))
+    from esrs.services import mismatched_omissions
+
+    for datapoint_id in mismatched_omissions(section.period, topic):  # left out outside the group's column (step 29)
+        out.append(("disclosures.problem.phase_in_not_in_column", datapoint_id))
     for kind, queryset, reason in [
         ("policies", section.policies.all(), section.no_policies_reason),
         ("actions", section.actions.all(), section.no_actions_reason),
@@ -852,6 +845,12 @@ def _omitted(period):
     return omitted_ids(period)
 
 
+def _column(period):
+    from esrs.services import group_column
+
+    return group_column(period)
+
+
 def _group_content(period):
     from esrs.services import group_content
 
@@ -867,7 +866,7 @@ def content(section):
             "topic": topic,
             "reference_sha256": section.reference_sha256,
             "switches": {s: getattr(section, s) for s in structure.switches_for(topic)},
-            "phase_in_category": section.phase_in_category,
+            "phase_in_category": _column(section.period),
             "omitted_by_phase_in": sorted(_omitted(section.period)),
             **extra,
             "no_items_reasons": {

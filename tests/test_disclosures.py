@@ -14,7 +14,7 @@ from calculations.models import CalculationRun
 from core.texts import t
 from datarequests import services as dr
 from disclosures import reference, services, structure
-from disclosures.forms import ActionForm, NarrativeForm, NoItemsForm, PhaseInForm, PolicyForm, SwitchForm, TargetForm, TargetValueForm
+from disclosures.forms import ActionForm, NarrativeForm, NoItemsForm, PolicyForm, SwitchForm, TargetForm, TargetValueForm
 from disclosures.models import Action as ClimateAction
 from disclosures.models import NarrativeAnswer, Policy, Target, TargetValue
 from materiality import services as dma_services
@@ -193,7 +193,6 @@ def _urls(group, period, section, objs):
         "post": [
             reverse("disclosures:start", args=[g, p]),
             reverse("disclosures:switch", args=[g, p]),
-            reverse("disclosures:phase_in", args=[g, p]),
             reverse("disclosures:narrative", args=[g, p, "E1-1"]),
             reverse("disclosures:item_new", args=[g, p, "policies"]),
             reverse("disclosures:no_items", args=[g, p, "actions"]),
@@ -571,7 +570,7 @@ def test_form_labels_and_part_texts_exist(fx, section, dma):
     texts = load_texts(settings.TEXTS_LANGUAGE)
     status = services.e1_status(section.period)
     ref = reference.load(VERSION)
-    forms = [SwitchForm(), NoItemsForm(), PhaseInForm(), TargetValueForm(), PolicyForm(section=section, status=status), ActionForm(section=section, status=status),
+    forms = [SwitchForm(), NoItemsForm(), TargetValueForm(), PolicyForm(section=section, status=status), ActionForm(section=section, status=status),
              TargetForm(section=section, status=status)]
     for code, requirement in structure.NARRATIVE.items():
         forms.append(NarrativeForm(section=section, requirement=requirement, ref=ref, answers={}, risks=status.risks, classifications={}))
@@ -585,20 +584,16 @@ def test_form_labels_and_part_texts_exist(fx, section, dma):
 
 
 def test_phase_in_shows_only_the_chosen_column(fx, client_for, group, period, section):
+    from esrs import services as esrs
+
     admin = fx.users["admin"]
     dp = reference.load(VERSION).datapoint("ESRS26_E1-1_01")
     assert services.phase_in_for(dp, section) == dp["phase_in"]
-    services.set_phase_in_category(admin, section, "other_undertakings")
-    section.refresh_from_db()
+    esrs.set_group_column(admin, period, "other_undertakings")  # one column per period for the group (step 29)
     assert set(services.phase_in_for(dp, section)) <= {"other_undertakings"}
     dp_e16 = reference.load(VERSION).datapoint("ESRS26_E1-6_01")
     assert services.phase_in_for(dp_e16, section) == {k: v for k, v in dp_e16["phase_in"].items() if k == "other_undertakings"}
-    with pytest.raises(services.DisclosureError):
-        services.set_phase_in_category(admin, section, "wave_two")
-    entry = AuditLogEntry.objects.filter(object_type="disclosures.DisclosureSection", action=AuditAction.UPDATE).last()
-    assert entry.new_value == {"phase_in_category": "other_undertakings"}
+    assert services.content(section)["phase_in_category"] == "other_undertakings"
     services.set_switch(admin, section, "has_transition_plan", True)
     page = client_for(admin).get(reverse("disclosures:narrative", args=[group.id, period.id, "E1-1"])).content.decode()
     assert t("disclosures.phase_in_column.wave_one_other") not in page
-    with pytest.raises(AccessDenied):
-        services.set_phase_in_category(fx.users["reviewer"], section, "")

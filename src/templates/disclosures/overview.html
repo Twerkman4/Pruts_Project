@@ -52,13 +52,8 @@
 </table>
 
 <h2>{% t "disclosures.phase_in_title" %}</h2>
-<p class="helptext">{% t "disclosures.phase_in_help" %}</p>
-{% if can_edit %}
-<form method="post" action="{% url 'disclosures:phase_in' group.id topic period.id %}" class="panel">{% csrf_token %}
-  {% with form=phase_in_form %}{% include "form_fields.html" %}{% endwith %}
-  <button type="submit" class="secondary">{% t "action.save" %}</button>
-</form>
-{% else %}<div class="panel">{% if section.phase_in_category %}{% t "disclosures.phase_in_category."|add:section.phase_in_category %}{% else %}{% t "disclosures.phase_in_all" %}{% endif %}</div>{% endif %}
+<div class="panel">{% if phase_in_column %}{% t "disclosures.phase_in_category."|add:phase_in_column %}{% else %}{% t "disclosures.phase_in_all" %}{% endif %}
+  <p class="helptext">{% t "disclosures.phase_in_help" %} <a href="{% url 'esrs:overview' group.id %}">{% t "esrs.title" %}</a></p></div>
 
 <h2>{% t "disclosures.parts" %}</h2>
 <table>

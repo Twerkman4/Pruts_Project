@@ -15,7 +15,7 @@ from core.texts import t
 from tenancy.models import PeriodStatus, ReportingGroup, ReportingPeriod
 
 from . import reference, services, structure
-from .forms import ActionForm, NarrativeForm, NoItemsForm, PhaseInForm, PolicyForm, SwitchForm, TargetForm, TargetValueForm
+from .forms import ActionForm, NarrativeForm, NoItemsForm, PolicyForm, SwitchForm, TargetForm, TargetValueForm
 from .models import Action, DisclosureSection, Policy, Target, TargetValue
 
 KINDS = {
@@ -89,10 +89,16 @@ def overview(request, group_id, topic="E1"):
                     ],
                     "problems": services.problems(section),
                     "reason_form": ReasonForm(),
-                    "phase_in_form": PhaseInForm(initial={"category": section.phase_in_category}),
+                    "phase_in_column": _phase_in_column(period),
                 }
             )
     return render(request, "disclosures/overview.html", context)
+
+
+def _phase_in_column(period):
+    from esrs.services import group_column
+
+    return group_column(period)
 
 
 def _yes_no(value):
@@ -109,21 +115,6 @@ def start(request, group_id, period_id, topic="E1"):
         messages.success(request, t("disclosures.started"))
     except services.DisclosureError as exc:
         _error(request, exc)
-    return redirect(_overview_url(group, period, topic))
-
-
-@require_POST
-def phase_in(request, group_id, period_id, topic="E1"):
-    group, period, section = _section_or_404(request, group_id, period_id, Do.EDIT_DISCLOSURE, topic=topic)
-    form = PhaseInForm(data=request.POST)
-    if form.is_valid():
-        try:
-            services.set_phase_in_category(request.user, section, form.cleaned_data["category"])
-            messages.success(request, t("disclosures.saved"))
-        except services.DisclosureError as exc:
-            _error(request, exc)
-    else:
-        messages.error(request, t("disclosures.error.invalid"))
     return redirect(_overview_url(group, period, topic))
 
 
