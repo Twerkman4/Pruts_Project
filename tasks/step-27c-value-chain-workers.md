@@ -11,7 +11,7 @@
 
 ## Not in scope
 - Questions for entities (there are none in S2).
-- S3 and S4: steps 27d and 27e.
+- S3 and S4: steps 27d and 27e (same pull request, own commit).
 
 ## Done-criteria
 - [x] Every S2 datapoint has a place in the tool; conditional ones are optional.

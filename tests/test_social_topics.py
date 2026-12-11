@@ -1,4 +1,4 @@
-"""S2 to S4: topics that only the group fills in (steps 27c to 27e, plan "Plan S1 tot en met S4"). The asks come from the
+"""S2, S3 and S4: topics that only the group fills in (steps 27c to 27e, plan "Plan S1 tot en met S4"). The asks come from the
 official catalogue; conditional datapoints are optional. The group may leave out a whole topic because of a phase-in
 (ESRS 1 paragraph 127 (a)). No questions for entities."""
 
@@ -12,8 +12,8 @@ from esrs import services as esrs
 from esrs.catalogue import load, where_in_tool
 from tests.test_datarequests import DEADLINE, approved_dma
 
-TOPICS = {"S2": "S2.1"}  # topic -> one of its sub-topics
-YES_NO = {"S2": {"ESRS26_S2-1_02", "ESRS26_S2-1_03", "ESRS26_S2-2_05"}}
+TOPICS = {"S2": "S2.1", "S3": "S3.1", "S4": "S4.1"}  # topic -> one of its sub-topics
+YES_NO = {"S2": {"ESRS26_S2-1_02", "ESRS26_S2-1_03", "ESRS26_S2-2_05"}, "S3": {"ESRS26_S3-2_06"}, "S4": {"ESRS26_S4-2_04"}}
 
 
 @pytest.fixture

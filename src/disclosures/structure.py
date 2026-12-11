@@ -167,7 +167,7 @@ def parts_of(ask, section):
 
 # Per topic (step 22): the narrative requirements and start questions of each topic. Policies, actions and targets
 # (GDR-P, GDR-A, GDR-T) are the same screens for every topic. E2 to E5 get their own asks in their own steps.
-TOPICS = ("E1", "E2", "E3", "E4", "E5", "S1", "S2")
+TOPICS = ("E1", "E2", "E3", "E4", "E5", "S1", "S2", "S3", "S4")
 # E3 (step 23): paragraph 11, only a yes/no; paragraph 13 is a mark per action (Action.related_to_water_stress).
 E3_NARRATIVE = {"E3-1": NarrativeRequirement(code="E3-1", asks=(Ask("ESRS26_E3-1_01", kind=YES_NO),))}
 WATER_STRESS_ACTIONS = "ESRS26_E3-2_01"
@@ -243,7 +243,12 @@ def from_catalogue(topic, kinds=None, parts=None):
 # grievance mechanism (S2-2_05).
 S2_NARRATIVE = from_catalogue("S2", kinds={"ESRS26_S2-1_02": YES_NO, "ESRS26_S2-1_03": YES_NO, "ESRS26_S2-2_05": YES_NO},
                               parts={"ESRS26_S2-1_02": ("trafficking", "forced_labour", "child_labour")})
-TOPIC_NARRATIVE = {"E1": NARRATIVE, "E3": E3_NARRATIVE, "E5": E5_NARRATIVE, "S1": S1_NARRATIVE, "S2": S2_NARRATIVE}
+# S3 (step 27d): affected communities; S3-2_06 grievance mechanism is yes/no.
+S3_NARRATIVE = from_catalogue("S3", kinds={"ESRS26_S3-2_06": YES_NO})
+# S4 (step 27e): consumers and end-users; S4-2_04 grievance mechanism is yes/no.
+S4_NARRATIVE = from_catalogue("S4", kinds={"ESRS26_S4-2_04": YES_NO})
+TOPIC_NARRATIVE = {"E1": NARRATIVE, "E3": E3_NARRATIVE, "E5": E5_NARRATIVE, "S1": S1_NARRATIVE, "S2": S2_NARRATIVE,
+                   "S3": S3_NARRATIVE, "S4": S4_NARRATIVE}
 TOPIC_SWITCHES = {"E1": SWITCHES, "E5": [CIRCULAR_PRINCIPLES], "S1": [NON_EMPLOYEES, ADEQUATE_WAGE]}
 # Start questions that are themselves the answer to a datapoint (step 27b)
 SWITCH_DATAPOINTS = {ADEQUATE_WAGE: "ESRS26_S1-9_01"}

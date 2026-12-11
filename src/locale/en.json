@@ -1703,5 +1703,11 @@
   "phase_in.report_topic": "Report the topic again",
   "phase_in.topic_omitted": "The topic {topic} is left out for this period ({count} datapoints).",
   "phase_in.topic_reported": "The topic {topic} is reported again ({count} datapoints).",
-  "phase_in.error.no_topic_phase_in": "This topic cannot be left out as a whole. Leave out its datapoints one by one."
+  "phase_in.error.no_topic_phase_in": "This topic cannot be left out as a whole. Leave out its datapoints one by one.",
+  "grid.topic.S3": "Affected communities (S3)",
+  "nav.disclosures.S3": "Disclosures S3-1 to S3-4",
+  "disclosures.title.S3": "Affected communities disclosures (S3-1 to S3-4)",
+  "grid.topic.S4": "Consumers and end-users (S4)",
+  "nav.disclosures.S4": "Disclosures S4-1 to S4-4",
+  "disclosures.title.S4": "Consumers and end-users disclosures (S4-1 to S4-4)"
 }

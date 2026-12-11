@@ -1,6 +1,6 @@
 # SPEC: CSRD-rapportagetool
 
-**Status:** concept v0.31 · **Eigenaar:** Thimo · **Laatst bijgewerkt:** 11 december 2026
+**Status:** concept v0.32 · **Eigenaar:** Thimo · **Laatst bijgewerkt:** 11 december 2026
 **Taal van dit document:** Nederlands (werkdocument). **Taal van de tool:** Engels (zie sectie 2 en 8).
 
 > Dit document is de enige bron van waarheid voor de tool. Wat hier niet staat, bouwen we niet.
@@ -232,6 +232,12 @@ Onderwerpen volgens de ESRS-structuur: ESRS 2 (algemeen), E1 klimaat, E2 vervuil
 - **Generieke pagina:** de tool leest de datapunten van het topic uit de catalogus. Elk datapunt is tekst, behalve de ja/nee-datapunten die de tool aanwijst. Datapunten die de catalogus *conditional* noemt (S2-2_02, S2-2_03, S2-3_02), zijn optioneel: de groep vult ze in als ze van toepassing zijn.
 - **Hele topic weglaten (phase-in, ESRS 1 par. 127 a):** op de ESRS-pagina van S2 kan de groepsadmin met één reden alle datapunten met een phase-in tegelijk uitzetten, en later weer aanzetten. Elk datapunt krijgt een eigen keuze en logregel. Dit kan alleen bij S2, S3 en S4. Zijn de policies, actions of targets (GDR) uitgezet, dan vraagt de goedkeuring daar niet meer naar. Na goedkeuring van het topic kan de keuze niet meer veranderen.
 
+**S3 Affected communities en S4 Consumers and end-users (steps 27d en 27e)**
+- Zoals S2: alleen de groep, dezelfde generieke pagina en hetzelfde weglaten van het hele topic.
+- **S3:** S3-1_01 en _02 (tekst; _02 over indigenous peoples), S3-2_01 tot en met _07 (tekst; _06 grievance mechanism ja/nee; _02, _03 en _04 conditional, dus optioneel), S3-3_01 tot en met _03 (tekst; _02 optioneel).
+- **S4:** S4-1_01 (tekst), S4-2_01 tot en met _05 (tekst; _04 grievance mechanism ja/nee; _02 optioneel), S4-3_01 tot en met _03 (tekst; _02 optioneel).
+- Is een datapunt niet van toepassing (bijvoorbeeld geen indigenous peoples), dan kiest de groep *not applicable* met een reden.
+
 ## 6. Emissieberekening: regels
 
 ### 6.1 Volgorde van betrouwbaarheid (automatische terugval)
@@ -454,3 +460,4 @@ Alle AI-voorstellen zijn herkenbaar als voorstel en worden gelogd.
 | 2026-12-11 | 0.29 | Sectie 5.9 toegevoegd: S1 tot en met S4 (plan akkoord 10 december 2026). S1 deel 1 (step 27): vragen S1_1 tot en met S1_7 per entiteit in hele aantallen, S1_5 alleen na de startvraag over non-employees, verloop, cao-dekking en dekking workers' representatives berekend, landen uit de entiteitsgegevens, EER-splitsing TODO, groepsteksten S1-1, S1-2, S1-3, S1-5 en S1-7. Sectie 5.7: UD2-leden *permanent* en *temporary*. Sectie 9 aangepast | Claude + Thimo |
 | 2026-12-11 | 0.30 | Sectie 5.9: S1 deel 2 (step 27b): vragen S1_8 tot en met S1_23 per entiteit (catalogus v8), S1_8 alleen als niet alle werknemers een adequate wage krijgen, soort non-employee alleen na de startvraag; groepsvragen S1-8, S1-9, S1-10 per land en S1-15_02; aandelen, trainingsuren, arbo-dekking, ongevallenrate, gender pay gap in EUR, ratio en boetes berekend. Sectie 5.7: UD2-leden *employee*, *non_employee*, *other_worker* | Claude + Thimo |
 | 2026-12-11 | 0.31 | Sectie 5.9: S2 (step 27c): groepspagina uit de catalogus, conditionele datapunten optioneel, ja/nee voor S2-1_02, S2-1_03 en S2-2_05; hele topic weglaten via phase-in voor S2, S3 en S4 | Claude + Thimo |
+| 2026-12-11 | 0.32 | Sectie 5.9: S3 (step 27d) en S4 (step 27e) op de generieke groepspagina, ja/nee voor S3-2_06 en S4-2_04, conditionele datapunten optioneel, hele topic weglaten via phase-in | Claude + Thimo |
