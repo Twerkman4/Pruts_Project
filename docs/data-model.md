@@ -96,7 +96,7 @@ The ESRS datapoints are not stored in the database. They are read from `referenc
 
 | Table | What it is | Key fields |
 | --- | --- | --- |
-| DisclosureSection | The group's disclosures of one topic (E1 to E5) for one period; each topic has its own lock and approval | group, period, topic (E1 to E5), reference sha256, start questions (transition plan, fossil CapEx, scenario analysis), phase-in category (information only), explanations when there are no policies / actions / targets, status (draft / approved), approved by/at, approval record (full content), reopened by/at, reason |
+| DisclosureSection | The group's disclosures of one topic (E1 to E5, S1) for one period; each topic has its own lock and approval | group, period, topic (E1 to E5, S1), reference sha256, start questions (transition plan, fossil CapEx, scenario analysis; S1: non-employees connected to material IROs, all employees paid an adequate wage), phase-in category (information only), explanations when there are no policies / actions / targets, status (draft / approved), approved by/at, approval record (full content), reopened by/at, reason |
 | NarrativeAnswer | Answer to one datapoint, or one part of it | section, datapoint id, part (for example coal or short), text, amount (EUR), year, not applicable, reason, updated by/at |
 | WaterStressSite | E3 only: the group admin's mark that a site is in an area with water stress, per E3 section | section, site, in area (yes/no), basis, updated by/at |
 | KeyMaterial | A key material of the group in the E5 section of a period (E5 paragraph 13 a; UD6). Made by the group admin; locked with the E5 approval | section, name (unique per section), description, critical or strategic raw materials it contains, updated by/at |

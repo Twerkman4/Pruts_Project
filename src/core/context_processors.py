@@ -122,6 +122,7 @@ def layout(request):
                     + [_link("nav.e1_other", reverse("esrs:answers", args=[group.id, "E1"]), path), _topic_link(group, "E1", path)]})
         # The other topics in ESRS order (SPEC 8). A material topic of E2 to E5 has its group disclosures first
         # (policies, actions, targets; step 22); every topic shows its datapoints and phase-ins (SPEC 5.6).
+        from disclosures.structure import TOPICS
         from esrs.catalogue import load
 
         material = _material_topics(context["layout_period"])
@@ -129,13 +130,15 @@ def layout(request):
             if topic["code"] in ("ESRS2", "E1"):
                 continue
             topic_links = [_topic_link(group, topic["code"], path)]
-            if topic["code"] in material:
+            if topic["code"] in material and topic["code"] in TOPICS:
                 topic_links.insert(0, _link(f'nav.disclosures.{topic["code"]}', reverse("disclosures:overview", args=[group.id, topic["code"]]), path))
                 if topic["code"] == "E3":  # water metrics of the group (E3-4, step 23)
                     topic_links.insert(1, _link("nav.water", reverse("calculations:water_group", args=[group.id]), path))
                 if topic["code"] == "E5":  # waste metrics of the group (E5-5, step 24)
                     topic_links.insert(1, _link("nav.waste", reverse("calculations:waste_group", args=[group.id]), path))
                     topic_links.insert(2, _link("nav.materials", reverse("calculations:materials_group", args=[group.id]), path))
+                if topic["code"] == "S1":  # own workforce metrics of the group (S1-5 to S1-7, step 27)
+                    topic_links.insert(1, _link("nav.workforce", reverse("calculations:workforce_group", args=[group.id]), path))
             nav.append({"section_text": f'{topic["standard"]} {topic["title"]}', "links": topic_links})
         nav.append({"section": "nav.section.approval", "links": [links["review"]]})
         context["layout_steps_factory"] = lambda: _steps(group, path)
@@ -164,6 +167,8 @@ def layout(request):
                 if any(t == "E5" for t, _ in grids):
                     links.append(_link("nav.entity_waste", reverse("calculations:waste_entity", args=[e.id]), path, sub=True))
                     links.append(_link("nav.entity_materials", reverse("calculations:materials_entity", args=[e.id]), path, sub=True))
+                if any(t == "S1" for t, _ in grids):
+                    links.append(_link("nav.entity_workforce", reverse("calculations:workforce_entity", args=[e.id]), path, sub=True))
         nav.append({"section": "nav.section.entities", "links": links, "toggle": has_group_role, "showing": user.show_entities})
     admin_links = []
     if decide(user, Action.MANAGE_USERS, group):
@@ -187,12 +192,14 @@ def _topic_link(group, code, path):
 
 
 def _material_topics(period):
-    """The topics E2 to E5 that are material in the approved DMA of the period (only those appear; SPEC 5.6)."""
+    """The topics after E1 with group disclosures in the tool (E2 to E5, S1) that are material in the approved DMA of
+    the period (only those appear; SPEC 5.6)."""
     if period is None:
         return set()
     from disclosures.services import topic_status
+    from disclosures.structure import TOPICS
 
-    return {t for t in ("E2", "E3", "E4", "E5") if topic_status(period, t).material}
+    return {t for t in TOPICS if t != "E1" and topic_status(period, t).material}
 
 
 def _grid_urls(entity):

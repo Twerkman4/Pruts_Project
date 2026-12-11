@@ -1,0 +1,207 @@
+{
+  "_comment": "Fictional test data for step 27 (own workforce, ESRS S1-5 to S1-7). Counts per entity, never data of a person. Expected values calculated by hand. Entity A (NL): employees 40+22+0+0+5+3+0+0 = 70; permanent 62, temporary 8; turnover = 4 / ((58 + 62) / 2) x 100 = 4 / 60 x 100 = 6.666.. -> 6.7; collective bargaining 55 / 70 x 100 = 78.571.. -> 78.6; workers' representatives 60 / 70 x 100 = 85.714.. -> 85.7. Entity B (DE): employees 30+15+0+1+2+2+0+0 = 50; permanent 46, temporary 4; turnover = 6 / ((44 + 46) / 2) x 100 = 6 / 45 x 100 = 13.333.. -> 13.3; bargaining 50 / 50 = 100.0; representatives 0 / 50 = 0.0. Group: employees 120 (male 77, female 42, other 0, not reported 1); permanent 108, temporary 12; non-guaranteed hours 3; turnover = (4 + 6) / (60 + 45) x 100 = 9.523.. -> 9.5 (counts added first, then divided; the average of 6.7 and 13.3 would be 10.0); bargaining 105 / 120 = 87.5; representatives 60 / 120 = 50.0. Countries: NL 70 and DE 50 both have 50 or more employees, so both are shown under S1-5 (b). Non-employees (only when the group switches S1_5 on): A 8, B 2, group 10.",
+  "answers": [
+    {
+      "entity": "A",
+      "q": "S1_1",
+      "kind": "male.permanent",
+      "value": "40"
+    },
+    {
+      "entity": "A",
+      "q": "S1_1",
+      "kind": "female.permanent",
+      "value": "22"
+    },
+    {
+      "entity": "A",
+      "q": "S1_1",
+      "kind": "other.permanent",
+      "value": "0"
+    },
+    {
+      "entity": "A",
+      "q": "S1_1",
+      "kind": "not_reported.permanent",
+      "value": "0"
+    },
+    {
+      "entity": "A",
+      "q": "S1_1",
+      "kind": "male.temporary",
+      "value": "5"
+    },
+    {
+      "entity": "A",
+      "q": "S1_1",
+      "kind": "female.temporary",
+      "value": "3"
+    },
+    {
+      "entity": "A",
+      "q": "S1_1",
+      "kind": "other.temporary",
+      "value": "0"
+    },
+    {
+      "entity": "A",
+      "q": "S1_1",
+      "kind": "not_reported.temporary",
+      "value": "0"
+    },
+    {
+      "entity": "A",
+      "q": "S1_2",
+      "value": "3"
+    },
+    {
+      "entity": "A",
+      "q": "S1_3",
+      "value": "58"
+    },
+    {
+      "entity": "A",
+      "q": "S1_4",
+      "value": "4"
+    },
+    {
+      "entity": "A",
+      "q": "S1_6",
+      "value": "55"
+    },
+    {
+      "entity": "A",
+      "q": "S1_7",
+      "value": "60"
+    },
+    {
+      "entity": "B",
+      "q": "S1_1",
+      "kind": "male.permanent",
+      "value": "30"
+    },
+    {
+      "entity": "B",
+      "q": "S1_1",
+      "kind": "female.permanent",
+      "value": "15"
+    },
+    {
+      "entity": "B",
+      "q": "S1_1",
+      "kind": "other.permanent",
+      "value": "0"
+    },
+    {
+      "entity": "B",
+      "q": "S1_1",
+      "kind": "not_reported.permanent",
+      "value": "1"
+    },
+    {
+      "entity": "B",
+      "q": "S1_1",
+      "kind": "male.temporary",
+      "value": "2"
+    },
+    {
+      "entity": "B",
+      "q": "S1_1",
+      "kind": "female.temporary",
+      "value": "2"
+    },
+    {
+      "entity": "B",
+      "q": "S1_1",
+      "kind": "other.temporary",
+      "value": "0"
+    },
+    {
+      "entity": "B",
+      "q": "S1_1",
+      "kind": "not_reported.temporary",
+      "value": "0"
+    },
+    {
+      "entity": "B",
+      "q": "S1_2",
+      "value": "0"
+    },
+    {
+      "entity": "B",
+      "q": "S1_3",
+      "value": "44"
+    },
+    {
+      "entity": "B",
+      "q": "S1_4",
+      "value": "6"
+    },
+    {
+      "entity": "B",
+      "q": "S1_6",
+      "value": "50"
+    },
+    {
+      "entity": "B",
+      "q": "S1_7",
+      "value": "0"
+    }
+  ],
+  "non_employees": [
+    {
+      "entity": "A",
+      "value": "8"
+    },
+    {
+      "entity": "B",
+      "value": "2"
+    }
+  ],
+  "expected": {
+    "A": {
+      "employees": "70",
+      "permanent": "62",
+      "temporary": "8",
+      "non_guaranteed": "3",
+      "turnover": "6.7",
+      "bargaining": "78.6",
+      "representatives": "85.7"
+    },
+    "B": {
+      "employees": "50",
+      "permanent": "46",
+      "temporary": "4",
+      "non_guaranteed": "0",
+      "turnover": "13.3",
+      "bargaining": "100.0",
+      "representatives": "0.0"
+    },
+    "group": {
+      "employees": "120",
+      "permanent": "108",
+      "temporary": "12",
+      "non_guaranteed": "3",
+      "turnover": "9.5",
+      "bargaining": "87.5",
+      "representatives": "50.0",
+      "genders": {
+        "male": "77",
+        "female": "42",
+        "other": "0",
+        "not_reported": "1"
+      },
+      "non_employees": "10"
+    },
+    "countries": [
+      [
+        "NL",
+        "70"
+      ],
+      [
+        "DE",
+        "50"
+      ]
+    ]
+  }
+}

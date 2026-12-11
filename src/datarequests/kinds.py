@@ -36,7 +36,9 @@ def material_id(part):
 def keys_of(question, request) -> list:
     """The kind keys of a question in a data request: from the catalogue, or from the group's list."""
     if not is_from_group_list(question):
-        return [k["key"] for k in question.kinds]
+        from .conditions import kind_allowed
+
+        return [k["key"] for k in question.kinds if kind_allowed(k["key"], request)]
     from disclosures.models import KeyMaterial
 
     ids = KeyMaterial.objects.filter(section__period_id=request.period_id, section__topic_code="E5").values_list("id", flat=True)

@@ -1,0 +1,43 @@
+"""Questions and kinds that the group switches on with a start question in its disclosures (steps 27 and 27b). A choice
+of the tool.
+
+- S1_5 (non-employees, ESRS S1-6) and the kind 'non_employee' of S1_12, S1_13, S1_15 and S1_16 (S1-13) are only asked
+  when the group says that non-employees in its own workforce are connected to material impacts, risks or opportunities
+  (S1 AR 12).
+- S1_8 (employees paid below the adequate wage benchmark, S1-9 paragraph 29) is only asked when the group says that
+  not all employees are paid an adequate wage (S1 AR 18).
+
+Until the group gives the answer that switches a question or kind on, entities do not see it, and it does not count for
+completeness."""
+
+NON_EMPLOYEES = ("S1", "non_employees_material", True)
+NOT_ALL_ADEQUATE = ("S1", "all_paid_adequate_wage", False)
+
+# question key -> (topic, switch on the group's disclosure section of that topic, value that switches it on)
+CONDITIONS = {"S1_5": NON_EMPLOYEES, "S1_8": NOT_ALL_ADEQUATE}
+# part of a kind key -> the same; a kind with this part is only asked when the condition holds
+KIND_CONDITIONS = {"non_employee": NON_EMPLOYEES}
+
+
+def _holds(condition, request) -> bool:
+    from disclosures.models import DisclosureSection
+
+    topic, switch, value = condition
+    section = DisclosureSection.objects.filter(period_id=request.period_id, topic_code=topic).first()
+    return section is not None and getattr(section, switch) is value
+
+
+def condition_met(question, request) -> bool:
+    found = CONDITIONS.get(question.key)
+    return found is None or _holds(found, request)
+
+
+def kind_allowed(kind_key, request, _cache=None) -> bool:
+    """False when a part of the kind is switched off by the group (KIND_CONDITIONS)."""
+    from .kinds import parts
+
+    for part in parts(kind_key):
+        condition = KIND_CONDITIONS.get(part)
+        if condition is not None and not _holds(condition, request):
+            return False
+    return True

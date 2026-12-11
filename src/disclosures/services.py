@@ -203,7 +203,7 @@ def save_answer(actor, section, datapoint_id, part="", *, text="", amount=None, 
     ask = _ask(datapoint_id, section.topic_code)
     if ask.kind == structure.CLASSIFICATION:
         raise DisclosureError("disclosures.error.invalid")
-    if (ask.parts and part not in ask.parts) or (not ask.parts and part):
+    if part not in structure.parts_of(ask, section):
         raise DisclosureError("disclosures.error.invalid")
     text, reason = (text or "").strip(), (reason or "").strip()
     if not_applicable:
@@ -212,10 +212,12 @@ def save_answer(actor, section, datapoint_id, part="", *, text="", amount=None, 
         text, amount, year = "", None, None
     else:
         reason = ""
-        if ask.kind == structure.AMOUNT:
+        if ask.kind in (structure.AMOUNT, structure.COUNT):
             text, year = "", None
             if amount is not None and amount < 0:
                 raise DisclosureError("disclosures.error.negative")
+            if ask.kind == structure.COUNT and amount is not None and amount != amount.to_integral_value():
+                raise DisclosureError("disclosures.error.whole_number")
         elif ask.kind == structure.YEAR:
             text, amount = "", None
             if year is not None and not 1990 <= year <= 2100:
@@ -246,7 +248,7 @@ def answer_is_given(answer, ask):
         return False
     if answer.not_applicable:
         return True
-    if ask.kind == structure.AMOUNT:
+    if ask.kind in (structure.AMOUNT, structure.COUNT):
         return answer.amount is not None
     if ask.kind == structure.YEAR:
         return answer.year is not None
@@ -732,7 +734,7 @@ def problems(section):
                 if any(r.pk not in classified for r in status.risks):
                     out.append(("disclosures.problem.risks_unclassified", ask.datapoint_id))
                 continue
-            for part in ask.parts or ("",):
+            for part in structure.parts_of(ask, section):
                 if not answer_is_given(answers.get((ask.datapoint_id, part)), ask):
                     out.append(("disclosures.problem.datapoint_open", ask.datapoint_id + (f" ({part})" if part else "")))
     from esrs.services import group_problems

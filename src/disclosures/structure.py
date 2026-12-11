@@ -6,6 +6,7 @@ The ESRS text, names, data types and phase-ins come from the reference file (ref
 from dataclasses import dataclass, field
 
 TEXT, AMOUNT, YEAR, YES_NO, CLASSIFICATION = "text", "amount", "year", "yes_no", "classification"
+COUNT = "count"  # a whole number of people, stored in the amount (S1-8, step 27b)
 
 PLAN, CAPEX, SCENARIO = "has_transition_plan", "has_fossil_capex", "uses_scenario_analysis"
 SWITCHES = [PLAN, CAPEX, SCENARIO]
@@ -18,6 +19,8 @@ class Ask:
     parts: tuple = ()
     when: tuple = ()  # pairs of (switch, value) that must all hold
     optional: bool = False
+    sub_topics: tuple = ()  # only asked when one of these sub-topics is material (S1, step 27b); empty: always
+    per_country: bool = False  # one part per country of the group's entities (S1-10, step 27b)
 
 
 @dataclass(frozen=True)
@@ -119,24 +122,52 @@ NO_TARGETS = "ESRS26_GDR-T_11"
 
 
 def all_referenced_ids():
-    ids = {a.datapoint_id for n in (NARRATIVE, E3_NARRATIVE, E5_NARRATIVE) for r in n.values() for a in r.asks} | {WATER_STRESS_ACTIONS}
+    ids = {a.datapoint_id for n in TOPIC_NARRATIVE.values() for r in n.values() for a in r.asks} | {WATER_STRESS_ACTIONS}
     ids |= set(POLICY_FIELDS.values()) | set(ACTION_FIELDS.values()) | set(TARGET_FIELDS.values())
     ids |= set(VALUE_DATAPOINTS) | {NO_POLICIES, NO_TARGETS}
+    ids |= set(SWITCH_DATAPOINTS.values())
     return ids
 
 
+def material_sub_topics(section) -> set:
+    """Codes of the material sub-topics of the section's topic; kept on the section object for one request."""
+    codes = getattr(section, "_material_sub_topics", None)
+    if codes is None:
+        from .services import topic_status
+
+        codes = {st.code for st in topic_status(section.period, section.topic_code).sub_topics}
+        section._material_sub_topics = codes
+    return codes
+
+
+def _sub_topics_hold(needed, section):
+    return not needed or bool(set(needed) & material_sub_topics(section))
+
+
 def applies(ask, section):
-    return all(getattr(section, switch) is value for switch, value in ask.when)
+    return all(getattr(section, switch) is value for switch, value in ask.when) and _sub_topics_hold(ask.sub_topics, section)
 
 
 def switch_applies(switch, section):
     need = SWITCH_NEEDS.get(switch)
-    return need is None or getattr(section, need[0]) is need[1]
+    if need is not None and getattr(section, need[0]) is not need[1]:
+        return False
+    return _sub_topics_hold(SWITCH_SUB_TOPICS.get(switch, ()), section)
+
+
+def parts_of(ask, section):
+    """The parts of an ask: fixed, or the countries of the group's active entities (per_country). ("",) for none."""
+    if ask.per_country:
+        from tenancy.models import Entity
+
+        countries = Entity.objects.filter(group_id=section.period.group_id, is_active=True).values_list("country", flat=True)
+        return tuple(sorted(set(countries))) or ("",)
+    return ask.parts or ("",)
 
 
 # Per topic (step 22): the narrative requirements and start questions of each topic. Policies, actions and targets
 # (GDR-P, GDR-A, GDR-T) are the same screens for every topic. E2 to E5 get their own asks in their own steps.
-TOPICS = ("E1", "E2", "E3", "E4", "E5")
+TOPICS = ("E1", "E2", "E3", "E4", "E5", "S1")
 # E3 (step 23): paragraph 11, only a yes/no; paragraph 13 is a mark per action (Action.related_to_water_stress).
 E3_NARRATIVE = {"E3-1": NarrativeRequirement(code="E3-1", asks=(Ask("ESRS26_E3-1_01", kind=YES_NO),))}
 WATER_STRESS_ACTIONS = "ESRS26_E3-2_01"
@@ -148,8 +179,52 @@ E5_NARRATIVE = {
                                  asks=(Ask("ESRS26_E5-1_01", when=((CIRCULAR_PRINCIPLES, True),)),)),
     "E5-5": NarrativeRequirement(code="E5-5", asks=(Ask("ESRS26_E5-5_05"),)),
 }
-TOPIC_NARRATIVE = {"E1": NARRATIVE, "E3": E3_NARRATIVE, "E5": E5_NARRATIVE}
-TOPIC_SWITCHES = {"E1": SWITCHES, "E5": [CIRCULAR_PRINCIPLES]}
+# S1 (step 27): the group's texts of S1-1 to S1-3, the explanation of S1-5 paragraph 20 (e) and the European Works
+# Council of S1-7 paragraph 25 (b). Datapoints that apply only "if" something is the case (S1-2_02, S1-2_03, S1-5_07) are
+# optional. The counts of S1-5 to S1-7 come from the entities (questions S1_1 to S1_7).
+NON_EMPLOYEES = "non_employees_material"  # S1 AR 12: switches question S1_5 (S1-6) on for the entities
+ADEQUATE_WAGE = "all_paid_adequate_wage"  # S1-9 / AR 18: "no" switches question S1_8 on for the entities
+TOP_MANAGEMENT_GENDERS = ("male", "female", "other", "not_reported")
+S1_NARRATIVE = {
+    "S1-1": NarrativeRequirement(code="S1-1", asks=(
+        Ask("ESRS26_S1-1_01"),
+        Ask("ESRS26_S1-1_02", kind=YES_NO, parts=("trafficking", "forced_labour", "child_labour")),
+    )),
+    "S1-2": NarrativeRequirement(code="S1-2", asks=(
+        Ask("ESRS26_S1-2_01"),
+        Ask("ESRS26_S1-2_02", optional=True),
+        Ask("ESRS26_S1-2_03", optional=True),
+        Ask("ESRS26_S1-2_04"),
+        Ask("ESRS26_S1-2_05", kind=YES_NO),
+        Ask("ESRS26_S1-2_06"),
+    )),
+    "S1-3": NarrativeRequirement(code="S1-3", asks=(Ask("ESRS26_S1-3_01"), Ask("ESRS26_S1-3_02"))),
+    "S1-5": NarrativeRequirement(code="S1-5", switches=(NON_EMPLOYEES,), asks=(Ask("ESRS26_S1-5_07", optional=True),)),
+    "S1-7": NarrativeRequirement(code="S1-7", asks=(Ask("ESRS26_S1-7_06", kind=YES_NO),)),
+    # Step 27b. S1-8: top management headcount per gender (AR 17); the percentages are calculated. S1-9: the start
+    # question answers S1-9_01; the share of employees below the benchmark comes from the entities (S1_8). S1-10: one
+    # yes/no per country of the entities ("yes" = employees there are not covered). S1-15_02: two amounts, the ratio is
+    # calculated (AR 35). The sub-topics follow the plan (owner decision 11, 10 December 2026).
+    "S1-8": NarrativeRequirement(code="S1-8", asks=(
+        Ask("ESRS26_S1-8_01", kind=COUNT, parts=TOP_MANAGEMENT_GENDERS, sub_topics=("S1.5",)),
+    )),
+    "S1-9": NarrativeRequirement(code="S1-9", switches=(ADEQUATE_WAGE,), asks=(
+        Ask("ESRS26_S1-9_02", sub_topics=("S1.1",)),
+    )),
+    "S1-10": NarrativeRequirement(code="S1-10", asks=tuple(
+        Ask(f"ESRS26_S1-10_0{n}", kind=YES_NO, per_country=True, sub_topics=("S1.1",)) for n in range(1, 5)
+    )),
+    "S1-15": NarrativeRequirement(code="S1-15", asks=(
+        Ask("ESRS26_S1-15_02", kind=AMOUNT, parts=("highest", "median"), sub_topics=("S1.1",)),
+    )),
+}
+TOPIC_NARRATIVE = {"E1": NARRATIVE, "E3": E3_NARRATIVE, "E5": E5_NARRATIVE, "S1": S1_NARRATIVE}
+TOPIC_SWITCHES = {"E1": SWITCHES, "E5": [CIRCULAR_PRINCIPLES], "S1": [NON_EMPLOYEES, ADEQUATE_WAGE]}
+# Start questions that are themselves the answer to a datapoint (step 27b)
+SWITCH_DATAPOINTS = {ADEQUATE_WAGE: "ESRS26_S1-9_01"}
+# Start questions that are only asked when one of these sub-topics is material (step 27b)
+SWITCH_SUB_TOPICS = {ADEQUATE_WAGE: ("S1.1",)}
+ALL_SWITCHES = [s for switches in TOPIC_SWITCHES.values() for s in switches]
 
 
 def narrative_for(topic):

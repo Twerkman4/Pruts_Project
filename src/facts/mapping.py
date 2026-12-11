@@ -20,14 +20,42 @@ QUESTION_DATAPOINT = {
     "E5_1": "ESRS26_E5-5_06",  # waste per hazardousness and treatment -> total waste (step 24)
     "E5_2": "ESRS26_E5-5_10",  # radioactive waste
     "E5_3": "ESRS26_E5-4_03",  # weight per key material; the secondary part goes to E5-4_04 (MATERIAL_PART_DATAPOINT)
+    # Own workforce (step 27): counts per entity. S1_1 goes to S1-5_03 or S1-5_04 by contract (QUESTION_KIND_DATAPOINT).
+    "S1_2": "ESRS26_S1-5_05",  # non-guaranteed hours employees
+    "S1_3": "ESRS26_S1-5_06",  # permanent employees at the start -> rate of turnover
+    "S1_4": "ESRS26_S1-5_06",  # permanent employees who left -> rate of turnover
+    "S1_5": "ESRS26_S1-6_01",  # non-employees
+    "S1_6": "ESRS26_S1-7_01",  # employees covered by collective bargaining -> coverage
+    "S1_7": "ESRS26_S1-7_05",  # employees at sites with workers' representatives -> coverage
+    # Own workforce part 2 (step 27b): counts, hours and amounts per entity; the tool calculates the percentages.
+    "S1_8": "ESRS26_S1-9_03",  # employees below the adequate wage benchmark -> share
+    "S1_9": "ESRS26_S1-11_01",  # employees with disabilities -> share
+    "S1_10": "ESRS26_S1-12_01",  # employees with a performance and career development review -> share
+    "S1_11": "ESRS26_S1-12_02",  # training hours -> hours per employee
+    "S1_12": "ESRS26_S1-13_01",  # people covered by the health and safety management system -> coverage
+    "S1_13": "ESRS26_S1-13_02",  # fatalities from work-related accidents
+    "S1_14": "ESRS26_S1-13_03",  # fatalities from work-related ill health
+    "S1_15": "ESRS26_S1-13_04",  # recordable work-related accidents
+    "S1_16": "ESRS26_S1-13_05",  # hours worked -> rate of recordable work-related accidents
+    "S1_17": "ESRS26_S1-13_06",  # cases of recordable work-related ill health
+    "S1_18": "ESRS26_S1-13_07",  # days lost
+    "S1_19": "ESRS26_S1-14_01",  # employees entitled to family-related leave -> share
+    "S1_20": "ESRS26_S1-15_01",  # gross pay and paid hours per gender -> gender pay gap
+    "S1_21": "ESRS26_S1-16_01",  # incidents of discrimination
+    "S1_22": "ESRS26_S1-16_02",  # human rights incidents
+    "S1_23": "ESRS26_S1-16_03",  # fines, penalties and compensation (local currency)
 }
 # Questions with combined kinds: the user-defined dimension of each part of the kind, in order (SPEC 5.7).
-QUESTION_KIND_DIMENSIONS = {"E5_1": ("ud2", "ud7")}  # hazardousness, waste treatment
+QUESTION_KIND_DIMENSIONS = {"E5_1": ("ud2", "ud7"), "S1_1": ("ud1", "ud2"), "S1_12": ("ud2",), "S1_13": ("ud2",),
+                            "S1_15": ("ud2",), "S1_16": ("ud2",), "S1_20": ("ud1",)}  # worker type; gender (step 27b)  # hazardousness, waste treatment; gender, contract
 # Weight per key material (E5_3, step 24b): the second part of the kind gives the datapoint; UD6 is the key material.
 MATERIAL_PART_DATAPOINT = {"total": "ESRS26_E5-4_03", "secondary": "ESRS26_E5-4_04"}
 QUESTION_KIND_DATAPOINT = {
     ("E1_4", "heating_oil"): "ESRS26_E1-7_06", ("E1_4", "lpg"): "ESRS26_E1-7_06", ("E1_4", "diesel"): "ESRS26_E1-7_06",
     ("E1_7", "ev_electricity"): "ESRS26_E1-7_01",
+    # Employees by gender and contract (S1_1, step 27): permanent -> S1-5_03, temporary -> S1-5_04.
+    **{("S1_1", f"{g}.{c}"): d for g in ("male", "female", "other", "not_reported")
+       for c, d in (("permanent", "ESRS26_S1-5_03"), ("temporary", "ESRS26_S1-5_04"))},
 }
 # Energy carrier (UD1) of each question; kinds of E1_4 and E1_7 are carriers themselves.
 QUESTION_CARRIER = {"E1_1": "electricity", "E1_2": "electricity", "E1_3": "natural_gas", "E1_5": "heat", "E1_6": "own_generation",
@@ -56,8 +84,8 @@ def question_datapoint(key, kind=""):
 
 
 def all_datapoints():
-    from calculations import materials, waste, water
+    from calculations import materials, waste, water, workforce, working_conditions
     from calculations.energy_mix import DATAPOINTS
 
     ids = set(QUESTION_DATAPOINT.values()) | set(QUESTION_KIND_DATAPOINT.values()) | {SPEND_DATAPOINT, ENERGY_DATAPOINT}
-    return ids | {d for d, _ in EMISSION_DATAPOINT.values()} | set(DATAPOINTS.values()) | set(water.DATAPOINTS.values()) | set(waste.DATAPOINTS.values()) | set(materials.DATAPOINTS.values()) | set(materials.PRODUCT_DATAPOINTS.values())
+    return ids | {d for d, _ in EMISSION_DATAPOINT.values()} | set(DATAPOINTS.values()) | set(water.DATAPOINTS.values()) | set(waste.DATAPOINTS.values()) | set(materials.DATAPOINTS.values()) | set(materials.PRODUCT_DATAPOINTS.values()) | set(workforce.DATAPOINTS.values()) | set(working_conditions.DATAPOINTS.values())

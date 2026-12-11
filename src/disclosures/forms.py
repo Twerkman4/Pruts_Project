@@ -20,7 +20,7 @@ def _enum(enum, prefix, blank=False):
 
 class SwitchForm(TextLabelsMixin, forms.Form):
     text_prefix = "form.disclosures_switch"
-    switch = forms.ChoiceField(choices=[(s, s) for s in structure.SWITCHES], widget=forms.HiddenInput)
+    switch = forms.ChoiceField(choices=[(s, s) for s in structure.ALL_SWITCHES], widget=forms.HiddenInput)
     value = forms.ChoiceField()
 
     def __init__(self, *args, **kwargs):
@@ -64,11 +64,17 @@ class NarrativeForm(forms.Form):
                 self.rows.append({"ask": ask, "dp": dp, "kind": ask.kind, "parts": [{"fields": [f"risk__{i.pk}" for i in risks]}]})
                 continue
             parts = []
-            for part in ask.parts or ("",):
+            for part in structure.parts_of(ask, section):
                 prefix = f"{ask.datapoint_id}__{part}"
                 answer = answers.get((ask.datapoint_id, part))
-                label = t(f"disclosures.part.{part}") if part else t("disclosures.answer.label")
-                if ask.kind == structure.AMOUNT:
+                if ask.per_country and part:
+                    label = t("disclosures.part.country", country=part)
+                else:
+                    label = t(f"disclosures.part.{part}") if part else t("disclosures.answer.label")
+                if ask.kind == structure.COUNT:
+                    field = forms.IntegerField(required=False, min_value=0, label=f"{label} ({t('unit.persons')})")
+                    initial = int(answer.amount) if answer and answer.amount is not None else None
+                elif ask.kind == structure.AMOUNT:
                     field = NotationDecimalField(required=False, max_digits=20, decimal_places=2, min_value=0, label=f"{label} ({t('disclosures.unit.eur')})")
                     initial = answer.amount if answer else None
                 elif ask.kind == structure.YEAR:
