@@ -1,0 +1,131 @@
+{
+ "_comment": "Fictional test data for step 28b (business conduct, ESRS G1-4 to G1-6). Counts and amounts per entity. Entity A is in NL, entity B in DE; both use EUR. Expected values calculated by hand: amounts to cents, the percentage rounded half up to 0.1. Convictions and sanctions: A 1, B 0, group 1. Fines: A 20000.00, B 0.00, group 20000.00 EUR. Political contributions: A 1500 (political party) + 0 (elected representative) + 2500 (intermediary) = 4000.00, B 0 + 500 + 0 = 500.00, group 4500.00 EUR; per type for the group: party 1500.00, representative 500.00, intermediary 2500.00; per country: NL 4000.00, DE 500.00. Invoices within standard terms: A 3600/4000 = 90.0, B 1100/1500 = 73.333 -> 73.3, group (3600 + 1100)/(4000 + 1500) = 4700/5500 = 85.454 -> 85.5 (not the average of the entities, 81.65). Open legal proceedings: A 1, B 0, group 1. With B in GBP (Cornerstone 2026: GBP 0.74283, EUR 0.85878 per USD): B contributions 500/0.74283 x 0.85878 = 578.046 -> 578.05 EUR; group 4000 + 578.046 = 4578.046 -> 4578.05 EUR.",
+ "answers": [
+  {
+   "entity": "A",
+   "q": "G1_1",
+   "value": "1"
+  },
+  {
+   "entity": "A",
+   "q": "G1_2",
+   "value": "20000"
+  },
+  {
+   "entity": "A",
+   "q": "G1_3",
+   "kind": "political_party",
+   "value": "1500"
+  },
+  {
+   "entity": "A",
+   "q": "G1_3",
+   "kind": "elected_representative",
+   "value": "0"
+  },
+  {
+   "entity": "A",
+   "q": "G1_3",
+   "kind": "intermediary",
+   "value": "2500"
+  },
+  {
+   "entity": "A",
+   "q": "G1_4",
+   "kind": "all_invoices",
+   "value": "4000"
+  },
+  {
+   "entity": "A",
+   "q": "G1_4",
+   "kind": "within_terms",
+   "value": "3600"
+  },
+  {
+   "entity": "A",
+   "q": "G1_5",
+   "value": "1"
+  },
+  {
+   "entity": "B",
+   "q": "G1_1",
+   "value": "0"
+  },
+  {
+   "entity": "B",
+   "q": "G1_2",
+   "value": "0"
+  },
+  {
+   "entity": "B",
+   "q": "G1_3",
+   "kind": "political_party",
+   "value": "0"
+  },
+  {
+   "entity": "B",
+   "q": "G1_3",
+   "kind": "elected_representative",
+   "value": "500"
+  },
+  {
+   "entity": "B",
+   "q": "G1_3",
+   "kind": "intermediary",
+   "value": "0"
+  },
+  {
+   "entity": "B",
+   "q": "G1_4",
+   "kind": "all_invoices",
+   "value": "1500"
+  },
+  {
+   "entity": "B",
+   "q": "G1_4",
+   "kind": "within_terms",
+   "value": "1100"
+  },
+  {
+   "entity": "B",
+   "q": "G1_5",
+   "value": "0"
+  }
+ ],
+ "expected": {
+  "A": {
+   "convictions": "1",
+   "fines": "20000.00",
+   "contributions": "4000.00",
+   "within_terms": "90.0",
+   "proceedings": "1"
+  },
+  "B": {
+   "convictions": "0",
+   "fines": "0.00",
+   "contributions": "500.00",
+   "within_terms": "73.3",
+   "proceedings": "0"
+  },
+  "group": {
+   "convictions": "1",
+   "fines": "20000.00",
+   "contributions": "4500.00",
+   "within_terms": "85.5",
+   "proceedings": "1",
+   "recipients": {
+    "political_party": "1500.00",
+    "elected_representative": "500.00",
+    "intermediary": "2500.00"
+   },
+   "countries": {
+    "DE": "500.00",
+    "NL": "4000.00"
+   }
+  },
+  "group_gbp": {
+   "contributions": "4578.05",
+   "contributions_b": "578.05"
+  }
+ }
+}

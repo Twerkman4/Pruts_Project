@@ -16,4 +16,6 @@ urlpatterns = [
     path("entity/<int:entity_id>/key-materials/", views.materials_entity, name="materials_entity"),
     path("group/<int:group_id>/workforce/", views.workforce_group, name="workforce_group"),
     path("entity/<int:entity_id>/workforce/", views.workforce_entity, name="workforce_entity"),
+    path("group/<int:group_id>/business-conduct/", views.conduct_group, name="conduct_group"),
+    path("entity/<int:entity_id>/business-conduct/", views.conduct_entity, name="conduct_entity"),
 ]

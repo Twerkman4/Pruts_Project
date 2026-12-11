@@ -487,3 +487,32 @@ def key_products(request, group_id, period_id, topic="E5"):
         "group": group, "period": period, "section": section, "rows": rows,
         "paragraphs": _paragraphs(reference.for_period(period), ["E5.15"]), **rights,
     })
+
+
+def supplier_categories(request, group_id, period_id, topic="G1"):
+    """G1 only: the group admin lists the main categories of suppliers with the standard payment terms in days and,
+    when different, the terms for SME suppliers (G1 paragraph 18 (a), step 28a)."""
+    if topic != services.BUSINESS_CONDUCT:
+        raise Http404
+    group, period, section = _section_or_404(request, group_id, period_id, topic=topic)
+    rights = _rights(request.user, group, period, topic)
+    if request.method == "POST":
+        require(request.user, Do.EDIT_DISCLOSURE, group, period, topic=topic)
+        category = None
+        if request.POST.get("category"):
+            category = get_object_or_404(section.supplier_categories, pk=request.POST.get("category"))
+        try:
+            if request.POST.get("delete") and category is not None:
+                services.delete_supplier_category(request.user, section, category)
+            else:
+                services.save_supplier_category(request.user, section, request.POST.get("name", ""),
+                                                request.POST.get("standard_days", ""), request.POST.get("sme_days", ""),
+                                                category=category)
+            messages.success(request, t("disclosures.saved"))
+        except services.DisclosureError as exc:
+            _error(request, exc)
+        return redirect("disclosures:supplier_categories", group_id=group.id, period_id=period.id, topic=topic)
+    return render(request, "disclosures/supplier_categories.html", {
+        "group": group, "period": period, "section": section, "categories": section.supplier_categories.all(),
+        "paragraphs": _paragraphs(reference.for_period(period), ["G1.18"]), **rights,
+    })

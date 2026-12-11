@@ -10,6 +10,7 @@ from core import numbers
 from core.texts import t
 from tenancy.models import Entity, ReportingGroup
 
+from . import business_conduct as conduct
 from . import consolidation, energy_mix, materials, services, waste, water, workforce
 from . import working_conditions as conditions
 from .models import CalculationRun
@@ -401,3 +402,51 @@ def workforce_entity(request, entity_id):
     context, _ = _workforce_context([entity], current_period(entity.group))
     context["entity"] = entity
     return render(request, "calculations/workforce_entity.html", context)
+
+
+def _conduct_summary(t_):
+    """One row of the business conduct overview (G1-4, G1-5, G1-6), formatted for showing only."""
+    return {"convictions": _count(t_.total("convictions")), "fines": _dash(t_.fines(), 2),
+            "contributions": _dash(t_.contributions(), 2), "within_terms": _dash(t_.within_terms(), 1),
+            "proceedings": _count(t_.total("proceedings"))}
+
+
+def _conduct_context(entities_qs, period):
+    from datarequests.services import request_for
+
+    data_request = request_for(period) if period else None
+    context = {"period": period, "data_request": data_request, "metrics": list(conduct.DATAPOINTS),
+               "datapoints": conduct.DATAPOINTS, "recipients": conduct.RECIPIENTS}
+    rows = conduct.entities(data_request, entities_qs, period) if data_request else []
+    if data_request:
+        total = conduct.totals(rows)
+        context.update({
+            "total": _conduct_summary(total),
+            "recipient_totals": [_dash(total.contributions(x), 2) for x in conduct.RECIPIENTS],
+            "countries": [{"country": c["country"], "total": _dash(c["total"], 2),
+                           "recipients": [_dash(c["recipients"][x], 2) for x in conduct.RECIPIENTS]}
+                          for c in total.contributions_by_country()],
+            "invoices": {"all": _count(total.invoices(conduct.ALL_INVOICES)), "within": _count(total.invoices(conduct.WITHIN_TERMS))},
+            "incomplete": total.incomplete, "errors": total.errors,
+        })
+    return context, rows
+
+
+def conduct_group(request, group_id):
+    """Business conduct metrics of the group (G1-4 to G1-6), per sub-consolidation and entity. Calculated on the fly."""
+    group = get_object_or_404(ReportingGroup, pk=group_id)
+    require(request.user, Action.VIEW_GROUP, group)
+    context, rows = _conduct_context(group.entities.all(), current_period(group))
+    context["group"] = group
+    if context["data_request"]:
+        context["rows"] = [{**r, "values": _conduct_summary(r["totals"])} for r in conduct.per_structure(group, rows)]
+    return render(request, "calculations/business_conduct.html", context)
+
+
+def conduct_entity(request, entity_id):
+    """Business conduct metrics of one entity. An entity user sees only their own entity (server-side check)."""
+    entity = get_object_or_404(Entity.objects.select_related("group"), pk=entity_id)
+    require(request.user, Action.VIEW_ENTITY_DATA, entity)
+    context, _ = _conduct_context([entity], current_period(entity.group))
+    context["entity"] = entity
+    return render(request, "calculations/business_conduct.html", context)

@@ -230,6 +230,26 @@ class KeyProduct(models.Model):
         return self.name
 
 
+class SupplierCategory(models.Model):
+    """ESRS G1 paragraph 18 (a): a main category of suppliers with the group's standard payment terms in days, and the
+    terms for SME suppliers only when they are different. The group admin makes this list in the G1 section
+    (step 28a); it is UD8 'Supplier category'."""
+
+    section = models.ForeignKey(DisclosureSection, on_delete=models.PROTECT, related_name="supplier_categories")
+    name = models.CharField(max_length=100)
+    standard_days = models.PositiveSmallIntegerField()
+    sme_days = models.PositiveSmallIntegerField(null=True, blank=True, help_text="Empty when SMEs have the same terms")
+    updated_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["name", "id"]
+        constraints = [models.UniqueConstraint(fields=["section", "name"], name="unique_supplier_category_name")]
+
+    def __str__(self):
+        return self.name
+
+
 class MetricKind(models.TextChoices):
     ABSOLUTE = "absolute", "Absolute"
     INTENSITY = "intensity", "Intensity"

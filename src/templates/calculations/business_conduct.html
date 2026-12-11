@@ -1,0 +1,34 @@
+{% extends "patterns/workbench.html" %}
+{% block title %}{% t "conduct.title" %}{% endblock %}
+{% block breadcrumbs %}<span class="sep">/</span>{% if entity %}<span>{% t "nav.section.entities" %}</span><span class="sep">/</span><a href="{% url 'submissions:entity_detail' entity.id %}">{{ entity.name }}</a>{% else %}<span>{% t "grid.topic.G1" %}</span>{% endif %}<span class="sep">/</span><span>{% t "conduct.title" %}</span>{% endblock %}
+{% block page_title %}{% t "conduct.title" %}{% endblock %}
+{% block commands %}{% if entity %}<a class="button secondary" href="{% url 'submissions:entity_detail' entity.id %}">{% t "nav.back" %}</a>{% endif %}{% endblock %}
+{% block page_help %}<p class="help">{% t "conduct.help" %}</p>{% endblock %}
+{% block work %}
+{% if not data_request %}
+  <div class="panel">{% t "conduct.no_request" %}</div>
+{% else %}
+<table>
+  <thead><tr>{% if not entity %}<th>{% t "workforce.col.unit" %}</th>{% endif %}{% for m in metrics %}<th>{% t "conduct.metric."|add:m %}</th>{% endfor %}</tr></thead>
+  <tr>{% if not entity %}<td><strong>{{ group.name }}</strong></td>{% endif %}{% for m in metrics %}<td>{% with v=total|get_item:m %}{% if v is None %}–{% else %}{{ v }}{% if m == "within_terms" %} %{% elif m == "fines" or m == "contributions" %} {% t "conditions.unit.eur" %}{% endif %}{% endif %}{% endwith %}</td>{% endfor %}</tr>
+  {% for r in rows %}
+  <tr><td class="depth-{{ r.depth }}">{% if r.unit %}{{ r.unit.name }}{% else %}<a href="{% url 'calculations:conduct_entity' r.entity.id %}">{{ r.entity.name }}</a>{% endif %}</td>
+    {% for m in metrics %}<td>{% with v=r.values|get_item:m %}{% if v is None %}–{% else %}{{ v }}{% if m == "within_terms" %} %{% elif m == "fines" or m == "contributions" %} {% t "conditions.unit.eur" %}{% endif %}{% endif %}{% endwith %}</td>{% endfor %}</tr>
+  {% endfor %}
+  <tr class="helptext">{% if not entity %}<td>{% t "conditions.col.datapoint" %}</td>{% endif %}{% for m in metrics %}<td>{{ datapoints|get_item:m }}</td>{% endfor %}</tr>
+</table>
+<h2>{% t "conduct.contributions_title" %}</h2>
+<table>
+  <thead><tr><th>{% t "workforce.col.country" %}</th>{% for x in recipients %}<th>{% t "kind."|add:x %}</th>{% endfor %}<th>{% t "conduct.col.total" %}</th></tr></thead>
+  {% for c in countries %}
+  <tr><td>{{ c.country }}</td>{% for v in c.recipients %}<td>{{ v|default:"–" }}</td>{% endfor %}<td><strong>{{ c.total|default:"–" }}</strong></td></tr>
+  {% endfor %}
+  <tr><td><strong>{% t "conduct.col.total" %}</strong></td>{% for v in recipient_totals %}<td>{{ v|default:"–" }}</td>{% endfor %}<td><strong>{{ total.contributions|default:"–" }}</strong></td></tr>
+</table>
+<p class="helptext">{% t "conduct.contributions_help" %}</p>
+<h2>{% t "conduct.invoices_title" %}</h2>
+<p>{% t "conduct.invoices_line" all=invoices.all|default:"–" within=invoices.within|default:"–" %}</p>
+{% if errors %}<div class="panel"><p><span class="badge warn">{% t "conduct.errors_title" %}</span></p><ul>{% for e, key in errors %}<li>{{ e.name }}: {% t key %}</li>{% endfor %}</ul></div>{% endif %}
+{% if incomplete %}<div class="panel"><p><span class="badge warn">{% t "conduct.incomplete_title" %}</span></p><ul>{% for e in incomplete %}<li>{{ e.name }}</li>{% endfor %}</ul></div>{% endif %}
+{% endif %}
+{% endblock %}

@@ -74,6 +74,13 @@ CALCULATED = {  # Energy and emissions (E1-7, E1-8): calculated from the data re
     "ESRS26_S1-14_01": "calc",
     "ESRS26_S1-15_01": "calc",
     **{f"ESRS26_S1-16_{n:02d}": "calc" for n in range(1, 4)},
+    # Business conduct (step 28b): counts and amounts from the entities (G1_1 to G1_5); totals in EUR and the
+    # percentage of invoices paid within standard terms by calculations/business_conduct.py
+    "ESRS26_G1-4_01": "calc",
+    "ESRS26_G1-4_02": "calc",
+    "ESRS26_G1-5_01": "calc",
+    "ESRS26_G1-6_04": "calc",
+    "ESRS26_G1-6_05": "calc",
 }
 
 
@@ -110,7 +117,7 @@ def ask_of(datapoint):
 
 # "in accordance with GDR-P/A/T" (E1-4 to E1-6, E2-1 to E2-3, ...): the policies, actions and targets screens of the
 # group disclosures of each topic (step 22)
-COVERED_BY_ITEMS = {f"ESRS26_{topic}.GDR-{x}" for topic in ("E1", "E2", "E3", "E4", "E5", "S1", "S2", "S3", "S4") for x in "PAT"}
+COVERED_BY_ITEMS = {f"ESRS26_{topic}.GDR-{x}" for topic in ("E1", "E2", "E3", "E4", "E5", "S1", "S2", "S3", "S4", "G1") for x in "PAT"}
 
 
 def where_in_tool(datapoint_id):

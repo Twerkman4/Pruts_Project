@@ -126,6 +126,7 @@ def all_referenced_ids():
     ids |= set(POLICY_FIELDS.values()) | set(ACTION_FIELDS.values()) | set(TARGET_FIELDS.values())
     ids |= set(VALUE_DATAPOINTS) | {NO_POLICIES, NO_TARGETS}
     ids |= set(SWITCH_DATAPOINTS.values())
+    ids |= set(G1_SUPPLIER_CATEGORY_DATAPOINTS)  # the list of supplier categories in the G1 section (step 28a)
     return ids
 
 
@@ -167,7 +168,7 @@ def parts_of(ask, section):
 
 # Per topic (step 22): the narrative requirements and start questions of each topic. Policies, actions and targets
 # (GDR-P, GDR-A, GDR-T) are the same screens for every topic. E2 to E5 get their own asks in their own steps.
-TOPICS = ("E1", "E2", "E3", "E4", "E5", "S1", "S2", "S3", "S4")
+TOPICS = ("E1", "E2", "E3", "E4", "E5", "S1", "S2", "S3", "S4", "G1")
 # E3 (step 23): paragraph 11, only a yes/no; paragraph 13 is a mark per action (Action.related_to_water_stress).
 E3_NARRATIVE = {"E3-1": NarrativeRequirement(code="E3-1", asks=(Ask("ESRS26_E3-1_01", kind=YES_NO),))}
 WATER_STRESS_ACTIONS = "ESRS26_E3-2_01"
@@ -220,19 +221,22 @@ S1_NARRATIVE = {
 }
 
 
-def from_catalogue(topic, kinds=None, parts=None):
+def from_catalogue(topic, kinds=None, parts=None, sub_topics=None, exclude=()):
     """The narrative requirements of a topic that only the group fills in (S2 to S4, plan "Plan S1 tot en met S4"):
     every datapoint of the topic in the official catalogue, except the policies, actions and targets (GDR), as a text
     ask. `kinds` and `parts` change the kind or the parts of a datapoint. A datapoint that the catalogue marks as
-    conditional is optional: the group answers it when it applies (owner decision, 10 December 2026)."""
+    conditional is optional: the group answers it when it applies (owner decision, 10 December 2026). `sub_topics`
+    asks a datapoint only when one of its sub-topics is material; `exclude` leaves out datapoints that the tool asks
+    elsewhere (G1, step 28a: the entity grid and the list of supplier categories)."""
     from esrs.catalogue import load
 
-    kinds, parts = kinds or {}, parts or {}
+    kinds, parts, sub_topics = kinds or {}, parts or {}, sub_topics or {}
     out = {}
     for d in load().datapoints:
-        if d["topic"] != topic or ".GDR-" in d["id"]:
+        if d["topic"] != topic or ".GDR-" in d["id"] or d["id"] in exclude:
             continue
-        ask = Ask(d["id"], kind=kinds.get(d["id"], TEXT), parts=parts.get(d["id"], ()), optional=bool(d.get("conditional")))
+        ask = Ask(d["id"], kind=kinds.get(d["id"], TEXT), parts=parts.get(d["id"], ()), optional=bool(d.get("conditional")),
+                  sub_topics=tuple(sub_topics.get(d["id"], ())))
         requirement = out.setdefault(d["dr"], NarrativeRequirement(code=d["dr"]))
         out[d["dr"]] = NarrativeRequirement(code=d["dr"], asks=requirement.asks + (ask,))
     return out
@@ -247,8 +251,23 @@ S2_NARRATIVE = from_catalogue("S2", kinds={"ESRS26_S2-1_02": YES_NO, "ESRS26_S2-
 S3_NARRATIVE = from_catalogue("S3", kinds={"ESRS26_S3-2_06": YES_NO})
 # S4 (step 27e): consumers and end-users; S4-2_04 grievance mechanism is yes/no.
 S4_NARRATIVE = from_catalogue("S4", kinds={"ESRS26_S4-2_04": YES_NO})
+# G1 (step 28a): business conduct. The group answers the texts and three yes/no datapoints; each ask counts only when
+# its sub-topic is material (G1.1 corporate culture and anti-corruption, G1.2 political influence, G1.3 relationships
+# with suppliers). The metrics of G1-4, G1-5_01, G1-6_04 and G1-6_05 come from the entities (step 28b); the days of the
+# standard payment terms (G1-6_02, G1-6_03) come from the group's list of supplier categories.
+G1_ENTITY_DATAPOINTS = ("ESRS26_G1-4_01", "ESRS26_G1-4_02", "ESRS26_G1-5_01", "ESRS26_G1-6_04", "ESRS26_G1-6_05")
+G1_SUPPLIER_CATEGORY_DATAPOINTS = ("ESRS26_G1-6_02", "ESRS26_G1-6_03")
+G1_SUB_TOPICS = {
+    **{f"ESRS26_G1-1_0{n}": ("G1.1",) for n in (1, 2, 3)},
+    **{f"ESRS26_G1-2_0{n}": ("G1.3",) for n in (1, 2, 3, 4)},
+    **{f"ESRS26_G1-2_0{n}": ("G1.1",) for n in (5, 6, 7)},
+    "ESRS26_G1-5_02": ("G1.2",), "ESRS26_G1-5_03": ("G1.2",),
+    "ESRS26_G1-6_01": ("G1.3",),
+}
+G1_NARRATIVE = from_catalogue("G1", kinds={"ESRS26_G1-1_01": YES_NO, "ESRS26_G1-1_02": YES_NO, "ESRS26_G1-2_03": YES_NO},
+                              sub_topics=G1_SUB_TOPICS, exclude=G1_ENTITY_DATAPOINTS + G1_SUPPLIER_CATEGORY_DATAPOINTS)
 TOPIC_NARRATIVE = {"E1": NARRATIVE, "E3": E3_NARRATIVE, "E5": E5_NARRATIVE, "S1": S1_NARRATIVE, "S2": S2_NARRATIVE,
-                   "S3": S3_NARRATIVE, "S4": S4_NARRATIVE}
+                   "S3": S3_NARRATIVE, "S4": S4_NARRATIVE, "G1": G1_NARRATIVE}
 TOPIC_SWITCHES = {"E1": SWITCHES, "E5": [CIRCULAR_PRINCIPLES], "S1": [NON_EMPLOYEES, ADEQUATE_WAGE]}
 # Start questions that are themselves the answer to a datapoint (step 27b)
 SWITCH_DATAPOINTS = {ADEQUATE_WAGE: "ESRS26_S1-9_01"}
