@@ -77,9 +77,9 @@ def test_comment_target_must_belong_to_the_entity(fx, submitted):
 def test_comment_on_an_answer_and_a_result(fx, submitted):
     a = fx.entities["A"]
     run = calc.run_calculation(fx.users["admin"], fx.groups["northwind"])
-    answer = a.answers.filter(requested_question__question__key="E3").first()
+    answer = a.answers.filter(requested_question__question__key="E1_3").first()
     c1 = services.add_comment(fx.users["reviewer"], a, "Meter reading photo?", "answer", answer.id)
-    assert "E3" in c1.target_label and "18240" in c1.target_label
+    assert "E1_3" in c1.target_label and "18240" in c1.target_label
     row = run.emissions.filter(entity=a, spend_line__isnull=False).first()
     c2 = services.add_comment(fx.users["reviewer"], a, "Factor looks high.", "result", row.id)
     assert c2.target_label.startswith(f"Run {run.id}, scope 3")

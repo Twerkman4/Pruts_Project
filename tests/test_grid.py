@@ -21,7 +21,7 @@ def _url(fx, key="A", topic="E1"):
 
 
 def _e1_answer(fx):
-    return Answer.objects.get(entity=fx.entities["A"], requested_question__question__key="E1", site__name="Plant A1")
+    return Answer.objects.get(entity=fx.entities["A"], requested_question__question__key="E1_1", site__name="Plant A1")
 
 
 def _answer_log():
@@ -118,7 +118,7 @@ def test_full_post_of_unchanged_grid_changes_nothing(fx, client_for, answered):
 
 def test_one_wrong_cell_saves_nothing(fx, client_for, answered):
     answer = _e1_answer(fx)
-    gas = Answer.objects.get(entity=fx.entities["A"], requested_question__question__key="E3")
+    gas = Answer.objects.get(entity=fx.entities["A"], requested_question__question__key="E1_3")
     before = _answer_log().count()
     response = client_for(fx.users["user_a"]).post(
         _url(fx), {f"v-{_row_key(answer)}": "500000", f"v-{_row_key(gas)}": "abc"}

@@ -13,17 +13,17 @@
     {"entity": "B", "proposal": "rent_buildings", "scope3": 8, "amount": "36000.00", "currency": "EUR", "country": "DEU", "factor": "0.0713", "usd": "41919.932928107315", "kg": "2988.891217774052"}
   ],
   "expected_category3": [
-    {"entity": "A", "q": "E1", "kg": "18143.400000000000"},
-    {"entity": "A", "q": "E3", "kg": "6475.200000000000"},
-    {"entity": "A", "q": "E4", "kind": "lpg", "kg": "200.400000000000"},
-    {"entity": "A", "q": "E4", "kind": "heating_oil", "status": "factor_missing"},
-    {"entity": "A", "q": "E5", "kg": "3929.600000000000"},
-    {"entity": "A", "q": "E7", "kind": "diesel", "kg": "11268.400000000000"},
-    {"entity": "A", "q": "E7", "kind": "petrol", "kg": "655.000000000000"},
-    {"entity": "A", "q": "E7", "kind": "ev_electricity", "kg": "360.800000000000"},
-    {"entity": "B", "q": "E1", "site": "Plant B1", "status": "factor_missing"},
-    {"entity": "B", "q": "E3", "status": "factor_missing"},
-    {"entity": "B", "q": "E1", "site": "Office B2", "status": "factor_missing"}
+    {"entity": "A", "q": "E1_1", "kg": "18143.400000000000"},
+    {"entity": "A", "q": "E1_3", "kg": "6475.200000000000"},
+    {"entity": "A", "q": "E1_4", "kind": "lpg", "kg": "200.400000000000"},
+    {"entity": "A", "q": "E1_4", "kind": "heating_oil", "status": "factor_missing"},
+    {"entity": "A", "q": "E1_5", "kg": "3929.600000000000"},
+    {"entity": "A", "q": "E1_7", "kind": "diesel", "kg": "11268.400000000000"},
+    {"entity": "A", "q": "E1_7", "kind": "petrol", "kg": "655.000000000000"},
+    {"entity": "A", "q": "E1_7", "kind": "ev_electricity", "kg": "360.800000000000"},
+    {"entity": "B", "q": "E1_1", "site": "Plant B1", "status": "factor_missing"},
+    {"entity": "B", "q": "E1_3", "status": "factor_missing"},
+    {"entity": "B", "q": "E1_1", "site": "Office B2", "status": "factor_missing"}
   ],
   "expected_scope3_tonnes": {"A": "356.152917030763361", "B": "14.779663392889475"},
   "expected_by_category_tonnes": {"1": "310.152634645077415", "2": "11.296257481543585", "3": "41.0328", "4": "1.709168820885442", "5": "1.279489508372342", "6": "2.47333875", "8": "2.988891217774052"}

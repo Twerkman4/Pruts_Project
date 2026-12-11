@@ -47,13 +47,13 @@ Group-level evidence (for example workshop minutes) uses `Attachment` with an em
 | Table | What it is | Key fields |
 | --- | --- | --- |
 | QuestionCatalogue | The questions of the tool, from `reference/question-catalogue-v1.json` (read-only after release) | name, version, ESRS version, file hash, status |
-| Question | One question | key (P1, E1 ...), order, level (entity / site), answer type (number / text / sites), unit, kinds (for example fuel types, each with a unit), text required, evidence required, always required, linked sub-topic codes, ESRS disclosure codes |
+| Question | One question | key (P1, P2, E1_1 ...; topic questions are <topic>_<number>), order, level (entity / site), answer type (number / text / sites), unit, kinds (for example fuel types, each with a unit), text required, evidence required, always required, linked sub-topic codes, ESRS disclosure codes |
 | Site | A location of an entity (entity data: entity rules and lock apply) | entity, name, type, country, active |
 | DataRequest | The request for one group and period | group, period (one), catalogue, DMA, material sub-topics at start or last update, approval time of the DMA used, deadline, created by |
 | RequestedQuestion | A question in the request | request, question, required yes/no, reason codes (material sub-topics or "always"), no longer required at |
 | Answer | One answer of an entity | requested question, entity, site (site-level questions), kind, value (exact decimal, 6 places, not negative), unit (fixed by the question), text (supplier or NACE code), label (measured / estimated / not applicable), reason (required unless measured), entered by/at |
 
-Evidence for an answer is an `Attachment` linked to the answer. Question catalogue v2 adds E9 (supplier emission factor).
+Evidence for an answer is an `Attachment` linked to the answer. Question catalogue v2 adds E9 (supplier emission factor). Catalogue v3 (step 21) has the same questions with keys E1_1 to E1_9; data requests moved to v3.
 
 ## Emission calculation (step 05)
 

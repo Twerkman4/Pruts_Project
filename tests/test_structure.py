@@ -21,7 +21,7 @@ from tests.test_datarequests import DEADLINE, keys, period  # noqa: F401  (pytes
 
 MATERIAL = ("E1.1", "E1.3")
 ALWAYS = ["P1", "P2"]
-ALL_KEYS = ["P1", "P2", "E1", "E2", "E3", "E4", "E5", "E6", "E7", "E8", "E9"]
+ALL_KEYS = ["P1", "P2", "E1_1", "E1_2", "E1_3", "E1_4", "E1_5", "E1_6", "E1_7", "E1_8", "E1_9"]
 
 
 @pytest.fixture
@@ -160,7 +160,7 @@ def test_unit_covers_entities_under_it_also_later_ones(fx, period, group, units)
 
 def test_entity_cannot_answer_a_question_that_does_not_apply(fx, period, client_for):  # noqa: F811
     request = start_with_scope(fx, period, entities=[fx.entities["A"]])
-    rq = request.requested_questions.get(question__key="E7")
+    rq = request.requested_questions.get(question__key="E1_7")
     with pytest.raises(DataRequestError) as exc:
         dr.save_answer(fx.users["user_b"], fx.entities["B"], rq, value=Decimal("100"))
     assert str(exc.value) == "answer.error.not_for_entity"

@@ -27,9 +27,10 @@ def test_every_mapped_datapoint_is_in_the_official_catalogue():
 
 
 def test_every_question_with_a_value_has_a_datapoint(db):
-    from datarequests.models import AnswerType, Question
+    from datarequests.models import AnswerType
+    from datarequests.services import current_catalogue
 
-    for q in Question.objects.filter(answer_type=AnswerType.NUMBER):
+    for q in current_catalogue().questions.filter(answer_type=AnswerType.NUMBER):
         for kind in q.kind_keys or [""]:
             assert mapping.question_datapoint(q.key, kind), (q.key, kind)
 
@@ -91,7 +92,7 @@ def test_no_datapoint_is_counted_twice_by_the_calculation(group_facts):
 def test_input_lines_keep_their_number_and_point_to_their_datapoint(fx, group_facts):
     from datarequests.models import Answer
 
-    gas = Answer.objects.get(entity=fx.entities["A"], requested_question__question__key="E3")
+    gas = Answer.objects.get(entity=fx.entities["A"], requested_question__question__key="E1_3")
     fact = next(f for f in group_facts if f.line == f"ANS-{gas.id}")
     assert fact.datapoint == "ESRS26_E1-7_07" and fact.ud["ud1"] == "natural_gas" and fact.origin == "measured"
     assert fact.amount == gas.value and fact.unit == "m3" and fact.site == "Plant A1"

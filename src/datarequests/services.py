@@ -12,6 +12,7 @@ from audit.models import AuditAction
 from audit.services import record
 from core import numbers
 
+from .keys import current_key
 from .models import (
     Answer,
     AnswerLabel,
@@ -140,7 +141,8 @@ def _required_keys(request):
 @transaction.atomic
 def update_request(actor, request):
     """After the DMA was approved again, or a new catalogue was released: add new questions and mark questions
-    that are no longer needed. Existing questions move to the newest catalogue by key. Nothing is deleted."""
+    that are no longer needed. Existing questions move to the newest catalogue by key (an old key such as E1 is read
+    as its v3 key E1_1, see keys.py). Nothing is deleted."""
     require(actor, Action.MANAGE_DATA_REQUEST, request.group)
     assessment = _approved_assessment(request.period)
     catalogue = current_catalogue()
@@ -152,7 +154,7 @@ def update_request(actor, request):
         "required": _required_keys(request),
     }
     now = timezone.now()
-    existing = {rq.question.key: rq for rq in request.requested_questions.select_related("question")}
+    existing = {current_key(rq.question.key): rq for rq in request.requested_questions.select_related("question")}
     for question in catalogue.questions.all():
         reasons = required_reasons(question, codes)
         rq = existing.pop(question.key, None)
