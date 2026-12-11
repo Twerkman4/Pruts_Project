@@ -6,6 +6,23 @@
 {% block page_help %}<p class="help">{% t "esrs.topic_help" %}</p>{% endblock %}
 {% block work %}
 <p>{% t "esrs.topic_counts" total=topic.total in_tool=topic.in_tool phase_in=topic.with_phase_in omitted=topic.omitted %}</p>
+{% if can_manage and whole_topic %}
+<section class="panel">
+  <h2>{% t "phase_in.topic_title" %}</h2>
+  <p class="helptext">{% t "phase_in.topic_help" %}</p>
+  <form method="post" action="{% url 'esrs:phase_in_topic' group.id topic.code %}" class="inline-form">{% csrf_token %}
+    <input type="hidden" name="omitted" value="1">
+    <input name="reason" placeholder="{% t 'phase_in.reason' %}" aria-label="{% t 'phase_in.reason' %}" required>
+    <button type="submit" class="secondary">{% t "phase_in.omit_topic" %}</button>
+  </form>
+  {% if topic.omitted %}
+  <form method="post" action="{% url 'esrs:phase_in_topic' group.id topic.code %}" class="inline-form">{% csrf_token %}
+    <input type="hidden" name="omitted" value="0">
+    <button type="submit" class="secondary">{% t "phase_in.report_topic" %}</button>
+  </form>
+  {% endif %}
+</section>
+{% endif %}
 {% for dr in topic.drs %}
 <section class="panel">
   <h2>{{ dr.code }} {{ dr.title }}</h2>

@@ -37,6 +37,7 @@ def topic(request, group_id, code):
         request,
         "esrs/topic.html",
         {"group": group, "period": period, "topic": topics[0], "can_manage": can_manage,
+         "whole_topic": code in services.WHOLE_TOPIC_PHASE_IN,
          "columns": cat.data["phase_in_columns"], "paragraphs": cat.data["paragraphs"]},
     )
 
@@ -58,6 +59,22 @@ def phase_in(request, group_id):
     except services.EsrsError as exc:
         messages.error(request, t(str(exc)))
     return redirect(reverse("esrs:topic", args=[group.id, dp["topic"]]) + f"#{datapoint_id}")
+
+
+@require_POST
+def phase_in_topic(request, group_id, code):
+    """Leave out or report again every datapoint with a phase-in of one topic (step 27c)."""
+    group, period = _group(request, group_id)
+    require(request.user, Action.MANAGE_PHASE_IN, group, period)
+    if period is None or not services.overview(period, code):
+        raise Http404
+    omitted = request.POST.get("omitted") == "1"
+    try:
+        choices = services.set_topic_omitted(request.user, period, code, omitted, request.POST.get("reason", ""))
+        messages.success(request, t("phase_in.topic_omitted" if omitted else "phase_in.topic_reported", topic=code, count=len(choices)))
+    except services.EsrsError as exc:
+        messages.error(request, t(str(exc)))
+    return redirect("esrs:topic", group_id=group.id, code=code)
 
 
 class _Rollback(Exception):

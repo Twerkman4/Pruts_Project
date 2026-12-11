@@ -59,6 +59,27 @@ def set_omitted(actor, period, datapoint_id, omitted, reason=""):
     return choice
 
 
+# Topics that the group may leave out as a whole in its first years (plan "Plan S1 tot en met S4", ESRS 1 paragraph
+# 127 (a)). Other topics are left out datapoint by datapoint.
+WHOLE_TOPIC_PHASE_IN = ("S2", "S3", "S4")
+
+
+@transaction.atomic
+def set_topic_omitted(actor, period, topic_code, omitted, reason=""):
+    """Leave out (or report again) every datapoint with a phase-in of one topic, with one reason (S2 to S4: ESRS 1
+    paragraph 127 (a), step 27c). Each datapoint gets its own choice and log entry, as with set_omitted."""
+    if topic_code not in WHOLE_TOPIC_PHASE_IN:
+        raise PhaseInError("phase_in.error.no_topic_phase_in")
+    ids = [d["id"] for d in catalogue.load().datapoints if d["topic"] == topic_code and d["phase_in"]]
+    return [set_omitted(actor, period, datapoint_id, omitted, reason) for datapoint_id in ids]
+
+
+def topic_fully_omitted(period, topic_code) -> bool:
+    """True when every datapoint of the topic is left out because of a phase-in."""
+    ids = {d["id"] for d in catalogue.load().datapoints if d["topic"] == topic_code}
+    return bool(ids) and ids <= omitted_ids(period)
+
+
 def overview(period, topic_code=None):
     """Per topic and disclosure requirement: every datapoint, where the tool asks for it, and its phase-in choice."""
     cat = catalogue.load()

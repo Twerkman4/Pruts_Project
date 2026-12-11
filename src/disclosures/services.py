@@ -747,6 +747,8 @@ def problems(section):
         ("actions", section.actions.all(), section.no_actions_reason),
         ("targets", section.targets.all(), section.no_targets_reason),
     ]:
+        if f"ESRS26_{topic}.{structure.GDR[kind]}" in omitted:
+            continue  # left out because of a phase-in (S2 to S4: ESRS 1 paragraph 127 (a), step 27c)
         if not queryset.exists() and not reason.strip():
             out.append((f"disclosures.problem.no_{kind}", ""))
     if topic == WATER:
