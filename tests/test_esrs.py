@@ -19,6 +19,12 @@ E1_14 = "ESRS26_E1-2_04"  # a datapoint the E1 disclosures ask, with a phase-in 
 REF = Path(settings.REPO_DIR) / "reference"
 
 
+def _column(fx, period, category="wave_one_other"):
+    """Step 29: a datapoint can only be left out in the group's phase-in column. Most fixtures use wave-one, other,
+    because that column has a phase-in for almost every datapoint."""
+    services.set_group_column(fx.users["admin"], period, category)
+
+
 def _with_phase_in(topic):
     return next(d for d in catalogue.load().datapoints if d["topic"] == topic and d["phase_in"])
 
@@ -62,6 +68,7 @@ def test_e1_coverage_counts(db):
 # Phase-in choices ----------------------------------------------------------------------------------------------------
 
 def test_admin_leaves_out_a_datapoint_with_reason_and_log(fx, period):
+    _column(fx, period)
     dp = _with_phase_in("E2")
     choice = services.set_omitted(fx.users["admin"], period, dp["id"], True, "Phase-in: first year of reporting.")
     assert services.omitted_ids(period) == {dp["id"]}
@@ -74,6 +81,7 @@ def test_admin_leaves_out_a_datapoint_with_reason_and_log(fx, period):
 
 
 def test_reason_is_required_and_only_phase_in_datapoints(fx, period):
+    _column(fx, period)
     with pytest.raises(services.PhaseInError, match="reason_required"):
         services.set_omitted(fx.users["admin"], period, _with_phase_in("S1")["id"], True, " ")
     without = next(d for d in catalogue.load().datapoints if not d["phase_in"])
@@ -96,6 +104,7 @@ def test_left_out_datapoint_is_not_needed_for_approval(fx, section, dma):
     assert catalogue.load().datapoint(E1_14)["phase_in"]
     open_ = {label for _, label in disclosure_services.problems(section)}
     assert E1_14 in open_
+    _column(fx, section.period)
     services.set_omitted(admin, section.period, E1_14, True, "Phase-in for scenario analysis.")
     assert E1_14 not in {label for _, label in disclosure_services.problems(section)}
 
@@ -116,6 +125,7 @@ def test_group_roles_see_the_overview(fx, client_for, period, role):
     group = fx.groups["northwind"]
     page = client.get(reverse("esrs:overview", args=[group.id])).content.decode()
     assert "ESRS E2 Pollution" in page and "ESRS G1 Business conduct" in page
+    _column(fx, period)
     page = client.get(reverse("esrs:topic", args=[group.id, "E1"])).content.decode()
     assert "E1-11" in page and "Not yet in the tool" in page and "Calculated" in page
     assert ("Leave out" in page) == (role == "admin")
@@ -139,6 +149,7 @@ def test_readers_cannot_post(fx, client_for, period, role):
 
 def test_admin_switch_over_http(fx, client_for, period):
     dp = _with_phase_in("S1")
+    _column(fx, period)
     client = client_for(fx.users["admin"])
     response = client.post(reverse("esrs:phase_in", args=[fx.groups["northwind"].id]), {"datapoint_id": dp["id"], "omitted": "1", "reason": "Phase-in."})
     assert response.status_code == 302 and response.url.endswith(f"/topic/S1/#{dp['id']}")
@@ -184,6 +195,7 @@ def test_group_answers_are_needed_for_the_e1_approval(fx, section, dma):
 
     DatapointAnswer.objects.filter(datapoint_id="ESRS26_E1-10_02").delete()
     assert ("disclosures.problem.group_answer_open", "ESRS26_E1-10_02") in disclosure_services.problems(section)
+    _column(fx, section.period)
     services.set_omitted(fx.users["admin"], section.period, "ESRS26_E1-10_02", True, "Phase-in.")
     assert disclosure_services.problems(section) == []
 
@@ -215,3 +227,61 @@ def test_answer_page_over_http(fx, client_for, period):
     assert reader.post(url, {"v-ESRS26_E1-8_02-_": "9"}).status_code == 403
     assert client_for(fx.users["user_a"]).get(url).status_code == 403
     assert admin.get(reverse("esrs:answers", args=[group.id, "E2"])).status_code == 404
+
+
+# Phase-in column of the group (step 29) --------------------------------------------------------------------------------
+
+def test_nothing_can_be_left_out_before_the_column_is_chosen(fx, period):
+    with pytest.raises(services.PhaseInError, match="no_column"):
+        services.set_omitted(fx.users["admin"], period, E1_14, True, "First year.")
+
+
+def test_only_datapoints_with_a_phase_in_in_the_column(fx, period):
+    _column(fx, period, "other_undertakings")
+    assert "other_undertakings" not in catalogue.load().datapoint(E1_14)["phase_in"]
+    with pytest.raises(services.PhaseInError, match="not_in_column"):
+        services.set_omitted(fx.users["admin"], period, E1_14, True, "First year.")
+    s2 = _with_phase_in("S2")
+    services.set_omitted(fx.users["admin"], period, s2["id"], True, "First two years (ESRS 1 par. 127 a).")
+    assert services.omitted_ids(period) == {s2["id"]}
+
+
+def test_column_is_logged_and_only_for_the_group_admin(fx, period):
+    _column(fx, period)
+    _column(fx, period, "other_undertakings")
+    entries = list(AuditLogEntry.objects.filter(object_type="esrs.PhaseInColumn").order_by("id"))
+    assert [(e.old_value, e.new_value) for e in entries] == [
+        ({"category": ""}, {"category": "wave_one_other"}), ({"category": "wave_one_other"}, {"category": "other_undertakings"})]
+    assert services.group_column(period) == "other_undertakings"
+    with pytest.raises(services.PhaseInError, match="unknown_column"):
+        services.set_group_column(fx.users["admin"], period, "wave_two")
+    for role in ("reviewer", "auditor", "manager_a", "user_a", "other_admin"):
+        with pytest.raises(AccessDenied):
+            services.set_group_column(fx.users[role], period, "wave_one_other")
+
+
+def test_old_choice_outside_the_column_blocks_approval(fx, section, dma):
+    _complete(fx, section, dma)
+    admin = fx.users["admin"]
+    disclosure_services.set_switch(admin, section, "uses_scenario_analysis", True)
+    _column(fx, section.period)
+    services.set_omitted(admin, section.period, E1_14, True, "Phase-in for scenario analysis.")
+    _column(fx, section.period, "other_undertakings")
+    assert services.mismatched_omissions(section.period) == [E1_14]
+    problems = disclosure_services.problems(section)
+    assert ("disclosures.problem.phase_in_not_in_column", E1_14) in problems
+    services.set_omitted(admin, section.period, E1_14, False)  # reporting again is always possible
+    assert services.mismatched_omissions(section.period) == []
+
+
+def test_overview_shows_only_the_column_of_the_group(fx, client_for, period):
+    from django.urls import reverse
+
+    admin = client_for(fx.users["admin"])
+    group = period.group
+    assert admin.post(reverse("esrs:phase_in_column", args=[group.id]), {"category": "other_undertakings"}).status_code == 302
+    page = admin.get(reverse("esrs:topic", args=[group.id, "G1"])).content.decode()
+    assert "wave-one, other:" not in page and "Leave out" not in page
+    page = admin.get(reverse("esrs:topic", args=[group.id, "S2"])).content.decode()
+    assert "other undertakings:" in page and "wave-one, other:" not in page
+    assert client_for(fx.users["user_a"]).post(reverse("esrs:phase_in_column", args=[group.id]), {"category": "wave_one_other"}).status_code == 403

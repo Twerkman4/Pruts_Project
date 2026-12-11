@@ -43,8 +43,6 @@ class DisclosureSection(models.Model):
     # S1 (step 27): non-employees are connected to material impacts, risks or opportunities (S1 AR 12).
     non_employees_material = models.BooleanField(null=True, blank=True)
     all_paid_adequate_wage = models.BooleanField(null=True, blank=True)  # S1-9 paragraph 29 / AR 18 (step 27b)
-    # Which phase-in column applies. Shown as information only; blank shows all columns.
-    phase_in_category = models.CharField(max_length=20, choices=PhaseInCategory.choices, blank=True)
     # ESRS 2 paragraph 39 and 52: when the group has no policies, actions or targets.
     no_policies_reason = models.TextField(blank=True)
     no_actions_reason = models.TextField(blank=True)
@@ -225,6 +223,26 @@ class KeyProduct(models.Model):
     class Meta:
         ordering = ["name", "id"]
         constraints = [models.UniqueConstraint(fields=["section", "name"], name="unique_key_product_name")]
+
+    def __str__(self):
+        return self.name
+
+
+class SupplierCategory(models.Model):
+    """ESRS G1 paragraph 18 (a): a main category of suppliers with the group's standard payment terms in days, and the
+    terms for SME suppliers only when they are different. The group admin makes this list in the G1 section
+    (step 28a); it is UD8 'Supplier category'."""
+
+    section = models.ForeignKey(DisclosureSection, on_delete=models.PROTECT, related_name="supplier_categories")
+    name = models.CharField(max_length=100)
+    standard_days = models.PositiveSmallIntegerField()
+    sme_days = models.PositiveSmallIntegerField(null=True, blank=True, help_text="Empty when SMEs have the same terms")
+    updated_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["name", "id"]
+        constraints = [models.UniqueConstraint(fields=["section", "name"], name="unique_supplier_category_name")]
 
     def __str__(self):
         return self.name

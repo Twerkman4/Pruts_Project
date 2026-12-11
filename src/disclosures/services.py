@@ -138,26 +138,15 @@ def set_switch(actor, section, switch, value):
     return section
 
 
-@transaction.atomic
-def set_phase_in_category(actor, section, category):
-    _editable(actor, section)
-    from .models import PhaseInCategory
-
-    if category not in ("", *PhaseInCategory.values):
-        raise DisclosureError("disclosures.error.invalid")
-    section = _locked_section(section)
-    old = section.phase_in_category
-    section.phase_in_category = category
-    section.save(update_fields=["phase_in_category"])
-    record(AuditAction.UPDATE, actor=actor, obj=section, old={"phase_in_category": old}, new={"phase_in_category": category})
-    return section
-
-
 def phase_in_for(datapoint, section):
-    """The phase-in entries of a datapoint that apply to this section: one column if the category is set, else all."""
+    """The phase-in entries of a datapoint that apply to the group: the group's column of the period (step 29), else
+    all columns while none is chosen."""
+    from esrs.services import group_column
+
     phase_in = datapoint.get("phase_in", {})
-    if section.phase_in_category:
-        return {k: v for k, v in phase_in.items() if k == section.phase_in_category}
+    column = group_column(section.period)
+    if column:
+        return {k: v for k, v in phase_in.items() if k == column}
     return phase_in
 
 
@@ -696,6 +685,79 @@ def key_products(period):
     return list(KeyProduct.objects.filter(section__period=period, section__topic_code=CIRCULAR))
 
 
+# Supplier categories (G1 paragraph 18 (a), step 28a) ----------------------------------------------------------------
+
+BUSINESS_CONDUCT = "G1"
+MAX_PAYMENT_DAYS = 365
+
+
+def _days(raw, required):
+    """Whole days from 0 to 365, in the user's input. Empty is None (only allowed when not required)."""
+    if raw is None or str(raw).strip() == "":
+        if required:
+            raise DisclosureError("disclosures.error.supplier_category_days")
+        return None
+    text = str(raw).strip()
+    if not text.isdigit():
+        raise DisclosureError("disclosures.error.supplier_category_days")
+    value = int(text)
+    if value > MAX_PAYMENT_DAYS:
+        raise DisclosureError("disclosures.error.supplier_category_days")
+    return value
+
+
+def _supplier_category_snapshot(category):
+    return {"name": category.name, "standard_days": category.standard_days, "sme_days": category.sme_days}
+
+
+@transaction.atomic
+def save_supplier_category(actor, section, name, standard_days, sme_days="", category=None):
+    """Add a supplier category with its standard payment terms, or change one. Only the group admin, only in G1,
+    logged. The SME terms are given only when they are different from the standard terms."""
+    from .models import SupplierCategory
+
+    if section.topic_code != BUSINESS_CONDUCT or (category is not None and category.section_id != section.id):
+        raise DisclosureError("disclosures.error.invalid")
+    _editable(actor, section)
+    name = (name or "").strip()
+    if not name:
+        raise DisclosureError("disclosures.error.supplier_category_name")
+    if len(name) > 100:
+        raise DisclosureError("disclosures.error.invalid")
+    fields = {"name": name, "standard_days": _days(standard_days, True), "sme_days": _days(sme_days, False)}
+    if SupplierCategory.objects.filter(section=section, name__iexact=name).exclude(pk=getattr(category, "pk", None)).exists():
+        raise DisclosureError("disclosures.error.supplier_category_exists")
+    if category is None:
+        category = SupplierCategory.objects.create(section=section, updated_by=actor, **fields)
+        record(AuditAction.CREATE, actor=actor, obj=category, new=fields)
+        return category
+    category = SupplierCategory.objects.select_for_update().get(pk=category.pk)
+    old = _supplier_category_snapshot(category)
+    if old != fields:
+        for k, v in fields.items():
+            setattr(category, k, v)
+        category.updated_by = actor
+        category.save()
+        record(AuditAction.UPDATE, actor=actor, obj=category, old=old, new=fields)
+    return category
+
+
+@transaction.atomic
+def delete_supplier_category(actor, section, category):
+    if category.section_id != section.id:
+        raise DisclosureError("disclosures.error.invalid")
+    _editable(actor, section)
+    record(AuditAction.DELETE, actor=actor, obj=category, old=_supplier_category_snapshot(category))
+    category.delete()
+
+
+def supplier_categories(period):
+    """The supplier categories of the G1 section of the period (UD8)."""
+    from .models import SupplierCategory
+
+    return list(SupplierCategory.objects.filter(section__period=period, section__topic_code=BUSINESS_CONDUCT).select_related("updated_by"))
+
+
 def key_materials(period):
     """The key materials of the E5 section of the period (UD6)."""
     from .models import KeyMaterial
@@ -742,6 +804,10 @@ def problems(section):
     if topic == TOPIC:
         for label in group_problems(section.period, "E1"):  # E1-8 to E1-11 on the page "Other E1 disclosures" (SPEC 5.6)
             out.append(("disclosures.problem.group_answer_open", label))
+    from esrs.services import mismatched_omissions
+
+    for datapoint_id in mismatched_omissions(section.period, topic):  # left out outside the group's column (step 29)
+        out.append(("disclosures.problem.phase_in_not_in_column", datapoint_id))
     for kind, queryset, reason in [
         ("policies", section.policies.all(), section.no_policies_reason),
         ("actions", section.actions.all(), section.no_actions_reason),
@@ -759,6 +825,8 @@ def problems(section):
         out.append(("disclosures.problem.no_key_materials", ""))  # resource inflows are material (E5 paragraph 13)
     if topic == CIRCULAR and any(st.code == "E5.2" for st in status.sub_topics) and not section.key_products.exists():
         out.append(("disclosures.problem.no_key_products", ""))  # resource outflows are material (E5 paragraph 15)
+    if topic == BUSINESS_CONDUCT and any(st.code == "G1.3" for st in status.sub_topics) and not section.supplier_categories.exists():
+        out.append(("disclosures.problem.no_supplier_categories", ""))  # payment practices are material (G1 paragraph 18)
     for policy in section.policies.all():
         if not policy.iros.exists() and not policy.sub_topics.exists():
             out.append(("disclosures.problem.policy_unlinked", policy.name))
@@ -777,6 +845,12 @@ def _omitted(period):
     return omitted_ids(period)
 
 
+def _column(period):
+    from esrs.services import group_column
+
+    return group_column(period)
+
+
 def _group_content(period):
     from esrs.services import group_content
 
@@ -792,7 +866,7 @@ def content(section):
             "topic": topic,
             "reference_sha256": section.reference_sha256,
             "switches": {s: getattr(section, s) for s in structure.switches_for(topic)},
-            "phase_in_category": section.phase_in_category,
+            "phase_in_category": _column(section.period),
             "omitted_by_phase_in": sorted(_omitted(section.period)),
             **extra,
             "no_items_reasons": {
@@ -811,6 +885,7 @@ def content(section):
                               for m in section.key_materials.order_by("id")],
             "key_products": [{"id": k.id, **_product_snapshot({f: getattr(k, f) for f in ("name", *PRODUCT_TEXTS, *PRODUCT_WEIGHTS)})}
                              for k in section.key_products.order_by("id")],
+            "supplier_categories": [{"id": c.id, **_supplier_category_snapshot(c)} for c in section.supplier_categories.order_by("id")],
             "policies": [{"id": p.pk, **_snapshot(p, LINKS[Policy])} for p in section.policies.all()],
             "actions": [{"id": a.pk, **_snapshot(a, LINKS[Action])} for a in section.actions.all()],
             "targets": [

@@ -4,6 +4,22 @@
 {% block page_title %}{% t "esrs.title" %}{% endblock %}
 {% block page_help %}<p class="help">{% t "esrs.help" %}</p>{% endblock %}
 {% block work %}
+<section class="panel">
+  <h2>{% t "phase_in.column_title" %}</h2>
+  <p class="helptext">{% t "phase_in.column_help" %}</p>
+  {% if can_manage %}
+  <form method="post" action="{% url 'esrs:phase_in_column' group.id %}" class="inline-form">{% csrf_token %}
+    <select name="category" aria-label="{% t 'phase_in.column_title' %}">
+      {% if not column %}<option value="">{% t "disclosures.phase_in_all" %}</option>{% endif %}
+      {% for c in columns %}<option value="{{ c }}"{% if c == column %} selected{% endif %}>{% t "disclosures.phase_in_category."|add:c %}</option>{% endfor %}
+    </select>
+    <button type="submit" class="secondary">{% t "action.save" %}</button>
+  </form>
+  {% else %}
+  <p>{% if column %}{% t "disclosures.phase_in_category."|add:column %}{% else %}{% t "disclosures.phase_in_all" %}{% endif %}</p>
+  {% endif %}
+  {% if mismatched %}<p><span class="badge warn">{% t "phase_in.mismatched_title" %}</span> {{ mismatched|join:", " }}</p>{% endif %}
+</section>
 <table>
   <thead><tr><th>{% t "esrs.col.topic" %}</th><th class="num">{% t "esrs.col.datapoints" %}</th><th class="num">{% t "esrs.col.in_tool" %}</th><th class="num">{% t "esrs.col.with_phase_in" %}</th><th class="num">{% t "esrs.col.omitted" %}</th></tr></thead>
   {% for tp in topics %}

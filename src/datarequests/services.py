@@ -32,7 +32,7 @@ from .models import (
 NACE_PATTERN = re.compile(r"^[A-U]?\d{2}(\.\d{1,2})?$")
 MAX_VALUE = Decimal("99999999999999")
 # Units that count people or cases: only whole numbers (step 27).
-WHOLE_NUMBER_UNITS = {"persons", "cases", "days"}  # counts (S1, steps 27 and 27b)
+WHOLE_NUMBER_UNITS = {"persons", "cases", "days", "invoices"}  # counts (S1, steps 27 and 27b; G1, step 28b)
 
 
 class DataRequestError(ValueError):

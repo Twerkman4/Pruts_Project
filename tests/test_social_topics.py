@@ -28,7 +28,9 @@ def group(fx):
 
 @pytest.fixture
 def material(fx, period):
-    return approved_dma(fx, period, ("E1.1",) + tuple(TOPICS.values()))
+    dma = approved_dma(fx, period, ("E1.1",) + tuple(TOPICS.values()))
+    esrs.set_group_column(fx.users["admin"], period, "other_undertakings")  # the group's phase-in column (step 29)
+    return dma
 
 
 def _section(fx, group, period, topic):

@@ -139,6 +139,8 @@ def layout(request):
                     topic_links.insert(2, _link("nav.materials", reverse("calculations:materials_group", args=[group.id]), path))
                 if topic["code"] == "S1":  # own workforce metrics of the group (S1-5 to S1-7, step 27)
                     topic_links.insert(1, _link("nav.workforce", reverse("calculations:workforce_group", args=[group.id]), path))
+                if topic["code"] == "G1":  # business conduct metrics of the group (G1-4 to G1-6, step 28b)
+                    topic_links.insert(1, _link("nav.conduct", reverse("calculations:conduct_group", args=[group.id]), path))
             nav.append({"section_text": f'{topic["standard"]} {topic["title"]}', "links": topic_links})
         nav.append({"section": "nav.section.approval", "links": [links["review"]]})
         context["layout_steps_factory"] = lambda: _steps(group, path)
@@ -169,6 +171,8 @@ def layout(request):
                     links.append(_link("nav.entity_materials", reverse("calculations:materials_entity", args=[e.id]), path, sub=True))
                 if any(t == "S1" for t, _ in grids):
                     links.append(_link("nav.entity_workforce", reverse("calculations:workforce_entity", args=[e.id]), path, sub=True))
+                if any(t == "G1" for t, _ in grids):
+                    links.append(_link("nav.entity_conduct", reverse("calculations:conduct_entity", args=[e.id]), path, sub=True))
         nav.append({"section": "nav.section.entities", "links": links, "toggle": has_group_role, "showing": user.show_entities})
     admin_links = []
     if decide(user, Action.MANAGE_USERS, group):

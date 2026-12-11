@@ -53,7 +53,7 @@ Group-level evidence (for example workshop minutes) uses `Attachment` with an em
 | RequestedQuestion | A question in the request | request, question, required yes/no, reason codes (material sub-topics or "always"), no longer required at |
 | Answer | One answer of an entity | requested question, entity, site (site-level questions), kind, value (exact decimal, 6 places, not negative), unit (fixed by the question), text (supplier or NACE code), label (measured / estimated / not applicable), reason (required unless measured), entered by/at |
 
-Evidence for an answer is an `Attachment` linked to the answer. Question catalogue v2 adds E9 (supplier emission factor). Catalogue v3 (step 21) has the same questions with keys E1_1 to E1_9; data requests moved to v3.
+Evidence for an answer is an `Attachment` linked to the answer. Question catalogue v2 adds E9 (supplier emission factor). Catalogue v3 (step 21) has the same questions with keys E1_1 to E1_9; data requests moved to v3. Later catalogues add the questions of each topic; v9 (step 28b) adds G1_1 to G1_5 (business conduct).
 
 ## Emission calculation (step 05)
 
@@ -96,11 +96,12 @@ The ESRS datapoints are not stored in the database. They are read from `referenc
 
 | Table | What it is | Key fields |
 | --- | --- | --- |
-| DisclosureSection | The group's disclosures of one topic (E1 to E5, S1) for one period; each topic has its own lock and approval | group, period, topic (E1 to E5, S1), reference sha256, start questions (transition plan, fossil CapEx, scenario analysis; S1: non-employees connected to material IROs, all employees paid an adequate wage), phase-in category (information only), explanations when there are no policies / actions / targets, status (draft / approved), approved by/at, approval record (full content), reopened by/at, reason |
+| DisclosureSection | The group's disclosures of one topic (E1 to E5, S1) for one period; each topic has its own lock and approval | group, period, topic (E1 to E5, S1), reference sha256, start questions (transition plan, fossil CapEx, scenario analysis; S1: non-employees connected to material IROs, all employees paid an adequate wage), explanations when there are no policies / actions / targets, status (draft / approved), approved by/at, approval record (full content), reopened by/at, reason |
 | NarrativeAnswer | Answer to one datapoint, or one part of it | section, datapoint id, part (for example coal or short), text, amount (EUR), year, not applicable, reason, updated by/at |
 | WaterStressSite | E3 only: the group admin's mark that a site is in an area with water stress, per E3 section | section, site, in area (yes/no), basis, updated by/at |
 | KeyMaterial | A key material of the group in the E5 section of a period (E5 paragraph 13 a; UD6). Made by the group admin; locked with the E5 approval | section, name (unique per section), description, critical or strategic raw materials it contains, updated by/at |
 | KeyProduct | A key product of the group in the E5 section of a period (E5 paragraph 15; UD6). Made by the group admin; locked with the E5 approval | section, name (unique per section), durability, repairability, product weight and recyclable part, packaging weight and recyclable part (both empty: no packaging), updated by/at |
+| SupplierCategory | A main category of suppliers in the G1 section of a period (G1 paragraph 18 (a); UD8). Made by the group admin; locked with the G1 approval | section, name (unique per section), standard payment terms in days (0–365), SME payment terms in days (empty: same as standard), updated by/at |
 | RiskClassification | Physical or transition risk for one material E1 risk | section, IRO, risk type |
 | Policy | E1-4 / GDR-P | section, name, key contents, scope, third-party standards, linked sub-topics and IROs |
 | Action | E1-5 / GDR-A and E1 par. 22 | section, name, kind (mitigation / adaptation), description, timeframe, scope, expected outcomes, decarbonisation lever, achieved and expected reduction (t CO2e, estimate), resources (type, preconditions, amount, line item, future range), linked policies and IROs |

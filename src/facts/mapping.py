@@ -44,10 +44,17 @@ QUESTION_DATAPOINT = {
     "S1_21": "ESRS26_S1-16_01",  # incidents of discrimination
     "S1_22": "ESRS26_S1-16_02",  # human rights incidents
     "S1_23": "ESRS26_S1-16_03",  # fines, penalties and compensation (local currency)
+    # Business conduct (step 28b): counts and amounts per entity; the tool calculates EUR totals and the percentage.
+    "G1_1": "ESRS26_G1-4_01",  # convictions and sanctions
+    "G1_2": "ESRS26_G1-4_02",  # fines (local currency)
+    "G1_3": "ESRS26_G1-5_01",  # political contributions per type of recipient (local currency)
+    "G1_4": "ESRS26_G1-6_04",  # invoices paid, all and within standard terms -> percentage
+    "G1_5": "ESRS26_G1-6_05",  # outstanding legal proceedings for late payment
 }
 # Questions with combined kinds: the user-defined dimension of each part of the kind, in order (SPEC 5.7).
 QUESTION_KIND_DIMENSIONS = {"E5_1": ("ud2", "ud7"), "S1_1": ("ud1", "ud2"), "S1_12": ("ud2",), "S1_13": ("ud2",),
-                            "S1_15": ("ud2",), "S1_16": ("ud2",), "S1_20": ("ud1",)}  # worker type; gender (step 27b)  # hazardousness, waste treatment; gender, contract
+                            "S1_15": ("ud2",), "S1_16": ("ud2",), "S1_20": ("ud1",),
+                            "G1_3": ("ud2",)}  # type of recipient of a political contribution (step 28b)  # worker type; gender (step 27b)  # hazardousness, waste treatment; gender, contract
 # Weight per key material (E5_3, step 24b): the second part of the kind gives the datapoint; UD6 is the key material.
 MATERIAL_PART_DATAPOINT = {"total": "ESRS26_E5-4_03", "secondary": "ESRS26_E5-4_04"}
 QUESTION_KIND_DATAPOINT = {
@@ -83,9 +90,13 @@ def question_datapoint(key, kind=""):
     return QUESTION_KIND_DATAPOINT.get((key, kind)) or QUESTION_DATAPOINT.get(key)
 
 
+# The group's list of supplier categories (G1 paragraph 18 (a), step 28a): days per category, UD8 = the category.
+SUPPLIER_CATEGORY_DATAPOINTS = {"standard_days": "ESRS26_G1-6_02", "sme_days": "ESRS26_G1-6_03"}
+
+
 def all_datapoints():
-    from calculations import materials, waste, water, workforce, working_conditions
+    from calculations import business_conduct, materials, waste, water, workforce, working_conditions
     from calculations.energy_mix import DATAPOINTS
 
     ids = set(QUESTION_DATAPOINT.values()) | set(QUESTION_KIND_DATAPOINT.values()) | {SPEND_DATAPOINT, ENERGY_DATAPOINT}
-    return ids | {d for d, _ in EMISSION_DATAPOINT.values()} | set(DATAPOINTS.values()) | set(water.DATAPOINTS.values()) | set(waste.DATAPOINTS.values()) | set(materials.DATAPOINTS.values()) | set(materials.PRODUCT_DATAPOINTS.values()) | set(workforce.DATAPOINTS.values()) | set(working_conditions.DATAPOINTS.values())
+    return ids | {d for d, _ in EMISSION_DATAPOINT.values()} | set(DATAPOINTS.values()) | set(water.DATAPOINTS.values()) | set(waste.DATAPOINTS.values()) | set(materials.DATAPOINTS.values()) | set(materials.PRODUCT_DATAPOINTS.values()) | set(workforce.DATAPOINTS.values()) | set(working_conditions.DATAPOINTS.values()) | set(SUPPLIER_CATEGORY_DATAPOINTS.values()) | set(business_conduct.DATAPOINTS.values())

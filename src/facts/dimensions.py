@@ -18,7 +18,8 @@ MEMBERS = {
     # Worker type (S1) or pollutant / hazard class (E2, E5): never both on one fact. Members come with the S1/E2 steps;
     # waste hazardousness (E5-5) since step 24.
     "ud2": {"hazardous", "non_hazardous", "permanent", "temporary",  # contract type (S1-5) since step 27
-            "employee", "non_employee", "other_worker"},  # worker type (S1-13) since step 27b
+            "employee", "non_employee", "other_worker",  # worker type (S1-13) since step 27b
+            "political_party", "elected_representative", "intermediary"},  # type of recipient (G1-5) since step 28b
     "ud3": {"short", "medium", "long"},  # time horizon
     "ud4": {"scope1", "scope2_location", "scope2_market"} | {f"scope3_cat{n}" for n in range(1, 16)},  # GHG category
     "ud5": {"consolidated_group", "other"},  # consolidation scope (E1-8)
@@ -27,7 +28,8 @@ MEMBERS = {
     "ud6": set(),
     # Waste treatment (E5-5 paragraph 16 (c) to (e), step 24).
     "ud7": {"preparation_for_reuse", "recycling", "other_recovery", "incineration", "landfill", "other_disposal", "unknown"},
-    "ud8": set(),  # reserved
+    # Supplier category (G1-6): the categories that the group admin lists (owner decision, 11 December 2026, step 28a).
+    "ud8": set(),
 }
-OPEN_MEMBERS = {"ud6"}  # dimensions whose members come from a list of the group
+OPEN_MEMBERS = {"ud6", "ud8"}  # dimensions whose members come from a list of the group
 ORIGINS = {"measured", "calculated", "estimated"}

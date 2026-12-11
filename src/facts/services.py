@@ -322,6 +322,31 @@ def _conditions_facts(period, entities, group):
                        method=f"conditions_{metric}", ud={**ud, "ud5": "consolidated_group"})
 
 
+def _conduct_facts(period, entities, group):
+    """G1-4, G1-5 and G1-6 per entity (step 28b): the fines and political contributions in EUR (in total and per type of
+    recipient, UD2) and the percentage of invoices paid within standard terms. The counts themselves are the answer
+    facts."""
+    from calculations import business_conduct as bc
+    from datarequests.services import request_for
+
+    request = request_for(period)
+    if request is None:
+        return
+    for row in bc.entities(request, entities, period):
+        t_ = bc.totals([row])
+        entity = row.entity
+        values = [("fines", {}, "EUR", t_.fines()), ("contributions", {}, "EUR", t_.contributions()),
+                  ("within_terms", {}, "percent", t_.within_terms())]
+        values += [("contributions", {"ud2": x}, "EUR", t_.contributions(x)) for x in bc.RECIPIENTS]
+        for metric, ud, unit, amount in values:
+            if amount is None:
+                continue
+            suffix = "-".join(ud.values()) or "all"
+            yield Fact(entity=entity.name, parent=_parent(entity, group), period=period.name, datapoint=bc.DATAPOINTS[metric],
+                       unit=unit, origin="calculated", line=f"GCO-{entity.id}-{metric}-{suffix}", amount=amount,
+                       method=f"conduct_{metric}", ud={**ud, "ud5": "consolidated_group"})
+
+
 def _group_s1_facts(period, group):
     """The group's calculated S1 figures (step 27b): top management per gender in % (S1-8_02) and the remuneration
     ratio (S1-15_02). The two amounts of the ratio are not exported: only the group and the auditor see them."""
@@ -342,6 +367,21 @@ def _group_s1_facts(period, group):
 # Group answers that are not a fact themselves (step 27b): the two amounts of the remuneration ratio (S1-15_02).
 PRIVATE_GROUP_DATAPOINTS = {"ESRS26_S1-15_02"}
 COUNT_DATAPOINTS = {"ESRS26_S1-8_01": "ud1"}  # group counts per gender: unit persons, the part is the gender
+
+
+def _supplier_category_facts(period, group):
+    """G1 paragraph 18 (a) per supplier category of the group's list (step 28a): the standard payment terms in days
+    (G1-6_02) and, only when different, the terms for SME suppliers (G1-6_03). UD8 is the category."""
+    from disclosures.services import supplier_categories
+
+    for c in supplier_categories(period):
+        for key, datapoint in mapping.SUPPLIER_CATEGORY_DATAPOINTS.items():
+            days = getattr(c, key)
+            if days is None:
+                continue
+            yield Fact(entity=group.name, parent=dim.NONE, period=period.name, datapoint=datapoint, unit="days",
+                       origin="measured", line=f"SUP-{c.id}-{key}", amount=Decimal(days), ud={"ud8": c.name},
+                       entered_by=c.updated_by.full_name, entered_at=c.updated_at)
 
 
 def _group_facts(period, group):
@@ -384,6 +424,7 @@ def facts(actor, group, period, entity=None) -> list[Fact]:
     out += list(_workforce_facts(period, entities, group))
     out += list(_conditions_facts(period, entities, group))
     out += list(_material_facts(period, entities, group))
+    out += list(_conduct_facts(period, entities, group))
     run = _run(group, period)
     if run is not None:
         out += list(_emission_facts(run, entities, group, period)) + list(_energy_facts(run, entities, group, period))
@@ -392,5 +433,6 @@ def facts(actor, group, period, entity=None) -> list[Fact]:
         out += list(_group_facts(period, group))
         out += list(_key_material_facts(period, group))
         out += list(_key_product_facts(period, group))
+        out += list(_supplier_category_facts(period, group))
         out += list(_group_s1_facts(period, group))
     return out
