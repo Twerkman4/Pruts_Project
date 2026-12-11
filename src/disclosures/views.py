@@ -450,3 +450,36 @@ def key_materials(request, group_id, period_id, topic="E5"):
         "group": group, "period": period, "section": section, "materials": section.key_materials.all(),
         "paragraphs": _paragraphs(reference.for_period(period), ["E5.13"]), **rights,
     })
+
+
+def key_products(request, group_id, period_id, topic="E5"):
+    """E5 only: the group admin lists the key products with durability, repairability and the weights for the designed
+    recyclability rates (E5 paragraph 15, step 24c)."""
+    from calculations.materials import recyclability
+
+    if topic != services.CIRCULAR:
+        raise Http404
+    group, period, section = _section_or_404(request, group_id, period_id, topic=topic)
+    rights = _rights(request.user, group, period, topic)
+    if request.method == "POST":
+        require(request.user, Do.EDIT_DISCLOSURE, group, period, topic=topic)
+        product = None
+        if request.POST.get("product"):
+            product = get_object_or_404(section.key_products, pk=request.POST.get("product"))
+        try:
+            if request.POST.get("delete") and product is not None:
+                services.delete_key_product(request.user, section, product)
+            else:
+                services.save_key_product(
+                    request.user, section, request.POST.get("name", ""),
+                    {k: request.POST.get(k, "") for k in services.PRODUCT_TEXTS},
+                    {k: request.POST.get(k, "") for k in services.PRODUCT_WEIGHTS}, product=product)
+            messages.success(request, t("disclosures.saved"))
+        except services.DisclosureError as exc:
+            _error(request, exc)
+        return redirect("disclosures:key_products", group_id=group.id, period_id=period.id, topic=topic)
+    rows = [{"p": p, "rates": recyclability(p)} for p in section.key_products.all()]
+    return render(request, "disclosures/key_products.html", {
+        "group": group, "period": period, "section": section, "rows": rows,
+        "paragraphs": _paragraphs(reference.for_period(period), ["E5.15"]), **rights,
+    })

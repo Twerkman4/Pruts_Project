@@ -60,4 +60,4 @@ def all_datapoints():
     from calculations.energy_mix import DATAPOINTS
 
     ids = set(QUESTION_DATAPOINT.values()) | set(QUESTION_KIND_DATAPOINT.values()) | {SPEND_DATAPOINT, ENERGY_DATAPOINT}
-    return ids | {d for d, _ in EMISSION_DATAPOINT.values()} | set(DATAPOINTS.values()) | set(water.DATAPOINTS.values()) | set(waste.DATAPOINTS.values()) | set(materials.DATAPOINTS.values())
+    return ids | {d for d, _ in EMISSION_DATAPOINT.values()} | set(DATAPOINTS.values()) | set(water.DATAPOINTS.values()) | set(waste.DATAPOINTS.values()) | set(materials.DATAPOINTS.values()) | set(materials.PRODUCT_DATAPOINTS.values())
