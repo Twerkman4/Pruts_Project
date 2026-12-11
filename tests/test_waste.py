@@ -148,8 +148,22 @@ def test_e5_asks_circular_principles_and_waste_streams(fx, group, period, reques
     section = services.start_section(fx.users["admin"], group, period, "E5")
     asks = {code: [a.datapoint_id for a in r.asks] for code, r in structure.narrative_for("E5").items()}
     assert asks == {"E5-1": ["ESRS26_E5-1_01"], "E5-5": ["ESRS26_E5-5_05"]}
-    keys = [k for k, _ in services.problems(section)]
-    assert keys.count("disclosures.problem.datapoint_open") == 2
+    problems = services.problems(section)
+    assert ("disclosures.problem.question_open", "disclosures.switch.applies_circular_principles") in problems
+    assert [label for k, label in problems if k == "disclosures.problem.datapoint_open"] == ["ESRS26_E5-5_05"]
+
+
+def test_e5_1_starts_with_a_yes_or_no(fx, group, period, request_):
+    """Owner, 11 December 2026: first a yes/no, then the text of E5-1_01 only for yes."""
+    section = services.start_section(fx.users["admin"], group, period, "E5")
+    services.set_switch(fx.users["admin"], section, "applies_circular_principles", True)
+    assert "ESRS26_E5-1_01" in [label for k, label in services.problems(section) if k == "disclosures.problem.datapoint_open"]
+    services.set_switch(fx.users["admin"], section, "applies_circular_principles", False)
+    problems = services.problems(section)
+    assert "ESRS26_E5-1_01" not in [label for _, label in problems]
+    assert ("disclosures.problem.question_open", "disclosures.switch.applies_circular_principles") not in problems
+    with pytest.raises(services.DisclosureError):
+        services.set_switch(fx.users["admin"], section, "has_transition_plan", True)  # an E1 question
 
 
 # Facts ---------------------------------------------------------------------------------------------------------------
@@ -214,3 +228,9 @@ def test_answers_are_logged(fx, answers):
 
     created = AuditLogEntry.objects.filter(action=AuditAction.CREATE, object_type="datarequests.Answer")
     assert created.count() >= len(FIXTURE["answers"])
+
+
+def test_e5_overview_shows_the_start_question(fx, client_for, group, period, request_):
+    services.start_section(fx.users["admin"], group, period, "E5")
+    page = client_for(fx.users["admin"]).get(reverse("disclosures:overview", args=[group.id, "E5"]) + f"?period={period.id}").content.decode()
+    assert "Does the group apply circular economy principles" in page

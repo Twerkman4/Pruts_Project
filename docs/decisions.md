@@ -235,6 +235,12 @@ Each decision has a date, the choice, and the reason. The owner approved all dec
 - **Waiting for the group:** while the list is empty the question is open and not complete, with a short explanation in the grid.
 - **UD6 is open:** its members are the group's list, so the facts test allows any member for UD6 only.
 
+## 2026-12-11 · Key products (step 24c)
+
+- **Group data, not entity data:** key products and their weights are filled in by the group admin on the E5 section, like the key materials list, so they follow the E5 lock and approval.
+- **Rate from two weights:** the designed recyclability rate is the recyclable weight divided by the weight, per product and per packaging (plan E5, approved 10 December 2026). The application requirement text is not in `reference/`; the rule is the tool's choice and is shown on the screen.
+- **No packaging is not 0 %:** both packaging weights empty means the product has no packaging; then there is no packaging rate.
+
 ## Open · Hosting
 
 - EU only. Not needed for step 02 (everything runs locally and in CI). Proposal: Scaleway (Amsterdam or Paris), with managed PostgreSQL and S3-compatible object storage for evidence files. Decide before the first test environment.

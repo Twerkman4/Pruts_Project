@@ -610,6 +610,90 @@ def delete_key_material(actor, section, material):
     material.delete()
 
 
+PRODUCT_TEXTS = ("durability", "repairability")
+PRODUCT_WEIGHTS = ("product_weight", "product_recyclable_weight", "packaging_weight", "packaging_recyclable_weight")
+
+
+def _product_fields(name, texts, weights):
+    """Check a key product: a name, both texts, a product weight above 0 with its recyclable part, and the packaging
+    weights both or neither. A recyclable part can never be above its weight. Weights are exact decimals (kg)."""
+    from core import numbers
+
+    name = (name or "").strip()
+    fields = {"name": name, **{k: (texts.get(k) or "").strip() for k in PRODUCT_TEXTS}}
+    if not name or not all(fields[k] for k in PRODUCT_TEXTS):
+        raise DisclosureError("disclosures.error.key_product_fields")
+    if len(name) > 100:
+        raise DisclosureError("disclosures.error.invalid")
+    for k in PRODUCT_WEIGHTS:
+        raw = weights.get(k)
+        if isinstance(raw, Decimal) or raw is None:
+            value = raw
+        else:
+            raw = str(raw).strip()
+            try:
+                value = numbers.parse(raw) if raw else None
+            except numbers.NumberFormatError:
+                value = None
+            if raw and value is None:
+                raise DisclosureError("disclosures.error.key_product_weight")
+        if value is not None and value < 0:
+            raise DisclosureError("disclosures.error.key_product_weight")
+        fields[k] = value
+    if fields["product_weight"] is None or fields["product_weight"] == 0 or fields["product_recyclable_weight"] is None:
+        raise DisclosureError("disclosures.error.key_product_weight")
+    if (fields["packaging_weight"] is None) != (fields["packaging_recyclable_weight"] is None) or fields["packaging_weight"] == 0:
+        raise DisclosureError("disclosures.error.key_product_packaging")
+    if fields["product_recyclable_weight"] > fields["product_weight"] or (
+            fields["packaging_weight"] is not None and fields["packaging_recyclable_weight"] > fields["packaging_weight"]):
+        raise DisclosureError("disclosures.error.key_product_recyclable_above_weight")
+    return fields
+
+
+def _product_snapshot(fields):
+    return {k: (str(v) if isinstance(v, Decimal) else v) for k, v in fields.items()}
+
+
+def save_key_product(actor, section, name, texts, weights, product=None):
+    """Add a key product to the group's list, or change one. Only the group admin, only in E5, logged."""
+    from .models import KeyProduct
+
+    if section.topic_code != CIRCULAR or (product is not None and product.section_id != section.id):
+        raise DisclosureError("disclosures.error.invalid")
+    _editable(actor, section)
+    fields = _product_fields(name, texts, weights)
+    if KeyProduct.objects.filter(section=section, name__iexact=fields["name"]).exclude(pk=getattr(product, "pk", None)).exists():
+        raise DisclosureError("disclosures.error.key_product_exists")
+    if product is None:
+        product = KeyProduct.objects.create(section=section, updated_by=actor, **fields)
+        record(AuditAction.CREATE, actor=actor, obj=product, new=_product_snapshot(fields))
+        return product
+    product = KeyProduct.objects.select_for_update().get(pk=product.pk)
+    old = _product_snapshot({k: getattr(product, k) for k in fields})
+    if old != _product_snapshot(fields):
+        for k, v in fields.items():
+            setattr(product, k, v)
+        product.updated_by = actor
+        product.save()
+        record(AuditAction.UPDATE, actor=actor, obj=product, old=old, new=_product_snapshot(fields))
+    return product
+
+
+def delete_key_product(actor, section, product):
+    if product.section_id != section.id:
+        raise DisclosureError("disclosures.error.invalid")
+    _editable(actor, section)
+    record(AuditAction.DELETE, actor=actor, obj=product, old=_product_snapshot({k: getattr(product, k) for k in ("name", *PRODUCT_TEXTS, *PRODUCT_WEIGHTS)}))
+    product.delete()
+
+
+def key_products(period):
+    """The key products of the E5 section of the period (UD6)."""
+    from .models import KeyProduct
+
+    return list(KeyProduct.objects.filter(section__period=period, section__topic_code=CIRCULAR))
+
+
 def key_materials(period):
     """The key materials of the E5 section of the period (UD6)."""
     from .models import KeyMaterial
@@ -669,6 +753,8 @@ def problems(section):
                 out.append(("disclosures.problem.water_stress_unmarked", f"{site.entity.name} · {site.name}"))
     if topic == CIRCULAR and any(st.code == "E5.1" for st in status.sub_topics) and not section.key_materials.exists():
         out.append(("disclosures.problem.no_key_materials", ""))  # resource inflows are material (E5 paragraph 13)
+    if topic == CIRCULAR and any(st.code == "E5.2" for st in status.sub_topics) and not section.key_products.exists():
+        out.append(("disclosures.problem.no_key_products", ""))  # resource outflows are material (E5 paragraph 15)
     for policy in section.policies.all():
         if not policy.iros.exists() and not policy.sub_topics.exists():
             out.append(("disclosures.problem.policy_unlinked", policy.name))
@@ -719,6 +805,8 @@ def content(section):
                                    for m in section.water_stress_sites.order_by("site_id")],
             "key_materials": [{"id": m.id, "name": m.name, "description": m.description, "raw_materials": m.raw_materials}
                               for m in section.key_materials.order_by("id")],
+            "key_products": [{"id": k.id, **_product_snapshot({f: getattr(k, f) for f in ("name", *PRODUCT_TEXTS, *PRODUCT_WEIGHTS)})}
+                             for k in section.key_products.order_by("id")],
             "policies": [{"id": p.pk, **_snapshot(p, LINKS[Policy])} for p in section.policies.all()],
             "actions": [{"id": a.pk, **_snapshot(a, LINKS[Action])} for a in section.actions.all()],
             "targets": [

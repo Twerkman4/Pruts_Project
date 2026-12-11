@@ -72,3 +72,27 @@ def problems(rows) -> list:
     for entity_id, mid, part, value in rows:
         by.setdefault((entity_id, mid), {})[part] = value
     return [k for k, v in by.items() if v.get("total") is not None and v.get("secondary") is not None and v["secondary"] > v["total"]]
+
+
+# Key products (E5 paragraph 15, step 24c) ---------------------------------------------------------------------------
+
+PRODUCT_DATAPOINTS = {
+    "durability": "ESRS26_E5-5_01",
+    "repairability": "ESRS26_E5-5_02",
+    "product_rate": "ESRS26_E5-5_03",
+    "packaging_rate": "ESRS26_E5-5_04",
+}
+
+
+@dataclass
+class ProductRates:
+    product: object
+    product_rate: Decimal | None  # designed recyclability rate of the product, %
+    packaging_rate: Decimal | None  # of its packaging, %; None when it has no packaging
+
+
+def recyclability(product) -> ProductRates:
+    """Designed recyclability rate = recyclable weight / weight x 100, half up to 0.1. The tool's way to turn the two
+    weights into a rate (plan E5, approved 10 December 2026); the weights are given by the group admin."""
+    return ProductRates(product, percentage(product.product_recyclable_weight, product.product_weight),
+                        percentage(product.packaging_recyclable_weight, product.packaging_weight))
