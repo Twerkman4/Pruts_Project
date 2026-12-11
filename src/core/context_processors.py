@@ -133,6 +133,8 @@ def layout(request):
                 topic_links.insert(0, _link(f'nav.disclosures.{topic["code"]}', reverse("disclosures:overview", args=[group.id, topic["code"]]), path))
                 if topic["code"] == "E3":  # water metrics of the group (E3-4, step 23)
                     topic_links.insert(1, _link("nav.water", reverse("calculations:water_group", args=[group.id]), path))
+                if topic["code"] == "E5":  # waste metrics of the group (E5-5, step 24)
+                    topic_links.insert(1, _link("nav.waste", reverse("calculations:waste_group", args=[group.id]), path))
             nav.append({"section_text": f'{topic["standard"]} {topic["title"]}', "links": topic_links})
         nav.append({"section": "nav.section.approval", "links": [links["review"]]})
         context["layout_steps_factory"] = lambda: _steps(group, path)
@@ -158,6 +160,8 @@ def layout(request):
                 ]
                 if any(t == "E3" for t, _ in grids):
                     links.append(_link("nav.entity_water", reverse("calculations:water_entity", args=[e.id]), path, sub=True))
+                if any(t == "E5" for t, _ in grids):
+                    links.append(_link("nav.entity_waste", reverse("calculations:waste_entity", args=[e.id]), path, sub=True))
         nav.append({"section": "nav.section.entities", "links": links, "toggle": has_group_role, "showing": user.show_entities})
     admin_links = []
     if decide(user, Action.MANAGE_USERS, group):

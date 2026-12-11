@@ -47,14 +47,14 @@ def water(fx, group, period, dma):
 
 
 @pytest.fixture
-def waste(fx, group, period):
-    """E5 has no topic-specific rules yet (step 24), so it shows the general GDR behaviour only."""
+def nature(fx, group, period):
+    """E4 has no topic-specific rules yet (step 26), so it shows the general GDR behaviour only."""
     admin = fx.users["admin"]
     dma = dma_services.start_assessment(admin, group, period)
     for item in dma.items.select_related("sub_topic"):
-        dma_services.assess_item(admin, item, 4 if item.code in ("E1.1", "E5.1") else 1, 1, "Workshop, 12 Nov 2026.")
+        dma_services.assess_item(admin, item, 4 if item.code in ("E1.1", "E4.1") else 1, 1, "Workshop, 12 Nov 2026.")
     dma_services.approve(admin, dma)
-    return services.start_section(admin, group, period, "E5")
+    return services.start_section(admin, group, period, "E4")
 
 
 def _policy(fx, section):
@@ -154,27 +154,27 @@ def test_forms_of_other_topics_have_no_climate_fields(fx, water):
 
 # Approval and lock per topic -----------------------------------------------------------------------------------------
 
-def test_problems_of_a_topic_without_own_rules_are_the_general_ones_only(fx, waste):
-    keys = [k for k, _ in services.problems(waste)]
+def test_problems_of_a_topic_without_own_rules_are_the_general_ones_only(fx, nature):
+    keys = [k for k, _ in services.problems(nature)]
     assert keys == ["disclosures.problem.no_policies", "disclosures.problem.no_actions", "disclosures.problem.no_targets"]
 
 
-def test_approving_a_topic_locks_that_topic_and_not_climate(fx, group, period, waste):
+def test_approving_a_topic_locks_that_topic_and_not_climate(fx, group, period, nature):
     admin = fx.users["admin"]
     climate = services.start_section(admin, group, period, "E1")
     for kind in ("policies", "actions", "targets"):
-        services.set_no_items_reason(admin, waste, kind, "Not yet adopted; planned for 2028.")
-    services.approve(admin, waste)
-    waste.refresh_from_db()
-    assert waste.is_approved and waste.approval_record["topic"] == "E5" and "other_e1_answers" not in waste.approval_record
-    assert not decide(admin, Action.EDIT_DISCLOSURE, group, period, topic="E5").allowed
+        services.set_no_items_reason(admin, nature, kind, "Not yet adopted; planned for 2028.")
+    services.approve(admin, nature)
+    nature.refresh_from_db()
+    assert nature.is_approved and nature.approval_record["topic"] == "E4" and "other_e1_answers" not in nature.approval_record
+    assert not decide(admin, Action.EDIT_DISCLOSURE, group, period, topic="E4").allowed
     assert decide(admin, Action.EDIT_DISCLOSURE, group, period, topic="E1").allowed
     with pytest.raises(AccessDenied):
-        _policy(fx, waste)
+        _policy(fx, nature)
     _policy(fx, climate)  # E1 stays open
-    services.reopen(admin, waste, "New waste policy adopted.")
-    waste.refresh_from_db()
-    assert not waste.is_approved
+    services.reopen(admin, nature, "New biodiversity policy adopted.")
+    nature.refresh_from_db()
+    assert not nature.is_approved
 
 
 # Screens -------------------------------------------------------------------------------------------------------------
@@ -206,7 +206,7 @@ def test_menu_shows_disclosures_of_material_topics_only(fx, client_for, group, p
     page = client_for(fx.users["admin"]).get(reverse("core:home")).content.decode()
     menu = page[page.index('class="sidenav"'):page.index("</nav>", page.index('class="sidenav"'))]
     assert "Disclosures E3-1 to E3-3" in menu
-    assert "Disclosures E2-1 to E2-3" not in menu and "Disclosures E5-1 to E5-3" not in menu
+    assert "Disclosures E2-1 to E2-3" not in menu and "Disclosures E5-1 to E5-5" not in menu
     assert menu.index("ESRS E3 Water") < menu.index("Disclosures E3-1 to E3-3") < menu.index("ESRS E4")
 
 

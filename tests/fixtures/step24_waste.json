@@ -1,0 +1,161 @@
+{
+  "_comment": "Fictional test data for step 24 (waste, ESRS E5-5). Expected values calculated by hand: total = sum of the cells; each share = part / total x 100, rounded half up to 0.1 on its own. Entity A: total 92.5 t; diverted 51 t (55.1%), disposal 38.5 t (41.6%), unknown 3 t (3.2%); the shares add up to 99.9 because each is rounded on its own. Entity B filled in 3 of the 14 cells, so it is incomplete: total 10 t, diverted 7.5 t (75.0%), disposal 2.5 t (25.0%), unknown not delivered (no share: empty is not 0); B gave no radioactive waste. Group: total 102.5 t; diverted 58.5 t (57.1%), disposal 41 t (40.0%), unknown 3 t (2.9%).",
+  "answers": [
+    {
+      "entity": "A",
+      "q": "E5_1",
+      "kind": "hazardous.preparation_for_reuse",
+      "value": "0"
+    },
+    {
+      "entity": "A",
+      "q": "E5_1",
+      "kind": "hazardous.recycling",
+      "value": "2.5"
+    },
+    {
+      "entity": "A",
+      "q": "E5_1",
+      "kind": "hazardous.other_recovery",
+      "value": "1",
+      "text": "Solvent regeneration"
+    },
+    {
+      "entity": "A",
+      "q": "E5_1",
+      "kind": "hazardous.incineration",
+      "value": "3.5"
+    },
+    {
+      "entity": "A",
+      "q": "E5_1",
+      "kind": "hazardous.landfill",
+      "value": "0"
+    },
+    {
+      "entity": "A",
+      "q": "E5_1",
+      "kind": "hazardous.other_disposal",
+      "value": "0"
+    },
+    {
+      "entity": "A",
+      "q": "E5_1",
+      "kind": "hazardous.unknown",
+      "value": "0"
+    },
+    {
+      "entity": "A",
+      "q": "E5_1",
+      "kind": "non_hazardous.preparation_for_reuse",
+      "value": "1.5"
+    },
+    {
+      "entity": "A",
+      "q": "E5_1",
+      "kind": "non_hazardous.recycling",
+      "value": "40"
+    },
+    {
+      "entity": "A",
+      "q": "E5_1",
+      "kind": "non_hazardous.other_recovery",
+      "value": "6",
+      "text": "Wood waste used as fuel"
+    },
+    {
+      "entity": "A",
+      "q": "E5_1",
+      "kind": "non_hazardous.incineration",
+      "value": "10"
+    },
+    {
+      "entity": "A",
+      "q": "E5_1",
+      "kind": "non_hazardous.landfill",
+      "value": "25"
+    },
+    {
+      "entity": "A",
+      "q": "E5_1",
+      "kind": "non_hazardous.other_disposal",
+      "value": "0"
+    },
+    {
+      "entity": "A",
+      "q": "E5_1",
+      "kind": "non_hazardous.unknown",
+      "value": "3"
+    },
+    {
+      "entity": "B",
+      "q": "E5_1",
+      "kind": "non_hazardous.recycling",
+      "value": "7.5"
+    },
+    {
+      "entity": "B",
+      "q": "E5_1",
+      "kind": "non_hazardous.landfill",
+      "value": "2.5"
+    },
+    {
+      "entity": "B",
+      "q": "E5_1",
+      "kind": "hazardous.incineration",
+      "value": "0"
+    },
+    {
+      "entity": "A",
+      "q": "E5_2",
+      "value": "0"
+    }
+  ],
+  "expected": {
+    "A": {
+      "total": "92.5",
+      "diverted": "55.1",
+      "disposal": "41.6",
+      "unknown": "3.2",
+      "radioactive": "0",
+      "hazardous": {
+        "tonnes": "7",
+        "diverted": "3.8",
+        "disposal": "3.8",
+        "unknown": "0.0"
+      },
+      "non_hazardous": {
+        "tonnes": "85.5",
+        "diverted": "51.4",
+        "disposal": "37.8",
+        "unknown": "3.2"
+      },
+      "treatments": {
+        "preparation_for_reuse": "1.6",
+        "recycling": "45.9",
+        "other_recovery": "7.6",
+        "incineration": "14.6",
+        "landfill": "27.0",
+        "other_disposal": "0.0",
+        "unknown": "3.2"
+      }
+    },
+    "B": {
+      "total": "10",
+      "diverted": "75.0",
+      "disposal": "25.0",
+      "unknown": null,
+      "radioactive": null
+    },
+    "group": {
+      "total": "102.5",
+      "diverted": "57.1",
+      "disposal": "40.0",
+      "unknown": "2.9",
+      "radioactive": "0"
+    },
+    "incomplete": [
+      "B"
+    ]
+  }
+}

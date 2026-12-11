@@ -17,7 +17,11 @@ QUESTION_DATAPOINT = {
     "E3_2": "ESRS26_E3-4_04",  # water discharged
     "E3_3": "ESRS26_E3-4_05",  # water recycled and reused
     "E3_4": "ESRS26_E3-4_06",  # water stored
+    "E5_1": "ESRS26_E5-5_06",  # waste per hazardousness and treatment -> total waste (step 24)
+    "E5_2": "ESRS26_E5-5_10",  # radioactive waste
 }
+# Questions with combined kinds: the user-defined dimension of each part of the kind, in order (SPEC 5.7).
+QUESTION_KIND_DIMENSIONS = {"E5_1": ("ud2", "ud7")}  # hazardousness, waste treatment
 QUESTION_KIND_DATAPOINT = {
     ("E1_4", "heating_oil"): "ESRS26_E1-7_06", ("E1_4", "lpg"): "ESRS26_E1-7_06", ("E1_4", "diesel"): "ESRS26_E1-7_06",
     ("E1_7", "ev_electricity"): "ESRS26_E1-7_01",
@@ -47,8 +51,8 @@ def question_datapoint(key, kind=""):
 
 
 def all_datapoints():
-    from calculations import water
+    from calculations import waste, water
     from calculations.energy_mix import DATAPOINTS
 
     ids = set(QUESTION_DATAPOINT.values()) | set(QUESTION_KIND_DATAPOINT.values()) | {SPEND_DATAPOINT, ENERGY_DATAPOINT}
-    return ids | {d for d, _ in EMISSION_DATAPOINT.values()} | set(DATAPOINTS.values()) | set(water.DATAPOINTS.values())
+    return ids | {d for d, _ in EMISSION_DATAPOINT.values()} | set(DATAPOINTS.values()) | set(water.DATAPOINTS.values()) | set(waste.DATAPOINTS.values())

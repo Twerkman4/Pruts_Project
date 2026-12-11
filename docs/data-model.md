@@ -47,7 +47,7 @@ Group-level evidence (for example workshop minutes) uses `Attachment` with an em
 | Table | What it is | Key fields |
 | --- | --- | --- |
 | QuestionCatalogue | The questions of the tool, from `reference/question-catalogue-v1.json` (read-only after release) | name, version, ESRS version, file hash, status |
-| Question | One question | key (P1, P2, E1_1 ...; topic questions are <topic>_<number>), order, level (entity / site), answer type (number / text / sites), unit, kinds (for example fuel types, each with a unit; or every combination of axes, such as hazardousness × treatment, key joined with a dot), text required, evidence required, always required, linked sub-topic codes, ESRS disclosure codes |
+| Question | One question | key (P1, P2, E1_1 ...; topic questions are <topic>_<number>), order, level (entity / site), answer type (number / text / sites), unit, kinds (for example fuel types, each with a unit; or every combination of axes, such as hazardousness × treatment, key joined with a dot; a kind can need a short text, such as other recovery), text required, evidence required, always required, linked sub-topic codes, ESRS disclosure codes |
 | Site | A location of an entity (entity data: entity rules and lock apply) | entity, name, type, country, active |
 | DataRequest | The request for one group and period | group, period (one), catalogue, DMA, material sub-topics at start or last update, approval time of the DMA used, deadline, created by |
 | RequestedQuestion | A question in the request | request, question, required yes/no, reason codes (material sub-topics or "always"), no longer required at |

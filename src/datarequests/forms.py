@@ -47,7 +47,7 @@ class AnswerForm(TextLabelsMixin, forms.Form):
             self.fields["value"].label = t("form.answer.value.label_unit", unit=t(f"unit.{question.unit}")) if not question.kinds else t(
                 "form.answer.value.label"
             )
-            if question.text_required:
+            if question.asks_text:
                 self.fields["text"].label = t(f"q.{question.key}.text_label")
             else:
                 del self.fields["text"]

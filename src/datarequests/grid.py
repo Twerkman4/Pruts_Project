@@ -63,7 +63,7 @@ class Row:
 
     @property
     def has_text(self):
-        return self.question.answer_type == AnswerType.TEXT or self.question.text_required
+        return self.question.answer_type == AnswerType.TEXT or self.question.needs_text(self.kind)
 
 
 @dataclass

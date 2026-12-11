@@ -119,7 +119,7 @@ NO_TARGETS = "ESRS26_GDR-T_11"
 
 
 def all_referenced_ids():
-    ids = {a.datapoint_id for n in (NARRATIVE, E3_NARRATIVE) for r in n.values() for a in r.asks} | {WATER_STRESS_ACTIONS}
+    ids = {a.datapoint_id for n in (NARRATIVE, E3_NARRATIVE, E5_NARRATIVE) for r in n.values() for a in r.asks} | {WATER_STRESS_ACTIONS}
     ids |= set(POLICY_FIELDS.values()) | set(ACTION_FIELDS.values()) | set(TARGET_FIELDS.values())
     ids |= set(VALUE_DATAPOINTS) | {NO_POLICIES, NO_TARGETS}
     return ids
@@ -140,7 +140,13 @@ TOPICS = ("E1", "E2", "E3", "E4", "E5")
 # E3 (step 23): paragraph 11, only a yes/no; paragraph 13 is a mark per action (Action.related_to_water_stress).
 E3_NARRATIVE = {"E3-1": NarrativeRequirement(code="E3-1", asks=(Ask("ESRS26_E3-1_01", kind=YES_NO),))}
 WATER_STRESS_ACTIONS = "ESRS26_E3-2_01"
-TOPIC_NARRATIVE = {"E1": NARRATIVE, "E3": E3_NARRATIVE}
+# E5 (step 24): paragraph 9 (circular principles in key products) and paragraph 16 (a) (the waste streams). The key
+# materials and key products (paragraphs 13 and 15) follow once their list is decided.
+E5_NARRATIVE = {
+    "E5-1": NarrativeRequirement(code="E5-1", asks=(Ask("ESRS26_E5-1_01"),)),
+    "E5-5": NarrativeRequirement(code="E5-5", asks=(Ask("ESRS26_E5-5_05"),)),
+}
+TOPIC_NARRATIVE = {"E1": NARRATIVE, "E3": E3_NARRATIVE, "E5": E5_NARRATIVE}
 TOPIC_SWITCHES = {"E1": SWITCHES}
 
 

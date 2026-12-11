@@ -302,7 +302,7 @@ def save_answer(actor, entity, requested_question, *, site=None, kind="", value=
         if question.answer_type == AnswerType.NUMBER:
             number = _parse_value(value)
             unit = question.unit_for(kind)
-            if question.text_required and not text:
+            if question.needs_text(kind) and not (text or "").strip():
                 raise DataRequestError("answer.error.text_required")
         else:  # text answer (NACE code)
             number, unit = None, ""

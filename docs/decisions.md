@@ -218,6 +218,15 @@ Each decision has a date, the choice, and the reason. The owner approved all dec
 - **Water stress belongs to the group:** the mark is on the E3 section, not on the site, so it does not touch entity data or its lock, and it is per period.
 - **Catalogue v4 without moving requests:** keys of v3 did not change, so a request moves to v4 through the normal update by the group admin, which also adds the water questions when E3.1 is material.
 
+## 2026-12-11 · Waste (step 24)
+
+- **One grid row per cell:** waste is one question (E5_1) with combined kinds hazardousness x treatment (2 x 7), so every cell is explicit and 0 is not the same as empty.
+- **Text per kind:** a combined kind can need a short text ("other recovery"). The catalogue names `text_parts`; the kind then carries `text_required`. No model change.
+- **Shares are calculated, never stored,** and rounded half up to 0.1 each on its own. They may add up to 99.9 or 100.1; the tool does not force them to 100.
+- **No share of an empty part:** when no cell of a part is delivered (for example no "unknown" cell yet), its share is empty, not 0.
+- **Facts:** the cells are facts on E5-5_06 with UD2 and UD7, so the total is their sum and is not repeated. The shares are per entity, because percentages do not add up across entities.
+- **Key materials wait:** E5-4 and the key products of E5-5 need a list of key materials (UD6). Who makes that list is asked to the owner first.
+
 ## Open · Hosting
 
 - EU only. Not needed for step 02 (everything runs locally and in CI). Proposal: Scaleway (Amsterdam or Paris), with managed PostgreSQL and S3-compatible object storage for evidence files. Decide before the first test environment.

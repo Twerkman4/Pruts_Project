@@ -62,6 +62,17 @@ class Question(models.Model):
     def kind_keys(self):
         return [k["key"] for k in self.kinds]
 
+    def needs_text(self, kind=""):
+        """A short text is required with the value: for the whole question, or only for some kinds (step 24)."""
+        if self.text_required:
+            return True
+        return any(k["key"] == kind and k.get("text_required") for k in self.kinds)
+
+    @property
+    def asks_text(self):
+        """The question has a text field for at least one kind."""
+        return self.text_required or any(k.get("text_required") for k in self.kinds)
+
     def __str__(self):
         return self.key
 
