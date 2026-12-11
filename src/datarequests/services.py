@@ -31,6 +31,8 @@ from .models import (
 
 NACE_PATTERN = re.compile(r"^[A-U]?\d{2}(\.\d{1,2})?$")
 MAX_VALUE = Decimal("99999999999999")
+# Units that count people or cases: only whole numbers (step 27).
+WHOLE_NUMBER_UNITS = {"persons"}
 
 
 class DataRequestError(ValueError):
@@ -274,6 +276,10 @@ def save_answer(actor, entity, requested_question, *, site=None, kind="", value=
         raise DataRequestError("answer.error.not_required")
     if not applies_to_entity(requested_question, codes_for_entity(request, entity)):
         raise DataRequestError("answer.error.not_for_entity")
+    from .conditions import condition_met
+
+    if not condition_met(question, request):
+        raise DataRequestError("answer.error.not_for_entity")  # the group has not switched this question on (step 27)
     if question.answer_type == AnswerType.SITES:
         raise DataRequestError("answer.error.use_sites")
     if question.level == Level.SITE:
@@ -305,6 +311,8 @@ def save_answer(actor, entity, requested_question, *, site=None, kind="", value=
         if question.answer_type == AnswerType.NUMBER:
             number = _parse_value(value)
             unit = question.unit_for(kind)
+            if unit in WHOLE_NUMBER_UNITS and number != number.to_integral_value():
+                raise DataRequestError("answer.error.whole_number")  # a count of people (S1, step 27)
             if question.needs_text(kind) and not (text or "").strip():
                 raise DataRequestError("answer.error.text_required")
         else:  # text answer (NACE code)
@@ -385,6 +393,8 @@ class QuestionStatus:
 
 
 def entity_status(request, entity) -> list[QuestionStatus]:
+    from .conditions import condition_met
+
     from attachments.models import Attachment
     from django.contrib.contenttypes.models import ContentType
 
@@ -399,7 +409,7 @@ def entity_status(request, entity) -> list[QuestionStatus]:
     statuses = []
     codes = codes_for_entity(request, entity)
     for rq in request.requested_questions.filter(is_required=True).select_related("question"):
-        if not applies_to_entity(rq, codes):
+        if not applies_to_entity(rq, codes) or not condition_met(rq.question, request):
             continue
         q = rq.question
         status = QuestionStatus(requested_question=rq, sites_count=len(sites))

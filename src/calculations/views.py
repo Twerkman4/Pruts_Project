@@ -10,7 +10,7 @@ from core import numbers
 from core.texts import t
 from tenancy.models import Entity, ReportingGroup
 
-from . import consolidation, energy_mix, materials, services, waste, water
+from . import consolidation, energy_mix, materials, services, waste, water, workforce
 from .models import CalculationRun
 from review.services import approved_run_id
 
@@ -289,3 +289,63 @@ def materials_entity(request, entity_id):
     context = _materials_context([entity], current_period(entity.group))
     context.update({"entity": entity, "entity_names": {entity.id: entity.name}})
     return render(request, "calculations/materials.html", context)
+
+
+def _count(value):
+    return None if value is None else fmt(value, 0)
+
+
+def _workforce_summary(t_):
+    """One row of the overview, formatted for showing only: counts as whole numbers, percentages to 0.1."""
+    return {"employees": _count(t_.employees), "permanent": _count(t_.headcount(contract="permanent")),
+            "temporary": _count(t_.headcount(contract="temporary")), "non_guaranteed": _count(t_.non_guaranteed),
+            "non_employees": _count(t_.non_employees), "turnover": _dash(t_.turnover, 1),
+            "bargaining": _dash(t_.bargaining, 1), "representatives": _dash(t_.representatives, 1)}
+
+
+def _workforce_detail(t_):
+    """Employees per gender and contract (S1-5 paragraph 20 (a) and (c)) and per country (paragraph 20 (b), S1-7)."""
+    return {
+        "genders": [{"key": g, "cells": [_count(t_.headcount(g, c)) for c in workforce.CONTRACTS], "total": _count(t_.headcount(g))}
+                    for g in workforce.GENDERS],
+        "contract_totals": [_count(t_.headcount(contract=c)) for c in workforce.CONTRACTS],
+        "countries": [{"country": c["country"], "employees": _count(c["employees"]), "bargaining": _dash(c["bargaining"], 1),
+                       "representatives": _dash(c["representatives"], 1),
+                       "significant": c in t_.significant_countries()} for c in t_.countries()],
+    }
+
+
+def _workforce_context(entities_qs, period):
+    from datarequests.services import request_for
+
+    data_request = request_for(period) if period else None
+    context = {"period": period, "data_request": data_request, "contracts": workforce.CONTRACTS,
+               "metrics": ["employees", "permanent", "temporary", "non_guaranteed", "non_employees", "turnover", "bargaining",
+                           "representatives"],
+               "percent_metrics": ["turnover", "bargaining", "representatives"], "datapoints": workforce.DATAPOINTS}
+    rows = workforce.entities(data_request, entities_qs) if data_request else []
+    if data_request:
+        total = workforce.totals(rows)
+        context.update({"total": _workforce_summary(total), "detail": _workforce_detail(total), "incomplete": total.incomplete,
+                        "errors": total.errors})
+    return context, rows
+
+
+def workforce_group(request, group_id):
+    """Own workforce metrics of the group (S1-5 to S1-7), per sub-consolidation and entity. Calculated on the fly."""
+    group = get_object_or_404(ReportingGroup, pk=group_id)
+    require(request.user, Action.VIEW_GROUP, group)
+    context, rows = _workforce_context(group.entities.all(), current_period(group))
+    context["group"] = group
+    if context["data_request"]:
+        context["rows"] = [{**r, "values": _workforce_summary(r["totals"])} for r in workforce.per_structure(group, rows)]
+    return render(request, "calculations/workforce_group.html", context)
+
+
+def workforce_entity(request, entity_id):
+    """Own workforce metrics of one entity. An entity user sees only their own entity (server-side check)."""
+    entity = get_object_or_404(Entity.objects.select_related("group"), pk=entity_id)
+    require(request.user, Action.VIEW_ENTITY_DATA, entity)
+    context, _ = _workforce_context([entity], current_period(entity.group))
+    context["entity"] = entity
+    return render(request, "calculations/workforce_entity.html", context)

@@ -1,0 +1,20 @@
+{% extends "patterns/workbench.html" %}
+{% block title %}{% t "workforce.title" %}{% endblock %}
+{% block breadcrumbs %}<span class="sep">/</span><span>{% t "grid.topic.S1" %}</span><span class="sep">/</span><span>{% t "workforce.title" %}</span>{% endblock %}
+{% block page_title %}{% t "workforce.title" %}{% endblock %}
+{% block page_help %}<p class="help">{% t "workforce.help" %}</p>{% endblock %}
+{% block work %}
+{% if not data_request %}
+  <div class="panel">{% t "workforce.no_request" %}</div>
+{% else %}
+<table>
+  <thead><tr><th>{% t "workforce.col.unit" %}</th>{% for m in metrics %}<th>{% t "workforce.metric."|add:m %}</th>{% endfor %}</tr></thead>
+  <tr><td><strong>{{ group.name }}</strong></td>{% for m in metrics %}<td>{% with v=total|get_item:m %}{% if v is None %}–{% else %}{{ v }}{% if m in percent_metrics %} %{% endif %}{% endif %}{% endwith %}</td>{% endfor %}</tr>
+  {% for r in rows %}
+  <tr><td class="depth-{{ r.depth }}">{% if r.unit %}{{ r.unit.name }}{% else %}<a href="{% url 'calculations:workforce_entity' r.entity.id %}">{{ r.entity.name }}</a>{% endif %}</td>
+    {% for m in metrics %}<td>{% with v=r.values|get_item:m %}{% if v is None %}–{% else %}{{ v }}{% if m in percent_metrics %} %{% endif %}{% endif %}{% endwith %}</td>{% endfor %}</tr>
+  {% endfor %}
+</table>
+{% include "calculations/_workforce_detail.html" %}
+{% endif %}
+{% endblock %}

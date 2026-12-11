@@ -235,6 +235,15 @@ Each decision has a date, the choice, and the reason. The owner approved all dec
 - **Waiting for the group:** while the list is empty the question is open and not complete, with a short explanation in the grid.
 - **UD6 is open:** its members are the group's list, so the facts test allows any member for UD6 only.
 
+## 2026-12-11 · Own workforce, part 1 (step 27)
+
+- **Counts only:** the S1 questions ask numbers of people per entity, never data of a person (SPEC 8). Units in `WHOLE_NUMBER_UNITS` ("persons") take only whole numbers.
+- **Add first, divide last:** every S1 percentage of a sub-consolidation or the group is the sum of numerators over the sum of denominators. A ratio only uses entities that gave both; an impossible count (a part above its whole) is listed and left out.
+- **Country from the entity:** each entity is one country (owner, 10 December 2026), so there is no country dimension and no input per site.
+- **Turnover:** average permanent headcount = (start + end) / 2; the entity gives the start (owner decision 4).
+- **Questions switched on by the group:** `datarequests/conditions.py` lists questions that depend on a start question of the group. S1_5 (non-employees) only appears when the S1 section says yes (S1 AR 12). The check sits in `entity_status`, `save_answer` and the question page, so it cannot be skipped from the browser.
+- **EEA split waits:** S1-7 paragraphs 24 (b), 24 (c) and 25 (a) need the official EEA list and a region list. The owner adds these files; until then the page says so and shows every country.
+
 ## Open · Hosting
 
 - EU only. Not needed for step 02 (everything runs locally and in CI). Proposal: Scaleway (Amsterdam or Paris), with managed PostgreSQL and S3-compatible object storage for evidence files. Decide before the first test environment.

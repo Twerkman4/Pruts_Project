@@ -1,0 +1,17 @@
+{% extends "patterns/workbench.html" %}
+{% block title %}{% t "workforce.title" %}{% endblock %}
+{% block breadcrumbs %}<span class="sep">/</span><span>{% t "nav.section.entities" %}</span><span class="sep">/</span><a href="{% url 'submissions:entity_detail' entity.id %}">{{ entity.name }}</a><span class="sep">/</span><span>{% t "workforce.title" %}</span>{% endblock %}
+{% block page_title %}{% t "workforce.title" %}{% endblock %}
+{% block commands %}<a class="button secondary" href="{% url 'submissions:entity_detail' entity.id %}">{% t "nav.back" %}</a>{% endblock %}
+{% block page_help %}<p class="help">{% t "workforce.help" %}</p>{% endblock %}
+{% block work %}
+{% if not data_request %}
+  <div class="panel">{% t "workforce.no_request" %}</div>
+{% else %}
+<table>
+  <thead><tr>{% for m in metrics %}<th>{% t "workforce.metric."|add:m %}</th>{% endfor %}</tr></thead>
+  <tr>{% for m in metrics %}<td>{% with v=total|get_item:m %}{% if v is None %}–{% else %}{{ v }}{% if m in percent_metrics %} %{% endif %}{% endif %}{% endwith %}</td>{% endfor %}</tr>
+</table>
+{% include "calculations/_workforce_detail.html" %}
+{% endif %}
+{% endblock %}

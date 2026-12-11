@@ -44,7 +44,7 @@ def test_dynamic_prefixes_cover_all_choices():
     from disclosures import structure
 
     class SWITCHES:
-        values = structure.SWITCHES
+        values = structure.ALL_SWITCHES
 
     for prefix, choices in [
         ("role.", Role),

@@ -238,6 +238,31 @@ def _key_material_facts(period, group):
                    entered_by=m.updated_by.full_name, entered_at=m.updated_at)
 
 
+def _workforce_facts(period, entities, group):
+    """S1-5 and S1-7 per entity (step 27): employees in total and per gender (UD1), the rate of turnover and the coverage
+    by collective bargaining and by workers' representatives. Each entity is one country (owner decision, 10 December
+    2026), so the country follows from the entity. The counts per gender and contract are the answer facts themselves."""
+    from calculations import workforce
+    from datarequests.services import request_for
+
+    request = request_for(period)
+    if request is None:
+        return
+    for row in workforce.entities(request, entities):
+        t_ = workforce.totals([row])
+        entity = row.entity
+        values = [("employees", {}, "persons", t_.employees)]
+        values += [("employees", {"ud1": g}, "persons", t_.headcount(g)) for g in workforce.GENDERS] if t_.employees is not None else []
+        values += [(m, {}, "percent", getattr(t_, m)) for m in ("turnover", "bargaining", "representatives")]
+        for metric, ud, unit, amount in values:
+            if amount is None:
+                continue
+            suffix = "-".join(ud.values()) or "all"
+            yield Fact(entity=entity.name, parent=_parent(entity, group), period=period.name, datapoint=workforce.DATAPOINTS[metric],
+                       unit=unit, origin="calculated", line=f"WFC-{entity.id}-{metric}-{suffix}", amount=amount,
+                       method=f"workforce_{metric}", ud={**ud, "ud5": "consolidated_group"})
+
+
 def _group_facts(period, group):
     from disclosures.models import NarrativeAnswer
     from esrs.models import DatapointAnswer
@@ -268,6 +293,7 @@ def facts(actor, group, period, entity=None) -> list[Fact]:
     out = list(_answer_facts(period, entities, group)) + list(_spend_facts(period, entities, group))
     out += list(_water_facts(period, entities, group))
     out += list(_waste_facts(period, entities, group))
+    out += list(_workforce_facts(period, entities, group))
     out += list(_material_facts(period, entities, group))
     run = _run(group, period)
     if run is not None:

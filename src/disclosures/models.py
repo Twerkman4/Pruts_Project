@@ -39,6 +39,8 @@ class DisclosureSection(models.Model):
     has_transition_plan = models.BooleanField(null=True, blank=True)
     has_fossil_capex = models.BooleanField(null=True, blank=True)
     uses_scenario_analysis = models.BooleanField(null=True, blank=True)
+    # S1 (step 27): non-employees are connected to material impacts, risks or opportunities (S1 AR 12).
+    non_employees_material = models.BooleanField(null=True, blank=True)
     # Which phase-in column applies. Shown as information only; blank shows all columns.
     phase_in_category = models.CharField(max_length=20, choices=PhaseInCategory.choices, blank=True)
     # ESRS 2 paragraph 39 and 52: when the group has no policies, actions or targets.

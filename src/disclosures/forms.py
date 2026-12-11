@@ -20,7 +20,7 @@ def _enum(enum, prefix, blank=False):
 
 class SwitchForm(TextLabelsMixin, forms.Form):
     text_prefix = "form.disclosures_switch"
-    switch = forms.ChoiceField(choices=[(s, s) for s in structure.SWITCHES], widget=forms.HiddenInput)
+    switch = forms.ChoiceField(choices=[(s, s) for s in structure.ALL_SWITCHES], widget=forms.HiddenInput)
     value = forms.ChoiceField()
 
     def __init__(self, *args, **kwargs):

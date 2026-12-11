@@ -150,6 +150,10 @@ def question(request, entity_id, rq_id, site_id=None):
     rq = get_object_or_404(RequestedQuestion.objects.select_related("question"), pk=rq_id, request=data_request)
     if not services.applies_to_entity(rq, services.codes_for_entity(data_request, entity)):
         raise Http404  # the sub-topics behind this question do not apply to this entity (SPEC 5.2)
+    from .conditions import condition_met
+
+    if not condition_met(rq.question, data_request):
+        raise Http404  # the group has not switched this question on (step 27)
     q = rq.question
     period = data_request.period
     can_edit = bool(decide(request.user, Action.EDIT_ENTITY_DATA, entity, period)) and rq.is_required

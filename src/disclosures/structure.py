@@ -119,7 +119,7 @@ NO_TARGETS = "ESRS26_GDR-T_11"
 
 
 def all_referenced_ids():
-    ids = {a.datapoint_id for n in (NARRATIVE, E3_NARRATIVE, E5_NARRATIVE) for r in n.values() for a in r.asks} | {WATER_STRESS_ACTIONS}
+    ids = {a.datapoint_id for n in TOPIC_NARRATIVE.values() for r in n.values() for a in r.asks} | {WATER_STRESS_ACTIONS}
     ids |= set(POLICY_FIELDS.values()) | set(ACTION_FIELDS.values()) | set(TARGET_FIELDS.values())
     ids |= set(VALUE_DATAPOINTS) | {NO_POLICIES, NO_TARGETS}
     return ids
@@ -136,7 +136,7 @@ def switch_applies(switch, section):
 
 # Per topic (step 22): the narrative requirements and start questions of each topic. Policies, actions and targets
 # (GDR-P, GDR-A, GDR-T) are the same screens for every topic. E2 to E5 get their own asks in their own steps.
-TOPICS = ("E1", "E2", "E3", "E4", "E5")
+TOPICS = ("E1", "E2", "E3", "E4", "E5", "S1")
 # E3 (step 23): paragraph 11, only a yes/no; paragraph 13 is a mark per action (Action.related_to_water_stress).
 E3_NARRATIVE = {"E3-1": NarrativeRequirement(code="E3-1", asks=(Ask("ESRS26_E3-1_01", kind=YES_NO),))}
 WATER_STRESS_ACTIONS = "ESRS26_E3-2_01"
@@ -146,8 +146,30 @@ E5_NARRATIVE = {
     "E5-1": NarrativeRequirement(code="E5-1", asks=(Ask("ESRS26_E5-1_01"),)),
     "E5-5": NarrativeRequirement(code="E5-5", asks=(Ask("ESRS26_E5-5_05"),)),
 }
-TOPIC_NARRATIVE = {"E1": NARRATIVE, "E3": E3_NARRATIVE, "E5": E5_NARRATIVE}
-TOPIC_SWITCHES = {"E1": SWITCHES}
+# S1 (step 27): the group's texts of S1-1 to S1-3, the explanation of S1-5 paragraph 20 (e) and the European Works
+# Council of S1-7 paragraph 25 (b). Datapoints that apply only "if" something is the case (S1-2_02, S1-2_03, S1-5_07) are
+# optional. The counts of S1-5 to S1-7 come from the entities (questions S1_1 to S1_7).
+NON_EMPLOYEES = "non_employees_material"  # S1 AR 12: switches question S1_5 (S1-6) on for the entities
+S1_NARRATIVE = {
+    "S1-1": NarrativeRequirement(code="S1-1", asks=(
+        Ask("ESRS26_S1-1_01"),
+        Ask("ESRS26_S1-1_02", kind=YES_NO, parts=("trafficking", "forced_labour", "child_labour")),
+    )),
+    "S1-2": NarrativeRequirement(code="S1-2", asks=(
+        Ask("ESRS26_S1-2_01"),
+        Ask("ESRS26_S1-2_02", optional=True),
+        Ask("ESRS26_S1-2_03", optional=True),
+        Ask("ESRS26_S1-2_04"),
+        Ask("ESRS26_S1-2_05", kind=YES_NO),
+        Ask("ESRS26_S1-2_06"),
+    )),
+    "S1-3": NarrativeRequirement(code="S1-3", asks=(Ask("ESRS26_S1-3_01"), Ask("ESRS26_S1-3_02"))),
+    "S1-5": NarrativeRequirement(code="S1-5", switches=(NON_EMPLOYEES,), asks=(Ask("ESRS26_S1-5_07", optional=True),)),
+    "S1-7": NarrativeRequirement(code="S1-7", asks=(Ask("ESRS26_S1-7_06", kind=YES_NO),)),
+}
+TOPIC_NARRATIVE = {"E1": NARRATIVE, "E3": E3_NARRATIVE, "E5": E5_NARRATIVE, "S1": S1_NARRATIVE}
+TOPIC_SWITCHES = {"E1": SWITCHES, "S1": [NON_EMPLOYEES]}
+ALL_SWITCHES = [s for switches in TOPIC_SWITCHES.values() for s in switches]
 
 
 def narrative_for(topic):

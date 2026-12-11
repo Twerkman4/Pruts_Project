@@ -20,14 +20,24 @@ QUESTION_DATAPOINT = {
     "E5_1": "ESRS26_E5-5_06",  # waste per hazardousness and treatment -> total waste (step 24)
     "E5_2": "ESRS26_E5-5_10",  # radioactive waste
     "E5_3": "ESRS26_E5-4_03",  # weight per key material; the secondary part goes to E5-4_04 (MATERIAL_PART_DATAPOINT)
+    # Own workforce (step 27): counts per entity. S1_1 goes to S1-5_03 or S1-5_04 by contract (QUESTION_KIND_DATAPOINT).
+    "S1_2": "ESRS26_S1-5_05",  # non-guaranteed hours employees
+    "S1_3": "ESRS26_S1-5_06",  # permanent employees at the start -> rate of turnover
+    "S1_4": "ESRS26_S1-5_06",  # permanent employees who left -> rate of turnover
+    "S1_5": "ESRS26_S1-6_01",  # non-employees
+    "S1_6": "ESRS26_S1-7_01",  # employees covered by collective bargaining -> coverage
+    "S1_7": "ESRS26_S1-7_05",  # employees at sites with workers' representatives -> coverage
 }
 # Questions with combined kinds: the user-defined dimension of each part of the kind, in order (SPEC 5.7).
-QUESTION_KIND_DIMENSIONS = {"E5_1": ("ud2", "ud7")}  # hazardousness, waste treatment
+QUESTION_KIND_DIMENSIONS = {"E5_1": ("ud2", "ud7"), "S1_1": ("ud1", "ud2")}  # hazardousness, waste treatment; gender, contract
 # Weight per key material (E5_3, step 24b): the second part of the kind gives the datapoint; UD6 is the key material.
 MATERIAL_PART_DATAPOINT = {"total": "ESRS26_E5-4_03", "secondary": "ESRS26_E5-4_04"}
 QUESTION_KIND_DATAPOINT = {
     ("E1_4", "heating_oil"): "ESRS26_E1-7_06", ("E1_4", "lpg"): "ESRS26_E1-7_06", ("E1_4", "diesel"): "ESRS26_E1-7_06",
     ("E1_7", "ev_electricity"): "ESRS26_E1-7_01",
+    # Employees by gender and contract (S1_1, step 27): permanent -> S1-5_03, temporary -> S1-5_04.
+    **{("S1_1", f"{g}.{c}"): d for g in ("male", "female", "other", "not_reported")
+       for c, d in (("permanent", "ESRS26_S1-5_03"), ("temporary", "ESRS26_S1-5_04"))},
 }
 # Energy carrier (UD1) of each question; kinds of E1_4 and E1_7 are carriers themselves.
 QUESTION_CARRIER = {"E1_1": "electricity", "E1_2": "electricity", "E1_3": "natural_gas", "E1_5": "heat", "E1_6": "own_generation",
@@ -56,8 +66,8 @@ def question_datapoint(key, kind=""):
 
 
 def all_datapoints():
-    from calculations import materials, waste, water
+    from calculations import materials, waste, water, workforce
     from calculations.energy_mix import DATAPOINTS
 
     ids = set(QUESTION_DATAPOINT.values()) | set(QUESTION_KIND_DATAPOINT.values()) | {SPEND_DATAPOINT, ENERGY_DATAPOINT}
-    return ids | {d for d, _ in EMISSION_DATAPOINT.values()} | set(DATAPOINTS.values()) | set(water.DATAPOINTS.values()) | set(waste.DATAPOINTS.values()) | set(materials.DATAPOINTS.values())
+    return ids | {d for d, _ in EMISSION_DATAPOINT.values()} | set(DATAPOINTS.values()) | set(water.DATAPOINTS.values()) | set(waste.DATAPOINTS.values()) | set(materials.DATAPOINTS.values()) | set(workforce.DATAPOINTS.values())
