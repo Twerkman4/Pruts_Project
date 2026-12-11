@@ -311,9 +311,13 @@ def _workforce_detail(t_):
         "genders": [{"key": g, "cells": [_count(t_.headcount(g, c)) for c in workforce.CONTRACTS], "total": _count(t_.headcount(g))}
                     for g in workforce.GENDERS],
         "contract_totals": [_count(t_.headcount(contract=c)) for c in workforce.CONTRACTS],
-        "countries": [{"country": c["country"], "employees": _count(c["employees"]), "bargaining": _dash(c["bargaining"], 1),
-                       "representatives": _dash(c["representatives"], 1),
+        "countries": [{"country": c["country"], "eea": c["eea"], "employees": _count(c["employees"]),
+                       "bargaining": _dash(c["bargaining"], 1), "representatives": _dash(c["representatives"], 1),
                        "significant": c in t_.significant_countries()} for c in t_.countries()],
+        # S1-7 by the EEA list (step 27f)
+        "bargaining_in_eea": t_.bargaining_in_eea,
+        "bargaining_outside_eea": _dash(t_.outside_eea.bargaining, 1) if t_.outside_eea else None,
+        "has_outside_eea": t_.outside_eea is not None,
     }
 
 

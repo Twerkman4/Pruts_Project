@@ -283,6 +283,11 @@ Each decision has a date, the choice, and the reason. The owner approved all dec
 - **Old choices are kept:** a choice outside the column stays, is shown with a warning (`mismatched_omissions`) and blocks the approval of its topic. Nothing is deleted by the tool.
 - **No year check yet:** whether the period still falls within "first two FY of reporting" is not checked.
 
+## 2026-12-11 · EEA split of S1-7 (step 27f)
+
+- **Owner's list, no external link:** the EEA countries come from the owner's Excel file in `reference/lists/` (unchanged), with an extract built by `reference/tools/build_eea_list.py`; a test checks that the extract equals the file. Key: ISO alpha-2, as in the entity details.
+- **Outside the EEA:** one percentage for all non-EEA countries together until the owner decides on regions.
+
 ## Open · Hosting
 
 - EU only. Not needed for step 02 (everything runs locally and in CI). Proposal: Scaleway (Amsterdam or Paris), with managed PostgreSQL and S3-compatible object storage for evidence files. Decide before the first test environment.

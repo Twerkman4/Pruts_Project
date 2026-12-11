@@ -277,6 +277,8 @@ def _workforce_facts(period, entities, group):
     from calculations import workforce
     from datarequests.services import request_for
 
+    from calculations import eea
+
     request = request_for(period)
     if request is None:
         return
@@ -285,7 +287,13 @@ def _workforce_facts(period, entities, group):
         entity = row.entity
         values = [("employees", {}, "persons", t_.employees)]
         values += [("employees", {"ud1": g}, "persons", t_.headcount(g)) for g in workforce.GENDERS] if t_.employees is not None else []
-        values += [(m, {}, "percent", getattr(t_, m)) for m in ("turnover", "bargaining", "representatives")]
+        values += [(m, {}, "percent", getattr(t_, m)) for m in ("turnover", "bargaining")]
+        # S1-7 by the EEA list (step 27f): coverage in an EEA country (24 b) or outside the EEA (24 c); workers'
+        # representatives only for EEA countries (25 a). Each entity is one country.
+        in_eea = eea.is_eea(entity.country)
+        values.append(("bargaining_eea" if in_eea else "bargaining_outside_eea", {}, "percent", t_.bargaining))
+        if in_eea:
+            values.append(("representatives", {}, "percent", t_.representatives))
         for metric, ud, unit, amount in values:
             if amount is None:
                 continue
@@ -362,6 +370,17 @@ def _group_s1_facts(period, group):
         suffix = "-".join(ud.values()) or "all"
         yield Fact(entity=group.name, parent=dim.NONE, period=period.name, datapoint=wc.DATAPOINTS[metric], unit=unit,
                    origin="calculated", line=f"GS1-{metric}-{suffix}", amount=amount, method=f"conditions_{metric}", ud=ud)
+    # S1-7 paragraph 24 (b) (step 27f): does the group have a collective bargaining agreement in the EEA? yes / no.
+    from calculations import workforce
+    from datarequests.services import request_for
+
+    request = request_for(period)
+    if request is not None:
+        any_eea = workforce.totals(workforce.entities(request, list(group.entities.all()))).bargaining_in_eea
+        if any_eea is not None:
+            yield Fact(entity=group.name, parent=dim.NONE, period=period.name, datapoint=workforce.DATAPOINTS["bargaining_eea_any"],
+                       unit=dim.NONE, origin="calculated", line="GS1-bargaining_eea_any", text="yes" if any_eea else "no",
+                       method="workforce_bargaining_eea_any")
 
 
 # Group answers that are not a fact themselves (step 27b): the two amounts of the remuneration ratio (S1-15_02).
