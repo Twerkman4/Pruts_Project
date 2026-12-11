@@ -1,6 +1,6 @@
 # SPEC: CSRD-rapportagetool
 
-**Status:** concept v0.24 · **Eigenaar:** Thimo · **Laatst bijgewerkt:** 10 december 2026
+**Status:** concept v0.25 · **Eigenaar:** Thimo · **Laatst bijgewerkt:** 10 december 2026
 **Taal van dit document:** Nederlands (werkdocument). **Taal van de tool:** Engels (zie sectie 2 en 8).
 
 > Dit document is de enige bron van waarheid voor de tool. Wat hier niet staat, bouwen we niet.
@@ -172,6 +172,18 @@ Onderwerpen volgens de ESRS-structuur: ESRS 2 (algemeen), E1 klimaat, E2 vervuil
 - **Feitenlaag (step 16):** alle opgeslagen waarden van een periode zijn als feitenrijen op te vragen (invoer, scope 3-bedragen, rekenresultaten, energiemix, groepsantwoorden), met de vaste dimensies en UD1–UD8. De koppeling van elke vraag naar een EFRAG-datapunt staat op één plek in de code en wordt getest tegen de catalogus. De E1-7-totaal komt alleen uit de energieregels; de energiemix levert alleen de uitsplitsing, zodat niets dubbel telt.
 - **Export (step 16/17):** knop *Download CSV* op de schermen met antwoorden, rekenresultaten, energiemix, groepsantwoorden en audit trail. Eén rij per waarde met steeds dezelfde kolommen: de 8 vaste dimensies, UD1–UD8, *Amount*, *Text*, *Reference*, *Method*, *Emission factor* (met versie), *Entered by*, *Entered at*. Rij 1 bevat de kolomnamen, rij 2 een korte omschrijving per kolom (wens opdrachtgever, 10 december 2026). Getallen in de notatie van de gebruiker; scheidingsteken puntkomma bij *1.234,56* en komma bij *1,234.56*. Elke export staat in de audit trail. De export volgt de rechten: een entiteit krijgt alleen eigen data.
 - **Vaste unieke nummering:** elke rij draagt het officiële EFRAG-ID van het datapunt (bijvoorbeeld `ESRS26_E1-7_04`) en de vindplaats in de verordening (bijvoorbeeld `ESRS E1 §26(c)`), uit de catalogus in `reference/`. Invoerregels die bijdragen aan een berekend datapunt houden een eigen vast regelnummer en verwijzen naar dat datapunt.
+
+### 5.8 E2 tot en met E5
+
+*Plan akkoord opdrachtgever, 10 december 2026, met de voorstellen bij de open vragen. Volgorde: E3, E5, E2, E4. E4 mag de groep in de eerste twee boekjaren weglaten (ESRS 1 par. 127 a).*
+
+**E3 Water (step 23)**
+- **Entiteit (raster *Fill in (E3)*):** per locatie water onttrokken (E3_1, met bewijs), geloosd (E3_2), gerecycled en hergebruikt (E3_3) en opgeslagen (E3_4), in m³ (E3 AR 5). Alleen als E3.1 materieel is en voor de entiteit geldt. Leeg is niet aangeleverd; 0 moet expliciet.
+- **Berekening (code, exacte decimalen, niet opgeslagen):** waterverbruik = onttrekking − lozing per locatie (AR 4; altijd berekend, niet direct gemeten). Een locatie met lozing boven onttrekking, of zonder een van beide, krijgt geen verbruik en staat in een lijst. Verbruik in gebieden met waterstress = verbruik van de gemarkeerde locaties. Totalen per entiteit, sub-consolidatie en groep (100% per dochter).
+- **Waterstress:** de groepsadmin markeert elke actieve locatie als wel of niet in een gebied met waterstress, met een onderbouwing (bijvoorbeeld WRI Aqueduct, de indicatoren uit AR 2). De tool haalt zelf geen kaartdata op. E3 kan pas worden goedgekeurd als elke locatie gemarkeerd is; de markeringen staan in het goedkeuringsrecord en in de audit trail.
+- **Groep:** E3-1_01 als ja/nee, E3-2_01 als vinkje per action (alleen E3), policies, actions en targets zoals in 5.6.
+- **Export:** E3-4_03 tot en met E3-4_06 uit de antwoorden, E3-4_01 en E3-4_02 berekend per locatie.
+- **Nog niet:** indienen per thema (open vraag 4 van het plan, akkoord als voorstel): dat verandert vergrendeling en review (5.3, 5.4) en wordt een eigen stap. Tot die tijd horen de watervragen bij de bestaande indiening van de entiteit.
 
 ## 6. Emissieberekening: regels
 
@@ -352,6 +364,8 @@ Alle AI-voorstellen zijn herkenbaar als voorstel en worden gelogd.
 | Action | A concrete step that the company takes or plans, with its timeframe and money |
 | Target | A measurable goal with a baseline, a target year and a target value |
 | Baseline | The starting value and year from which progress towards a target is measured |
+| Water consumption | Water that is taken in and not given back: water withdrawn minus water discharged |
+| Area with water stress | An area where there is too little clean water for the needs of people and nature |
 
 ## Wijzigingslog
 
@@ -381,3 +395,4 @@ Alle AI-voorstellen zijn herkenbaar als voorstel en worden gelogd.
 | 2026-12-10 | 0.22 | Sectie 8: historie in het zijpaneel van een vraag voor groepsadmin en auditor, CSV-download van de audit trail, geen inline opmaak. Refactorstap 5 | Claude + Thimo |
 | 2026-12-10 | 0.23 | Sectie 5.3: vraagsleutels `<topic>_<nummer>` (E1_1 tot en met E1_9, vragencatalogus v3); verwijzingen in 6.2 en 6.4 aangepast. Eerste deel van de basis voor E2–E5 | Claude + Thimo |
 | 2026-12-10 | 0.24 | Sectie 5.6: policies, actions, targets en goedkeuring per topic (E1 tot en met E5), klimaatvelden alleen E1, menulink per materieel topic; gecombineerde soorten in het invoerraster. Tweede deel van de basis voor E2–E5 | Claude + Thimo |
+| 2026-12-11 | 0.25 | Sectie 5.8 toegevoegd: E3 Water (vragen E3_1 tot en met E3_4 per locatie in m³, verbruik = onttrekking − lozing, waterstress-markering door de groepsadmin met onderbouwing, E3-1 ja/nee, E3-2 per action, export) | Claude + Thimo |

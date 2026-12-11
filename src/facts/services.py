@@ -147,6 +147,27 @@ def _mix_facts(run, entities, group, period):
                        ud={"ud5": "consolidated_group"}, method="aib_residual_mix", entered_at=run.started_at)
 
 
+def _water_facts(period, entities, group):
+    """E3-4 consumption per site, calculated as withdrawal - discharge (step 23). Withdrawal, discharge, recycled and
+    stored are answer facts already; consumption in water stress repeats the consumption of a marked site only."""
+    from calculations import water
+    from datarequests.services import request_for
+    from disclosures.services import water_stress_site_ids
+
+    request = request_for(period)
+    if request is None:
+        return
+    for s in water.sites(request, entities, water_stress_site_ids(period)):
+        if s.consumption is None or s.negative:
+            continue
+        entity = s.site.entity
+        metrics = ["consumption"] + (["consumption_water_stress"] if s.water_stress else [])
+        for m in metrics:
+            yield Fact(entity=entity.name, parent=_parent(entity, group), period=period.name, datapoint=water.DATAPOINTS[m],
+                       unit="m3", origin="calculated", line=f"WAT-{s.site.id}-{m}", amount=s.consumption, site=s.site.name,
+                       method="withdrawal_minus_discharge", ud={"ud5": "consolidated_group"})
+
+
 def _group_facts(period, group):
     from disclosures.models import NarrativeAnswer
     from esrs.models import DatapointAnswer
@@ -175,6 +196,7 @@ def facts(actor, group, period, entity=None) -> list[Fact]:
         require(actor, Action.VIEW_GROUP, group)
         entities = list(group.entities.select_related("unit").order_by("name"))
     out = list(_answer_facts(period, entities, group)) + list(_spend_facts(period, entities, group))
+    out += list(_water_facts(period, entities, group))
     run = _run(group, period)
     if run is not None:
         out += list(_emission_facts(run, entities, group, period)) + list(_energy_facts(run, entities, group, period))

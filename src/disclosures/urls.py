@@ -15,6 +15,7 @@ E1_URLS = [
     path(P + "approve/", views.approve, name="approve"),
     path(P + "reopen/", views.reopen, name="reopen"),
     path(P + "requirements/<str:code>/", views.narrative, name="narrative"),
+    path(P + "water-stress/", views.water_stress, name="water_stress"),
     path(P + "target-values/<int:item_id>/", views.target, name="target"),
     path(P + "target-values/<int:item_id>/baseline/", views.baseline_from_approval, name="baseline_from_approval"),
     path(P + "values/<int:value_id>/delete/", views.value_delete, name="value_delete"),

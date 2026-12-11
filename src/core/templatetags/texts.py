@@ -39,3 +39,9 @@ def kind_label_filter(kind):
     from datarequests.kinds import label
 
     return label(kind)
+
+
+@register.filter(name="get_item")
+def get_item_filter(mapping, key):
+    """A value of a dict by a key held in a variable: {{ totals|get_item:metric }}."""
+    return mapping.get(key) if mapping else None

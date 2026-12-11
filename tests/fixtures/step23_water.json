@@ -1,0 +1,31 @@
+{
+  "_comment": "Fictional test data for step 23 (water, ESRS E3-4). Expected values calculated by hand: consumption = withdrawal - discharge per site (E3 AR 4). Plant B1 discharges more than it withdraws, so it has no consumption; Office B2 has no discharge, so its consumption is not known. Plant A1 is marked as in an area with water stress.",
+  "sites": [
+    {"entity": "A", "name": "Plant A1", "site_type": "production", "country": "ES", "water_stress": true},
+    {"entity": "A", "name": "Office A2", "site_type": "office", "country": "NL", "water_stress": false},
+    {"entity": "B", "name": "Plant B1", "site_type": "production", "country": "NL", "water_stress": false},
+    {"entity": "B", "name": "Office B2", "site_type": "office", "country": "NL", "water_stress": false}
+  ],
+  "answers": [
+    {"entity": "A", "site": "Plant A1", "q": "E3_1", "value": "4820"},
+    {"entity": "A", "site": "Plant A1", "q": "E3_2", "value": "4100"},
+    {"entity": "A", "site": "Plant A1", "q": "E3_3", "value": "1200"},
+    {"entity": "A", "site": "Plant A1", "q": "E3_4", "value": "50"},
+    {"entity": "A", "site": "Office A2", "q": "E3_1", "value": "310.5"},
+    {"entity": "A", "site": "Office A2", "q": "E3_2", "value": "300"},
+    {"entity": "A", "site": "Office A2", "q": "E3_3", "value": "0"},
+    {"entity": "A", "site": "Office A2", "q": "E3_4", "value": "0"},
+    {"entity": "B", "site": "Plant B1", "q": "E3_1", "value": "1000"},
+    {"entity": "B", "site": "Plant B1", "q": "E3_2", "value": "1200"},
+    {"entity": "B", "site": "Plant B1", "q": "E3_3", "value": "0"},
+    {"entity": "B", "site": "Plant B1", "q": "E3_4", "value": "0"},
+    {"entity": "B", "site": "Office B2", "q": "E3_1", "value": "150"}
+  ],
+  "expected": {
+    "A": {"consumption": "730.5", "consumption_water_stress": "720", "withdrawal": "5130.5", "discharge": "4400", "recycled": "1200", "stored": "50"},
+    "B": {"consumption": null, "consumption_water_stress": null, "withdrawal": "1150", "discharge": "1200", "recycled": "0", "stored": "0"},
+    "group": {"consumption": "730.5", "consumption_water_stress": "720", "withdrawal": "6280.5", "discharge": "5600", "recycled": "1200", "stored": "50"},
+    "negative_sites": ["Plant B1"],
+    "open_sites": ["Office B2"]
+  }
+}

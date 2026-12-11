@@ -398,3 +398,28 @@ def reopen(request, group_id, period_id, topic="E1"):
     services.reopen(request.user, section, form.cleaned_data["reason"])
     messages.success(request, t("disclosures.reopened"))
     return redirect(_overview_url(group, period, topic))
+
+
+def water_stress(request, group_id, period_id, topic="E3"):
+    """E3 only: the group admin marks each site as in an area with water stress or not, with the basis (step 23)."""
+    if topic != services.WATER:
+        raise Http404
+    group, period, section = _section_or_404(request, group_id, period_id, topic=topic)
+    rights = _rights(request.user, group, period, topic)
+    if request.method == "POST":
+        require(request.user, Do.EDIT_DISCLOSURE, group, period, topic=topic)
+        from datarequests.models import Site
+
+        site = get_object_or_404(Site, pk=request.POST.get("site"), entity__group=group)
+        in_area = {"yes": True, "no": False}.get(request.POST.get("in_area"))
+        try:
+            services.set_water_stress(request.user, section, site, in_area, request.POST.get("basis", ""))
+            messages.success(request, t("disclosures.saved"))
+        except services.DisclosureError as exc:
+            _error(request, exc)
+        return redirect("disclosures:water_stress", group_id=group.id, period_id=period.id, topic=topic)
+    rows = [{"site": site, "mark": mark} for site, mark in services.water_stress_sites(section)]
+    return render(request, "disclosures/water_stress.html", {
+        "group": group, "period": period, "section": section, "rows": rows,
+        "paragraphs": _paragraphs(reference.for_period(period), ["E3.11", "E3.13", "E3.16"]), **rights,
+    })

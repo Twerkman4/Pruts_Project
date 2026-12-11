@@ -1,0 +1,21 @@
+{% extends "patterns/workbench.html" %}
+{% block title %}{% t "water.title" %}{% endblock %}
+{% block breadcrumbs %}<span class="sep">/</span><span>{% t "nav.section.entities" %}</span><span class="sep">/</span><a href="{% url 'submissions:entity_detail' entity.id %}">{{ entity.name }}</a><span class="sep">/</span><span>{% t "water.title" %}</span>{% endblock %}
+{% block page_title %}{% t "water.title" %}{% endblock %}
+{% block commands %}<a class="button secondary" href="{% url 'submissions:entity_detail' entity.id %}">{% t "nav.back" %}</a>{% endblock %}
+{% block page_help %}<p class="help">{% t "water.help" %}</p>{% endblock %}
+{% block work %}
+{% if not data_request %}
+  <div class="panel">{% t "water.no_request" %}</div>
+{% else %}
+<table>
+  <thead><tr><th>{% t "entity.col.where" %}</th><th>{% t "water.col.water_stress" %}</th>{% for m in metrics %}<th>{% t "water.metric."|add:m %}</th>{% endfor %}</tr></thead>
+  <tr><td><strong>{{ entity.name }}</strong></td><td></td>{% for m in metrics %}<td>{% with v=total|get_item:m %}{% if v is None %}–{% else %}{{ v }}{% endif %}{% endwith %}</td>{% endfor %}</tr>
+  {% for row in sites %}
+  <tr><td>{{ row.s.site.name }}</td><td>{% if row.s.water_stress %}<span class="badge warn">{% t "water.in_area" %}</span>{% endif %}</td>
+    {% for m in metrics %}<td>{% if m == "consumption_water_stress" %}{% if row.s.water_stress %}{{ row.values.consumption|default:"–" }}{% endif %}{% else %}{% with v=row.values|get_item:m %}{% if v is None %}–{% else %}{{ v }}{% endif %}{% endwith %}{% if m == "consumption" and row.s.negative %} <span class="badge warn">{% t "water.negative" %}</span>{% endif %}{% endif %}</td>{% endfor %}</tr>
+  {% endfor %}
+</table>
+<p class="helptext">{% t "water.units_help" %}</p>
+{% endif %}
+{% endblock %}

@@ -70,6 +70,9 @@
   <tr><td>{{ l.code }}</td><td><a href="{% url 'disclosures:items' group.id topic period.id l.kind %}">{{ l.title }}</a></td>
     <td>{% if l.count %}{% t "disclosures.content.count" count=l.count %}{% elif l.reason %}{% t "disclosures.content.none_with_reason" %}{% else %}{% t "disclosures.content.empty" %}{% endif %}</td></tr>
   {% endfor %}
+  {% if topic == "E3" %}
+  <tr><td>E3-1, E3-4</td><td><a href="{% url 'disclosures:water_stress' group.id topic period.id %}">{% t "water.stress.title" %}</a></td><td>{% t "water.stress.content" %}</td></tr>
+  {% endif %}
 </table>
 
 <h2>{% t "disclosures.approval" %}</h2>

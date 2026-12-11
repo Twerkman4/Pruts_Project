@@ -1,0 +1,23 @@
+{% extends "patterns/workbench.html" %}
+{% block title %}{% t "water.title" %}{% endblock %}
+{% block breadcrumbs %}<span class="sep">/</span><span>{% t "grid.topic.E3" %}</span><span class="sep">/</span><span>{% t "water.title" %}</span>{% endblock %}
+{% block page_title %}{% t "water.title" %}{% endblock %}
+{% block page_help %}<p class="help">{% t "water.help" %}</p>{% endblock %}
+{% block work %}
+{% if not data_request %}
+  <div class="panel">{% t "water.no_request" %}</div>
+{% else %}
+<table>
+  <thead><tr><th>{% t "water.col.unit" %}</th>{% for m in metrics %}<th>{% t "water.metric."|add:m %}</th>{% endfor %}</tr></thead>
+  <tr><td><strong>{{ group.name }}</strong></td>{% for m in metrics %}<td>{% with v=total|get_item:m %}{% if v is None %}–{% else %}{{ v }}{% endif %}{% endwith %}</td>{% endfor %}</tr>
+  {% for r in rows %}
+  <tr><td class="depth-{{ r.depth }}">{% if r.unit %}{{ r.unit.name }}{% else %}<a href="{% url 'calculations:water_entity' r.entity.id %}">{{ r.entity.name }}</a>{% endif %}</td>
+    {% for m in metrics %}<td>{% with v=r.values|get_item:m %}{% if v is None %}–{% else %}{{ v }}{% endif %}{% endwith %}</td>{% endfor %}</tr>
+  {% endfor %}
+</table>
+<p class="helptext">{% t "water.units_help" %}</p>
+<p class="helptext">{% for m in metrics %}{% t "water.metric."|add:m %}: {{ datapoints|get_item:m }}{% if not forloop.last %} · {% endif %}{% endfor %}</p>
+{% if negative_sites %}<div class="panel"><p><span class="badge warn">{% t "water.negative_title" %}</span></p><ul>{% for s in negative_sites %}<li>{{ s.site.entity.name }} · {{ s.site.name }}</li>{% endfor %}</ul></div>{% endif %}
+{% if open_sites %}<div class="panel"><p><span class="badge warn">{% t "water.open_title" %}</span></p><ul>{% for s in open_sites %}<li>{{ s.site.entity.name }} · {{ s.site.name }}</li>{% endfor %}</ul></div>{% endif %}
+{% endif %}
+{% endblock %}
