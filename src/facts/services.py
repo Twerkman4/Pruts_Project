@@ -80,14 +80,20 @@ def _run(group, period):
 
 
 def _answer_facts(period, entities, group):
+    from datarequests.kinds import KEY_MATERIALS, material_id
     from datarequests.models import Answer, AnswerLabel
+    from disclosures.services import key_materials
 
+    materials_by_id = {m.id: m for m in key_materials(period)}
     rows = (Answer.objects.filter(requested_question__request__period=period, entity__in=entities)
             .exclude(label=AnswerLabel.NOT_APPLICABLE).exclude(value__isnull=True)
             .select_related("entity__unit", "site", "entered_by", "requested_question__question").order_by("id"))
     for a in rows:
         key = a.requested_question.question.key
         datapoint = mapping.question_datapoint(key, a.kind)
+        material = None
+        if key == KEY_MATERIALS:  # weight per key material (step 24b): UD6 is the key material
+            material = materials_by_id.get(material_id(a.kind.split(".")[0]))
         if datapoint is None:
             continue
         carrier = mapping.KIND_CARRIER.get(a.kind) or mapping.QUESTION_CARRIER.get(key)
@@ -96,6 +102,8 @@ def _answer_facts(period, entities, group):
             ud["ud1"] = carrier
         for column, part in zip(mapping.QUESTION_KIND_DIMENSIONS.get(key, ()), a.kind.split(".") if a.kind else ()):
             ud[column] = part
+        if material is not None:
+            ud["ud6"] = material.name
         yield Fact(entity=a.entity.name, parent=_parent(a.entity, group), period=period.name, datapoint=datapoint,
                    unit=a.unit, origin=_origin(a.label), line=f"ANS-{a.id}", amount=a.value, text=a.text,
                    site=a.site.name if a.site_id else dim.NONE, ud=ud, method=f"{key}{':' + a.kind if a.kind else ''}",
@@ -198,6 +206,38 @@ def _waste_facts(period, entities, group):
                        method="share_of_total_waste", ud={**ud, "ud5": "consolidated_group"})
 
 
+def _material_facts(period, entities, group):
+    """E5-4 total weight of all key materials per entity (13 b), calculated from the weights per key material."""
+    from calculations import materials
+    from datarequests.services import request_for
+    from disclosures.services import key_materials
+
+    request = request_for(period)
+    if request is None:
+        return
+    listed = key_materials(period)
+    rows = materials.values(request, entities)
+    for entity in entities:
+        total = materials.totals(listed, [r for r in rows if r[0] == entity.id]).total
+        if total is None:
+            continue
+        yield Fact(entity=entity.name, parent=_parent(entity, group), period=period.name, datapoint=materials.DATAPOINTS["all_total"],
+                   unit="t", origin="calculated", line=f"KMT-{entity.id}", amount=total, method="sum_of_key_materials",
+                   ud={"ud5": "consolidated_group"})
+
+
+def _key_material_facts(period, group):
+    """E5-4 paragraph 13 (a): each key material of the group's list, with the raw materials it contains."""
+    from calculations import materials
+    from disclosures.services import key_materials
+
+    for m in key_materials(period):
+        text = f"{m.name}: {m.description}" + (f" ({m.raw_materials})" if m.raw_materials else "")
+        yield Fact(entity=group.name, parent=dim.NONE, period=period.name, datapoint=materials.DATAPOINTS["description"],
+                   unit=dim.NONE, origin="measured", line=f"KMD-{m.id}", text=text[:TEXT_LIMIT], ud={"ud6": m.name},
+                   entered_by=m.updated_by.full_name, entered_at=m.updated_at)
+
+
 def _group_facts(period, group):
     from disclosures.models import NarrativeAnswer
     from esrs.models import DatapointAnswer
@@ -228,10 +268,12 @@ def facts(actor, group, period, entity=None) -> list[Fact]:
     out = list(_answer_facts(period, entities, group)) + list(_spend_facts(period, entities, group))
     out += list(_water_facts(period, entities, group))
     out += list(_waste_facts(period, entities, group))
+    out += list(_material_facts(period, entities, group))
     run = _run(group, period)
     if run is not None:
         out += list(_emission_facts(run, entities, group, period)) + list(_energy_facts(run, entities, group, period))
         out += list(_mix_facts(run, entities, group, period))
     if entity is None:
         out += list(_group_facts(period, group))
+        out += list(_key_material_facts(period, group))
     return out

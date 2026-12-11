@@ -13,6 +13,7 @@ from core.status import entity_lifecycle
 from core.texts import t
 from tenancy.models import Entity, ReportingGroup
 
+from .kinds import keys_of as kind_keys_of
 from . import grid, services
 from .forms import AnswerForm, EvidenceForm, SiteForm, StartRequestForm
 from .models import Answer, AnswerLabel, AnswerType, Level, RequestedQuestion, Site
@@ -172,7 +173,7 @@ def question(request, entity_id, rq_id, site_id=None):
     elif site_id is not None:
         raise Http404
 
-    form = AnswerForm(data=request.POST or None, question=q)
+    form = AnswerForm(data=request.POST or None, question=q, kind_keys=kind_keys_of(q, data_request))
     if request.method == "POST":
         require(request.user, Action.EDIT_ENTITY_DATA, entity, period)
         if form.is_valid():

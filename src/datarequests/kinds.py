@@ -7,9 +7,40 @@ with SEP ("hazardous.recycling"). Every kind must be filled in; 0 is allowed, em
 A question may name 'text_parts': a combined kind with one of these parts needs a short text with its value, for
 example "other recovery" in E5-5 (step 24). The kind then carries text_required."""
 
+import re
 from itertools import product
 
 SEP = "."
+
+# Questions whose kinds come from a list of the group, not from the catalogue (step 24b): the weight per key material
+# (E5_3) has a total and a secondary part for every key material that the group admin lists in the E5 section.
+KEY_MATERIALS = "E5_3"
+MATERIAL_PARTS = ["total", "secondary"]
+_MATERIAL = re.compile(r"km(\d+)")
+
+
+def is_from_group_list(question) -> bool:
+    return question.key == KEY_MATERIALS
+
+
+def material_part(material_id) -> str:
+    return f"km{material_id}"
+
+
+def material_id(part):
+    """The key material id of a kind part 'km12', else None."""
+    found = _MATERIAL.fullmatch(part or "")
+    return int(found.group(1)) if found else None
+
+
+def keys_of(question, request) -> list:
+    """The kind keys of a question in a data request: from the catalogue, or from the group's list."""
+    if not is_from_group_list(question):
+        return [k["key"] for k in question.kinds]
+    from disclosures.models import KeyMaterial
+
+    ids = KeyMaterial.objects.filter(section__period_id=request.period_id, section__topic_code="E5").values_list("id", flat=True)
+    return [SEP.join((material_part(i), p)) for i in ids for p in MATERIAL_PARTS]
 
 
 def expand(question: dict) -> list:
@@ -35,4 +66,13 @@ def label(kind: str) -> str:
     """'Hazardous · Recycling' from 'hazardous.recycling': the text of each part from the language file."""
     from core.texts import t
 
-    return " · ".join(t(f"kind.{p}") for p in parts(kind))
+    out = []
+    for p in parts(kind):
+        mid = material_id(p)
+        if mid is None:
+            out.append(t(f"kind.{p}"))
+        else:
+            from disclosures.models import KeyMaterial
+
+            out.append(KeyMaterial.objects.filter(pk=mid).values_list("name", flat=True).first() or p)
+    return " · ".join(out)

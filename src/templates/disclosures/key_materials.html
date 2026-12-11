@@ -1,0 +1,40 @@
+{% extends "patterns/workbench.html" %}
+{% block title %}{% t "materials.title" %}{% endblock %}
+{% block breadcrumbs %}<span class="sep">/</span><span>{% t "grid.topic.E5" %}</span><span class="sep">/</span><a href="{% url 'disclosures:overview' group.id topic %}?period={{ period.id }}">{% t "disclosures.title.E5" %}</a><span class="sep">/</span><span>{% t "materials.title" %}</span>{% endblock %}
+{% block page_title %}{% t "materials.title" %}{% endblock %}
+{% block commands %}<a class="button secondary" href="{% url 'disclosures:overview' group.id topic %}?period={{ period.id }}">{% t "nav.back" %}</a>{% endblock %}
+{% block page_help %}<p class="help">{% t "materials.help" %}</p>{% endblock %}
+{% block work %}
+{% include "disclosures/paragraphs.html" %}
+<table>
+  <thead><tr><th>{% t "materials.col.name" %}</th><th>{% t "materials.col.description" %}</th><th>{% t "materials.col.raw_materials" %}</th>{% if can_edit %}<th></th>{% endif %}</tr></thead>
+  {% for m in materials %}
+  <tr>
+    {% if can_edit %}
+    <td colspan="3">
+      <form method="post" class="inline-form">{% csrf_token %}<input type="hidden" name="material" value="{{ m.id }}">
+        <input type="text" name="name" value="{{ m.name }}" maxlength="100" aria-label="{% t 'materials.col.name' %}">
+        <input type="text" name="description" value="{{ m.description }}" maxlength="500" aria-label="{% t 'materials.col.description' %}">
+        <input type="text" name="raw_materials" value="{{ m.raw_materials }}" maxlength="500" aria-label="{% t 'materials.col.raw_materials' %}" placeholder="{% t 'materials.raw_materials_placeholder' %}">
+        <button type="submit" class="secondary">{% t "disclosures.save" %}</button>
+      </form>
+    </td>
+    <td><form method="post" class="inline-form">{% csrf_token %}<input type="hidden" name="material" value="{{ m.id }}"><input type="hidden" name="delete" value="1"><button type="submit" class="secondary">{% t "materials.delete" %}</button></form></td>
+    {% else %}
+    <td>{{ m.name }}</td><td>{{ m.description }}</td><td>{{ m.raw_materials|default:"–" }}</td>
+    {% endif %}
+  </tr>
+  {% empty %}
+  <tr><td colspan="4">{% t "materials.none" %}</td></tr>
+  {% endfor %}
+</table>
+{% if can_edit %}
+<h2>{% t "materials.add" %}</h2>
+<form method="post" class="inline-form">{% csrf_token %}
+  <input type="text" name="name" maxlength="100" aria-label="{% t 'materials.col.name' %}" placeholder="{% t 'materials.col.name' %}">
+  <input type="text" name="description" maxlength="500" aria-label="{% t 'materials.col.description' %}" placeholder="{% t 'materials.col.description' %}">
+  <input type="text" name="raw_materials" maxlength="500" aria-label="{% t 'materials.col.raw_materials' %}" placeholder="{% t 'materials.raw_materials_placeholder' %}">
+  <button type="submit">{% t "materials.add" %}</button>
+</form>
+{% endif %}
+{% endblock %}

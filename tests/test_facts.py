@@ -56,7 +56,7 @@ def test_facts_use_only_known_members_and_have_unique_lines(group_facts):
     for f in group_facts:
         assert f.origin in dim.ORIGINS and f.unit and f.scenario == dim.SCENARIO_ACTUAL, f
         for ud, member in f.ud.items():
-            assert member in dim.MEMBERS[ud], (f.line, ud, member)
+            assert ud in dim.OPEN_MEMBERS or member in dim.MEMBERS[ud], (f.line, ud, member)
     lines = [f.line for f in group_facts]
     assert len(lines) == len(set(lines))
 

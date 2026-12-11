@@ -423,3 +423,30 @@ def water_stress(request, group_id, period_id, topic="E3"):
         "group": group, "period": period, "section": section, "rows": rows,
         "paragraphs": _paragraphs(reference.for_period(period), ["E3.11", "E3.13", "E3.16"]), **rights,
     })
+
+
+def key_materials(request, group_id, period_id, topic="E5"):
+    """E5 only: the group admin lists the key materials (E5 paragraph 13 (a)); entities give their weight (step 24b)."""
+    if topic != services.CIRCULAR:
+        raise Http404
+    group, period, section = _section_or_404(request, group_id, period_id, topic=topic)
+    rights = _rights(request.user, group, period, topic)
+    if request.method == "POST":
+        require(request.user, Do.EDIT_DISCLOSURE, group, period, topic=topic)
+        material = None
+        if request.POST.get("material"):
+            material = get_object_or_404(section.key_materials, pk=request.POST.get("material"))
+        try:
+            if request.POST.get("delete") and material is not None:
+                services.delete_key_material(request.user, section, material)
+            else:
+                services.save_key_material(request.user, section, request.POST.get("name", ""), request.POST.get("description", ""),
+                                           request.POST.get("raw_materials", ""), material=material)
+            messages.success(request, t("disclosures.saved"))
+        except services.DisclosureError as exc:
+            _error(request, exc)
+        return redirect("disclosures:key_materials", group_id=group.id, period_id=period.id, topic=topic)
+    return render(request, "disclosures/key_materials.html", {
+        "group": group, "period": period, "section": section, "materials": section.key_materials.all(),
+        "paragraphs": _paragraphs(reference.for_period(period), ["E5.13"]), **rights,
+    })

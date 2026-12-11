@@ -71,6 +71,7 @@ class Section:
     topic: str
     rows: list = field(default_factory=list)
     blocked: list = field(default_factory=list)  # site-level questions while the entity has no active site
+    waiting: list = field(default_factory=list)  # questions whose list the group has not made yet (key materials)
     sites_status: object = None  # the question that asks for the sites (profile)
 
 
@@ -111,10 +112,14 @@ def build(request, entity, topic) -> list[Section]:
             continue
         if status.blocked:
             section.blocked.append(status)
+        if status.waiting_for_group:
+            section.waiting.append(status)
+            continue
         for slot in status.slots:
             by_kind = {a.kind: a for a in slot.answers}
             not_applicable = next((a for a in slot.answers if a.label == AnswerLabel.NOT_APPLICABLE), None)
-            kinds = [""] if (not q.kinds or not_applicable) else q.kind_keys
+            keys = slot.kinds
+            kinds = [""] if (not keys or not_applicable) else list(keys)
             for kind in kinds:
                 answer = not_applicable or by_kind.get(kind)
                 row = Row(

@@ -25,6 +25,7 @@
   <p>{% t "q.P1.title" %}: <a href="{% url 'datarequests:question' entity.id section.sites_status.requested_question.id %}">{% t "entity.sites_link" count=section.sites_status.sites_count %}</a></p>
   {% endif %}
   {% for s in section.blocked %}<p><span class="badge warn">{% t "q."|add:s.question.key|add:".title" %}</span> {% t "entity.add_site_first" %}</p>{% endfor %}
+  {% for s in section.waiting %}<p><span class="badge warn">{% t "q."|add:s.question.key|add:".title" %}</span> {% t "grid.waiting_for_key_materials" %}</p>{% endfor %}
   {% if section.rows %}
   <table class="input-grid">
     <thead><tr>

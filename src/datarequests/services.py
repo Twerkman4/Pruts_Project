@@ -12,6 +12,8 @@ from audit.models import AuditAction
 from audit.services import record
 from core import numbers
 
+from .kinds import is_from_group_list
+from .kinds import keys_of as kind_keys_of
 from .keys import current_key
 from .models import (
     Answer,
@@ -294,8 +296,9 @@ def save_answer(actor, entity, requested_question, *, site=None, kind="", value=
     else:
         if existing.filter(label=AnswerLabel.NOT_APPLICABLE).exists():
             raise DataRequestError("answer.error.remove_not_applicable_first")
-        if question.kinds:
-            if kind not in question.kind_keys:
+        keys = kind_keys_of(question, request)
+        if keys or is_from_group_list(question):
+            if kind not in keys:
                 raise DataRequestError("answer.error.kind_required")
         else:
             kind = ""
@@ -363,6 +366,7 @@ class QuestionStatus:
     requested_question: RequestedQuestion
     slots: list = field(default_factory=list)
     blocked: bool = False  # site-level question but the entity has no sites yet
+    waiting_for_group: bool = False  # the kinds come from a list of the group that is still empty (key materials)
     sites_count: int = 0
 
     @property
@@ -373,7 +377,7 @@ class QuestionStatus:
     def complete(self):
         if self.question.answer_type == AnswerType.SITES:
             return self.sites_count > 0
-        return not self.blocked and all(s.answered and s.evidence_missing == 0 for s in self.slots)
+        return not self.blocked and not self.waiting_for_group and all(s.answered and s.evidence_missing == 0 for s in self.slots)
 
     @property
     def evidence_missing(self):
@@ -402,8 +406,10 @@ def entity_status(request, entity) -> list[QuestionStatus]:
         if q.answer_type != AnswerType.SITES:
             targets = sites if q.level == Level.SITE else [None]
             status.blocked = q.level == Level.SITE and not sites
+            keys = tuple(kind_keys_of(q, request))
+            status.waiting_for_group = is_from_group_list(q) and not keys
             for site in targets:
-                slot = Slot(site=site, kinds=tuple(q.kind_keys))
+                slot = Slot(site=site, kinds=keys)
                 slot.answers = [a for a in answers if a.requested_question_id == rq.id and a.site_id == (site.id if site else None)]
                 if q.evidence_required:
                     slot.evidence_missing = sum(
