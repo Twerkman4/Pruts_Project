@@ -94,6 +94,8 @@ def _answer_facts(period, entities, group):
         ud = {"ud5": "consolidated_group"}
         if carrier:
             ud["ud1"] = carrier
+        for column, part in zip(mapping.QUESTION_KIND_DIMENSIONS.get(key, ()), a.kind.split(".") if a.kind else ()):
+            ud[column] = part
         yield Fact(entity=a.entity.name, parent=_parent(a.entity, group), period=period.name, datapoint=datapoint,
                    unit=a.unit, origin=_origin(a.label), line=f"ANS-{a.id}", amount=a.value, text=a.text,
                    site=a.site.name if a.site_id else dim.NONE, ud=ud, method=f"{key}{':' + a.kind if a.kind else ''}",
@@ -168,6 +170,34 @@ def _water_facts(period, entities, group):
                        method="withdrawal_minus_discharge", ud={"ud5": "consolidated_group"})
 
 
+def _waste_facts(period, entities, group):
+    """E5-5 shares per entity (step 24): diverted, disposal and unknown as a percentage of the entity's total waste,
+    also per hazardousness (UD2) and per treatment (UD7). The total itself is the sum of the answer facts, so it is not
+    repeated here."""
+    from calculations import waste
+    from datarequests.services import request_for
+
+    request = request_for(period)
+    if request is None:
+        return
+    for row in waste.entities(request, entities):
+        t_ = waste.totals([row])
+        entity = row.entity
+        shares = []
+        for g, treatments in waste.GROUPS.items():
+            shares.append((g, {}, t_.share(g)))
+            if g != "unknown":
+                shares += [(g, {"ud2": h}, t_.share(g, h)) for h in waste.HAZARDS]
+                shares += [(g, {"ud7": tr}, t_.treatment_share(tr)) for tr in treatments]
+        for g, ud, amount in shares:
+            if amount is None:
+                continue
+            suffix = "-".join(ud.values()) or "all"
+            yield Fact(entity=entity.name, parent=_parent(entity, group), period=period.name, datapoint=waste.DATAPOINTS[g],
+                       unit="percent", origin="calculated", line=f"WST-{entity.id}-{g}-{suffix}", amount=amount,
+                       method="share_of_total_waste", ud={**ud, "ud5": "consolidated_group"})
+
+
 def _group_facts(period, group):
     from disclosures.models import NarrativeAnswer
     from esrs.models import DatapointAnswer
@@ -197,6 +227,7 @@ def facts(actor, group, period, entity=None) -> list[Fact]:
         entities = list(group.entities.select_related("unit").order_by("name"))
     out = list(_answer_facts(period, entities, group)) + list(_spend_facts(period, entities, group))
     out += list(_water_facts(period, entities, group))
+    out += list(_waste_facts(period, entities, group))
     run = _run(group, period)
     if run is not None:
         out += list(_emission_facts(run, entities, group, period)) + list(_energy_facts(run, entities, group, period))

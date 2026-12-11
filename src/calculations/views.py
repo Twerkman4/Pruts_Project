@@ -10,7 +10,7 @@ from core import numbers
 from core.texts import t
 from tenancy.models import Entity, ReportingGroup
 
-from . import consolidation, energy_mix, services, water
+from . import consolidation, energy_mix, services, waste, water
 from .models import CalculationRun
 from review.services import approved_run_id
 
@@ -195,3 +195,58 @@ def water_entity(request, entity_id):
                                           "consumption": fmt_m3(s.consumption) if s.consumption is not None else None}} for s in site_rows],
         })
     return render(request, "calculations/water_entity.html", context)
+
+
+def _dash(value, places):
+    return None if value is None else fmt(value, places)
+
+
+def _waste_summary(t_):
+    """One row of the overview: total, the three shares and radioactive waste, formatted for showing only."""
+    return {"total": _dash(t_.total, 3), **{g: _dash(t_.share(g), 1) for g in waste.GROUPS},
+            "radioactive": _dash(t_.radioactive, 3)}
+
+
+def _waste_detail(t_):
+    """The cells in tonnes and the breakdowns of E5 paragraph 16 (c) to (e)."""
+    return {
+        "treatments": [{"key": tr, "group": next(g for g, ts in waste.GROUPS.items() if tr in ts),
+                        "cells": [_dash(t_.cells[(h, tr)], 3) for h in waste.HAZARDS],
+                        "tonnes": _dash(t_.tonnes(None, [tr]), 3), "share": _dash(t_.treatment_share(tr), 1)}
+                       for tr in waste.TREATMENTS],
+        "hazards": [{"key": h, "tonnes": _dash(t_.tonnes(h), 3),
+                     "shares": [_dash(t_.share(g, h), 1) for g in waste.GROUPS]} for h in waste.HAZARDS],
+    }
+
+
+def _waste_context(entities_qs, period):
+    from datarequests.services import request_for
+
+    data_request = request_for(period) if period else None
+    context = {"period": period, "data_request": data_request, "hazards": waste.HAZARDS, "groups": list(waste.GROUPS),
+               "datapoints": waste.DATAPOINTS}
+    rows = waste.entities(data_request, entities_qs) if data_request else []
+    if data_request:
+        total = waste.totals(rows)
+        context.update({"total": _waste_summary(total), "detail": _waste_detail(total), "incomplete": total.incomplete})
+    return context, rows
+
+
+def waste_group(request, group_id):
+    """Waste metrics of the group, per sub-consolidation and entity. Calculated on the fly from the answers."""
+    group = get_object_or_404(ReportingGroup, pk=group_id)
+    require(request.user, Action.VIEW_GROUP, group)
+    context, rows = _waste_context(group.entities.all(), current_period(group))
+    context["group"] = group
+    if context["data_request"]:
+        context["rows"] = [{**r, "values": _waste_summary(r["totals"])} for r in waste.per_structure(group, rows)]
+    return render(request, "calculations/waste_group.html", context)
+
+
+def waste_entity(request, entity_id):
+    """Waste metrics of one entity. An entity user sees only their own entity (server-side check)."""
+    entity = get_object_or_404(Entity.objects.select_related("group"), pk=entity_id)
+    require(request.user, Action.VIEW_ENTITY_DATA, entity)
+    context, _ = _waste_context([entity], current_period(entity.group))
+    context["entity"] = entity
+    return render(request, "calculations/waste_entity.html", context)

@@ -1,0 +1,17 @@
+<h2>{% t "waste.detail.title" %}</h2>
+<table>
+  <thead><tr><th>{% t "waste.col.treatment" %}</th><th>{% t "waste.col.group" %}</th>{% for h in hazards %}<th>{% t "kind."|add:h %} ({% t "unit.t" %})</th>{% endfor %}<th>{% t "waste.col.tonnes" %}</th><th>{% t "waste.col.share" %}</th></tr></thead>
+  {% for r in detail.treatments %}
+  <tr><td>{% t "kind."|add:r.key %}</td><td>{% t "waste.metric."|add:r.group %}</td>{% for v in r.cells %}<td>{% if v is None %}–{% else %}{{ v }}{% endif %}</td>{% endfor %}
+    <td>{% if r.tonnes is None %}–{% else %}{{ r.tonnes }}{% endif %}</td><td>{% if r.share is None %}–{% else %}{{ r.share }} %{% endif %}</td></tr>
+  {% endfor %}
+</table>
+<table>
+  <thead><tr><th>{% t "waste.col.hazardousness" %}</th><th>{% t "waste.col.tonnes" %}</th>{% for g in groups %}<th>{% t "waste.metric."|add:g %}</th>{% endfor %}</tr></thead>
+  {% for r in detail.hazards %}
+  <tr><td>{% t "kind."|add:r.key %}</td><td>{% if r.tonnes is None %}–{% else %}{{ r.tonnes }}{% endif %}</td>{% for v in r.shares %}<td>{% if v is None %}–{% else %}{{ v }} %{% endif %}</td>{% endfor %}</tr>
+  {% endfor %}
+</table>
+<p class="helptext">{% t "waste.units_help" %}</p>
+<p class="helptext">{% t "waste.metric.total" %}: {{ datapoints.total }} · {% for g in groups %}{% t "waste.metric."|add:g %}: {{ datapoints|get_item:g }} · {% endfor %}{% t "waste.metric.radioactive" %}: {{ datapoints.radioactive }}</p>
+{% if incomplete %}<div class="panel"><p><span class="badge warn">{% t "waste.incomplete_title" %}</span></p><ul>{% for e in incomplete %}<li>{{ e.name }}</li>{% endfor %}</ul></div>{% endif %}

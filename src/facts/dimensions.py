@@ -15,13 +15,15 @@ MEMBERS = {
     # Gender (S1) or energy carrier (E1): never both on one fact.
     "ud1": {"male", "female", "other", "not_reported", "electricity", "own_generation", "natural_gas", "heat", "lpg",
             "diesel", "petrol", "heating_oil", "other_fuel"},
-    # Worker type (S1) or pollutant / hazard class (E2, E5): never both on one fact. Members come with the S1/E2 steps.
-    "ud2": set(),
+    # Worker type (S1) or pollutant / hazard class (E2, E5): never both on one fact. Members come with the S1/E2 steps;
+    # waste hazardousness (E5-5) since step 24.
+    "ud2": {"hazardous", "non_hazardous"},
     "ud3": {"short", "medium", "long"},  # time horizon
     "ud4": {"scope1", "scope2_location", "scope2_market"} | {f"scope3_cat{n}" for n in range(1, 16)},  # GHG category
     "ud5": {"consolidated_group", "other"},  # consolidation scope (E1-8)
     "ud6": set(),  # material: key material, key product (E5)
-    "ud7": set(),  # reserved
+    # Waste treatment (E5-5 paragraph 16 (c) to (e), step 24).
+    "ud7": {"preparation_for_reuse", "recycling", "other_recovery", "incineration", "landfill", "other_disposal", "unknown"},
     "ud8": set(),  # reserved
 }
 ORIGINS = {"measured", "calculated", "estimated"}
