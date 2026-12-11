@@ -112,10 +112,16 @@ class _LinkedForm(TextLabelsMixin, forms.ModelForm):
             field = self.fields[name]
             field.queryset = field.queryset.filter(pk__in=[i.pk for i in items])
             field.required = False
+        self.topic = section.topic_code
+        if self.topic != "E1":
+            for name in self.climate_fields:
+                self.fields.pop(name, None)
         for name, datapoint_id in self.datapoints().items():
             if name in self.fields:
                 field = self.fields[name]
                 field.help_text = f"{field.help_text} [{datapoint_id}]".strip()
+
+    climate_fields = ()  # E1 only (E1 paragraphs 22 and 24): removed from the form for E2 to E5
 
     def datapoints(self):
         return {}
@@ -145,6 +151,7 @@ class PolicyForm(_LinkedForm):
 class ActionForm(_LinkedForm):
     text_prefix = "form.disclosures_action"
     link_fields = ("policies", "iros")
+    climate_fields = ("kind", "decarbonisation_lever", "achieved_reduction_tco2e", "expected_reduction_tco2e")
 
     class Meta:
         model = Action
@@ -159,7 +166,9 @@ class ActionForm(_LinkedForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["kind"].choices = _enum(ActionKind, "disclosures.action_kind", blank=True)
+        if "kind" in self.fields:
+            self.fields["kind"].choices = _enum(ActionKind, "disclosures.action_kind", blank=True)
+            self.fields["kind"].required = True
 
     def datapoints(self):
         return structure.ACTION_FIELDS
@@ -171,6 +180,11 @@ BOOL_CHOICES = [("", "disclosures.answer.choose"), ("true", "disclosures.answer.
 class TargetForm(_LinkedForm):
     text_prefix = "form.disclosures_target"
     link_fields = ("policies", "actions", "iros")
+    climate_fields = (
+        "is_ghg_target", "covers_scope1", "covers_scope2", "covers_scope3", "scope2_method", "share_scope1", "share_scope2",
+        "share_scope3", "diverges_from_inventory", "coverage_scope1", "coverage_scope2", "coverage_scope3", "gases_covered",
+        "statement_1_5", "framework_and_pathway", "future_developments",
+    )
 
     class Meta:
         model = Target
@@ -190,7 +204,8 @@ class TargetForm(_LinkedForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["metric_kind"].choices = _enum(MetricKind, "disclosures.metric_kind", blank=True)
-        self.fields["scope2_method"].choices = _enum(Scope2Method, "calc.method", blank=True)
+        if "scope2_method" in self.fields:
+            self.fields["scope2_method"].choices = _enum(Scope2Method, "calc.method", blank=True)
         self.fields["unit"].required = False
         for name in ["required_by_law", "science_based"]:
             self.fields[name] = forms.TypedChoiceField(
@@ -201,6 +216,12 @@ class TargetForm(_LinkedForm):
 
     def datapoints(self):
         return structure.TARGET_FIELDS
+
+    def values(self):
+        values = super().values()
+        if self.topic != "E1":
+            values["is_ghg_target"] = False  # a GHG emission reduction target is E1 only
+        return values
 
 
 class TargetValueForm(TextLabelsMixin, forms.Form):

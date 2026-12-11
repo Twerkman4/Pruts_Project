@@ -1,4 +1,5 @@
-"""E1 reporting by the group (SPEC 5.5): transition plan, risks and resilience, policies, actions and targets.
+"""Group disclosures per topic (SPEC 5.5; E2 to E5 since step 22): for E1 the transition plan, risks and resilience;
+for every topic policies, actions and targets.
 
 The ESRS datapoints themselves are not stored here. They are read from the reference file (see reference.py).
 """
@@ -28,7 +29,7 @@ class PhaseInCategory(models.TextChoices):
 
 
 class DisclosureSection(models.Model):
-    """The group's E1 disclosures for one reporting period."""
+    """The group's disclosures of one topic (E1 to E5) for one reporting period."""
 
     group = models.ForeignKey(ReportingGroup, on_delete=models.PROTECT, related_name="disclosure_sections")
     period = models.ForeignKey(ReportingPeriod, on_delete=models.PROTECT, related_name="disclosure_sections")
@@ -108,7 +109,7 @@ class RiskClassification(models.Model):
 
 
 class Policy(models.Model):
-    """ESRS E1-4 with ESRS 2 GDR-P paragraph 42 (a) to (c)."""
+    """ESRS 2 GDR-P paragraph 42 (a) to (c): E1-4, E2-1, E3-1, E4-2 or E5-1, by the topic of the section."""
 
     section = models.ForeignKey(DisclosureSection, on_delete=models.PROTECT, related_name="policies")
     name = models.CharField(max_length=200)
@@ -132,11 +133,12 @@ class ActionKind(models.TextChoices):
 
 
 class Action(models.Model):
-    """ESRS E1-5 with ESRS 2 GDR-A paragraphs 45 and 46, and E1 paragraph 22."""
+    """ESRS 2 GDR-A paragraphs 45 and 46 (E1-5, E2-2, E3-2, E4-3, E5-2). Kind, lever and reductions: E1 paragraph 22,
+    E1 only (blank for the other topics)."""
 
     section = models.ForeignKey(DisclosureSection, on_delete=models.PROTECT, related_name="actions")
     name = models.CharField(max_length=200)
-    kind = models.CharField(max_length=12, choices=ActionKind.choices)
+    kind = models.CharField(max_length=12, choices=ActionKind.choices, blank=True)
     description = models.TextField()
     timeframe = models.CharField(max_length=200)
     scope = models.TextField()
@@ -172,7 +174,8 @@ class Scope2Method(models.TextChoices):
 
 
 class Target(models.Model):
-    """ESRS E1-6 with ESRS 2 GDR-T paragraph 51, and E1 paragraph 24 for GHG emission reduction targets."""
+    """ESRS 2 GDR-T paragraph 51 (E1-6, E2-3, E3-3, E4-4, E5-3), and E1 paragraph 24 for GHG emission reduction targets
+    (E1 only)."""
 
     section = models.ForeignKey(DisclosureSection, on_delete=models.PROTECT, related_name="targets")
     name = models.CharField(max_length=200)

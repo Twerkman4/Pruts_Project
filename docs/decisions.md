@@ -203,6 +203,14 @@ Each decision has a date, the choice, and the reason. The owner approved all dec
 - **Old runs keep old keys:** calculation lines and approval records cannot change. `datarequests/keys.py` reads an old key as its new key where a title is shown.
 - **No audit entry for the move:** the migration changes no value that a user entered, only the link to the catalogue question; it runs before any user acts.
 
+## 2026-12-10 · Group disclosures per topic and combined kinds (step 22)
+
+- **One model, a topic column:** `DisclosureSection` already had `topic_code`; sections, locks and approvals are now per topic. The access policy takes a `topic` argument for disclosure actions (default E1), so existing callers did not change.
+- **Codes from the catalogue:** the disclosure requirement of policies, actions and targets per topic, and its paragraph, are read from the datapoint `ESRS26_<topic>.GDR-P/A/T` of the official catalogue; nothing is typed in by hand.
+- **Climate fields stay E1:** an action of E2 to E5 has no kind (mitigation or adaptation); `kind` became optional in the database for that reason.
+- **URLs:** pages with the topic in the path under the same names; the old E1 paths stay so no link breaks. The app moved from `/e1/` to `/disclosures/`.
+- **Combined kinds without a new table:** the catalogue loader expands axes into ordinary kinds; the key joins the parts with a dot. Answers, grid, locking and "every kind must be filled" work unchanged.
+
 ## Open · Hosting
 
 - EU only. Not needed for step 02 (everything runs locally and in CI). Proposal: Scaleway (Amsterdam or Paris), with managed PostgreSQL and S3-compatible object storage for evidence files. Decide before the first test environment.

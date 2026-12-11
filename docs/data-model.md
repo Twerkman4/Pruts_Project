@@ -47,7 +47,7 @@ Group-level evidence (for example workshop minutes) uses `Attachment` with an em
 | Table | What it is | Key fields |
 | --- | --- | --- |
 | QuestionCatalogue | The questions of the tool, from `reference/question-catalogue-v1.json` (read-only after release) | name, version, ESRS version, file hash, status |
-| Question | One question | key (P1, P2, E1_1 ...; topic questions are <topic>_<number>), order, level (entity / site), answer type (number / text / sites), unit, kinds (for example fuel types, each with a unit), text required, evidence required, always required, linked sub-topic codes, ESRS disclosure codes |
+| Question | One question | key (P1, P2, E1_1 ...; topic questions are <topic>_<number>), order, level (entity / site), answer type (number / text / sites), unit, kinds (for example fuel types, each with a unit; or every combination of axes, such as hazardousness × treatment, key joined with a dot), text required, evidence required, always required, linked sub-topic codes, ESRS disclosure codes |
 | Site | A location of an entity (entity data: entity rules and lock apply) | entity, name, type, country, active |
 | DataRequest | The request for one group and period | group, period (one), catalogue, DMA, material sub-topics at start or last update, approval time of the DMA used, deadline, created by |
 | RequestedQuestion | A question in the request | request, question, required yes/no, reason codes (material sub-topics or "always"), no longer required at |
@@ -96,7 +96,7 @@ The ESRS datapoints are not stored in the database. They are read from `referenc
 
 | Table | What it is | Key fields |
 | --- | --- | --- |
-| DisclosureSection | The group's E1 disclosures for one period | group, period, topic (E1), reference sha256, start questions (transition plan, fossil CapEx, scenario analysis), phase-in category (information only), explanations when there are no policies / actions / targets, status (draft / approved), approved by/at, approval record (full content), reopened by/at, reason |
+| DisclosureSection | The group's disclosures of one topic (E1 to E5) for one period; each topic has its own lock and approval | group, period, topic (E1 to E5), reference sha256, start questions (transition plan, fossil CapEx, scenario analysis), phase-in category (information only), explanations when there are no policies / actions / targets, status (draft / approved), approved by/at, approval record (full content), reopened by/at, reason |
 | NarrativeAnswer | Answer to one datapoint, or one part of it | section, datapoint id, part (for example coal or short), text, amount (EUR), year, not applicable, reason, updated by/at |
 | RiskClassification | Physical or transition risk for one material E1 risk | section, IRO, risk type |
 | Policy | E1-4 / GDR-P | section, name, key contents, scope, third-party standards, linked sub-topics and IROs |

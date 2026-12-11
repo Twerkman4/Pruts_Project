@@ -12,7 +12,7 @@
   <tbody>
   {% for a, files in answers %}
   <tr>
-    <td>{% if a.kind %}{% t "kind."|add:a.kind %}{% else %}{% t "q."|add:question.key|add:".title" %}{% endif %}</td>
+    <td>{% if a.kind %}{{ a.kind|kind_label }}{% else %}{% t "q."|add:question.key|add:".title" %}{% endif %}</td>
     <td>{% if a.value is not None %}{{ a.value|num }} {% t "unit."|add:a.unit %}{% endif %}{% if a.text %}{% if a.value is not None %} · {% endif %}{{ a.text }}{% endif %}</td>
     <td>{% t "answer.label."|add:a.label %}{% if a.reason %}<br><span class="helptext">{{ a.reason }}</span>{% endif %}
       <br><span class="helptext">{% t "answer.entered" name=a.entered_by.full_name %} {{ a.entered_at|date:"j M Y H:i" }}</span></td>
