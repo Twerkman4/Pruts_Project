@@ -20,7 +20,7 @@ Each entity is one country, from the entity details (owner decision, 10 December
 countries with 50 or more employees, at most the ten largest. S1-7 splits by the EEA list of the owner (calculations.eea,
 step 27f): paragraph 24 (b) whether there is a collective bargaining agreement in the EEA and the coverage per EEA
 country with significant employment (the EEA countries of paragraph 20 (b)); paragraph 24 (c) the coverage outside the
-EEA, for now as one region; paragraph 25 (a) the coverage by workers' representatives per such EEA country.
+EEA per region that the group admin gives each country (owner decision, 11 December 2026); paragraph 25 (a) the coverage by workers' representatives per such EEA country.
 
 Percentages are rounded half up to one decimal. Empty is not delivered (SPEC 5.3). Subsidiaries count for 100%."""
 
@@ -221,6 +221,18 @@ class WorkforceTotals:
         bargaining agreement; False when the EEA entities gave 0; None without EEA answers."""
         values = [r.bargaining for r in self.rows if eea.is_eea(r.country) and r.bargaining is not None]
         return None if not values else any(v > 0 for v in values)
+
+    def regions(self, region_of):
+        """S1-7 paragraph 24 (c): collective bargaining coverage per region outside the EEA. region_of: country ->
+        region from the group admin; a country without one is listed under region None."""
+        by_region = {}
+        for r in self.rows:
+            if not eea.is_eea(r.country):
+                by_region.setdefault(region_of.get(r.country), []).append(r)
+        out = [{"region": region, "countries": sorted({r.country for r in rows}), "bargaining": WorkforceTotals(rows).bargaining}
+               for region, rows in by_region.items()]
+        out.sort(key=lambda x: (x["region"] is None, x["region"] or ""))
+        return out
 
     @property
     def outside_eea(self):

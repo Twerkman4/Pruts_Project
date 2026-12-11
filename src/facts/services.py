@@ -278,10 +278,12 @@ def _workforce_facts(period, entities, group):
     from datarequests.services import request_for
 
     from calculations import eea
+    from disclosures.services import country_regions
 
     request = request_for(period)
     if request is None:
         return
+    regions = country_regions(period)
     for row in workforce.entities(request, entities):
         t_ = workforce.totals([row])
         entity = row.entity
@@ -292,6 +294,7 @@ def _workforce_facts(period, entities, group):
         # representatives only for EEA countries (25 a). Each entity is one country.
         in_eea = eea.is_eea(entity.country)
         values.append(("bargaining_eea" if in_eea else "bargaining_outside_eea", {}, "percent", t_.bargaining))
+        region = "" if in_eea else regions.get(entity.country, "")  # 24 (c): the region chosen by the group admin
         if in_eea:
             values.append(("representatives", {}, "percent", t_.representatives))
         for metric, ud, unit, amount in values:
@@ -300,6 +303,7 @@ def _workforce_facts(period, entities, group):
             suffix = "-".join(ud.values()) or "all"
             yield Fact(entity=entity.name, parent=_parent(entity, group), period=period.name, datapoint=workforce.DATAPOINTS[metric],
                        unit=unit, origin="calculated", line=f"WFC-{entity.id}-{metric}-{suffix}", amount=amount,
+                       text=region if metric == "bargaining_outside_eea" else "",
                        method=f"workforce_{metric}", ud={**ud, "ud5": "consolidated_group"})
 
 

@@ -286,7 +286,7 @@ Each decision has a date, the choice, and the reason. The owner approved all dec
 ## 2026-12-11 · EEA split of S1-7 (step 27f)
 
 - **Owner's list, no external link:** the EEA countries come from the owner's Excel file in `reference/lists/` (unchanged), with an extract built by `reference/tools/build_eea_list.py`; a test checks that the extract equals the file. Key: ISO alpha-2, as in the entity details.
-- **Outside the EEA:** one percentage for all non-EEA countries together until the owner decides on regions.
+- **Regions outside the EEA:** the group admin gives each non-EEA country of its entities a region (free text) in the S1 section (owner decision, 11 December 2026). Stored in `CountryRegion` per S1 section, so it is logged, locked with the approval and part of the approval record.
 
 ## Open · Hosting
 

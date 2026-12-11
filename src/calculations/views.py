@@ -305,7 +305,7 @@ def _workforce_summary(t_):
             "bargaining": _dash(t_.bargaining, 1), "representatives": _dash(t_.representatives, 1)}
 
 
-def _workforce_detail(t_):
+def _workforce_detail(t_, region_of=None):
     """Employees per gender and contract (S1-5 paragraph 20 (a) and (c)) and per country (paragraph 20 (b), S1-7)."""
     return {
         "genders": [{"key": g, "cells": [_count(t_.headcount(g, c)) for c in workforce.CONTRACTS], "total": _count(t_.headcount(g))}
@@ -316,8 +316,8 @@ def _workforce_detail(t_):
                        "significant": c in t_.significant_countries()} for c in t_.countries()],
         # S1-7 by the EEA list (step 27f)
         "bargaining_in_eea": t_.bargaining_in_eea,
-        "bargaining_outside_eea": _dash(t_.outside_eea.bargaining, 1) if t_.outside_eea else None,
-        "has_outside_eea": t_.outside_eea is not None,
+        "regions": [{"region": r["region"], "countries": ", ".join(r["countries"]), "bargaining": _dash(r["bargaining"], 1)}
+                    for r in t_.regions(region_of or {})],
     }
 
 
@@ -332,7 +332,10 @@ def _workforce_context(entities_qs, period):
     rows = workforce.entities(data_request, entities_qs) if data_request else []
     if data_request:
         total = workforce.totals(rows)
-        context.update({"total": _workforce_summary(total), "detail": _workforce_detail(total), "incomplete": total.incomplete,
+        from disclosures.services import country_regions
+
+        context.update({"total": _workforce_summary(total), "detail": _workforce_detail(total, country_regions(period)),
+                        "incomplete": total.incomplete,
                         "errors": total.errors})
         context.update(_conditions_context(data_request, entities_qs, rows, period))
     return context, rows

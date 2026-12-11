@@ -16,7 +16,13 @@
 </table>
 <p class="helptext">{% t "workforce.eea_help" %}</p>
 <p>{% t "workforce.bargaining_in_eea" %}: <strong>{% if detail.bargaining_in_eea is None %}–{% elif detail.bargaining_in_eea %}{% t "workforce.yes" %}{% else %}{% t "workforce.no" %}{% endif %}</strong> ({{ datapoints.bargaining_eea_any }})</p>
-{% if detail.has_outside_eea %}<p>{% t "workforce.bargaining_outside_eea" %}: <strong>{% if detail.bargaining_outside_eea is None %}–{% else %}{{ detail.bargaining_outside_eea }} %{% endif %}</strong> ({{ datapoints.bargaining_outside_eea }})</p>{% endif %}
+{% if detail.regions %}
+<h3>{% t "workforce.bargaining_outside_eea" %} ({{ datapoints.bargaining_outside_eea }})</h3>
+<table>
+  <thead><tr><th>{% t "regions.col.region" %}</th><th>{% t "regions.col.countries" %}</th><th>{% t "workforce.metric.bargaining" %}</th></tr></thead>
+  {% for r in detail.regions %}<tr><td>{% if r.region %}{{ r.region }}{% else %}<span class="badge warn">{% t "regions.missing" %}</span>{% endif %}</td><td>{{ r.countries }}</td><td>{% if r.bargaining is None %}–{% else %}{{ r.bargaining }} %{% endif %}</td></tr>{% endfor %}
+</table>
+{% endif %}
 <p class="helptext">{% for m in metrics %}{% t "workforce.metric."|add:m %}: {% with d=datapoints|get_item:m %}{{ d|default:"–" }}{% endwith %}{% if not forloop.last %} · {% endif %}{% endfor %}</p>
 {% if errors %}<div class="panel"><p><span class="badge warn">{% t "workforce.errors_title" %}</span></p><ul>{% for e, key in errors %}<li>{{ e.name }}: {% t key %}</li>{% endfor %}</ul></div>{% endif %}
 {% if incomplete %}<div class="panel"><p><span class="badge warn">{% t "workforce.incomplete_title" %}</span></p><ul>{% for e in incomplete %}<li>{{ e.name }}</li>{% endfor %}</ul></div>{% endif %}
