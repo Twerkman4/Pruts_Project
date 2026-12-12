@@ -23,7 +23,7 @@ class AttachmentTooLarge(ValueError):
 def store_attachment(actor, entity, uploaded_file, period=None, linked=None):
     """Store an evidence file. Only people who may edit the entity's data, and only while it is not locked."""
     period = period or current_period(entity.group)
-    require(actor, Action.EDIT_ENTITY_DATA, entity, period)
+    require(actor, Action.EDIT_ENTITY_DATA, entity, period, theme=_theme(linked))
     content = uploaded_file.read()
     if len(content) > MAX_SIZE_BYTES:
         raise AttachmentTooLarge("attachment.error.too_large")
@@ -88,6 +88,24 @@ def store_group_attachment(actor, group, period, uploaded_file, linked):
     return attachment
 
 
+def _theme(linked):
+    """The theme whose lock applies to evidence (step 32): that of the answer it belongs to. Other evidence counts as
+    profile data, which is locked while any theme is submitted."""
+    from datarequests.models import Answer
+
+    if isinstance(linked, Answer):
+        from datarequests.services import theme_of
+
+        return theme_of(linked.requested_question.question)
+    return None
+
+
+def _linked_object(attachment):
+    if attachment.linked_type_id is None or not attachment.linked_id:
+        return None
+    return attachment.linked_type.model_class().objects.filter(pk=attachment.linked_id).first()
+
+
 def attachments_for(obj):
     return Attachment.objects.filter(linked_type=ContentType.objects.get_for_model(obj), linked_id=str(obj.pk)).order_by("id")
 
@@ -96,7 +114,7 @@ def attachments_for(obj):
 def delete_attachment(actor, attachment):
     """Allowed only while the data it belongs to is not locked. After submission or approval, evidence stays."""
     if attachment.entity_id:
-        require(actor, Action.EDIT_ENTITY_DATA, attachment.entity, attachment.period)
+        require(actor, Action.EDIT_ENTITY_DATA, attachment.entity, attachment.period, theme=_theme(_linked_object(attachment)))
     else:
         require(actor, Action.EDIT_DMA, attachment.group, attachment.period)
     old = {"name": attachment.original_name, "sha256": attachment.sha256, "storage_key": attachment.storage_key}

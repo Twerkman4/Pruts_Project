@@ -33,7 +33,7 @@ def test_other_entity_cannot_upload(fx):
 
 def test_attachment_cannot_be_deleted_after_submit(fx):
     attachment = store_attachment(fx.users["user_a"], fx.entities["A"], invoice())
-    submit_entity(fx.users["manager_a"], fx.entities["A"])
+    submit_entity(fx.users["manager_a"], fx.entities["A"], "E1")
     with pytest.raises(AccessDenied):
         delete_attachment(fx.users["manager_a"], attachment)
     with pytest.raises(AccessDenied):

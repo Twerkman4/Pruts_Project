@@ -15,7 +15,7 @@ def test_lifecycle_goes_from_draft_to_validated_to_submitted(fx, request_a, site
     assert entity_lifecycle(entity, request_a.period) == Lifecycle.DRAFT
     answer_everything(fx, request_a, entity, fx.users["user_a"], site_a)
     assert entity_lifecycle(entity, request_a.period) == Lifecycle.VALIDATED
-    submit_entity(fx.users["manager_a"], entity)
+    submit_entity(fx.users["manager_a"], entity, "E1")
     assert entity_lifecycle(entity, request_a.period) == Lifecycle.SUBMITTED
 
 

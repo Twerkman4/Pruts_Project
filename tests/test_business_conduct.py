@@ -405,6 +405,6 @@ def test_answers_are_locked_after_submission(fx, group, period, media):
     entity, user = fx.entities["A"], fx.users["user_a"]
     site = dr.add_site(user, entity, "Plant A1", "production", "NL")
     answer_everything(fx, request, entity, user, site)
-    submit_entity(fx.users["manager_a"], entity)
+    submit_entity(fx.users["manager_a"], entity, "G1")  # each theme is submitted on its own (step 32)
     with pytest.raises(AccessDenied):
         dr.save_answer(user, entity, request.requested_questions.get(question__key="G1_1"), value="2")

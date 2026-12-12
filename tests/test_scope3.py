@@ -386,7 +386,7 @@ def test_energy_submission_does_not_lock_scope3(fx, group, amounts):
     from submissions.models import EntitySubmission
 
     a = fx.entities["A"]
-    EntitySubmission.objects.create(entity=a, period=group.periods.get(status="open"), status="submitted")
+    EntitySubmission.objects.create(entity=a, theme="E1", period=group.periods.get(status="open"), status="submitted")
     assert not decide(fx.users["user_a"], Action.EDIT_ENTITY_DATA, a)
     assert decide(fx.users["user_a"], Action.EDIT_SCOPE3, a)
 

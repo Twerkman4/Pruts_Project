@@ -1,6 +1,6 @@
 # SPEC: CSRD-rapportagetool
 
-**Status:** concept v0.38 · **Eigenaar:** Thimo · **Laatst bijgewerkt:** 12 december 2026
+**Status:** concept v0.39 · **Eigenaar:** Thimo · **Laatst bijgewerkt:** 12 december 2026
 **Taal van dit document:** Nederlands (werkdocument). **Taal van de tool:** Engels (zie sectie 2 en 8).
 
 > Dit document is de enige bron van waarheid voor de tool. Wat hier niet staat, bouwen we niet.
@@ -57,7 +57,7 @@ Een eenvoudige webtool waarmee een groep en haar entiteiten samen het CSRD-duurz
 
 **Harde regels:**
 - Een entiteitsgebruiker ziet nooit data van een andere entiteit.
-- Na indiening door de entiteitsmanager is de data vergrendeld; alleen de groepsadmin kan heropenen, met reden in de log.
+- Na indiening door de entiteitsmanager is de data van dat thema vergrendeld (per thema sinds step 32, zie 5.3); alleen de groepsadmin kan heropenen, met reden in de log.
 - Elke wijziging wordt gelogd (wie, wat, wanneer, oude en nieuwe waarde).
 
 ## 5. Procesvolgorde in de tool
@@ -114,6 +114,7 @@ Onderwerpen volgens de ESRS-structuur: ESRS 2 (algemeen), E1 klimaat, E2 vervuil
 - **Eén statusmodel (besloten 10 december 2026):** een entiteit doorloopt per periode *Draft → Validated → Submitted → Reviewed → Approved*. *Validated* betekent: alle vragen beantwoord en alle scope 3-bedragen aangeleverd, nog niet ingediend. Elk scherm toont deze status met dezelfde badge en kleur.
 - Waar bewijs verplicht is, kan een antwoord niet worden ingediend zonder bijlage (behalve bij 'not applicable').
 - Entiteitsinvullers vullen in; de entiteitsmanager dient in als alles beantwoord is. Daarna geldt de vergrendeling uit sectie 4.
+- **Indienen per thema (plan akkoord opdrachtgever 12 december 2026, step 32):** het thema van een vraag is het topic van de ESRS-disclosure, zoals in het invulraster (E1, E3, S1, ...). De entiteitsmanager dient elk thema apart in, zodra alle vragen van dat thema en van het profiel compleet zijn (met bewijs). Een ingediend thema is vergrendeld; de andere thema's blijven open. Het profiel (locaties en NACE-code) wordt door alle thema's gebruikt en is vergrendeld zolang er één thema is ingediend. Alleen de groepsadmin heropent een thema, met reden in de audit trail; een knop "alles heropenen" is er niet. De entiteit is *Submitted* als alle thema's zijn ingediend; het invulscherm en de entiteitspagina tonen per thema de status. Bestaande indieningen zijn bij de overstap voor elk thema van de uitvraag ingediend gebleven.
 - Na heropenen en opnieuw goedkeuren van de DMA kan de groepsadmin de uitvraag bijwerken. Nieuwe vragen komen erbij; vragen die niet meer nodig zijn blijven met antwoorden bewaard en worden gemarkeerd.
 - De groep ziet per entiteit de voortgang. De uitvraag heeft een deadline die in de tool zichtbaar is. Herinneringen per e-mail vallen buiten deze stap.
 - Eerste vragenset (10 vragen): profiel (locaties met type en land; NACE-code per locatie) en energie en emissiebronnen (elektriciteit, garanties van oorsprong, aardgas, overige brandstof en warmte of stoom en eigen opwek per locatie; brandstof wagenpark en bijgevuld koudemiddel per entiteit).
@@ -124,11 +125,11 @@ Onderwerpen volgens de ESRS-structuur: ESRS 2 (algemeen), E1 klimaat, E2 vervuil
 
 *Akkoord opdrachtgever, 9 december 2026 (step 07).*
 
-- **In review:** een entiteit is in review zodra zowel de energievragen als de scope 3-bedragen zijn ingediend.
+- **In review:** een entiteit is in review zodra alle thema's (5.3) en de scope 3-bedragen zijn ingediend. Opmerkingen kunnen al bij een ingediend thema.
 - **Opmerkingen:** de groepsreviewer en de groepsadmin plaatsen opmerkingen bij een antwoord, een scope 3-bedrag, een resultaatregel of de entiteit als geheel. De entiteitsmanager en de entiteitsinvuller van die entiteit reageren, ook als de data vergrendeld is. Alleen groepsreviewer en groepsadmin sluiten of heropenen een opmerking. De auditor leest alles en schrijft niets. Een andere entiteit ziet de opmerkingen nooit. Opmerkingen, reacties en statuswijzigingen zijn niet te wijzigen of te verwijderen. Geen opmerkingen bij de DMA: die vult en keurt de groepsadmin zelf.
-- **Reviewed:** alleen de groepsadmin markeert een entiteit als *reviewed*, en alleen als beide delen zijn ingediend en er geen open opmerkingen zijn. Heropent de groepsadmin energie of scope 3, dan gaat de entiteit automatisch terug naar *in review*.
+- **Reviewed:** alleen de groepsadmin markeert een entiteit als *reviewed*, en alleen als alle thema's en scope 3 zijn ingediend en er geen open opmerkingen zijn. Heropent de groepsadmin een thema of scope 3, dan gaat de entiteit automatisch terug naar *in review*.
 - **Heropenen:** blijft alleen bij de groepsadmin, met reden ("dicht is dicht"). De reviewer kan niet heropenen.
-- **Goedkeuring van de periode:** de groepsadmin keurt goed (er is één groepsadmin). Voorwaarden: alle actieve entiteiten *reviewed*, geen open opmerkingen, en een rekenrun die na de laatste indiening is gestart. De goedkeuring legt die run en de totalen per scope en per entiteit vast.
+- **Goedkeuring van de periode:** de groepsadmin keurt goed (er is één groepsadmin). Voorwaarden: alle actieve entiteiten *reviewed*, geen open opmerkingen, en een rekenrun die na de laatste indiening van E1 of scope 3 is gestart. De goedkeuring legt die run en de totalen per scope en per entiteit vast.
 - **Vergrendeling:** zolang de periode is goedgekeurd, kan niemand een entiteit heropenen, *reviewed* terugzetten of de status van een scope 3-categorie wijzigen. De groepsadmin kan de goedkeuring intrekken, met reden; de ingetrokken goedkeuring blijft als historie bewaard. Een nieuwe rekenrun na goedkeuring mag, maar is niet de goedgekeurde run; de schermen tonen welke run is goedgekeurd.
 - **Niet in deze fase:** e-mailmeldingen, AI-signalering van opvallende waarden, export.
 
@@ -193,7 +194,7 @@ Onderwerpen volgens de ESRS-structuur: ESRS 2 (algemeen), E1 klimaat, E2 vervuil
 - **Waterstress:** de groepsadmin markeert elke actieve locatie als wel of niet in een gebied met waterstress, met een onderbouwing (bijvoorbeeld WRI Aqueduct, de indicatoren uit AR 2). De tool haalt zelf geen kaartdata op. E3 kan pas worden goedgekeurd als elke locatie gemarkeerd is; de markeringen staan in het goedkeuringsrecord en in de audit trail.
 - **Groep:** E3-1_01 als ja/nee, E3-2_01 als vinkje per action (alleen E3), policies, actions en targets zoals in 5.6.
 - **Export:** E3-4_03 tot en met E3-4_06 uit de antwoorden, E3-4_01 en E3-4_02 berekend per locatie.
-- **Nog niet:** indienen per thema (open vraag 4 van het plan, akkoord als voorstel): dat verandert vergrendeling en review (5.3, 5.4) en wordt een eigen stap. Tot die tijd horen de watervragen bij de bestaande indiening van de entiteit.
+- **Indienen per thema:** sinds step 32 (zie 5.3) dient een entiteit de watervragen apart in.
 
 **E5 Circulaire economie, afval (step 24)**
 - **Entiteit (raster *Fill in (E5)*):** afval uit de eigen bedrijfsvoering (E5_1, met bewijs: het jaaroverzicht van de afvalverwerker) in ton, per entiteit, in 14 cellen: *hazardous* of *non-hazardous* × *preparation for reuse*, *recycling*, *other recovery*, *incineration*, *landfill*, *other disposal* of *destination unknown* (E5 par. 16). Bij *other recovery* is een korte omschrijving verplicht. Gewicht zoals het afval de locatie verliet. Alleen afval naar partijen buiten de groep. Radioactief afval (E5_2) in kg, per entiteit (par. 17). Alleen als E5.3 materieel is. Leeg is niet aangeleverd; 0 moet expliciet.
@@ -507,3 +508,4 @@ Alle AI-voorstellen zijn herkenbaar als voorstel en worden gelogd.
 | 2026-12-11 | 0.36 | Sectie 5.8: E2 stoffen en microplastics (lijst door de groepsadmin uit IEPR Annex II of eigen stof, E2_1 per locatie per stof in kg, E2_2 microplastics, export). Referentiebestanden E2 van de opdrachtgever als concept. Sectie 5.7: UD2-leden voor stoffen komen uit de lijst van de groep | Claude + Thimo |
 | 2026-12-12 | 0.37 | Sectie 5.8: E2-5 SoC en SVHC (step 30b): drie startvragen van de groep, vragen E2_3 tot en met E2_5 per entiteit in kg, SVHC per belangrijkste gevarenklasse uit het bestand van de opdrachtgever (concept), namen van SVHC in artikelen als groepstekst. Sectie 5.7: UD2-leden voor de gevarenklassen | Claude + Thimo |
 | 2026-12-12 | 0.38 | Sectie 5.8: E4 Biodiversiteit (step 31): startvragen transitieplan en offsets, teksten E4-1 tot en met E4-4 met het bedrag van de offsets in EUR, lijst met locaties per materiële E4-IRO in de eigen operaties met gevoelig gebied en activiteit, eigen metrics van de groep | Claude + Thimo |
+| 2026-12-12 | 0.39 | Sectie 5.3, 5.4 en 4: indienen per thema (step 32, plan akkoord 12 december 2026): indiening, vergrendeling en heropenen per thema, profiel vergrendeld zolang er één thema is ingediend, entiteit *Submitted* als alle thema's zijn ingediend, review en goedkeuring op de nieuwe voorwaarden. Sectie 5.8: water niet meer bij de gezamenlijke indiening | Claude + Thimo |

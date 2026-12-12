@@ -127,7 +127,8 @@ def run_calculation(actor, group):
     libraries = sorted(set(libraries) | set(spend_libraries), key=lambda lib: lib.id)
 
     submitted = sorted(
-        EntitySubmission.objects.filter(period=period, status=SubmissionStatus.SUBMITTED).values_list("entity_id", flat=True)
+        EntitySubmission.objects.filter(period=period, theme="E1", status=SubmissionStatus.SUBMITTED)  # E1 per theme (step 32)
+        .values_list("entity_id", flat=True)
     )
     run = CalculationRun.objects.create(
         group=group,

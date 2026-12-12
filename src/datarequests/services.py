@@ -35,6 +35,13 @@ MAX_VALUE = Decimal("99999999999999")
 WHOLE_NUMBER_UNITS = {"persons", "cases", "days", "invoices"}  # counts (S1, steps 27 and 27b; G1, step 28b)
 
 
+
+def theme_of(question) -> str:
+    """The theme of a question for the submission per theme (step 32): its topic, as in the input grid."""
+    from .grid import topic_of
+
+    return topic_of(question)
+
 class DataRequestError(ValueError):
     """Raised with a language-file key."""
 
@@ -268,8 +275,8 @@ def _parse_value(value):
 def save_answer(actor, entity, requested_question, *, site=None, kind="", value=None, text="", label=AnswerLabel.MEASURED, reason=""):
     request = requested_question.request
     period = request.period
-    require(actor, Action.EDIT_ENTITY_DATA, entity, period)
     question = requested_question.question
+    require(actor, Action.EDIT_ENTITY_DATA, entity, period, theme=theme_of(question))
     if entity.group_id != request.group_id:
         raise DataRequestError("answer.error.wrong_entity")
     if not requested_question.is_required:
@@ -334,7 +341,8 @@ def save_answer(actor, entity, requested_question, *, site=None, kind="", value=
 
 @transaction.atomic
 def delete_answer(actor, answer):
-    require(actor, Action.EDIT_ENTITY_DATA, answer.entity, answer.requested_question.request.period)
+    require(actor, Action.EDIT_ENTITY_DATA, answer.entity, answer.requested_question.request.period,
+            theme=theme_of(answer.requested_question.question))
     from attachments.services import attachments_for
 
     if attachments_for(answer).exists():

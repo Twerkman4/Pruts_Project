@@ -63,23 +63,22 @@ def _steps(group, path):
 
 
 def _entity_steps(entity, path):
-    """Where one entity stands (SPEC 5.3): energy questions, scope 3 amounts, submitted, reviewed. Read only."""
+    """Where one entity stands (SPEC 5.3): questions, scope 3 amounts, submitted (every theme), reviewed. Read only."""
     from datarequests.services import is_complete, request_for
     from review.models import ReviewStatus
     from review.services import review_status
     from scope3.models import Scope3Submission
-    from submissions.models import EntitySubmission
+    from access.policy import is_locked
 
     period = current_period(entity.group)
     done = {}
     request = None
     if period is not None:
         request = request_for(period)
-        energy = EntitySubmission.objects.filter(entity=entity, period=period).first()
         scope3 = Scope3Submission.objects.filter(entity=entity, period=period).first()
         done["questions"] = request is not None and is_complete(request, entity)
         done["scope3"] = bool(scope3 and scope3.is_locked)
-        done["submitted"] = bool(energy and energy.is_locked)
+        done["submitted"] = is_locked(entity, period)  # every theme submitted (step 32)
         done["reviewed"] = review_status(entity, period) == ReviewStatus.REVIEWED
     detail = reverse("submissions:entity_detail", args=[entity.id])
     from datarequests.grid import PROFILE_TOPIC
@@ -89,7 +88,7 @@ def _entity_steps(entity, path):
     steps = [
         ("questions", "entity.step.questions", questions_url, path == detail or on_grid),
         ("scope3", "entity.step.scope3", reverse("scope3:entity", args=[entity.id]), None),
-        ("submitted", "entity.step.submitted", detail + "#submit", False),
+        ("submitted", "entity.step.submitted", detail + "#themes", False),
         ("reviewed", "entity.step.reviewed", reverse("review:entity", args=[entity.id]), None),
     ]
     return [

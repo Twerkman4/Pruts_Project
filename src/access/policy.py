@@ -143,10 +143,12 @@ def current_period(group: ReportingGroup):
     return group.periods.filter(status=PeriodStatus.OPEN).order_by("-start_date").first()
 
 
-def is_locked(entity: Entity, period: ReportingPeriod) -> bool:
-    from submissions.models import EntitySubmission, SubmissionStatus
+def is_locked(entity: Entity, period: ReportingPeriod, theme: str | None = None) -> bool:
+    """With a theme: that theme is submitted (the profile: any theme is). Without: every theme of the entity is
+    submitted, so the entity is 'Submitted' (step 32, SPEC 5.3)."""
+    from submissions.services import is_fully_submitted, is_theme_locked
 
-    return EntitySubmission.objects.filter(entity=entity, period=period, status=SubmissionStatus.SUBMITTED).exists()
+    return is_fully_submitted(entity, period) if theme is None else is_theme_locked(entity, period, theme)
 
 
 def is_scope3_locked(entity: Entity, period: ReportingPeriod) -> bool:
@@ -171,8 +173,11 @@ def _resolve(target):
     raise TypeError(f"Unsupported target for access decision: {type(target).__name__}")
 
 
-def decide(user, action: Action, target, period: ReportingPeriod | None = None, *, topic: str = "E1") -> Decision:
-    """topic: only for disclosure actions, the topic whose group disclosures are meant (E1 to E5; step 22)."""
+def decide(user, action: Action, target, period: ReportingPeriod | None = None, *, topic: str = "E1",
+           theme: str | None = None) -> Decision:
+    """topic: only for disclosure actions, the topic whose group disclosures are meant (E1 to E5; step 22).
+    theme: only for entity data, the theme whose answers are changed, submitted or reopened (step 32). Without a theme,
+    a change counts as a change of the profile: it is locked while any theme is submitted."""
     if user is None or not getattr(user, "is_authenticated", False) or not user.is_active:
         return deny("access.not_logged_in")
 
@@ -214,7 +219,13 @@ def decide(user, action: Action, target, period: ReportingPeriod | None = None, 
     if action in {Action.COMMENT, Action.CLOSE_COMMENT, Action.REPLY_COMMENT, Action.MARK_REVIEWED}:
         return _decide_review(action, group, entity, group_roles, entity_roles, period)
 
-    locked = is_scope3_locked if action in SCOPE3_ACTIONS else is_locked
+    if action in SCOPE3_ACTIONS:
+        locked = is_scope3_locked
+    else:
+        from submissions.services import PROFILE, is_theme_locked
+
+        def locked(entity, period):
+            return is_theme_locked(entity, period, theme or PROFILE)
 
     if action in {Action.REOPEN_ENTITY, Action.REOPEN_SCOPE3}:
         if Role.GROUP_ADMIN not in group_roles:
@@ -316,8 +327,9 @@ def _decide_disclosure(action, group_roles, period, topic="E1"):
     raise ValueError(f"Unknown disclosure action {action}")
 
 
-def require(user, action: Action, target, period: ReportingPeriod | None = None, *, topic: str = "E1") -> Decision:
-    decision = decide(user, action, target, period, topic=topic)
+def require(user, action: Action, target, period: ReportingPeriod | None = None, *, topic: str = "E1",
+            theme: str | None = None) -> Decision:
+    decision = decide(user, action, target, period, topic=topic, theme=theme)
     if not decision.allowed:
         from audit.models import AuditAction
         from audit.services import record

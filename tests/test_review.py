@@ -28,12 +28,12 @@ from tests.test_scope3 import amounts, group, short_list  # noqa: F401  (pytest 
 def _submit_energy(fx, key):
     entity = fx.entities[key]
     try:
-        submissions.submit_entity(fx.users[f"manager_{key.lower()}"], entity)
+        submissions.submit_entity(fx.users[f"manager_{key.lower()}"], entity, "E1")
     except submissions.IncompleteSubmission:  # the step 05 answers do not cover every question; lock directly
         from django.utils import timezone
 
         EntitySubmission.objects.update_or_create(
-            entity=entity, period=fx.periods[("northwind", "fy2026")],
+            entity=entity, period=fx.periods[("northwind", "fy2026")], theme="E1",
             defaults={"status": "submitted", "submitted_by": fx.users[f"manager_{key.lower()}"], "submitted_at": timezone.now()},
         )
 
@@ -163,7 +163,7 @@ def test_reopen_sets_review_back(fx, submitted, part):
     a, admin = fx.entities["A"], fx.users["admin"]
     services.mark_reviewed(admin, a)
     if part == "energy":
-        submissions.reopen_entity(admin, a, "Gas reading was wrong.")
+        submissions.reopen_entity(admin, a, "E1", "Gas reading was wrong.")
     else:
         scope3.reopen(admin, a, "Steel amount in wrong currency.")
     assert services.review_status(a, fx.periods[("northwind", "fy2026")]) == "in_review"
@@ -230,14 +230,14 @@ def test_approval_locks_until_withdrawn(fx, reviewed):
     for action in [Action.REOPEN_ENTITY, Action.REOPEN_SCOPE3, Action.MARK_REVIEWED]:
         assert not decide(admin, action, a)
     with pytest.raises(AccessDenied):
-        submissions.reopen_entity(admin, a, "Change needed.")
+        submissions.reopen_entity(admin, a, "E1", "Change needed.")
     with pytest.raises(scope3.Scope3Error, match="period_approved"):
         scope3.set_category_status(admin, fx.periods[("northwind", "fy2026")], 13, "not_relevant", "x")
     with pytest.raises(services.ReviewError):
         services.withdraw(admin, nw, " ")
     services.withdraw(admin, nw, "Auditor found a wrong meter reading.")
     assert decide(admin, Action.REOPEN_ENTITY, a)
-    submissions.reopen_entity(admin, a, "Correct the meter reading.")
+    submissions.reopen_entity(admin, a, "E1", "Correct the meter reading.")
     entry = AuditLogEntry.objects.filter(object_type="review.PeriodApproval", action=AuditAction.UPDATE).last()
     assert entry.new_value["status"] == "withdrawn" and entry.reason == "Auditor found a wrong meter reading."
     assert PeriodApproval.objects.get().status == "withdrawn"

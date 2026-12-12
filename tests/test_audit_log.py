@@ -84,8 +84,8 @@ def test_every_listed_action_creates_an_entry(fx, client_for):
     account_services.reset_two_factor(admin, group, user)
     site = add_site(fx.users["user_a"], fx.entities["A"], "Plant A1", "production", "NL")
     update_site(fx.users["user_a"], site, name="Plant A1 North")
-    submit_entity(fx.users["manager_a"], fx.entities["A"])
-    reopen_entity(admin, fx.entities["A"], "Correction")
+    submit_entity(fx.users["manager_a"], fx.entities["A"], "E1")
+    reopen_entity(admin, fx.entities["A"], "E1", "Correction")
     tenancy_services.set_period_status(admin, period, "closed")
 
     logged = actions()[before:]

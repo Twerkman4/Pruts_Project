@@ -173,7 +173,7 @@ def test_group_roles_read_but_cannot_save(fx, client_for, answered, role):
 
 
 def test_locked_after_submission(fx, client_for, answered):
-    EntitySubmission.objects.create(entity=fx.entities["A"], period=answered.period, status=SubmissionStatus.SUBMITTED)
+    EntitySubmission.objects.create(entity=fx.entities["A"], theme="E1", period=answered.period, status=SubmissionStatus.SUBMITTED)
     client = client_for(fx.users["user_a"])
     assert "You can read this grid but not change it." in client.get(_url(fx)).content.decode()
     answer = _e1_answer(fx)

@@ -3,7 +3,7 @@
 Plain-language overview. Every table with customer data is linked to a tenant, directly or through its group.
 
 ```
-Tenant ─┬─ ReportingGroup ─┬─ Entity ──────────── EntitySubmission (per period: in progress / submitted)
+Tenant ─┬─ ReportingGroup ─┬─ Entity ──────────── EntitySubmission (per period and theme: in progress / submitted)
         │                  │    ├─ (parent_entity, not used yet)     Site ── Answer (per question, site, kind)
         │                  │    └─ EntitySubmission
         │                  ├─ ReportingPeriod                        Attachment (evidence file + hash)
@@ -23,7 +23,7 @@ AuditLogEntry                                 (append-only, hash chain)
 | User | A person who logs in | tenant, email, name, password hash (Argon2), must change password, active |
 | RoleAssignment | User + role + scope | user, role, group, entity (only for entity roles), valid from, valid until (required for auditor) |
 | TOTP device / static device | Authenticator app and recovery codes | from django-otp |
-| EntitySubmission | Submit status per entity per period | entity, period, status, submitted by/at, reopened by/at, reopen reason |
+| EntitySubmission | Submit status per entity, period and theme (step 32). A submitted theme locks its answers; the profile is locked while any theme is submitted | entity, period, theme (E1, E3, ...), status, submitted by/at, reopened by/at, reopen reason |
 | Attachment | Evidence file | tenant, entity, period, linked object, file name, storage key, SHA-256, size, uploaded by/at |
 | FactorLibraryVersion | A versioned set of emission factors | name, source, version, published on, file hash, status (draft / released) |
 | EmissionFactor | One factor | library version, code, name, location, year, unit, value (exact decimal), price basis, GWP set |

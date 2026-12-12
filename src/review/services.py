@@ -198,7 +198,7 @@ def unmark_reviewed(actor, entity, period=None):
 
 
 def reset_after_reopen(actor, entity, period, reason):
-    """Called when the group admin reopens energy or scope 3 data: a reviewed entity goes back to in review."""
+    """Called when the group admin reopens a theme or scope 3 data: a reviewed entity goes back to in review."""
     if review_status(entity, period) == ReviewStatus.REVIEWED:
         _set_review(actor, entity, period, ReviewStatus.IN_REVIEW, reason=reason)
 
@@ -214,7 +214,7 @@ def last_submission_at(period):
     from submissions.models import EntitySubmission
 
     times = [
-        EntitySubmission.objects.filter(period=period, status="submitted").aggregate(m=Max("submitted_at"))["m"],
+        EntitySubmission.objects.filter(period=period, theme="E1", status="submitted").aggregate(m=Max("submitted_at"))["m"],
         Scope3Submission.objects.filter(period=period, status="submitted").aggregate(m=Max("submitted_at"))["m"],
     ]
     times = [x for x in times if x is not None]
