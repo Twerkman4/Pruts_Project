@@ -125,7 +125,7 @@ The ESRS datapoints are not stored in the database. They are read from `referenc
 
 | Role | Scope | Can |
 | --- | --- | --- |
-| Group admin | Group | Fill in, approve and reopen the DMA; start and update the data request; run the emission calculation; manage entities, users, roles and periods; read all entities; reopen a submitted entity (with reason); view the audit log |
+| Group admin | Group | Fill in, approve and reopen the DMA; start and update the data request; run the emission calculation; manage entities, users, roles and periods; change the group settings until a period is approved (step 40); read all entities; reopen a submitted entity (with reason); view the audit log |
 | Group reviewer | Group | Read all entities, the DMA and the data request progress; change nothing |
 | External auditor | Group, until end date | Read all entities, the DMA and the audit log; change nothing |
 | Entity manager | One entity | Read and answer the questions of that entity, add sites; submit when everything is complete |

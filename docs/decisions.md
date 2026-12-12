@@ -290,6 +290,13 @@ Each decision has a date, the choice, and the reason. The owner approved all dec
 - **Pollutants are a group list, like key materials:** E2_1 gets its kinds from the list (`pl<id>`). The same `keys_of` code serves both lists.
 - **UD2 is open for pollutants:** its fixed members stay for the other topics; the facts test allows the group's pollutant names.
 
+## 2026-12-12 · Administration area (step 40)
+
+- **One area, own menu:** `administration.structure.BLOCKS` holds the four blocks (dimensions, security, application settings, metadata) and the action that shows each link. The start page and the left menu both read it. On the pages of the area (its own pages, the screens under `groups/<id>/` and the audit log) the left menu shows only the area; the reporting menu has one link to it.
+- **No moves:** existing screens keep their URLs and rights. Phase-in, DMA thresholds and the lists of the group stay on their pages; the area links there, so there is one place to change each thing.
+- **Group settings:** new action `MANAGE_GROUP_SETTINGS`, group admin only, refused once any period of the group has an approved `PeriodApproval` (the approved figures depend on currency and approach). Country and currency are checked against ISO codes (pycountry). The change is logged with old and new values.
+- **Read only by design:** dimensions (`facts.dimensions`), roles (SPEC section 4), question catalogue and ESRS datapoints come from code and reference files. Editing them on screen would break "texts from the official source" (SPEC 3) and the frozen catalogue.
+
 ## 2026-12-12 · Substances of concern and SVHC (step 30b)
 
 - **Start questions decide who answers:** three yes/no questions of the group (E2-5 paragraphs 18, 19 and 20), only when E2.4 is material. Paragraph 18 switches E2_3 and E2_4 on for the entities, paragraph 19 switches E2_5 on (`datarequests.conditions`); paragraph 20 asks the names of the SVHC as group text. Answers given before a "no" stay stored but do not count.
