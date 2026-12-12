@@ -23,7 +23,7 @@
   <tbody>
   {% for g in groups %}{% for row in g.rows %}
   <tr data-row{% if row.error %} class="error"{% endif %}{% if forloop.first %} data-first{% endif %}>
-    <td>{% if forloop.first %}<strong>{{ g.spend_category.name }}</strong><br><span class="helptext">{% t "scope3.category_short" number=g.spend_category.scope3_number %}{% if g.spend_category.requires_description %} · {% t "scope3.requires_description" %}{% endif %}</span>{% elif row.is_new %}<span class="helptext">{% t "scope3.extra_line" %}</span>{% endif %}
+    <td>{% if forloop.first %}<strong>{{ g.spend_category.name }}</strong><br><span class="helptext">{% t "scope3.category_short" number=g.spend_category.scope3_number %}{% if g.spend_category.requires_description %} · {% t "scope3.requires_description" %}{% endif %}</span>{% if previous_period %}<br><span class="helptext previous">{% t "scope3.previous" period=previous_period.name %} {% for currency, amount in g.previous %}{{ amount }} {{ currency }}{% if not forloop.last %}; {% endif %}{% empty %}–{% endfor %}</span>{% endif %}{% elif row.is_new %}<span class="helptext">{% t "scope3.extra_line" %}</span>{% endif %}
       {% if row.error %}<br><span class="badge warn">{% t row.error %}</span>{% endif %}</td>
     <td><input name="a-{{ row.key }}" value="{{ row.amount }}" inputmode="decimal" size="15" aria-label="{% t 'scope3.col.amount' %}"{% if not can_edit %} disabled{% endif %}></td>
     <td><input name="c-{{ row.key }}" value="{{ row.currency }}" size="4" aria-label="{% t 'scope3.col.currency' %}"{% if not can_edit %} disabled{% endif %}></td>

@@ -23,9 +23,9 @@
 - Starting the data request.
 
 ## Done-criteria
-- [ ] Every period table is either copied or skipped on purpose (test that names each one).
-- [ ] The copied DMA is a draft and gives the same material sub-topics as the source after approval.
-- [ ] No number of the year is copied.
-- [ ] Only the group admin can start it, only once, not for another group's period.
-- [ ] All texts in the language file.
-- [ ] Full test suite passes.
+- [x] Every period table is either copied or skipped on purpose (test that names each one).
+- [x] The copied DMA is a draft and gives the same material sub-topics as the source after approval.
+- [x] No number of the year is copied.
+- [x] Only the group admin can start it, only once, not for another group's period.
+- [x] All texts in the language file.
+- [x] Full test suite passes.

@@ -135,3 +135,35 @@ def test_no_previous_period_is_said_plainly(fx, client_for, run):  # noqa: F811
     group = fx.groups["northwind"]
     html = client_for(fx.users["admin"]).get(reverse("facts:compare", args=[group.id])).content.decode()
     assert "There is no earlier period to compare with." in html
+
+
+# The previous period in the entity screens --------------------------------------------------------------------------
+
+def test_grid_shows_the_answer_of_the_previous_period_read_only(fx, client_for, two_periods):
+    entity = fx.entities["A"]
+    html = client_for(fx.users["user_a"]).get(reverse("datarequests:topic", args=[entity.id, "E1"])).content.decode()
+    assert "FY2026 (previous)" in html
+    assert '<td class="num previous">412.350</td>' in html  # E1_1 of FY2026, in the default notation 1.234,56
+    assert '<td class="num previous">1.200</td>' in html  # LPG: answered last year, open this year
+    assert 'name="v-' in html and 'value="412.350"' not in html  # never filled in as a value of this period
+
+
+def test_grid_of_another_entity_shows_only_its_own_previous_answers(fx, client_for, two_periods):
+    entity = fx.entities["B"]
+    html = client_for(fx.users["user_b"]).get(reverse("datarequests:topic", args=[entity.id, "E1"])).content.decode()
+    assert "412.350" not in html and "1.200" not in html
+    assert client_for(fx.users["user_b"]).get(reverse("datarequests:topic", args=[fx.entities["A"].id, "E1"])).status_code in (403, 404)
+
+
+def test_scope3_screen_shows_last_years_amount_per_spend_category(fx, client_for, two_periods):
+    from scope3.models import SpendCategory, SpendLine
+
+    fy2026, _ = two_periods
+    entity, admin = fx.entities["A"], fx.users["admin"]
+    steel = SpendCategory.objects.create(group=entity.group, name="Steel", scope3_number=1, sector_code="331110", created_by=admin)
+    for amount in ("600.00", "400.50"):
+        SpendLine.objects.create(entity=entity, period=fy2026, spend_category=steel, amount=Decimal(amount), currency="EUR",
+                                 supplier_country="NLD", label="measured", entered_by=fx.users["user_a"])
+    html = client_for(fx.users["user_a"]).get(reverse("scope3:entity", args=[entity.id])).content.decode()
+    assert "FY2026 (previous): 1.000,50 EUR" in html  # 600.00 + 400.50
+    assert 'value="1.000,50"' not in html

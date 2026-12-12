@@ -9,9 +9,10 @@ from decimal import Decimal, InvalidOperation
 
 from django.db import transaction
 
-from access.policy import Action, require
+from access.policy import Action, decide, require
 
 from core import numbers
+from core.texts import t
 
 from . import services
 from .models import Answer, AnswerLabel, AnswerType, Level
@@ -51,6 +52,7 @@ class Row:
     error: str = ""  # language-file key
     preview: list = field(default_factory=list)
     evidence: list = field(default_factory=list)  # attachments of the answer, shown in the help panel (step 33)
+    previous: str = ""  # the answer of the previous period, read only (SPEC 5.11, step 41); empty: none
 
     @property
     def is_open(self):
@@ -156,6 +158,29 @@ def build(request, entity, topic) -> list[Section]:
     if topic != PROFILE_TOPIC:
         out.append(sections[topic])
     return out
+
+
+def add_previous(actor, entity, period, sections):
+    """Put the answer of the previous period on each row (SPEC 5.11, step 41): read only, never a value of this period.
+    Returns the previous period, or None when there is none or the user may not see this entity in it."""
+    previous = period.previous()
+    if previous is None or not decide(actor, Action.VIEW_ENTITY_DATA, entity, previous):
+        return None
+    shown = {}
+    for a in (Answer.objects.filter(entity=entity, requested_question__request__period=previous)
+              .select_related("requested_question__question")):
+        if a.label == AnswerLabel.NOT_APPLICABLE:
+            text = t("answer.label.not_applicable")
+        elif a.value is not None:
+            text = _value_text(a.value)
+        else:
+            text = a.text
+        shown[(a.requested_question.question.key, a.site_id, a.kind)] = text
+    for section in sections:
+        for row in section.rows:
+            site_id = row.site.id if row.site else None
+            row.previous = shown.get((row.question.key, site_id, row.kind)) or shown.get((row.question.key, site_id, ""), "")
+    return previous
 
 
 def _changed(row) -> bool:
