@@ -6,15 +6,21 @@ of the tool.
   (S1 AR 12).
 - S1_8 (employees paid below the adequate wage benchmark, S1-9 paragraph 29) is only asked when the group says that
   not all employees are paid an adequate wage (S1 AR 18).
+- E2_3 (substances of concern) and E2_4 (SVHC per hazard class) are only asked when the group says that it
+  manufactures, formulates or imports substances (E2-5 paragraph 18); E2_5 (SVHC used) only when it says that it uses
+  substances in production or services (paragraph 19). Step 30b.
 
 Until the group gives the answer that switches a question or kind on, entities do not see it, and it does not count for
 completeness."""
 
 NON_EMPLOYEES = ("S1", "non_employees_material", True)
 NOT_ALL_ADEQUATE = ("S1", "all_paid_adequate_wage", False)
+MAKES_SUBSTANCES = ("E2", "makes_substances", True)
+USES_SUBSTANCES = ("E2", "uses_substances", True)
 
 # question key -> (topic, switch on the group's disclosure section of that topic, value that switches it on)
-CONDITIONS = {"S1_5": NON_EMPLOYEES, "S1_8": NOT_ALL_ADEQUATE}
+CONDITIONS = {"S1_5": NON_EMPLOYEES, "S1_8": NOT_ALL_ADEQUATE,
+              "E2_3": MAKES_SUBSTANCES, "E2_4": MAKES_SUBSTANCES, "E2_5": USES_SUBSTANCES}
 # part of a kind key -> the same; a kind with this part is only asked when the condition holds
 KIND_CONDITIONS = {"non_employee": NON_EMPLOYEES}
 

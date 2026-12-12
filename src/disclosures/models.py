@@ -40,6 +40,11 @@ class DisclosureSection(models.Model):
     has_fossil_capex = models.BooleanField(null=True, blank=True)
     uses_scenario_analysis = models.BooleanField(null=True, blank=True)
     applies_circular_principles = models.BooleanField(null=True, blank=True)  # E5-1 start question (step 24c)
+    # E2-5 start questions (step 30b): manufacturer, formulator or importer of substances (paragraph 18), user of
+    # substances (paragraph 19), procures or places on the market articles with SVHC (paragraph 20).
+    makes_substances = models.BooleanField(null=True, blank=True)
+    uses_substances = models.BooleanField(null=True, blank=True)
+    svhc_in_articles = models.BooleanField(null=True, blank=True)
     # S1 (step 27): non-employees are connected to material impacts, risks or opportunities (S1 AR 12).
     non_employees_material = models.BooleanField(null=True, blank=True)
     all_paid_adequate_wage = models.BooleanField(null=True, blank=True)  # S1-9 paragraph 29 / AR 18 (step 27b)

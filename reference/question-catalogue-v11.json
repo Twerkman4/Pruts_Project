@@ -1,0 +1,1109 @@
+{
+  "_comment": "Question catalogue of the tool. The link to sub-topics is a choice of the tool (SPEC 5.3), not ESRS text. ESRS codes refer to disclosure requirements in Delegated Regulation (EU) 2026/1563. Question texts are in src/locale/en.json (keys q.<key>.*). v4 adds the water questions of ESRS E3-4 (E3_1 to E3_4, step 23; plan approved by the owner on 10 December 2026). v5 adds the waste questions of ESRS E5-5 (E5_1 waste per hazardousness and treatment, E5_2 radioactive waste; step 24). v6 adds E5_3, the weight of each key material and of its secondary part (ESRS E5-4, step 24b); its kinds come from the key materials that the group admin lists in the E5 section (owner decision, 11 December 2026). previous_key is the key in the catalogue before; a new question has none. v7 adds the own-workforce questions of ESRS S1-5 to S1-7 (S1_1 to S1_7, step 27; plan \"Plan S1 tot en met S4\" approved by the owner on 10 December 2026): counts per entity, never data of a person (SPEC 8). S1_1 to S1_5 are linked to every S1 sub-topic, because S1-5 applies when own workforce is material (ESRS S1 paragraph 1). S1_5 is only asked when the group answers yes to the question on non-employees (AR 12). v8 adds the own-workforce questions S1_8 to S1_23 of ESRS S1-9 and S1-11 to S1-16 (step 27b; plan 'Plan S1 tot en met S4', approved by the owner on 10 December 2026): counts of people, hours, cases and days per entity, and gross pay, paid hours and fines in the entity's local currency. Never data of a person (SPEC 8). v9 adds the business conduct questions of ESRS G1-4, G1-5 and G1-6 (G1_1 to G1_5, step 28b; plan 'Plan G1 Business conduct', approved by the owner on 11 December 2026): convictions and sanctions, fines and political contributions in the entity's local currency, supplier invoices paid and paid within standard terms, and outstanding legal proceedings for late payment. Counts and amounts per entity only. v10 adds the pollution questions of ESRS E2-4 (step 30a): E2_1, the amount per site of each material pollutant that the group admin lists (kinds from that list), and E2_2, primary microplastics manufactured or used and released. v11 adds the substances questions of ESRS E2-5 (step 30b): E2_3, the weight of substances of concern procured, manufactured, placed on the market and directly released; E2_4, the same for substances of very high concern (SVHC) per main hazard class; E2_5, SVHC used in production or services and directly released per main hazard class. The hazard classes come from the owner's file reference/e2-svhc-hazard-classes.json (draft). E2_3 and E2_4 are only asked when the group manufactures, formulates or imports substances; E2_5 only when it uses substances (start questions of the group).",
+  "name": "Data request questions v11",
+  "version": "v11",
+  "esrs_version": "Delegated Regulation (EU) 2026/1563",
+  "questions": [
+    {
+      "key": "P1",
+      "previous_key": "P1",
+      "level": "entity",
+      "answer_type": "sites",
+      "unit": "",
+      "evidence_required": false,
+      "always_required": true,
+      "sub_topics": [],
+      "esrs": [
+        "ESRS 2 SBM-1"
+      ]
+    },
+    {
+      "key": "P2",
+      "previous_key": "P2",
+      "level": "site",
+      "answer_type": "text",
+      "unit": "",
+      "evidence_required": false,
+      "always_required": true,
+      "sub_topics": [],
+      "esrs": [
+        "ESRS 2 SBM-1"
+      ]
+    },
+    {
+      "key": "E1_1",
+      "previous_key": "E1_1",
+      "level": "site",
+      "answer_type": "number",
+      "unit": "kWh",
+      "evidence_required": true,
+      "always_required": false,
+      "sub_topics": [
+        "E1.1",
+        "E1.3"
+      ],
+      "esrs": [
+        "E1-7",
+        "E1-8"
+      ]
+    },
+    {
+      "key": "E1_2",
+      "previous_key": "E1_2",
+      "level": "site",
+      "answer_type": "number",
+      "unit": "kWh",
+      "text_required": true,
+      "evidence_required": true,
+      "always_required": false,
+      "sub_topics": [
+        "E1.1",
+        "E1.3"
+      ],
+      "esrs": [
+        "E1-8"
+      ]
+    },
+    {
+      "key": "E1_3",
+      "previous_key": "E1_3",
+      "level": "site",
+      "answer_type": "number",
+      "unit": "m3",
+      "evidence_required": true,
+      "always_required": false,
+      "sub_topics": [
+        "E1.1",
+        "E1.3"
+      ],
+      "esrs": [
+        "E1-7",
+        "E1-8"
+      ]
+    },
+    {
+      "key": "E1_4",
+      "previous_key": "E1_4",
+      "level": "site",
+      "answer_type": "number",
+      "unit": "litre",
+      "evidence_required": true,
+      "always_required": false,
+      "sub_topics": [
+        "E1.1",
+        "E1.3"
+      ],
+      "esrs": [
+        "E1-7",
+        "E1-8"
+      ],
+      "kinds": [
+        {
+          "key": "heating_oil",
+          "unit": "litre"
+        },
+        {
+          "key": "lpg",
+          "unit": "litre"
+        },
+        {
+          "key": "diesel",
+          "unit": "litre"
+        },
+        {
+          "key": "other_fuel",
+          "unit": "litre"
+        }
+      ]
+    },
+    {
+      "key": "E1_5",
+      "previous_key": "E1_5",
+      "level": "site",
+      "answer_type": "number",
+      "unit": "GJ",
+      "evidence_required": true,
+      "always_required": false,
+      "sub_topics": [
+        "E1.1",
+        "E1.3"
+      ],
+      "esrs": [
+        "E1-7",
+        "E1-8"
+      ]
+    },
+    {
+      "key": "E1_6",
+      "previous_key": "E1_6",
+      "level": "site",
+      "answer_type": "number",
+      "unit": "kWh",
+      "evidence_required": false,
+      "always_required": false,
+      "sub_topics": [
+        "E1.3"
+      ],
+      "esrs": [
+        "E1-7"
+      ]
+    },
+    {
+      "key": "E1_7",
+      "previous_key": "E1_7",
+      "level": "entity",
+      "answer_type": "number",
+      "unit": "litre",
+      "evidence_required": true,
+      "always_required": false,
+      "sub_topics": [
+        "E1.1",
+        "E1.3"
+      ],
+      "esrs": [
+        "E1-7",
+        "E1-8"
+      ],
+      "kinds": [
+        {
+          "key": "diesel",
+          "unit": "litre"
+        },
+        {
+          "key": "petrol",
+          "unit": "litre"
+        },
+        {
+          "key": "ev_electricity",
+          "unit": "kWh"
+        }
+      ]
+    },
+    {
+      "key": "E1_8",
+      "previous_key": "E1_8",
+      "level": "entity",
+      "answer_type": "number",
+      "unit": "kg",
+      "evidence_required": true,
+      "always_required": false,
+      "sub_topics": [
+        "E1.1"
+      ],
+      "esrs": [
+        "E1-8"
+      ],
+      "kinds": [
+        {
+          "key": "r32",
+          "unit": "kg"
+        },
+        {
+          "key": "r134a",
+          "unit": "kg"
+        },
+        {
+          "key": "r404a",
+          "unit": "kg"
+        },
+        {
+          "key": "r407c",
+          "unit": "kg"
+        },
+        {
+          "key": "r410a",
+          "unit": "kg"
+        },
+        {
+          "key": "r1234yf",
+          "unit": "kg"
+        },
+        {
+          "key": "other_refrigerant",
+          "unit": "kg"
+        }
+      ]
+    },
+    {
+      "key": "E1_9",
+      "previous_key": "E1_9",
+      "level": "site",
+      "answer_type": "number",
+      "unit": "kg_co2e_per_kwh",
+      "evidence_required": true,
+      "always_required": false,
+      "sub_topics": [
+        "E1.1",
+        "E1.3"
+      ],
+      "esrs": [
+        "E1-8"
+      ]
+    },
+    {
+      "key": "E3_1",
+      "level": "site",
+      "answer_type": "number",
+      "unit": "m3",
+      "evidence_required": true,
+      "always_required": false,
+      "sub_topics": [
+        "E3.1"
+      ],
+      "esrs": [
+        "E3-4"
+      ],
+      "previous_key": "E3_1"
+    },
+    {
+      "key": "E3_2",
+      "level": "site",
+      "answer_type": "number",
+      "unit": "m3",
+      "evidence_required": false,
+      "always_required": false,
+      "sub_topics": [
+        "E3.1"
+      ],
+      "esrs": [
+        "E3-4"
+      ],
+      "previous_key": "E3_2"
+    },
+    {
+      "key": "E3_3",
+      "level": "site",
+      "answer_type": "number",
+      "unit": "m3",
+      "evidence_required": false,
+      "always_required": false,
+      "sub_topics": [
+        "E3.1"
+      ],
+      "esrs": [
+        "E3-4"
+      ],
+      "previous_key": "E3_3"
+    },
+    {
+      "key": "E3_4",
+      "level": "site",
+      "answer_type": "number",
+      "unit": "m3",
+      "evidence_required": false,
+      "always_required": false,
+      "sub_topics": [
+        "E3.1"
+      ],
+      "esrs": [
+        "E3-4"
+      ],
+      "previous_key": "E3_4"
+    },
+    {
+      "key": "E5_1",
+      "level": "entity",
+      "answer_type": "number",
+      "unit": "t",
+      "evidence_required": true,
+      "always_required": false,
+      "sub_topics": [
+        "E5.3"
+      ],
+      "esrs": [
+        "E5-5"
+      ],
+      "axes": [
+        [
+          "hazardous",
+          "non_hazardous"
+        ],
+        [
+          "preparation_for_reuse",
+          "recycling",
+          "other_recovery",
+          "incineration",
+          "landfill",
+          "other_disposal",
+          "unknown"
+        ]
+      ],
+      "text_parts": [
+        "other_recovery"
+      ],
+      "previous_key": "E5_1"
+    },
+    {
+      "key": "E5_2",
+      "level": "entity",
+      "answer_type": "number",
+      "unit": "kg",
+      "evidence_required": false,
+      "always_required": false,
+      "sub_topics": [
+        "E5.3"
+      ],
+      "esrs": [
+        "E5-5"
+      ],
+      "previous_key": "E5_2"
+    },
+    {
+      "key": "E5_3",
+      "level": "entity",
+      "answer_type": "number",
+      "unit": "t",
+      "evidence_required": false,
+      "always_required": false,
+      "sub_topics": [
+        "E5.1"
+      ],
+      "esrs": [
+        "E5-4"
+      ],
+      "kinds_from": "key_materials",
+      "previous_key": "E5_3"
+    },
+    {
+      "key": "S1_1",
+      "level": "entity",
+      "answer_type": "number",
+      "unit": "persons",
+      "evidence_required": false,
+      "always_required": false,
+      "sub_topics": [
+        "S1.1",
+        "S1.2",
+        "S1.3",
+        "S1.4",
+        "S1.5",
+        "S1.6"
+      ],
+      "esrs": [
+        "S1-5"
+      ],
+      "axes": [
+        [
+          "male",
+          "female",
+          "other",
+          "not_reported"
+        ],
+        [
+          "permanent",
+          "temporary"
+        ]
+      ],
+      "previous_key": "S1_1"
+    },
+    {
+      "key": "S1_2",
+      "level": "entity",
+      "answer_type": "number",
+      "unit": "persons",
+      "evidence_required": false,
+      "always_required": false,
+      "sub_topics": [
+        "S1.1",
+        "S1.2",
+        "S1.3",
+        "S1.4",
+        "S1.5",
+        "S1.6"
+      ],
+      "esrs": [
+        "S1-5"
+      ],
+      "previous_key": "S1_2"
+    },
+    {
+      "key": "S1_3",
+      "level": "entity",
+      "answer_type": "number",
+      "unit": "persons",
+      "evidence_required": false,
+      "always_required": false,
+      "sub_topics": [
+        "S1.1",
+        "S1.2",
+        "S1.3",
+        "S1.4",
+        "S1.5",
+        "S1.6"
+      ],
+      "esrs": [
+        "S1-5"
+      ],
+      "previous_key": "S1_3"
+    },
+    {
+      "key": "S1_4",
+      "level": "entity",
+      "answer_type": "number",
+      "unit": "persons",
+      "evidence_required": false,
+      "always_required": false,
+      "sub_topics": [
+        "S1.1",
+        "S1.2",
+        "S1.3",
+        "S1.4",
+        "S1.5",
+        "S1.6"
+      ],
+      "esrs": [
+        "S1-5"
+      ],
+      "previous_key": "S1_4"
+    },
+    {
+      "key": "S1_5",
+      "level": "entity",
+      "answer_type": "number",
+      "unit": "persons",
+      "evidence_required": false,
+      "always_required": false,
+      "sub_topics": [
+        "S1.1",
+        "S1.2",
+        "S1.3",
+        "S1.4",
+        "S1.5",
+        "S1.6"
+      ],
+      "esrs": [
+        "S1-6"
+      ],
+      "previous_key": "S1_5"
+    },
+    {
+      "key": "S1_6",
+      "level": "entity",
+      "answer_type": "number",
+      "unit": "persons",
+      "evidence_required": false,
+      "always_required": false,
+      "sub_topics": [
+        "S1.2"
+      ],
+      "esrs": [
+        "S1-7"
+      ],
+      "previous_key": "S1_6"
+    },
+    {
+      "key": "S1_7",
+      "level": "entity",
+      "answer_type": "number",
+      "unit": "persons",
+      "evidence_required": false,
+      "always_required": false,
+      "sub_topics": [
+        "S1.2"
+      ],
+      "esrs": [
+        "S1-7"
+      ],
+      "previous_key": "S1_7"
+    },
+    {
+      "key": "S1_8",
+      "level": "entity",
+      "answer_type": "number",
+      "unit": "persons",
+      "evidence_required": false,
+      "always_required": false,
+      "sub_topics": [
+        "S1.1"
+      ],
+      "esrs": [
+        "S1-9"
+      ],
+      "previous_key": "S1_8"
+    },
+    {
+      "key": "S1_9",
+      "level": "entity",
+      "answer_type": "number",
+      "unit": "persons",
+      "evidence_required": false,
+      "always_required": false,
+      "sub_topics": [
+        "S1.5"
+      ],
+      "esrs": [
+        "S1-11"
+      ],
+      "previous_key": "S1_9"
+    },
+    {
+      "key": "S1_10",
+      "level": "entity",
+      "answer_type": "number",
+      "unit": "persons",
+      "evidence_required": false,
+      "always_required": false,
+      "sub_topics": [
+        "S1.4"
+      ],
+      "esrs": [
+        "S1-12"
+      ],
+      "previous_key": "S1_10"
+    },
+    {
+      "key": "S1_11",
+      "level": "entity",
+      "answer_type": "number",
+      "unit": "hours",
+      "evidence_required": false,
+      "always_required": false,
+      "sub_topics": [
+        "S1.4"
+      ],
+      "esrs": [
+        "S1-12"
+      ],
+      "previous_key": "S1_11"
+    },
+    {
+      "key": "S1_12",
+      "level": "entity",
+      "answer_type": "number",
+      "unit": "persons",
+      "evidence_required": false,
+      "always_required": false,
+      "sub_topics": [
+        "S1.3"
+      ],
+      "esrs": [
+        "S1-13"
+      ],
+      "kinds": [
+        {
+          "key": "employee",
+          "unit": "persons",
+          "parts": [
+            "employee"
+          ]
+        },
+        {
+          "key": "non_employee",
+          "unit": "persons",
+          "parts": [
+            "non_employee"
+          ]
+        }
+      ],
+      "previous_key": "S1_12"
+    },
+    {
+      "key": "S1_13",
+      "level": "entity",
+      "answer_type": "number",
+      "unit": "cases",
+      "evidence_required": false,
+      "always_required": false,
+      "sub_topics": [
+        "S1.3"
+      ],
+      "esrs": [
+        "S1-13"
+      ],
+      "kinds": [
+        {
+          "key": "employee",
+          "unit": "cases",
+          "parts": [
+            "employee"
+          ]
+        },
+        {
+          "key": "non_employee",
+          "unit": "cases",
+          "parts": [
+            "non_employee"
+          ]
+        },
+        {
+          "key": "other_worker",
+          "unit": "cases",
+          "parts": [
+            "other_worker"
+          ]
+        }
+      ],
+      "previous_key": "S1_13"
+    },
+    {
+      "key": "S1_14",
+      "level": "entity",
+      "answer_type": "number",
+      "unit": "cases",
+      "evidence_required": false,
+      "always_required": false,
+      "sub_topics": [
+        "S1.3"
+      ],
+      "esrs": [
+        "S1-13"
+      ],
+      "previous_key": "S1_14"
+    },
+    {
+      "key": "S1_15",
+      "level": "entity",
+      "answer_type": "number",
+      "unit": "cases",
+      "evidence_required": false,
+      "always_required": false,
+      "sub_topics": [
+        "S1.3"
+      ],
+      "esrs": [
+        "S1-13"
+      ],
+      "kinds": [
+        {
+          "key": "employee",
+          "unit": "cases",
+          "parts": [
+            "employee"
+          ]
+        },
+        {
+          "key": "non_employee",
+          "unit": "cases",
+          "parts": [
+            "non_employee"
+          ]
+        }
+      ],
+      "previous_key": "S1_15"
+    },
+    {
+      "key": "S1_16",
+      "level": "entity",
+      "answer_type": "number",
+      "unit": "hours",
+      "evidence_required": false,
+      "always_required": false,
+      "sub_topics": [
+        "S1.3"
+      ],
+      "esrs": [
+        "S1-13"
+      ],
+      "kinds": [
+        {
+          "key": "employee",
+          "unit": "hours",
+          "parts": [
+            "employee"
+          ]
+        },
+        {
+          "key": "non_employee",
+          "unit": "hours",
+          "parts": [
+            "non_employee"
+          ]
+        }
+      ],
+      "previous_key": "S1_16"
+    },
+    {
+      "key": "S1_17",
+      "level": "entity",
+      "answer_type": "number",
+      "unit": "cases",
+      "evidence_required": false,
+      "always_required": false,
+      "sub_topics": [
+        "S1.3"
+      ],
+      "esrs": [
+        "S1-13"
+      ],
+      "previous_key": "S1_17"
+    },
+    {
+      "key": "S1_18",
+      "level": "entity",
+      "answer_type": "number",
+      "unit": "days",
+      "evidence_required": false,
+      "always_required": false,
+      "sub_topics": [
+        "S1.3"
+      ],
+      "esrs": [
+        "S1-13"
+      ],
+      "previous_key": "S1_18"
+    },
+    {
+      "key": "S1_19",
+      "level": "entity",
+      "answer_type": "number",
+      "unit": "persons",
+      "evidence_required": false,
+      "always_required": false,
+      "sub_topics": [
+        "S1.1"
+      ],
+      "esrs": [
+        "S1-14"
+      ],
+      "previous_key": "S1_19"
+    },
+    {
+      "key": "S1_20",
+      "level": "entity",
+      "answer_type": "number",
+      "unit": "local_currency",
+      "evidence_required": false,
+      "always_required": false,
+      "sub_topics": [
+        "S1.5"
+      ],
+      "esrs": [
+        "S1-15"
+      ],
+      "kinds": [
+        {
+          "key": "male.gross_pay",
+          "unit": "local_currency",
+          "parts": [
+            "male",
+            "gross_pay"
+          ]
+        },
+        {
+          "key": "female.gross_pay",
+          "unit": "local_currency",
+          "parts": [
+            "female",
+            "gross_pay"
+          ]
+        },
+        {
+          "key": "male.paid_hours",
+          "unit": "hours",
+          "parts": [
+            "male",
+            "paid_hours"
+          ]
+        },
+        {
+          "key": "female.paid_hours",
+          "unit": "hours",
+          "parts": [
+            "female",
+            "paid_hours"
+          ]
+        }
+      ],
+      "previous_key": "S1_20"
+    },
+    {
+      "key": "S1_21",
+      "level": "entity",
+      "answer_type": "number",
+      "unit": "cases",
+      "evidence_required": false,
+      "always_required": false,
+      "sub_topics": [
+        "S1.5"
+      ],
+      "esrs": [
+        "S1-16"
+      ],
+      "previous_key": "S1_21"
+    },
+    {
+      "key": "S1_22",
+      "level": "entity",
+      "answer_type": "number",
+      "unit": "cases",
+      "evidence_required": false,
+      "always_required": false,
+      "sub_topics": [
+        "S1.6"
+      ],
+      "esrs": [
+        "S1-16"
+      ],
+      "previous_key": "S1_22"
+    },
+    {
+      "key": "S1_23",
+      "level": "entity",
+      "answer_type": "number",
+      "unit": "local_currency",
+      "evidence_required": false,
+      "always_required": false,
+      "sub_topics": [
+        "S1.5",
+        "S1.6"
+      ],
+      "esrs": [
+        "S1-16"
+      ],
+      "previous_key": "S1_23"
+    },
+    {
+      "key": "G1_1",
+      "level": "entity",
+      "answer_type": "number",
+      "unit": "cases",
+      "evidence_required": false,
+      "always_required": false,
+      "sub_topics": [
+        "G1.1"
+      ],
+      "esrs": [
+        "G1-4"
+      ],
+      "previous_key": "G1_1"
+    },
+    {
+      "key": "G1_2",
+      "level": "entity",
+      "answer_type": "number",
+      "unit": "local_currency",
+      "evidence_required": false,
+      "always_required": false,
+      "sub_topics": [
+        "G1.1"
+      ],
+      "esrs": [
+        "G1-4"
+      ],
+      "previous_key": "G1_2"
+    },
+    {
+      "key": "G1_3",
+      "level": "entity",
+      "answer_type": "number",
+      "unit": "local_currency",
+      "evidence_required": false,
+      "always_required": false,
+      "sub_topics": [
+        "G1.2"
+      ],
+      "esrs": [
+        "G1-5"
+      ],
+      "kinds": [
+        {
+          "key": "political_party",
+          "unit": "local_currency",
+          "parts": [
+            "political_party"
+          ]
+        },
+        {
+          "key": "elected_representative",
+          "unit": "local_currency",
+          "parts": [
+            "elected_representative"
+          ]
+        },
+        {
+          "key": "intermediary",
+          "unit": "local_currency",
+          "parts": [
+            "intermediary"
+          ]
+        }
+      ],
+      "previous_key": "G1_3"
+    },
+    {
+      "key": "G1_4",
+      "level": "entity",
+      "answer_type": "number",
+      "unit": "invoices",
+      "evidence_required": false,
+      "always_required": false,
+      "sub_topics": [
+        "G1.3"
+      ],
+      "esrs": [
+        "G1-6"
+      ],
+      "kinds": [
+        {
+          "key": "all_invoices",
+          "unit": "invoices",
+          "parts": [
+            "all_invoices"
+          ]
+        },
+        {
+          "key": "within_terms",
+          "unit": "invoices",
+          "parts": [
+            "within_terms"
+          ]
+        }
+      ],
+      "previous_key": "G1_4"
+    },
+    {
+      "key": "G1_5",
+      "level": "entity",
+      "answer_type": "number",
+      "unit": "cases",
+      "evidence_required": false,
+      "always_required": false,
+      "sub_topics": [
+        "G1.3"
+      ],
+      "esrs": [
+        "G1-6"
+      ],
+      "previous_key": "G1_5"
+    },
+    {
+      "key": "E2_1",
+      "level": "site",
+      "answer_type": "number",
+      "unit": "kg",
+      "evidence_required": false,
+      "always_required": false,
+      "sub_topics": [
+        "E2.1",
+        "E2.2",
+        "E2.3"
+      ],
+      "esrs": [
+        "E2-4"
+      ],
+      "kinds_from": "pollutants",
+      "previous_key": "E2_1"
+    },
+    {
+      "key": "E2_2",
+      "level": "entity",
+      "answer_type": "number",
+      "unit": "kg",
+      "evidence_required": false,
+      "always_required": false,
+      "sub_topics": [
+        "E2.5"
+      ],
+      "esrs": [
+        "E2-4"
+      ],
+      "kinds": [
+        {
+          "key": "microplastics_used",
+          "unit": "kg"
+        },
+        {
+          "key": "microplastics_released",
+          "unit": "kg"
+        }
+      ],
+      "previous_key": "E2_2"
+    },
+    {
+      "key": "E2_3",
+      "level": "entity",
+      "answer_type": "number",
+      "unit": "kg",
+      "evidence_required": false,
+      "always_required": false,
+      "sub_topics": [
+        "E2.4"
+      ],
+      "esrs": [
+        "E2-5"
+      ],
+      "kinds": [
+        {
+          "key": "soc_procured",
+          "unit": "kg"
+        },
+        {
+          "key": "soc_manufactured",
+          "unit": "kg"
+        },
+        {
+          "key": "soc_placed_on_market",
+          "unit": "kg"
+        },
+        {
+          "key": "soc_released",
+          "unit": "kg"
+        }
+      ]
+    },
+    {
+      "key": "E2_4",
+      "level": "entity",
+      "answer_type": "number",
+      "unit": "kg",
+      "evidence_required": false,
+      "always_required": false,
+      "sub_topics": [
+        "E2.4"
+      ],
+      "esrs": [
+        "E2-5"
+      ],
+      "axes": [
+        [
+          "svhc01",
+          "svhc02",
+          "svhc03",
+          "svhc04",
+          "svhc05",
+          "svhc06",
+          "svhc07",
+          "svhc08",
+          "svhc09"
+        ],
+        [
+          "procured",
+          "manufactured",
+          "placed_on_market",
+          "released"
+        ]
+      ]
+    },
+    {
+      "key": "E2_5",
+      "level": "entity",
+      "answer_type": "number",
+      "unit": "kg",
+      "evidence_required": false,
+      "always_required": false,
+      "sub_topics": [
+        "E2.4"
+      ],
+      "esrs": [
+        "E2-5"
+      ],
+      "axes": [
+        [
+          "svhc01",
+          "svhc02",
+          "svhc03",
+          "svhc04",
+          "svhc05",
+          "svhc06",
+          "svhc07",
+          "svhc08",
+          "svhc09"
+        ],
+        [
+          "used",
+          "released"
+        ]
+      ]
+    }
+  ]
+}

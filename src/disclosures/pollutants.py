@@ -37,3 +37,29 @@ class AnnexII:
 def load() -> AnnexII:
     raw = FILE.read_bytes()
     return AnnexII(sha256=hashlib.sha256(raw).hexdigest(), data=json.loads(raw.decode("utf-8")))
+
+
+# The SVHC hazard classes of REACH Article 57 (step 30b), from reference/e2-svhc-hazard-classes.json: the owner's file of
+# 11 December 2026, also 'draft_unverified'. The tool uses the ids and names only, to split the SVHC of E2-5 per main
+# hazard class (UD2). The ids in the tool are the file's ids in lower case (svhc01 to svhc09).
+SVHC_FILE = Path(__file__).resolve().parents[2] / "reference" / "e2-svhc-hazard-classes.json"
+
+
+@dataclass(frozen=True)
+class HazardClasses:
+    sha256: str
+    data: dict
+
+    @property
+    def verified(self):
+        return self.data["status"] == "verified"
+
+    @property
+    def ids(self):
+        return [h["id"].lower() for h in self.data["hazard_classes"]]
+
+
+@lru_cache(maxsize=1)
+def hazard_classes() -> HazardClasses:
+    raw = SVHC_FILE.read_bytes()
+    return HazardClasses(sha256=hashlib.sha256(raw).hexdigest(), data=json.loads(raw.decode("utf-8")))
