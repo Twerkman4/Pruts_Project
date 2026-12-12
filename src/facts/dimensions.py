@@ -2,6 +2,8 @@
 columns. The layout and the members are set in the tool (owner decision, 10 December 2026); nobody edits them on screen.
 Column names and their header descriptions are in the language file: facts.col.<key> and facts.col.<key>.help."""
 
+from disclosures.pollutants import hazard_classes
+
 FIXED = ["entity", "parent", "period", "scenario", "datapoint", "site", "unit", "origin"]
 USER_DEFINED = ["ud1", "ud2", "ud3", "ud4", "ud5", "ud6", "ud7", "ud8"]
 VALUES = ["amount", "text", "reference", "line", "method", "factor", "entered_by", "entered_at"]
@@ -19,7 +21,8 @@ MEMBERS = {
     # waste hazardousness (E5-5) since step 24.
     "ud2": {"hazardous", "non_hazardous", "permanent", "temporary",  # contract type (S1-5) since step 27
             "employee", "non_employee", "other_worker",  # worker type (S1-13) since step 27b
-            "political_party", "elected_representative", "intermediary"},  # type of recipient (G1-5) since step 28b
+            "political_party", "elected_representative", "intermediary",  # type of recipient (G1-5) since step 28b
+            *hazard_classes().ids},  # main SVHC hazard class (E2-5) since step 30b, from the owner's file
     "ud3": {"short", "medium", "long"},  # time horizon
     "ud4": {"scope1", "scope2_location", "scope2_market"} | {f"scope3_cat{n}" for n in range(1, 16)},  # GHG category
     "ud5": {"consolidated_group", "other"},  # consolidation scope (E1-8)

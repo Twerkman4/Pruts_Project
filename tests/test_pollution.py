@@ -209,7 +209,7 @@ def test_entity_facts_have_only_their_own_pollution(fx, group, period, answers):
 def test_pages_show_totals_and_the_draft_status(fx, client_for, group, period, answers):
     admin = client_for(fx.users["admin"])
     page = admin.get(reverse("calculations:pollution_group", args=[group.id])).content.decode()
-    assert "Pollution metrics (E2-4)" in page and "452,5" in page and "Welding fume" in page and "is a draft" in page
+    assert "Pollution metrics (E2-4 and E2-5)" in page and "452,5" in page and "Welding fume" in page and "is a draft" in page
     lst = admin.get(reverse("disclosures:pollutants", args=[group.id, "E2", period.id])).content.decode()
     assert "Annex II, row 7" in lst and "is a draft" in lst and "Not material in the double materiality assessment" in lst
 

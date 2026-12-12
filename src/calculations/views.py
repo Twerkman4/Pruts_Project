@@ -11,7 +11,7 @@ from core.texts import t
 from tenancy.models import Entity, ReportingGroup
 
 from . import business_conduct as conduct
-from . import consolidation, energy_mix, materials, pollution, services, waste, water, workforce
+from . import consolidation, energy_mix, materials, pollution, services, substances, waste, water, workforce
 from . import working_conditions as conditions
 from .models import CalculationRun
 from review.services import approved_run_id
@@ -465,10 +465,19 @@ def _pollution_context(entities_qs, period):
     from disclosures.services import pollutants
 
     data_request = request_for(period) if period else None
-    context = {"period": period, "data_request": data_request, "annex_verified": annex.load().verified}
+    context = {"period": period, "data_request": data_request, "annex_verified": annex.load().verified,
+               "hazard_classes_verified": annex.hazard_classes().verified}
     if data_request:
         t_ = pollution.totals(pollutants(period), pollution.values(data_request, entities_qs))
+        s_ = substances.totals(substances.values(data_request, entities_qs))  # E2-5 (step 30b)
+
+        def kg(row):
+            return [_dash(v, 3) for v in row.values()]
+
         context.update({
+            "soc": kg(s_.soc), "soc_actions": substances.SOC_ACTIONS, "used_actions": substances.USED_ACTIONS,
+            "svhc": [{"id": h, "kg": kg(row)} for h, row in s_.svhc], "svhc_total": kg(s_.svhc_total),
+            "used": [{"id": h, "kg": kg(row)} for h, row in s_.used], "used_total": kg(s_.used_total),
             "rows": [{"name": r.pollutant.name, "cas": r.pollutant.cas, "medium": r.pollutant.medium,
                       "own": r.pollutant.annex_row is None, "kg": _dash(r.kg, 3)} for r in t_.rows],
             "microplastics": [{"kind": k, "kg": _dash(v, 3)} for k, v in t_.microplastics.items()],

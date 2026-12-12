@@ -180,6 +180,19 @@ E5_NARRATIVE = {
                                  asks=(Ask("ESRS26_E5-1_01", when=((CIRCULAR_PRINCIPLES, True),)),)),
     "E5-5": NarrativeRequirement(code="E5-5", asks=(Ask("ESRS26_E5-5_05"),)),
 }
+# E2 (step 30b): the three start questions of E2-5 (paragraphs 18 to 20, sub-topic E2.4). The first two switch the
+# entity questions E2_3 and E2_4 (manufacturer, formulator or importer) and E2_5 (user of substances) on
+# (datarequests.conditions). The third asks the names of the SVHCs in articles (E2-5_11 and E2-5_12).
+MAKES_SUBSTANCES = "makes_substances"
+USES_SUBSTANCES = "uses_substances"
+SVHC_IN_ARTICLES = "svhc_in_articles"
+E2_SWITCHES = [MAKES_SUBSTANCES, USES_SUBSTANCES, SVHC_IN_ARTICLES]
+E2_NARRATIVE = {
+    "E2-5": NarrativeRequirement(code="E2-5", switches=tuple(E2_SWITCHES), asks=(
+        Ask("ESRS26_E2-5_11", when=((SVHC_IN_ARTICLES, True),), sub_topics=("E2.4",)),
+        Ask("ESRS26_E2-5_12", when=((SVHC_IN_ARTICLES, True),), sub_topics=("E2.4",)),
+    )),
+}
 # S1 (step 27): the group's texts of S1-1 to S1-3, the explanation of S1-5 paragraph 20 (e) and the European Works
 # Council of S1-7 paragraph 25 (b). Datapoints that apply only "if" something is the case (S1-2_02, S1-2_03, S1-5_07) are
 # optional. The counts of S1-5 to S1-7 come from the entities (questions S1_1 to S1_7).
@@ -266,13 +279,13 @@ G1_SUB_TOPICS = {
 }
 G1_NARRATIVE = from_catalogue("G1", kinds={"ESRS26_G1-1_01": YES_NO, "ESRS26_G1-1_02": YES_NO, "ESRS26_G1-2_03": YES_NO},
                               sub_topics=G1_SUB_TOPICS, exclude=G1_ENTITY_DATAPOINTS + G1_SUPPLIER_CATEGORY_DATAPOINTS)
-TOPIC_NARRATIVE = {"E1": NARRATIVE, "E3": E3_NARRATIVE, "E5": E5_NARRATIVE, "S1": S1_NARRATIVE, "S2": S2_NARRATIVE,
+TOPIC_NARRATIVE = {"E1": NARRATIVE, "E2": E2_NARRATIVE, "E3": E3_NARRATIVE, "E5": E5_NARRATIVE, "S1": S1_NARRATIVE, "S2": S2_NARRATIVE,
                    "S3": S3_NARRATIVE, "S4": S4_NARRATIVE, "G1": G1_NARRATIVE}
-TOPIC_SWITCHES = {"E1": SWITCHES, "E5": [CIRCULAR_PRINCIPLES], "S1": [NON_EMPLOYEES, ADEQUATE_WAGE]}
+TOPIC_SWITCHES = {"E1": SWITCHES, "E2": E2_SWITCHES, "E5": [CIRCULAR_PRINCIPLES], "S1": [NON_EMPLOYEES, ADEQUATE_WAGE]}
 # Start questions that are themselves the answer to a datapoint (step 27b)
 SWITCH_DATAPOINTS = {ADEQUATE_WAGE: "ESRS26_S1-9_01"}
 # Start questions that are only asked when one of these sub-topics is material (step 27b)
-SWITCH_SUB_TOPICS = {ADEQUATE_WAGE: ("S1.1",)}
+SWITCH_SUB_TOPICS = {ADEQUATE_WAGE: ("S1.1",), **{s: ("E2.4",) for s in E2_SWITCHES}}
 ALL_SWITCHES = [s for switches in TOPIC_SWITCHES.values() for s in switches]
 
 

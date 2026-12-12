@@ -20,7 +20,26 @@
   <thead><tr><th></th><th>{% t "pollution.col.kg" %}</th></tr></thead>
   {% for m in microplastics %}<tr><td>{% t "kind."|add:m.kind %}</td><td>{% if m.kg is None %}–{% else %}{{ m.kg }}{% endif %}</td></tr>{% endfor %}
 </table>
+<h2>{% t "substances.soc" %}</h2>
+<table>
+  <thead><tr><th></th>{% for a in soc_actions %}<th>{% t "kind."|add:a %}</th>{% endfor %}</tr></thead>
+  <tr><td>{% t "substances.soc_total" %}</td>{% for v in soc %}<td>{% if v is None %}–{% else %}{{ v }}{% endif %}</td>{% endfor %}</tr>
+</table>
+<h2>{% t "substances.svhc" %}</h2>
+<table>
+  <thead><tr><th>{% t "substances.col.hazard_class" %}</th>{% for a in soc_actions %}<th>{% t "kind."|add:a %}</th>{% endfor %}</tr></thead>
+  {% for r in svhc %}<tr><td>{% t "kind."|add:r.id %}</td>{% for v in r.kg %}<td>{% if v is None %}–{% else %}{{ v }}{% endif %}</td>{% endfor %}</tr>{% endfor %}
+  <tr><th>{% t "substances.total" %}</th>{% for v in svhc_total %}<th>{% if v is None %}–{% else %}{{ v }}{% endif %}</th>{% endfor %}</tr>
+</table>
+<h2>{% t "substances.used" %}</h2>
+<table>
+  <thead><tr><th>{% t "substances.col.hazard_class" %}</th>{% for a in used_actions %}<th>{% t "kind."|add:a %}</th>{% endfor %}</tr></thead>
+  {% for r in used %}<tr><td>{% t "kind."|add:r.id %}</td>{% for v in r.kg %}<td>{% if v is None %}–{% else %}{{ v }}{% endif %}</td>{% endfor %}</tr>{% endfor %}
+  <tr><th>{% t "substances.total" %}</th>{% for v in used_total %}<th>{% if v is None %}–{% else %}{{ v }}{% endif %}</th>{% endfor %}</tr>
+</table>
+<p class="helptext">{% t "substances.help" %}</p>
 <p class="helptext">{% t "pollution.units_help" %}</p>
+{% if not hazard_classes_verified %}<div class="panel"><span class="badge warn">{% t "substances.draft" %}</span></div>{% endif %}
 {% if not annex_verified %}<div class="panel"><span class="badge warn">{% t "pollutants.draft" %}</span></div>{% endif %}
 {% endif %}
 {% endblock %}

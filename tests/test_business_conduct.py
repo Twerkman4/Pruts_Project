@@ -255,7 +255,7 @@ def test_catalogue_v9_adds_the_questions(db):
         "G1_1": ["G1.1"], "G1_2": ["G1.1"], "G1_3": ["G1.2"], "G1_4": ["G1.3"], "G1_5": ["G1.3"]}
     assert v9.questions.get(key="G1_3").kind_keys == bc.RECIPIENTS
     assert v9.questions.get(key="G1_4").kind_keys == [bc.ALL_INVOICES, bc.WITHIN_TERMS]
-    assert dr.current_catalogue().version in ("v9", "v10")  # v10 adds pollution (step 30a)
+    assert dr.current_catalogue().version in ("v9", "v10", "v11")  # v10 pollution (30a), v11 substances (30b)
 
 
 def test_every_datapoint_is_in_the_catalogue(db):

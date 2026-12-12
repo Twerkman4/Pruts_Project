@@ -2,6 +2,8 @@
 catalogue in reference/ (test). Input lines point to the datapoint they feed; calculated lines carry the datapoint they
 answer."""
 
+from disclosures.pollutants import hazard_classes
+
 # Data request questions (entity input). The profile questions (P1 sites, P2 NACE code) give no fact.
 QUESTION_DATAPOINT = {
     "E1_1": "ESRS26_E1-7_01",  # electricity bought -> total energy consumption
@@ -19,6 +21,10 @@ QUESTION_DATAPOINT = {
     "E3_4": "ESRS26_E3-4_06",  # water stored
     "E2_1": "ESRS26_E2-4_01",  # amount per material pollutant; the medium gives E2-4_01, _02 or _03 (POLLUTANT_MEDIUM_DATAPOINT)
     "E2_2": "ESRS26_E2-4_04",  # primary microplastics (see QUESTION_KIND_DATAPOINT)
+    # Substances (step 30b): the kind gives the datapoint (QUESTION_KIND_DATAPOINT); UD2 is the main SVHC hazard class.
+    "E2_3": "ESRS26_E2-5_01",
+    "E2_4": "ESRS26_E2-5_05",
+    "E2_5": "ESRS26_E2-5_09",
     "E5_1": "ESRS26_E5-5_06",  # waste per hazardousness and treatment -> total waste (step 24)
     "E5_2": "ESRS26_E5-5_10",  # radioactive waste
     "E5_3": "ESRS26_E5-4_03",  # weight per key material; the secondary part goes to E5-4_04 (MATERIAL_PART_DATAPOINT)
@@ -56,12 +62,22 @@ QUESTION_DATAPOINT = {
 # Questions with combined kinds: the user-defined dimension of each part of the kind, in order (SPEC 5.7).
 QUESTION_KIND_DIMENSIONS = {"E5_1": ("ud2", "ud7"), "S1_1": ("ud1", "ud2"), "S1_12": ("ud2",), "S1_13": ("ud2",),
                             "S1_15": ("ud2",), "S1_16": ("ud2",), "S1_20": ("ud1",),
-                            "G1_3": ("ud2",)}  # type of recipient of a political contribution (step 28b)  # worker type; gender (step 27b)  # hazardousness, waste treatment; gender, contract
+                            "G1_3": ("ud2",), "E2_4": ("ud2",), "E2_5": ("ud2",)}  # type of recipient of a political contribution (step 28b)  # worker type; gender (step 27b)  # hazardousness, waste treatment; gender, contract
 # Amount per material pollutant (E2_1, step 30a): the medium of the pollutant gives the datapoint; UD2 is the pollutant.
 POLLUTANT_MEDIUM_DATAPOINT = {"air": "ESRS26_E2-4_01", "water": "ESRS26_E2-4_02", "soil": "ESRS26_E2-4_03"}
 # Weight per key material (E5_3, step 24b): the second part of the kind gives the datapoint; UD6 is the key material.
 MATERIAL_PART_DATAPOINT = {"total": "ESRS26_E5-4_03", "secondary": "ESRS26_E5-4_04"}
+# Substances of ESRS E2-5 (step 30b): the action of each kind gives the datapoint.
+SOC_DATAPOINT = {"procured": "ESRS26_E2-5_01", "manufactured": "ESRS26_E2-5_02", "placed_on_market": "ESRS26_E2-5_03",
+                 "released": "ESRS26_E2-5_04"}
+SVHC_DATAPOINT = {"procured": "ESRS26_E2-5_05", "manufactured": "ESRS26_E2-5_06", "placed_on_market": "ESRS26_E2-5_07",
+                  "released": "ESRS26_E2-5_08"}
+SVHC_USED_DATAPOINT = {"used": "ESRS26_E2-5_09", "released": "ESRS26_E2-5_10"}
+HAZARD_CLASSES = hazard_classes().ids  # svhc01 to svhc09, from the owner's file (draft)
 QUESTION_KIND_DATAPOINT = {
+    **{("E2_3", f"soc_{a}"): d for a, d in SOC_DATAPOINT.items()},
+    **{("E2_4", f"{h}.{a}"): d for h in HAZARD_CLASSES for a, d in SVHC_DATAPOINT.items()},
+    **{("E2_5", f"{h}.{a}"): d for h in HAZARD_CLASSES for a, d in SVHC_USED_DATAPOINT.items()},
     ("E2_2", "microplastics_used"): "ESRS26_E2-4_04", ("E2_2", "microplastics_released"): "ESRS26_E2-4_05",
     ("E1_4", "heating_oil"): "ESRS26_E1-7_06", ("E1_4", "lpg"): "ESRS26_E1-7_06", ("E1_4", "diesel"): "ESRS26_E1-7_06",
     ("E1_7", "ev_electricity"): "ESRS26_E1-7_01",

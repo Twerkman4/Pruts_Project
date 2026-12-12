@@ -1,0 +1,43 @@
+{
+  "_comment": "Fictional test data for step 30b (substances, ESRS E2-5). Expected values calculated by hand as the sum per kind over the entities. A value that no entity gave stays empty (null), not 0. Hazard classes: svhc02 carcinogenicity 1B, svhc06 toxic for reproduction 1B, svhc07 PBT.",
+  "answers": [
+    {"entity": "A", "question": "E2_3", "kind": "soc_procured", "value": "5000"},
+    {"entity": "A", "question": "E2_3", "kind": "soc_manufactured", "value": "1200"},
+    {"entity": "A", "question": "E2_3", "kind": "soc_placed_on_market", "value": "4800"},
+    {"entity": "A", "question": "E2_3", "kind": "soc_released", "value": "20.5"},
+    {"entity": "B", "question": "E2_3", "kind": "soc_procured", "value": "750"},
+    {"entity": "B", "question": "E2_3", "kind": "soc_manufactured", "value": "0"},
+    {"entity": "B", "question": "E2_3", "kind": "soc_placed_on_market", "value": "700"},
+    {"entity": "B", "question": "E2_3", "kind": "soc_released", "value": "0"},
+    {"entity": "A", "question": "E2_4", "kind": "svhc06.procured", "value": "300"},
+    {"entity": "A", "question": "E2_4", "kind": "svhc06.manufactured", "value": "0"},
+    {"entity": "A", "question": "E2_4", "kind": "svhc06.placed_on_market", "value": "280"},
+    {"entity": "A", "question": "E2_4", "kind": "svhc06.released", "value": "1.5"},
+    {"entity": "A", "question": "E2_4", "kind": "svhc02.procured", "value": "40"},
+    {"entity": "B", "question": "E2_4", "kind": "svhc06.procured", "value": "100"},
+    {"entity": "B", "question": "E2_4", "kind": "svhc06.placed_on_market", "value": "95"},
+    {"entity": "B", "question": "E2_4", "kind": "svhc07.procured", "value": "12.25"},
+    {"entity": "A", "question": "E2_5", "kind": "svhc02.used", "value": "40"},
+    {"entity": "A", "question": "E2_5", "kind": "svhc02.released", "value": "1"},
+    {"entity": "B", "question": "E2_5", "kind": "svhc07.used", "value": "12.25"},
+    {"entity": "B", "question": "E2_5", "kind": "svhc07.released", "value": "0.25"}
+  ],
+  "expected": {
+    "group": {
+      "soc": {"procured": "5750", "manufactured": "1200", "placed_on_market": "5500", "released": "20.5"},
+      "svhc": {
+        "svhc02": {"procured": "40", "manufactured": null, "placed_on_market": null, "released": null},
+        "svhc06": {"procured": "400", "manufactured": "0", "placed_on_market": "375", "released": "1.5"},
+        "svhc07": {"procured": "12.25", "manufactured": null, "placed_on_market": null, "released": null}
+      },
+      "svhc_total": {"procured": "452.25", "manufactured": "0", "placed_on_market": "375", "released": "1.5"},
+      "used": {"svhc02": {"used": "40", "released": "1"}, "svhc07": {"used": "12.25", "released": "0.25"}},
+      "used_total": {"used": "52.25", "released": "1.25"}
+    },
+    "B": {
+      "soc": {"procured": "750", "manufactured": "0", "placed_on_market": "700", "released": "0"},
+      "svhc_total": {"procured": "112.25", "manufactured": null, "placed_on_market": "95", "released": null},
+      "used_total": {"used": "12.25", "released": "0.25"}
+    }
+  }
+}

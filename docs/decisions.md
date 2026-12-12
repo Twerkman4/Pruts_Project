@@ -289,6 +289,13 @@ Each decision has a date, the choice, and the reason. The owner approved all dec
 - **Only names and media are used,** not the thresholds, so a misread threshold cannot change a figure.
 - **Pollutants are a group list, like key materials:** E2_1 gets its kinds from the list (`pl<id>`). The same `keys_of` code serves both lists.
 - **UD2 is open for pollutants:** its fixed members stay for the other topics; the facts test allows the group's pollutant names.
+
+## 2026-12-12 · Substances of concern and SVHC (step 30b)
+
+- **Start questions decide who answers:** three yes/no questions of the group (E2-5 paragraphs 18, 19 and 20), only when E2.4 is material. Paragraph 18 switches E2_3 and E2_4 on for the entities, paragraph 19 switches E2_5 on (`datarequests.conditions`); paragraph 20 asks the names of the SVHC as group text. Answers given before a "no" stay stored but do not count.
+- **Hazard classes from the owner's file:** `reference/e2-svhc-hazard-classes.json` (draft) gives the nine classes; the tool uses the ids in lower case (`svhc01` to `svhc09`) as kind parts and as UD2 members, and their names as labels. A test checks the labels against the file.
+- **One main hazard class per substance:** a substance with more than one hazard class is counted once, under its main class, so the SVHC total is the sum of the classes with no double counting. The question text says so.
+- **SoC and SVHC are separate questions:** SVHC are also substances of concern, but ESRS asks both totals; the tool does not subtract or add them.
 ## 2026-12-11 · EEA split of S1-7 (step 27f)
 
 - **Owner's list, no external link:** the EEA countries come from the owner's Excel file in `reference/lists/` (unchanged), with an extract built by `reference/tools/build_eea_list.py`; a test checks that the extract equals the file. Key: ISO alpha-2, as in the entity details.
