@@ -9,11 +9,14 @@
   <thead><tr><th>{% t "periods.col.name" %}</th><th>{% t "periods.col.dates" %}</th><th>{% t "periods.col.esrs" %}</th><th>{% t "periods.col.status" %}</th><th></th></tr></thead>
   <tbody>
   {% for p in periods %}
-  <tr><td>{{ p.name }}</td><td>{{ p.start_date|date:"j M Y" }} – {{ p.end_date|date:"j M Y" }}</td><td>{{ p.esrs_version }}</td>
+  <tr><td>{{ p.name }}</td><td>{{ p.start_date|date:"j M Y" }} – {{ p.end_date|date:"j M Y" }}</td><td>{{ p.esrs_version }}{% if p.started_from %}<br><span class="muted">{% t "periods.started_from" source=p.started_from.name %}</span>{% endif %}</td>
       <td><span class="badge {{ p.status|badge_class:'period' }}">{% t "period_status."|add:p.status %}</span></td>
       <td><form method="post" action="{% url 'tenancy:period_status' group.id p.id %}" class="inline-form">{% csrf_token %}
           <select name="status">{% for value, label in status_form.fields.status.choices %}<option value="{{ value }}" {% if value == p.status %}selected{% endif %}>{% t "period_status."|add:value %}</option>{% endfor %}</select>
-          <button class="secondary">{% t "action.save" %}</button></form></td></tr>
+          <button class="secondary">{% t "action.save" %}</button></form>
+          {% if p.can_start_from_previous %}<form method="post" action="{% url 'tenancy:period_start_from_previous' group.id p.id %}" class="inline-form">{% csrf_token %}
+          <button class="secondary">{% t "rollover.button" source=p.previous_period.name %}</button></form>
+          <p class="help">{% t "rollover.help" source=p.previous_period.name %}</p>{% endif %}</td></tr>
   {% empty %}<tr><td colspan="5">{% t "periods.none" %}</td></tr>{% endfor %}
   </tbody>
 </table>
