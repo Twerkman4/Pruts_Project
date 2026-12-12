@@ -11,8 +11,8 @@ def entity_requests(entity_id):
     return [
         ("get", reverse("submissions:entity_detail", args=[entity_id]), {}),
         ("post", reverse("datarequests:site_add", args=[entity_id]), {"name": "Plant X", "site_type": "office", "country": "NL"}),
-        ("post", reverse("submissions:submit", args=[entity_id]), {}),
-        ("post", reverse("submissions:reopen", args=[entity_id]), {"reason": "test"}),
+        ("post", reverse("submissions:submit", args=[entity_id, "E1"]), {}),
+        ("post", reverse("submissions:reopen", args=[entity_id, "E1"]), {"reason": "test"}),
     ]
 
 
@@ -51,8 +51,8 @@ def test_entity_manager_a_refused_on_entity_b(fx, client_for, index):
 
 
 def test_reopen_by_entity_a_refused_on_submitted_entity_b(fx, client_for):
-    submit_entity(fx.users["manager_b"], fx.entities["B"])
-    url = reverse("submissions:reopen", args=[fx.entities["B"].id])
+    submit_entity(fx.users["manager_b"], fx.entities["B"], "E1")
+    url = reverse("submissions:reopen", args=[fx.entities["B"].id, "E1"])
     assert client_for(fx.users["manager_a"]).post(url, {"reason": "x"}).status_code == 403
 
 

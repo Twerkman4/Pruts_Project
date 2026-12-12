@@ -19,6 +19,6 @@ def test_dual_user_rights_per_entity(fx):
 
 def test_dual_user_over_http(fx, client_for):
     client = client_for(fx.users["dual"])
-    assert client.post(reverse("submissions:submit", args=[fx.entities["B"].id])).status_code == 403
+    assert client.post(reverse("submissions:submit", args=[fx.entities["B"].id, "E1"])).status_code == 403
     assert client.post(reverse("datarequests:site_add", args=[fx.entities["B"].id]), {"name": "Plant X", "site_type": "office", "country": "NL"}).status_code == 302
-    assert client.post(reverse("submissions:submit", args=[fx.entities["A"].id])).status_code == 302
+    assert client.post(reverse("submissions:submit", args=[fx.entities["A"].id, "E1"])).status_code == 302

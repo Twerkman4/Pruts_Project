@@ -13,7 +13,7 @@ from submissions.services import ReasonRequired, reopen_entity, submit_entity
 @pytest.fixture
 def submitted(fx):
     add_site(fx.users["user_a"], fx.entities["A"], "Before submit", "production", "NL")
-    return submit_entity(fx.users["manager_a"], fx.entities["A"])
+    return submit_entity(fx.users["manager_a"], fx.entities["A"], "E1")
 
 
 def test_submit_locks(fx, submitted):
@@ -32,35 +32,35 @@ def test_locked_over_http(fx, client_for, submitted):
 
 def test_submit_twice_refused(fx, submitted):
     with pytest.raises(AccessDenied):
-        submit_entity(fx.users["manager_a"], fx.entities["A"])
+        submit_entity(fx.users["manager_a"], fx.entities["A"], "E1")
 
 
 def test_only_group_admin_can_reopen(fx, submitted):
     for role in ["manager_a", "user_a", "reviewer", "auditor", "manager_b"]:
         with pytest.raises(AccessDenied):
-            reopen_entity(fx.users[role], fx.entities["A"], "reason")
+            reopen_entity(fx.users[role], fx.entities["A"], "E1", "reason")
 
 
 def test_reopen_needs_reason(fx, submitted):
     with pytest.raises(ReasonRequired):
-        reopen_entity(fx.users["admin"], fx.entities["A"], "   ")
+        reopen_entity(fx.users["admin"], fx.entities["A"], "E1", "   ")
 
 
 def test_reopen_with_reason_unlocks_and_is_logged(fx, client_for, submitted):
     response = client_for(fx.users["admin"]).post(
-        reverse("submissions:reopen", args=[fx.entities["A"].id]), {"reason": "Correction of gas volume"}
+        reverse("submissions:reopen", args=[fx.entities["A"].id, "E1"]), {"reason": "Correction of gas volume"}
     )
     assert response.status_code == 302
     entry = AuditLogEntry.objects.filter(action=AuditAction.REOPEN).get()
     assert entry.reason == "Correction of gas volume"
     assert entry.actor == fx.users["admin"]
-    assert entry.old_value == {"status": "submitted"} and entry.new_value == {"status": "in_progress"}
+    assert entry.old_value == {"status": "submitted", "theme": "E1"} and entry.new_value == {"status": "in_progress", "theme": "E1"}
     add_site(fx.users["user_a"], fx.entities["A"], "After reopen", "office", "NL")
     assert fx.entities["A"].sites.count() == 2
 
 
 def test_reopen_without_reason_over_http_is_refused(fx, client_for, submitted):
-    client_for(fx.users["admin"]).post(reverse("submissions:reopen", args=[fx.entities["A"].id]), {"reason": ""})
+    client_for(fx.users["admin"]).post(reverse("submissions:reopen", args=[fx.entities["A"].id, "E1"]), {"reason": ""})
     fx.entities["A"].submissions.get().refresh_from_db()
     assert fx.entities["A"].submissions.get().status == SubmissionStatus.SUBMITTED
 

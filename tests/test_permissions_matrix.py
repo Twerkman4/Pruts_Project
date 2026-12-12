@@ -42,7 +42,7 @@ def test_entity_actions_unlocked(fx, role, action):
 @pytest.mark.parametrize("role", ROLES)
 @pytest.mark.parametrize("action", list(ENTITY_A_LOCKED))
 def test_entity_actions_locked(fx, role, action):
-    submit_entity(fx.users["manager_a"], fx.entities["A"])
+    submit_entity(fx.users["manager_a"], fx.entities["A"], "E1")
     decision = decide(fx.users[role], action, fx.entities["A"])
     assert decision.allowed == (role in ENTITY_A_LOCKED[action]), decision.reason
 

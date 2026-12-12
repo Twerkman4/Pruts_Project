@@ -296,6 +296,15 @@ Each decision has a date, the choice, and the reason. The owner approved all dec
 - **Hazard classes from the owner's file:** `reference/e2-svhc-hazard-classes.json` (draft) gives the nine classes; the tool uses the ids in lower case (`svhc01` to `svhc09`) as kind parts and as UD2 members, and their names as labels. A test checks the labels against the file.
 - **One main hazard class per substance:** a substance with more than one hazard class is counted once, under its main class, so the SVHC total is the sum of the classes with no double counting. The question text says so.
 - **SoC and SVHC are separate questions:** SVHC are also substances of concern, but ESRS asks both totals; the tool does not subtract or add them.
+## 2026-12-12 · Submission per theme (step 32)
+
+- **Theme = topic of the question:** the same rule as the input grid (`grid.topic_of`). `EntitySubmission` gets a `theme`; one record per entity, period and theme.
+- **The lock is decided on the server per theme:** `decide(..., theme=...)` for entity data. Without a theme, a change counts as a profile change, which is locked while any theme is submitted. Each answer, evidence file and grid save checks its own theme.
+- **Profile locks with the first theme** (owner decision 1): every theme uses the sites, so changing them after a submission would change submitted answers.
+- **Entity "Submitted" means every theme** (owner decision 2). `is_locked(entity, period)` without a theme now means this; review, the progress page and the step bar use it.
+- **Calculation run and approval look at E1:** only E1 feeds the emission run, so the run records the entities with E1 submitted, and approval needs a run after the last E1 or scope 3 submission.
+- **Existing submissions are kept:** the migration gives a submitted entity a submitted record for every theme of its period's data request.
+
 ## 2026-12-12 · Biodiversity (step 31)
 
 - **Group only:** E4 has no entity grid. The group answers start questions, texts and two lists in the E4 section.

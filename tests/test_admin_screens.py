@@ -61,4 +61,5 @@ def test_all_screens_render_for_their_roles(fx, client_for):
         assert admin.get(url).status_code == 200, url
     manager = client_for(fx.users["manager_a"])
     page = manager.get(reverse("submissions:entity_detail", args=[fx.entities["A"].id])).content.decode()
-    assert "Submit entity" in page
+    # Without a data request there are no themes to submit (step 32: submit per theme)
+    assert "The group has not started the data request yet." in page and "Submit E1" not in page

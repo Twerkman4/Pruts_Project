@@ -335,7 +335,7 @@ def answer_everything(fx, request, entity, user, site, media_ok=True):
 
 def test_no_submit_without_sites_or_answers(fx, request_a):
     with pytest.raises(IncompleteSubmission):
-        submit_entity(fx.users["manager_a"], fx.entities["A"])
+        submit_entity(fx.users["manager_a"], fx.entities["A"], "E1")
     statuses = services.entity_status(request_a, fx.entities["A"])
     assert all(s.blocked for s in statuses if s.question.level == "site")
 
@@ -344,13 +344,13 @@ def test_no_submit_with_missing_evidence_then_submit_works(fx, request_a, site_a
     entity, user = fx.entities["A"], fx.users["user_a"]
     answer_everything(fx, request_a, entity, user, site_a, media_ok=False)
     with pytest.raises(IncompleteSubmission):
-        submit_entity(fx.users["manager_a"], entity)
+        submit_entity(fx.users["manager_a"], entity, "E1")
     statuses = {s.question.key: s for s in services.entity_status(request_a, entity)}
     assert statuses["E1_6"].complete and not statuses["E1_1"].complete and statuses["E1_1"].evidence_missing == 1
     for answer in Answer.objects.filter(entity=entity, requested_question__question__evidence_required=True):
         store_attachment(user, entity, invoice(), linked=answer)
     assert services.is_complete(request_a, entity)
-    submit_entity(fx.users["manager_a"], entity)
+    submit_entity(fx.users["manager_a"], entity, "E1")
     with pytest.raises(AccessDenied):
         services.save_answer(user, entity, rq(request_a, "E1_3"), site=site_a, value="99")
 
@@ -473,7 +473,7 @@ def test_full_flow_over_http(fx, client_for, period, media):
     assert services.entity_status(request, entity)[2].complete
 
     manager = client_for(fx.users["manager_a"])
-    manager.post(reverse("submissions:submit", args=[entity.id]))
+    manager.post(reverse("submissions:submit", args=[entity.id, "E1"]))
     assert not entity.submissions.filter(status="submitted").exists()
 
     overview = admin.get(reverse("datarequests:overview", args=[group_id])).content.decode()
