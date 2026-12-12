@@ -246,7 +246,7 @@ def test_unit_subtotal_is_the_sum_of_its_entities(fx, group, run):  # noqa: F811
 def test_entity_page_shows_where_the_entity_stands(fx, period, client_for):  # noqa: F811
     start_with_scope(fx, period, entities=[fx.entities["A"]])
     page = client_for(fx.users["user_a"]).get(reverse("submissions:entity_detail", args=[fx.entities["A"].id])).content.decode()
-    for label in ["Energy questions", "Scope 3 amounts", "Submitted", "Reviewed"]:
+    for label in ["Profile (ESRS 2)", "Climate change (E1)", "Reviewed"]:
         assert label in page
     assert 'class="steps"' in page
 

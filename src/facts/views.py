@@ -1,5 +1,5 @@
 from django.http import HttpResponse
-from django.shortcuts import get_object_or_404
+from django.shortcuts import get_object_or_404, render
 from django.utils.text import slugify
 
 from access.policy import current_period
@@ -29,3 +29,108 @@ def entity_export(request, entity_id):
     period = current_period(entity.group)
     facts = services.facts(request.user, entity.group, period, entity=entity) if period else []
     return _response(request, facts, f"{entity.name} {period.name if period else ''}", entity)
+
+
+# Excel (step 38) ------------------------------------------------------------------------------------
+
+XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+
+
+def _xlsx_response(request, content, name, obj, rows):
+    record(AuditAction.EXPORT, actor=request.user, obj=obj, new={"export": "facts_xlsx", "rows": rows,
+                                                                 "theme": request.GET.get("theme", "")})
+    response = HttpResponse(content, content_type=XLSX)
+    response["Content-Disposition"] = f'attachment; filename="{slugify(name)}-facts.xlsx"'
+    return response
+
+
+def group_export_xlsx(request, group_id):
+    """All facts of the group, a wide sheet per theme with subtotals, and the data quality. Filters: ?theme=E3 and
+    ?unit=<sub-consolidation id> (that unit and everything under it)."""
+    from datarequests.services import request_for
+    from review import quality
+    from tenancy.structure import entity_ids_in_units
+
+    from . import xlsx
+
+    group = get_object_or_404(ReportingGroup, pk=group_id)
+    period = current_period(group)
+    facts = services.facts(request.user, group, period) if period else []  # checks the rights
+    entities = list(group.entities.filter(is_active=True).select_related("unit").order_by("name"))
+    unit = request.GET.get("unit", "")
+    if unit.isdigit():
+        ids = entity_ids_in_units(group, [int(unit)])
+        entities = [e for e in entities if e.id in ids]
+        names = {e.name for e in entities}
+        facts = [f for f in facts if f.entity in names]
+    data_request = request_for(period)
+    quality_rows = quality.answers_by_entity(data_request, entities) if data_request else []
+    content = xlsx.build(facts, xlsx.tree_rows(group, entities), theme=request.GET.get("theme") or None,
+                         quality_rows=quality_rows)
+    return _xlsx_response(request, content, f"{group.name} {period.name if period else ''}", group, len(facts))
+
+
+def entity_export_xlsx(request, entity_id):
+    """The facts of one entity: the facts sheet and a wide sheet per theme (no other entities, no group rows)."""
+    from . import xlsx
+
+    entity = get_object_or_404(Entity.objects.select_related("group"), pk=entity_id)
+    period = current_period(entity.group)
+    facts = services.facts(request.user, entity.group, period, entity=entity) if period else []  # checks the rights
+    content = xlsx.build(facts, [(entity.name, 0, None)], theme=request.GET.get("theme") or None)
+    return _xlsx_response(request, content, f"{entity.name} {period.name if period else ''}", entity, len(facts))
+
+
+# Compare with the previous period (SPEC 5.11, step 42) ---------------------------------------------------------------
+
+def _comparison(request, group_id):
+    """The comparison of the current period for the scope and theme in the query: ?scope=u<unit id> or e<entity id>
+    (empty: the whole group) and ?theme=E1. Group roles only (checked in compare)."""
+    from tenancy.structure import entity_ids_in_units, tree
+
+    from . import compare
+
+    group = get_object_or_404(ReportingGroup, pk=group_id)
+    period = current_period(group)
+    scope = request.GET.get("scope", "")
+    entities = list(group.entities.select_related("unit").order_by("name"))
+    names = None
+    if scope[:1] == "u" and scope[1:].isdigit():
+        ids = entity_ids_in_units(group, [int(scope[1:])])
+        names = {e.name for e in entities if e.id in ids}
+    elif scope[:1] == "e" and scope[1:].isdigit():
+        names = {e.name for e in entities if e.id == int(scope[1:])}
+    else:
+        scope = ""
+    if period is None:
+        from access.policy import Action, require
+
+        require(request.user, Action.VIEW_GROUP, group)
+        return group, None, None, [], scope, "", tree(group)
+    result = compare.compare(request.user, group, period, names)
+    themes = result.themes()
+    theme = request.GET.get("theme", "")
+    if theme not in themes:
+        theme = themes[0] if themes else ""
+    rows = [r for r in result.rows if r.theme == theme]
+    return group, period, result, rows, scope, theme, tree(group)
+
+
+def compare_page(request, group_id):
+    group, period, result, rows, scope, theme, tree_rows = _comparison(request, group_id)
+    scopes = [(f"u{r['unit'].id}" if "unit" in r else f"e{r['entity'].id}", (r.get("unit") or r.get("entity")).name, r["depth"] + 1)
+              for r in tree_rows]
+    return render(request, "facts/compare.html", {"group": group, "period": period, "result": result, "rows": rows,
+                                                  "scope": scope, "theme": theme, "scopes": scopes})
+
+
+def compare_export(request, group_id):
+    from . import compare
+
+    group, period, result, rows, scope, theme, _ = _comparison(request, group_id)
+    content = compare.to_csv(result, rows) if result else ""
+    record(AuditAction.EXPORT, actor=request.user, obj=group,
+           new={"export": "compare", "rows": len(rows), "theme": theme, "scope": scope})
+    response = HttpResponse(content, content_type="text/csv; charset=utf-8")
+    response["Content-Disposition"] = f'attachment; filename="{slugify(f"{group.name} {period.name if period else ""} compare {theme}")}.csv"'
+    return response

@@ -2,7 +2,7 @@
 {% block title %}{% t "review.group_title" %}{% endblock %}
 {% block breadcrumbs %}<span class="sep">/</span><span>{% t "nav.section.approval" %}</span><span class="sep">/</span><span>{% t "review.group_title" %}</span>{% endblock %}
 {% block page_title %}{% t "review.group_title" %}{% endblock %}
-{% block commands %}{% endblock %}
+{% block commands %}<a class="button secondary" href="{% url 'review:quality' group.id %}">{% t "quality.title" %}</a> <a class="button secondary" href="{% url 'facts:compare' group.id %}">{% t "compare.title" %}</a>{% endblock %}
 {% block page_help %}<p class="help">{% t "review.group_help" %}</p>{% endblock %}
 {% block work %}
 {% if not period %}

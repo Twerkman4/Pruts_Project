@@ -1,7 +1,7 @@
 """Scope 3 services (SPEC 6.2 and 6.3). Every change asks the central access policy and is written to the audit log."""
 
 import json
-from decimal import Decimal, InvalidOperation
+from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from pathlib import Path
 
 import pycountry
@@ -120,7 +120,8 @@ def set_category_status(actor, period, number, status, reason=""):
 # Spend categories (the group's short list) ---------------------------------------------------------
 
 def _spend_snapshot(sc):
-    return {"name": sc.name, "scope3_number": sc.scope3_number, "sector_code": sc.sector_code, "is_active": sc.is_active}
+    return {"name": sc.name, "scope3_number": sc.scope3_number, "sector_code": sc.sector_code, "is_active": sc.is_active,
+            "requires_description": sc.requires_description}
 
 
 def _create_spend_category(actor, group, name, number, sector_code):
@@ -191,6 +192,34 @@ def set_spend_category_active(actor, spend_category, active):
     return spend_category
 
 
+@transaction.atomic
+def set_requires_description(actor, spend_category, required):
+    """Mark a rest category ("other"): an amount in it needs a description (step 34)."""
+    require(actor, Action.MANAGE_SCOPE3, spend_category.group)
+    old = _spend_snapshot(spend_category)
+    spend_category.requires_description = bool(required)
+    spend_category.save(update_fields=["requires_description"])
+    record(AuditAction.UPDATE, actor=actor, obj=spend_category, old=old, new=_spend_snapshot(spend_category))
+    return spend_category
+
+
+def other_shares(lines):
+    """Per currency: the total, the amount in categories that require a description, and that share in % (exact
+    decimals, half up to 0.1). Only amounts in the same currency are added up; no conversion."""
+    out = {}
+    for line in lines:
+        total, other = out.get(line.currency, (Decimal(0), Decimal(0)))
+        total += line.amount
+        if line.spend_category.requires_description:
+            other += line.amount
+        out[line.currency] = (total, other)
+    return [
+        {"currency": c, "total": total, "other": other,
+         "share": (other / total * 100).quantize(Decimal("0.1"), rounding=ROUND_HALF_UP) if total else None}
+        for c, (total, other) in sorted(out.items())
+    ]
+
+
 # Amounts (entity) ----------------------------------------------------------------------------------
 
 def _line_snapshot(line):
@@ -246,6 +275,8 @@ def save_line(actor, entity, *, spend_category, amount, currency, supplier_count
     reason = (reason or "").strip()
     if label == LineLabel.ESTIMATED and not reason:
         raise Scope3Error("scope3.error.reason_required")
+    if spend_category.requires_description and not (description or "").strip():
+        raise Scope3Error("scope3.error.description_required")
     old = _line_snapshot(line) if line else None
     line = line or SpendLine(entity=entity, period=period)
     line.spend_category = spend_category

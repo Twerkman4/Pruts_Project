@@ -2,7 +2,7 @@
 {% block title %}{% t "scope3.entity_title" %}{% endblock %}
 {% block breadcrumbs %}<span class="sep">/</span><span>{% t "nav.section.entities" %}</span><span class="sep">/</span><a href="{% url 'submissions:entity_detail' entity.id %}">{{ entity.name }}</a><span class="sep">/</span><span>{% t "scope3.entity_title" %}</span>{% endblock %}
 {% block page_title %}{% t "scope3.entity_title" %}{% endblock %}
-{% block commands %}<a class="button secondary" href="{% url 'submissions:entity_detail' entity.id %}">{% t "nav.back" %}</a>{% endblock %}
+{% block commands %}{% if can_edit %}<button type="submit" form="grid">{% t "action.save" %}</button>{% endif %}<a class="button secondary" href="{% url 'submissions:entity_detail' entity.id %}">{% t "nav.back" %}</a>{% endblock %}
 {% block page_help %}<p class="help">{{ entity.name }}</p>{% endblock %}
 {% block work %}
 {% if not period %}
@@ -12,37 +12,35 @@
 {% else %}
 <div class="detail">
 <div class="main">
+<form method="post" id="grid" data-paste data-columns="a,c,k,d,l,r" data-unsaved="{% t 'grid.unsaved' %}" data-paste-done="{% t 'grid.paste.done' %}" data-paste-skipped="{% t 'grid.paste.skipped' %}" data-paste-unknown="{% t 'grid.paste.unknown' %}">{% csrf_token %}
 <section class="panel">
 <h2>{% t "scope3.lines_title" %}</h2>
-<table>
-  <thead><tr><th>{% t "scope3.col.spend_category" %}</th><th>{% t "scope3.col.category" %}</th><th>{% t "scope3.col.amount" %}</th><th>{% t "scope3.col.country" %}</th><th>{% t "scope3.col.description" %}</th><th>{% t "calc.col.quality" %}</th><th>{% t "calc.col.entered" %}</th><th>{% t "review.col.comments" %}</th>{% if can_edit %}<th>{% t "scope3.col.change" %}</th>{% endif %}</tr></thead>
-  {% for line in lines %}
-  <tr>
-    <td>{{ line.spend_category.name }}</td>
-    <td>{{ line.spend_category.scope3_number }}</td>
-    <td>{{ line.amount|num:2 }} {{ line.currency }}</td>
-    <td>{{ line.supplier_country }}</td>
-    <td>{{ line.description }}</td>
-    <td>{% t "scope3.label."|add:line.label %}{% if line.reason %}<br><span class="helptext">{{ line.reason }}</span>{% endif %}</td>
-    <td>{{ line.entered_by.full_name }}<br><span class="helptext">{{ line.entered_at|date:"j M Y H:i" }}</span></td>
-    <td>{% with n=line.open_comments target=line.review_target %}{% include "review/badge.html" %}{% endwith %}</td>
-    {% if can_edit %}<td>
-      <a href="?edit={{ line.id }}">{% t "scope3.edit" %}</a>
-      <form method="post" action="{% url 'scope3:line_delete' line.id %}" class="inline-form">{% csrf_token %}<button type="submit" class="secondary">{% t "scope3.delete" %}</button></form>
-    </td>{% endif %}
+{% if can_edit %}<p class="helptext">{% t "scope3.grid_help" %}</p>{% else %}<p class="helptext">{% t "grid.read_only" %}</p>{% endif %}
+<p class="paste-message" role="status" hidden></p>
+{% if error_count %}<p class="grid-error-summary" role="alert"><span class="badge warn">{% t "grid.error_summary" count=error_count %}</span></p>{% endif %}
+<table class="input-grid">
+  <thead><tr><th>{% t "scope3.col.spend_category" %}</th><th>{% t "scope3.col.amount" %}</th><th>{% t "scope3.col.currency" %}</th><th>{% t "scope3.col.country" %}</th><th>{% t "scope3.col.description" %}</th><th>{% t "calc.col.quality" %}</th><th>{% t "grid.col.reason" %}</th><th>{% t "review.col.comments" %}</th></tr></thead>
+  <tbody>
+  {% for g in groups %}{% for row in g.rows %}
+  <tr data-row{% if row.error %} class="error"{% endif %}{% if forloop.first %} data-first{% endif %}>
+    <td>{% if forloop.first %}<strong>{{ g.spend_category.name }}</strong><br><span class="helptext">{% t "scope3.category_short" number=g.spend_category.scope3_number %}{% if g.spend_category.requires_description %} · {% t "scope3.requires_description" %}{% endif %}</span>{% if previous_period %}<br><span class="helptext previous">{% t "scope3.previous" period=previous_period.name %} {% for currency, amount in g.previous %}{{ amount }} {{ currency }}{% if not forloop.last %}; {% endif %}{% empty %}–{% endfor %}</span>{% endif %}{% elif row.is_new %}<span class="helptext">{% t "scope3.extra_line" %}</span>{% endif %}
+      {% if row.error %}<br><span class="badge warn">{% t row.error %}</span>{% endif %}</td>
+    <td><input name="a-{{ row.key }}" value="{{ row.amount }}" inputmode="decimal" size="15" aria-label="{% t 'scope3.col.amount' %}"{% if not can_edit %} disabled{% endif %}></td>
+    <td><input name="c-{{ row.key }}" value="{{ row.currency }}" size="4" aria-label="{% t 'scope3.col.currency' %}"{% if not can_edit %} disabled{% endif %}></td>
+    <td><input name="k-{{ row.key }}" value="{{ row.country }}" size="4" aria-label="{% t 'scope3.col.country' %}"{% if not can_edit %} disabled{% endif %}></td>
+    <td><input name="d-{{ row.key }}" value="{{ row.description }}" size="22" aria-label="{% t 'scope3.col.description' %}"{% if not can_edit %} disabled{% endif %}></td>
+    <td><select name="l-{{ row.key }}" aria-label="{% t 'calc.col.quality' %}"{% if not can_edit %} disabled{% endif %}>
+      {% for l in labels %}<option value="{{ l }}"{% if row.label == l %} selected{% endif %}>{% t "scope3.label."|add:l %}</option>{% endfor %}</select></td>
+    <td><input name="r-{{ row.key }}" value="{{ row.reason }}" size="18" aria-label="{% t 'grid.col.reason' %}"{% if not can_edit %} disabled{% endif %}></td>
+    <td>{% if row.line %}{% with n=row.open_comments target=row.review_target %}{% include "review/badge.html" %}{% endwith %}{% endif %}</td>
   </tr>
-  {% empty %}<tr><td colspan="9">{% t "scope3.no_lines" %}</td></tr>{% endfor %}
+  {% endfor %}{% empty %}<tr><td colspan="8">{% t "scope3.no_spend_categories_entity" %}</td></tr>{% endfor %}
+  </tbody>
 </table>
-{% if totals %}<p class="helptext">{% t "scope3.totals" %} {% for currency, total in totals %}{{ total }} {{ currency }}{% if not forloop.last %}; {% endif %}{% endfor %}</p>{% endif %}
+{% if totals %}<p class="helptext">{% t "scope3.totals" %} {% for currency, total in totals %}{{ total|num:2 }} {{ currency }}{% if not forloop.last %}; {% endif %}{% endfor %}</p>{% endif %}
+{% if can_edit %}<p><button type="submit">{% t "action.save" %}</button></p>{% endif %}
 </section>
-
-{% if line_form %}
-<form method="post" action="{% if edit_line %}{% url 'scope3:line_edit' entity.id edit_line.id %}{% else %}{% url 'scope3:line_add' entity.id %}{% endif %}" class="panel">{% csrf_token %}
-  <h2>{% if edit_line %}{% t "scope3.edit_line" %}{% else %}{% t "scope3.add_line" %}{% endif %}</h2>
-  {% with form=line_form %}{% include "form_fields.html" %}{% endwith %}
-  <button type="submit">{% t "scope3.save" %}</button>
 </form>
-{% endif %}
 
 </div>
 <aside class="side">
@@ -83,3 +81,4 @@
 </div>
 {% endif %}
 {% endblock %}
+{% block scripts %}{% load static %}<script src="{% static 'core/grid.js' %}" defer></script>{% endblock %}

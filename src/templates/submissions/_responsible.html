@@ -1,0 +1,1 @@
+{% with name=names|get_item:s.requested_question.id %}{% if can_name %}<input name="resp-{{ s.requested_question.id }}" value="{{ name|default:'' }}" size="16" maxlength="100" aria-label="{% t 'responsible.col' %}">{% else %}{{ name|default:"–" }}{% endif %}{% endwith %}

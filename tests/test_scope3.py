@@ -419,14 +419,15 @@ def test_entity_page_shows_the_rules_and_own_amounts(fx, client_for, amounts):
     page = client_for(fx.users["user_a"]).get(reverse("scope3:entity", args=[fx.entities["A"].id])).content.decode()
     for key in ["scope3.rule.third_party", "scope3.rule.no_intercompany", "scope3.rule.no_vat"]:
         assert t(key) in page
-    assert "125.000,00 EUR" in page and "61.000,00" not in page
+    assert 'value="125.000,00"' in page and "61.000,00" not in page  # the grid shows amounts in the user's notation
 
 
 def test_entity_can_add_and_edit_an_amount_on_screen(fx, client_for, group, short_list):
     client = client_for(fx.users["user_a"])
     a = fx.entities["A"]
     page = client.get(reverse("scope3:entity", args=[a.id])).content.decode()
-    assert 'value="EUR" selected' in page and 'value="NLD" selected' in page
+    steel_row = f"n{_category(group, 'steel_iron').id}"
+    assert f'name="c-{steel_row}" value="EUR"' in page and f'name="k-{steel_row}" value="NLD"' in page
     steel = _category(group, "steel_iron")
     data = {"spend_category": steel.id, "amount": "2.500,50", "currency": "EUR", "supplier_country": "NLD", "label": "measured"}
     assert client.post(reverse("scope3:line_add", args=[a.id]), data).status_code == 302

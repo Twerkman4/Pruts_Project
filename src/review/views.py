@@ -207,3 +207,25 @@ def withdraw(request, group_id):
     except services.ReviewError as exc:
         messages.error(request, t(str(exc)))
     return _group_url(group)
+
+
+def quality(request, group_id):
+    """Data quality per entity and theme (step 37). Group roles only."""
+    from calculations.services import latest_run
+    from datarequests.services import request_for
+
+    from . import quality as dq
+
+    group = get_object_or_404(ReportingGroup, pk=group_id)
+    require(request.user, Action.VIEW_GROUP, group)
+    period = current_period(group)
+    data_request = request_for(period)
+    context = {"group": group, "period": period, "data_request": data_request, "labels": dq.LABELS}
+    if data_request:
+        entities = list(group.entities.filter(is_active=True).order_by("name"))
+        run = latest_run(group, period)
+        rows = dq.answers_by_entity(data_request, entities)
+        for row in rows:
+            row["scope3"] = dq.spend_based_share(run, row["entity"])
+        context.update({"rows": rows, "run": run})
+    return render(request, "review/quality.html", context)

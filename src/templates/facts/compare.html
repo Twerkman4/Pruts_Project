@@ -1,0 +1,46 @@
+{% extends "patterns/workbench.html" %}
+{% block title %}{% t "compare.title" %}{% endblock %}
+{% block breadcrumbs %}<span class="sep">/</span><span>{% t "nav.section.approval" %}</span><span class="sep">/</span><span>{% t "compare.title" %}</span>{% endblock %}
+{% block page_title %}{% t "compare.title" %}{% endblock %}
+{% block commands %}{% if result and result.previous %}<a class="button secondary" href="{% url 'facts:compare_export' group.id %}?theme={{ theme }}{% if scope %}&amp;scope={{ scope }}{% endif %}">{% t "compare.download" %}</a>{% endif %}{% endblock %}
+{% block page_help %}<p class="help">{% t "compare.help" %}</p>{% endblock %}
+{% block work %}
+{% if not period %}
+  <div class="panel">{% t "datarequest.no_period" %}</div>
+{% elif not result.previous %}
+  <div class="panel">{% t "compare.no_previous" %}</div>
+{% else %}
+<p>{% t "compare.periods" current=period.name previous=result.previous.name %}</p>
+{% if result.current_run_approved is False %}<p class="helptext">{% t "compare.run_not_approved" period=period.name %}</p>{% endif %}
+{% if result.previous_run_approved is False %}<p class="helptext">{% t "compare.run_not_approved" period=result.previous.name %}</p>{% endif %}
+<form method="get" class="inline-form">
+  <label>{% t "compare.filter_scope" %} <select name="scope">
+    <option value="">{% t "compare.filter_group" %}</option>
+    {% for value, label, depth in scopes %}<option value="{{ value }}"{% if scope == value %} selected{% endif %}>{% for i in ""|center:depth %}  {% endfor %}{{ label }}</option>{% endfor %}
+  </select></label>
+  <label>{% t "compare.filter_theme" %} <select name="theme">
+    {% for th in result.themes %}<option value="{{ th }}"{% if th == theme %} selected{% endif %}>{% t "grid.topic."|add:th %}</option>{% endfor %}
+  </select></label>
+  <button type="submit" class="secondary">{% t "datarequest.filter_apply" %}</button>
+</form>
+{% if not rows %}
+  <div class="panel">{% t "compare.no_rows" %}</div>
+{% else %}
+<table>
+  <thead><tr><th>{% t "compare.col.datapoint" %}</th><th>{% t "compare.col.dimensions" %}</th><th>{% t "compare.col.unit" %}</th>
+    <th class="num">{{ result.previous.name }}</th><th class="num">{{ period.name }}</th>
+    <th class="num">{% t "compare.col.difference" %}</th><th class="num">{% t "compare.col.change" %}</th></tr></thead>
+  <tbody>
+  {% for r in rows %}
+  <tr><td><strong>{{ r.reference }}</strong> {{ r.name }}<br><span class="muted">{{ r.datapoint }}</span></td>
+    <td>{{ r.dimensions|join:" · " }}</td><td>{{ r.unit }}</td>
+    <td class="num">{% if r.previous is None %}–{% else %}{{ r.previous|num }}{% endif %}</td>
+    <td class="num">{% if r.current is None %}–{% else %}{{ r.current|num }}{% endif %}</td>
+    <td class="num">{% if r.difference is None %}–{% else %}{{ r.difference|num }}{% endif %}</td>
+    <td class="num">{% if r.change_percent is None %}–{% else %}{{ r.change_percent|num:1 }} %{% endif %}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endif %}
+{% endif %}
+{% endblock %}

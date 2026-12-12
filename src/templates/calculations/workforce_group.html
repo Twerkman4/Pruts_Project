@@ -2,6 +2,7 @@
 {% block title %}{% t "workforce.title" %}{% endblock %}
 {% block breadcrumbs %}<span class="sep">/</span><span>{% t "grid.topic.S1" %}</span><span class="sep">/</span><span>{% t "workforce.title" %}</span>{% endblock %}
 {% block page_title %}{% t "workforce.title" %}{% endblock %}
+{% block commands %}{% include "facts/_xlsx_button.html" with theme="S1" %}{% endblock %}
 {% block page_help %}<p class="help">{% t "workforce.help" %}</p>{% endblock %}
 {% block work %}
 {% if not data_request %}

@@ -296,6 +296,51 @@ Each decision has a date, the choice, and the reason. The owner approved all dec
 - **Hazard classes from the owner's file:** `reference/e2-svhc-hazard-classes.json` (draft) gives the nine classes; the tool uses the ids in lower case (`svhc01` to `svhc09`) as kind parts and as UD2 members, and their names as labels. A test checks the labels against the file.
 - **One main hazard class per substance:** a substance with more than one hazard class is counted once, under its main class, so the SVHC total is the sum of the classes with no double counting. The question text says so.
 - **SoC and SVHC are separate questions:** SVHC are also substances of concern, but ESRS asks both totals; the tool does not subtract or add them.
+## 2026-12-12 · Step bars in ESRS order (step 39)
+
+- **Group bar:** four steps for the whole report: Double materiality, Data request, Group disclosures and results, Review and approval. The data request step shows how many active entities submitted every theme ("12 of 25 entities submitted") and is done when all have. Step 3 is current on the ESRS overview, the group disclosures, the calculated metrics and the scope 3 overview; it is done when every disclosure section of the period is approved.
+- **Entity bar:** the profile, then each theme of the entity, then Reviewed. A theme shows "x open", "Complete, not submitted" or "Submitted". E1 is only done when the scope 3 amounts are submitted too; until then it shows "Scope 3 amounts open". Without a data request the entity has no bar.
+- **ESRS order:** themes sort with `datarequests.grid.topic_order` (ESRS 2, E1 to E5, S1 to S4, G1) everywhere: grids, start page, progress matrix, data quality and the Excel export. Before this they sorted alphabetically.
+- **Menu unchanged:** the menu keeps its own list of links (`_menu_steps`); the bar is built separately (`_group_bar`), so the bar can follow the report without moving menu items.
+
+## 2026-12-12 · Excel export (step 38)
+
+- **Built from the facts layer:** the same facts as the CSV (rights included), so Excel and CSV never differ. Wide sheets pivot by datapoint, user-defined dimensions and unit; amounts in one cell are the sum over sites.
+- **Only summable rows are added up** in group and sub-consolidation rows: answers and spend lines, emissions, energy, energy mix, water consumption, key material weights; never units percent, ratio, rate, days or emission factor. Shares and averages stay empty there and are on the group pages. An answer of the group itself sits on the group row.
+- **Excel numbers are floats:** the sums are exact decimals in the tool; Excel shows 15 digits. The CSV keeps the full decimals.
+
+## 2026-12-12 · Data quality overview (step 37)
+
+- **Counts answers, not slots:** every stored answer counts once by its label (a kind is its own answer). Empty cells are not answers and are not counted; the progress matrix shows those.
+- **Spend-based share from the latest run:** scope 3 results with a spend line, divided by all scope 3 results with a value. Without a run the page says so. Shares half up to 0.1 %, exact decimals (`review.quality`).
+
+## 2026-12-12 · Progress matrix (step 36)
+
+- **One table, replaces the old progress table:** the cells use `submissions.services.progress`, the same counts as the entity start page. A dash means the theme has no questions for that entity.
+- **One filter:** a sub-consolidation and everything under it (`entity_ids_in_units`). No sorting or other filters ("keep it simple", owner).
+
+## 2026-12-12 · Responsible name and question list (step 35)
+
+- **A name, not a user:** one user per entity (owner decision), so `QuestionResponsible` holds free text per entity and requested question. Same rights and theme lock as the answers; every change in the audit trail.
+- **Excel list in grid order:** the export builds each theme with `grid.build`, so rows and their order are the grid's. The last four columns are value, text, label, reason: the grid's paste order. Cells are text in the user's notation, so a paste back reads the same.
+- **openpyxl** moves from the development to the runtime requirements (owner approval, 12 December 2026).
+
+## 2026-12-12 · Scope 3 amounts in a grid (step 34)
+
+- **Fixed rows:** every active spend category of the group is a row group with its lines and one empty line. The entity does not pick a category. An inactive category is only shown while it still has lines.
+- **Same service, same checks:** the grid calls `save_line` and `delete_line` for every changed row inside one transaction; one error and nothing is stored. The old form endpoints stay for compatibility, the screen no longer uses them.
+- **Paste:** the grid script reads its columns from `data-columns` (amount, currency, country, description, label, reason), so the scope 3 grid and the input grid share one script.
+- **Rest category:** `SpendCategory.requires_description`, set by the group admin and logged. The share per entity is per currency only (no conversion), half up to 0.1 %.
+
+## 2026-12-12 · Entity start page and help in the grid (step 33)
+
+- **One block per theme on the start page:** the profile first, then each theme, then the scope 3 amounts when E1 is asked. Progress counts questions (not sites or kinds); a question is done when `QuestionStatus.complete` is true. The page reads the statuses once (`submissions.services.progress`).
+- **Next step is a fixed order:** profile, first open theme, first complete theme not yet submitted, scope 3 amounts, done. The deadline shows calendar days left or late (`timezone.localdate()`).
+- **Help panel is a hidden table row:** it sits under its row, so the grid stays one table. Paste and the arrow keys only use input rows that are visible (`tr[data-row]`), so they skip help rows and rows hidden by the filter (owner decision).
+- **Upload from the grid uses the existing evidence endpoint:** a separate form per row outside the grid form (HTML does not allow nested forms), with a `next` link back to the help panel. The link is only followed on the same host. Rights and lock are the same as on the screen per question.
+- **Upload waits for Save:** adding a file opens the page again, so the upload buttons are disabled while the grid has unsaved changes.
+- **Not built:** folding per question (the filter covers it) and hiding the reason column (the reason also explains a 0); owner decision 12 December 2026.
+
 ## 2026-12-12 · Submission per theme (step 32)
 
 - **Theme = topic of the question:** the same rule as the input grid (`grid.topic_of`). `EntitySubmission` gets a `theme`; one record per entity, period and theme.

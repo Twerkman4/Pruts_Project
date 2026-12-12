@@ -4,6 +4,7 @@ from django.contrib import messages
 from django.contrib.contenttypes.models import ContentType
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
 from access.policy import Action, current_period, decide, require
@@ -29,23 +30,12 @@ def _entity_url(entity):
 
 # Group ---------------------------------------------------------------------------------------------
 
-def entity_progress(data_request, entity):
-    statuses = services.entity_status(data_request, entity)
-    return {
-        "entity": entity,
-        "done": sum(1 for s in statuses if s.complete),
-        "total": len(statuses),
-        "evidence_missing": sum(s.evidence_missing for s in statuses),
-    }
-
-
 def overview(request, group_id):
     group = get_object_or_404(ReportingGroup, pk=group_id)
     require(request.user, Action.VIEW_GROUP, group)
     period = current_period(group)
     data_request = services.request_for(period)
     from materiality.models import MaterialityAssessment
-    from access.policy import is_locked
 
     assessment = MaterialityAssessment.objects.filter(period=period).first() if period else None
     context = {
@@ -57,14 +47,40 @@ def overview(request, group_id):
         "start_form": StartRequestForm(),
     }
     if data_request:
-        progress = []
+        from django.utils import timezone
+
+        from scope3 import services as scope3_services
+        from submissions import services as submissions
+        from tenancy.structure import entity_ids_in_units
+
         active = list(group.entities.filter(is_active=True).order_by("name"))
         codes_per_entity = {e.id: services.codes_for_entity(data_request, e) for e in active}
-        for entity in active:
-            row = entity_progress(data_request, entity)
-            row["submitted"] = is_locked(entity, period)  # every theme submitted (step 32)
-            row["lifecycle"] = entity_lifecycle(entity, period)
-            progress.append(row)
+        units = list(group.units.order_by("name"))
+        unit_id = request.GET.get("unit", "")
+        shown = active
+        if unit_id.isdigit():
+            ids = entity_ids_in_units(group, [int(unit_id)])
+            shown = [e for e in active if e.id in ids]
+        # Progress matrix (step 36): one row per entity, one cell per theme, the same counts as the start page.
+        progress, themes = [], []
+        for entity in shown:
+            statuses = services.entity_status(data_request, entity)
+            cells = {p.theme: p for p in submissions.progress(data_request, entity, period, statuses)}
+            for theme in cells:
+                if theme not in themes:
+                    themes.append(theme)
+            progress.append({
+                "entity": entity, "cells": cells, "lifecycle": entity_lifecycle(entity, period),
+                "evidence_missing": sum(s.evidence_missing for s in statuses),
+                "scope3": "E1" in cells, "scope3_submitted": scope3_services.get_submission(entity, period).is_locked,
+            })
+        themes.sort(key=grid.topic_order)
+        for row in progress:
+            row["columns"] = [(theme, row["cells"].get(theme)) for theme in themes]
+        context.update({
+            "themes": themes, "units": units, "unit_id": unit_id,
+            "deadline": submissions.days_to_deadline(data_request.deadline, timezone.localdate()),
+        })
         requested = []
         for rq in data_request.requested_questions.select_related("question"):
             names = [e.name for e in active if services.applies_to_entity(rq, codes_per_entity[e.id])]
@@ -258,6 +274,9 @@ def evidence_add(request, answer_id):
             messages.error(request, t(str(exc)))
     else:
         messages.error(request, t("answer.error.evidence_missing"))
+    back = request.POST.get("next", "")
+    if back and url_has_allowed_host_and_scheme(back, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
+        return redirect(back)  # the help panel of the grid (step 33)
     return _back_to_question(answer)
 
 
@@ -352,6 +371,7 @@ def topic_grid(request, entity_id, topic):
     for section in sections:  # each theme has its own lock; the profile is locked while any theme is submitted (step 32)
         section.editable = bool(decide(request.user, Action.EDIT_ENTITY_DATA, entity, period, theme=section.topic))
     can_edit = any(s.editable for s in sections)
+    previous_period = grid.add_previous(request.user, entity, period, sections)
     preview = None
     if request.method == "POST":
         require(request.user, Action.EDIT_ENTITY_DATA, entity, period, theme=topic)
@@ -379,5 +399,40 @@ def topic_grid(request, entity_id, topic):
         "can_edit": can_edit,
         "labels": AnswerLabel.values,
         "preview": preview,
+        "previous_period": previous_period,
+        "colspan": 7 + (1 if preview else 0) + (1 if previous_period else 0),
+        "error_count": sum(1 for sec in sections for r in sec.rows if r.error),
     }
     return render(request, "datarequests/grid.html", context)
+
+
+# Responsible names and the question list (step 35) -------------------------------------------------
+
+@require_POST
+def responsibles_save(request, entity_id):
+    entity, data_request = _entity_and_request(request.user, entity_id)
+    names = {}
+    for key, value in request.POST.items():
+        if key.startswith("resp-") and key[5:].isdigit():
+            names[int(key[5:])] = value
+    changed = services.set_responsibles(request.user, entity, data_request, names)
+    if changed:
+        messages.success(request, t("responsible.saved", count=changed))
+    return _entity_url(entity)
+
+
+def question_list(request, entity_id):
+    from django.http import HttpResponse
+    from django.utils.text import slugify
+
+    from audit.models import AuditAction
+    from audit.services import record
+
+    from . import question_list as export
+
+    entity, data_request = _entity_and_request(request.user, entity_id)
+    content = export.build(data_request, entity)
+    record(AuditAction.EXPORT, actor=request.user, obj=entity, new={"export": "question_list"})
+    response = HttpResponse(content, content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+    response["Content-Disposition"] = f'attachment; filename="{slugify(entity.name)}-questions.xlsx"'
+    return response

@@ -9,14 +9,21 @@ from decimal import Decimal, InvalidOperation
 
 from django.db import transaction
 
-from access.policy import Action, require
+from access.policy import Action, decide, require
 
 from core import numbers
+from core.texts import t
 
 from . import services
 from .models import Answer, AnswerLabel, AnswerType, Level
 
 PROFILE_TOPIC = "ESRS2"
+ESRS_ORDER = ["ESRS2", "E1", "E2", "E3", "E4", "E5", "S1", "S2", "S3", "S4", "G1"]  # simplified ESRS (2026/1563)
+
+
+def topic_order(topic):
+    """Sort key: the order of the simplified ESRS (profile first, then E1 to E5, S1 to S4, G1). Step 39."""
+    return (ESRS_ORDER.index(topic) if topic in ESRS_ORDER else len(ESRS_ORDER), topic)
 
 
 def topic_of(question) -> str:
@@ -44,6 +51,13 @@ class Row:
     reason: str = ""
     error: str = ""  # language-file key
     preview: list = field(default_factory=list)
+    evidence: list = field(default_factory=list)  # attachments of the answer, shown in the help panel (step 33)
+    previous: str = ""  # the answer of the previous period, read only (SPEC 5.11, step 42); empty: none
+
+    @property
+    def is_open(self):
+        """Still to do: no answer yet, evidence missing, or a cell with an error (filter 'Show only open rows')."""
+        return self.answer is None or self.evidence_missing or bool(self.error)
 
     @property
     def question(self):
@@ -73,6 +87,10 @@ class Section:
     blocked: list = field(default_factory=list)  # site-level questions while the entity has no active site
     waiting: list = field(default_factory=list)  # questions whose list the group has not made yet (key materials)
     sites_status: object = None  # the question that asks for the sites (profile)
+
+    @property
+    def open_count(self):
+        return sum(1 for r in self.rows if r.is_open)
     editable: bool = True  # False while the section's theme is submitted (step 32); the view sets it per user
 
 
@@ -87,7 +105,7 @@ def topics_for(request, entity) -> list[str]:
         topic = topic_of(status.question)
         if topic not in found:
             found.append(topic)
-    return sorted(found, key=lambda t: (t != PROFILE_TOPIC, t))
+    return sorted(found, key=topic_order)
 
 
 def build(request, entity, topic) -> list[Section]:
@@ -97,11 +115,11 @@ def build(request, entity, topic) -> list[Section]:
 
     statuses = services.entity_status(request, entity)
     answer_ids = [str(a.id) for s in statuses for slot in s.slots for a in slot.answers]
-    with_evidence = set(
-        Attachment.objects.filter(linked_type=ContentType.objects.get_for_model(Answer), linked_id__in=answer_ids).values_list(
-            "linked_id", flat=True
-        )
-    )
+    files = {}
+    for attachment in Attachment.objects.filter(linked_type=ContentType.objects.get_for_model(Answer),
+                                                linked_id__in=answer_ids).order_by("uploaded_at", "id"):
+        files.setdefault(attachment.linked_id, []).append(attachment)
+    with_evidence = set(files)
     sections = {PROFILE_TOPIC: Section(PROFILE_TOPIC), topic: Section(topic)}
     for status in statuses:
         section = sections.get(topic_of(status.question))
@@ -131,6 +149,7 @@ def build(request, entity, topic) -> list[Section]:
                     answer=answer,
                     evidence_missing=bool(answer and q.evidence_required and answer.label != AnswerLabel.NOT_APPLICABLE
                                           and str(answer.id) not in with_evidence),
+                    evidence=files.get(str(answer.id), []) if answer else [],
                 )
                 if answer:
                     row.value, row.text, row.label, row.reason = _value_text(answer.value), answer.text, answer.label, answer.reason
@@ -139,6 +158,29 @@ def build(request, entity, topic) -> list[Section]:
     if topic != PROFILE_TOPIC:
         out.append(sections[topic])
     return out
+
+
+def add_previous(actor, entity, period, sections):
+    """Put the answer of the previous period on each row (SPEC 5.11, step 42): read only, never a value of this period.
+    Returns the previous period, or None when there is none or the user may not see this entity in it."""
+    previous = period.previous()
+    if previous is None or not decide(actor, Action.VIEW_ENTITY_DATA, entity, previous):
+        return None
+    shown = {}
+    for a in (Answer.objects.filter(entity=entity, requested_question__request__period=previous)
+              .select_related("requested_question__question")):
+        if a.label == AnswerLabel.NOT_APPLICABLE:
+            text = t("answer.label.not_applicable")
+        elif a.value is not None:
+            text = _value_text(a.value)
+        else:
+            text = a.text
+        shown[(a.requested_question.question.key, a.site_id, a.kind)] = text
+    for section in sections:
+        for row in section.rows:
+            site_id = row.site.id if row.site else None
+            row.previous = shown.get((row.question.key, site_id, row.kind)) or shown.get((row.question.key, site_id, ""), "")
+    return previous
 
 
 def _changed(row) -> bool:
