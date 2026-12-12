@@ -144,3 +144,16 @@ def test_saving_an_answer_takes_the_audit_lock_before_it_reads_the_cell(fx, requ
     first_cell_read = next(i for i, sql in enumerate(sqls) if 'FROM "datarequests_answer"' in sql)
     assert first_lock < first_cell_read
 
+
+
+def test_progress_matrix_reuses_the_status_it_already_has(fx, request_, site):
+    """The lifecycle on the progress matrix uses the statuses of the row instead of building them again."""
+    from core.status import entity_lifecycle
+
+    entity, period = fx.entities["A"], request_.period
+    statuses = dr.entity_status(request_, entity)
+    assert dr.is_complete(request_, entity, statuses) == dr.is_complete(request_, entity)
+    assert entity_lifecycle(entity, period, statuses) == entity_lifecycle(entity, period)
+    with CaptureQueriesContext(connection) as queries:
+        dr.is_complete(request_, entity, statuses)
+    assert len(queries) == 0

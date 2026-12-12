@@ -438,8 +438,9 @@ def entity_status(request, entity) -> list[QuestionStatus]:
     return statuses
 
 
-def is_complete(request, entity) -> bool:
-    return all(s.complete for s in entity_status(request, entity))
+def is_complete(request, entity, statuses=None) -> bool:
+    """statuses: the result of entity_status for this request and entity, when the caller has it already."""
+    return all(s.complete for s in (entity_status(request, entity) if statuses is None else statuses))
 
 
 def request_for(period):
