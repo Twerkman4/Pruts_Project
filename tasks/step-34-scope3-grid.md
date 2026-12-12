@@ -14,9 +14,9 @@
 - A threshold or warning on the share of "other".
 
 ## Done-criteria
-- [ ] Grid saves all or nothing, with the same checks, rights, lock and audit trail as one line.
-- [ ] Other entities and group roles cannot change the amounts.
-- [ ] Description required where the group says so.
-- [ ] Share of "other" is calculated in code with exact decimals.
-- [ ] All texts in the language file.
-- [ ] Full test suite passes.
+- [x] Grid saves all or nothing, with the same checks, rights, lock and audit trail as one line.
+- [x] Other entities and group roles cannot change the amounts.
+- [x] Description required where the group says so.
+- [x] Share of "other" is calculated in code with exact decimals.
+- [x] All texts in the language file.
+- [x] Full test suite passes.

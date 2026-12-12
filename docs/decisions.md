@@ -296,6 +296,13 @@ Each decision has a date, the choice, and the reason. The owner approved all dec
 - **Hazard classes from the owner's file:** `reference/e2-svhc-hazard-classes.json` (draft) gives the nine classes; the tool uses the ids in lower case (`svhc01` to `svhc09`) as kind parts and as UD2 members, and their names as labels. A test checks the labels against the file.
 - **One main hazard class per substance:** a substance with more than one hazard class is counted once, under its main class, so the SVHC total is the sum of the classes with no double counting. The question text says so.
 - **SoC and SVHC are separate questions:** SVHC are also substances of concern, but ESRS asks both totals; the tool does not subtract or add them.
+## 2026-12-12 · Scope 3 amounts in a grid (step 34)
+
+- **Fixed rows:** every active spend category of the group is a row group with its lines and one empty line. The entity does not pick a category. An inactive category is only shown while it still has lines.
+- **Same service, same checks:** the grid calls `save_line` and `delete_line` for every changed row inside one transaction; one error and nothing is stored. The old form endpoints stay for compatibility, the screen no longer uses them.
+- **Paste:** the grid script reads its columns from `data-columns` (amount, currency, country, description, label, reason), so the scope 3 grid and the input grid share one script.
+- **Rest category:** `SpendCategory.requires_description`, set by the group admin and logged. The share per entity is per currency only (no conversion), half up to 0.1 %.
+
 ## 2026-12-12 · Entity start page and help in the grid (step 33)
 
 - **One block per theme on the start page:** the profile first, then each theme, then the scope 3 amounts when E1 is asked. Progress counts questions (not sites or kinds); a question is done when `QuestionStatus.complete` is true. The page reads the statuses once (`submissions.services.progress`).
