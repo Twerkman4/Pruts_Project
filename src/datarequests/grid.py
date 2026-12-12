@@ -44,6 +44,12 @@ class Row:
     reason: str = ""
     error: str = ""  # language-file key
     preview: list = field(default_factory=list)
+    evidence: list = field(default_factory=list)  # attachments of the answer, shown in the help panel (step 33)
+
+    @property
+    def is_open(self):
+        """Still to do: no answer yet, evidence missing, or a cell with an error (filter 'Show only open rows')."""
+        return self.answer is None or self.evidence_missing or bool(self.error)
 
     @property
     def question(self):
@@ -73,6 +79,10 @@ class Section:
     blocked: list = field(default_factory=list)  # site-level questions while the entity has no active site
     waiting: list = field(default_factory=list)  # questions whose list the group has not made yet (key materials)
     sites_status: object = None  # the question that asks for the sites (profile)
+
+    @property
+    def open_count(self):
+        return sum(1 for r in self.rows if r.is_open)
     editable: bool = True  # False while the section's theme is submitted (step 32); the view sets it per user
 
 
@@ -97,11 +107,11 @@ def build(request, entity, topic) -> list[Section]:
 
     statuses = services.entity_status(request, entity)
     answer_ids = [str(a.id) for s in statuses for slot in s.slots for a in slot.answers]
-    with_evidence = set(
-        Attachment.objects.filter(linked_type=ContentType.objects.get_for_model(Answer), linked_id__in=answer_ids).values_list(
-            "linked_id", flat=True
-        )
-    )
+    files = {}
+    for attachment in Attachment.objects.filter(linked_type=ContentType.objects.get_for_model(Answer),
+                                                linked_id__in=answer_ids).order_by("uploaded_at", "id"):
+        files.setdefault(attachment.linked_id, []).append(attachment)
+    with_evidence = set(files)
     sections = {PROFILE_TOPIC: Section(PROFILE_TOPIC), topic: Section(topic)}
     for status in statuses:
         section = sections.get(topic_of(status.question))
@@ -131,6 +141,7 @@ def build(request, entity, topic) -> list[Section]:
                     answer=answer,
                     evidence_missing=bool(answer and q.evidence_required and answer.label != AnswerLabel.NOT_APPLICABLE
                                           and str(answer.id) not in with_evidence),
+                    evidence=files.get(str(answer.id), []) if answer else [],
                 )
                 if answer:
                     row.value, row.text, row.label, row.reason = _value_text(answer.value), answer.text, answer.label, answer.reason

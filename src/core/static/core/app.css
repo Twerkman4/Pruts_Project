@@ -171,3 +171,22 @@ input.checkbox { min-width: 0; width: auto; }
 .history-entry { padding: 6px 0; border-top: 1px solid var(--line); font-size: 13px; }
 .history-entry:first-of-type { border-top: 0; }
 .history-entry code { word-break: break-all; }
+
+/* Entity start page (step 33): one block per theme ------------------------------------------------------------- */
+.next-step { border-left: 4px solid var(--focus); }
+.next-step-text { font-size: 16px; font-weight: 600; margin: 0 0 6px; }
+.theme-head { display: flex; align-items: center; gap: 10px; }
+.theme-head h2 { margin: 0; }
+.theme-progress { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.theme-progress progress { width: 160px; height: 10px; }
+.theme-actions { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
+.theme-block details > summary { cursor: pointer; color: var(--muted); margin-top: 6px; }
+
+/* Input grid help (step 33) ------------------------------------------------------------------------------------- */
+.input-grid .help-toggle { padding: 0 6px; font-size: 12px; line-height: 18px; margin-right: 6px; }
+.input-grid tr.help-row > td { background: var(--accent-soft); }
+.grid-help { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 20px; }
+.grid-help p { margin: 0 0 8px; }
+.grid-help .panel-title { margin-bottom: 2px; }
+.grid-filter { margin: 0 0 10px; }
+.grid-error-summary { margin: 0 0 10px; }

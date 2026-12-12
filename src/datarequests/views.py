@@ -4,6 +4,7 @@ from django.contrib import messages
 from django.contrib.contenttypes.models import ContentType
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
 from access.policy import Action, current_period, decide, require
@@ -258,6 +259,9 @@ def evidence_add(request, answer_id):
             messages.error(request, t(str(exc)))
     else:
         messages.error(request, t("answer.error.evidence_missing"))
+    back = request.POST.get("next", "")
+    if back and url_has_allowed_host_and_scheme(back, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
+        return redirect(back)  # the help panel of the grid (step 33)
     return _back_to_question(answer)
 
 
@@ -379,5 +383,6 @@ def topic_grid(request, entity_id, topic):
         "can_edit": can_edit,
         "labels": AnswerLabel.values,
         "preview": preview,
+        "error_count": sum(1 for sec in sections for r in sec.rows if r.error),
     }
     return render(request, "datarequests/grid.html", context)

@@ -1,6 +1,8 @@
 // Input grid (SPEC 5.7): paste a block of cells from Excel, and move between cells with the keyboard like a sheet
 // (arrow keys, Enter, Shift+Enter; Tab works as usual). Nothing is saved here: the user checks the
 // values and clicks Save; the server checks every value again. Texts come from data attributes (language file).
+// Step 33: help panel per row, filter "Show only open rows" (paste and arrow keys skip hidden rows), a warning
+// before leaving with unsaved changes, and the cursor on the first row with an error after a failed Save.
 (function () {
   "use strict";
   var COLUMNS = ["v", "x", "l", "r"]; // value, text, label, reason: the editable columns in screen order
@@ -12,6 +14,11 @@
       if (COLUMNS.indexOf(kind) >= 0 && !el.disabled) found[kind] = el;
     });
     return found;
+  }
+
+  // The input rows of a table body that the user can see: help rows and rows hidden by the filter are skipped.
+  function dataRows(tbody) {
+    return Array.prototype.slice.call(tbody.querySelectorAll("tr[data-row]")).filter(function (r) { return !r.hidden; });
   }
 
   function parseClipboard(text) {
@@ -50,7 +57,7 @@
       var tbody = row && row.parentElement;
       if (!tbody) return;
       event.preventDefault();
-      var rows = Array.prototype.slice.call(tbody.querySelectorAll("tr"));
+      var rows = dataRows(tbody);
       var firstRow = rows.indexOf(row);
       var firstCol = COLUMNS.indexOf(start.name.split("-")[0]);
       var skipped = false, unknown = false;
@@ -74,6 +81,7 @@
       if (skipped) msg += " " + form.dataset.pasteSkipped;
       if (unknown) msg += " " + form.dataset.pasteUnknown;
       show(form, msg, skipped || unknown);
+      markDirty(form);
     });
   });
 
@@ -88,7 +96,7 @@
     var row = from.closest("tr");
     var tbody = row && row.parentElement;
     if (!tbody) return false;
-    var rows = Array.prototype.slice.call(tbody.querySelectorAll("tr"));
+    var rows = dataRows(tbody);
     var kind = from.name.split("-")[0];
     var target = null;
     if (rowStep) {
@@ -127,5 +135,62 @@
       else if (event.key === "ArrowLeft" && atEdge(el, false)) done = move(el, 0, -1);
       if (done || ((event.key === "ArrowDown" || event.key === "ArrowUp") && el.tagName === "SELECT")) event.preventDefault();
     });
+  });
+
+  // Unsaved changes: warn before leaving, and block a file upload (it opens the page again) until the user saves.
+  var dirty = false;
+  function markDirty(form) {
+    if (dirty) return;
+    dirty = true;
+    document.querySelectorAll("button[form^='ev-']").forEach(function (b) { b.disabled = true; });
+    document.querySelectorAll(".evidence-dirty").forEach(function (el) { el.hidden = false; });
+  }
+
+  document.querySelectorAll("form[data-paste]").forEach(function (form) {
+    form.addEventListener("input", function () { markDirty(form); });
+    form.addEventListener("change", function (event) { if (event.target.name) markDirty(form); });
+    form.addEventListener("submit", function () { dirty = false; });
+    window.addEventListener("beforeunload", function (event) {
+      if (!dirty) return undefined;
+      event.preventDefault();
+      event.returnValue = form.dataset.unsaved;  // most browsers show their own text
+      return form.dataset.unsaved;
+    });
+
+    // Help panel per row.
+    function toggleHelp(button, open) {
+      var panel = document.getElementById(button.getAttribute("aria-controls"));
+      if (!panel) return;
+      var show = open === undefined ? panel.hidden : open;
+      panel.hidden = !show;
+      button.setAttribute("aria-expanded", show ? "true" : "false");
+    }
+    form.querySelectorAll(".help-toggle").forEach(function (button) {
+      button.addEventListener("click", function () { toggleHelp(button); });
+    });
+    if (location.hash.indexOf("#help-") === 0) {  // back from adding a file: open that panel again
+      var opener = form.querySelector(".help-toggle[aria-controls='" + location.hash.slice(1) + "']");
+      if (opener) { toggleHelp(opener, true); opener.closest("tr").scrollIntoView({ block: "center" }); }
+    }
+
+    // Filter: only rows that are still open (no answer, evidence missing or an error).
+    var filter = form.querySelector("input[data-only-open]");
+    if (filter) {
+      filter.addEventListener("change", function () {
+        form.querySelectorAll("tr[data-row]").forEach(function (row) {
+          row.hidden = filter.checked && !row.hasAttribute("data-open");
+          var button = row.querySelector(".help-toggle");
+          if (row.hidden && button) toggleHelp(button, false);
+        });
+      });
+    }
+
+    // After a failed Save: put the cursor in the first row with an error.
+    var wrong = form.querySelector("tr.error[data-row]");
+    if (wrong) {
+      var first = cells(wrong)[0];
+      wrong.scrollIntoView({ block: "center" });
+      if (first) first.focus();
+    }
   });
 })();

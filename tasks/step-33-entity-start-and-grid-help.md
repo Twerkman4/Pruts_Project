@@ -14,9 +14,9 @@
 - Any change in rights, locking or calculation.
 
 ## Done-criteria
-- [ ] Progress, next step and deadline on the entity page are correct, also for a submitted theme.
-- [ ] Help texts of every row come from the language file.
-- [ ] Upload from the grid follows the same rights and lock as the screen per question, and returns to the grid.
-- [ ] Other entities still get no access.
-- [ ] All texts in the language file.
-- [ ] Full test suite passes.
+- [x] Progress, next step and deadline on the entity page are correct, also for a submitted theme.
+- [x] Help texts of every row come from the language file.
+- [x] Upload from the grid follows the same rights and lock as the screen per question, and returns to the grid.
+- [x] Other entities still get no access.
+- [x] All texts in the language file.
+- [x] Full test suite passes.

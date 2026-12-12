@@ -2,6 +2,8 @@
 a submitted theme are locked. The profile (sites and NACE codes) is used by every theme, so it is locked while any
 theme is submitted. Only the group admin reopens a theme, with a reason."""
 
+from dataclasses import dataclass
+
 from django.db import transaction
 from django.utils import timezone
 
@@ -115,3 +117,73 @@ def reopen_entity(actor, entity, theme, reason, period=None):
 
     reset_after_reopen(actor, entity, period, reason.strip())
     return submission
+
+
+# Start page (step 33, SPEC 5.3) --------------------------------------------------------------------
+
+@dataclass
+class ThemeProgress:
+    theme: str
+    statuses: list  # datarequests.services.QuestionStatus of this theme
+    submitted: bool = False
+
+    @property
+    def total(self):
+        return len(self.statuses)
+
+    @property
+    def done(self):
+        return sum(1 for s in self.statuses if s.complete)
+
+    @property
+    def open(self):
+        return self.total - self.done
+
+    @property
+    def evidence_missing(self):
+        return sum(s.evidence_missing for s in self.statuses)
+
+    @property
+    def complete(self):
+        return self.done == self.total
+
+
+def progress(request, entity, period, statuses) -> list:
+    """The profile and every theme of the entity, with the statuses of their questions. One pass over the statuses,
+    so the start page reads the answers once."""
+    from datarequests.grid import topic_of
+
+    found = submitted_themes(entity, period)
+    by_theme = {}
+    for s in statuses:
+        by_theme.setdefault(topic_of(s.question), []).append(s)
+    order = sorted(by_theme, key=lambda t: (t != PROFILE, t))
+    return [ThemeProgress(theme=t, statuses=by_theme[t], submitted=t in found) for t in order]
+
+
+def next_step(themes, scope3_needed, scope3_submitted) -> dict | None:
+    """The one thing the entity should do now. Returns a language-file key, the theme it is about and the number of
+    open questions, or None without a data request. The profile comes first, because every theme needs it."""
+    profile = next((p for p in themes if p.theme == PROFILE), None)
+    if profile and not profile.complete:
+        return {"key": "entity.next.profile", "theme": PROFILE, "open": profile.open}
+    rest = [p for p in themes if p.theme != PROFILE]
+    for p in rest:
+        if not p.submitted and not p.complete:
+            return {"key": "entity.next.continue", "theme": p.theme, "open": p.open}
+    for p in rest:
+        if not p.submitted:
+            return {"key": "entity.next.submit", "theme": p.theme, "open": 0}
+    if scope3_needed and not scope3_submitted:
+        return {"key": "entity.next.scope3", "theme": "", "open": 0}
+    return {"key": "entity.next.done", "theme": "", "open": 0}
+
+
+def days_to_deadline(deadline, today) -> dict:
+    """Calendar days from today to the deadline: a language-file key and the number of days (never negative)."""
+    days = (deadline - today).days
+    if days > 0:
+        return {"key": "entity.deadline.days_left", "days": days}
+    if days == 0:
+        return {"key": "entity.deadline.today", "days": 0}
+    return {"key": "entity.deadline.days_late", "days": -days}

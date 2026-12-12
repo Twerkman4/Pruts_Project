@@ -1,0 +1,27 @@
+<section class="panel theme-block" id="theme-{{ p.theme }}">
+  <div class="theme-head">
+    <h2>{% t "grid.topic."|add:p.theme %}</h2>
+    {% if th %}{% if th.submitted %}{% include "status_badge.html" with status="submitted" %}{% elif th.complete %}{% include "status_badge.html" with status="validated" %}{% else %}{% include "status_badge.html" with status="draft" %}{% endif %}
+    {% elif p.complete %}<span class="badge ok">{% t "entity.q_done" %}</span>{% else %}<span class="badge">{% t "entity.q_open" %}</span>{% endif %}
+  </div>
+  {% if not th %}<p class="helptext">{% t "entity.profile_help" %}</p>{% endif %}
+  <p class="theme-progress"><progress max="{{ p.total }}" value="{{ p.done }}" aria-label="{% t 'entity.progress_label' %}"></progress>
+    {% t "entity.theme_done" done=p.done total=p.total %}{% if p.evidence_missing %} · <span class="badge warn">{% t "entity.theme_evidence_missing" count=p.evidence_missing %}</span>{% endif %}</p>
+  <div class="theme-actions">
+    <a class="button{% if th.submitted or p.complete %} secondary{% endif %}" href="{% url 'datarequests:topic' entity.id p.theme %}">{% t "entity.continue" %}</a>
+    {% if th.can_submit %}
+    <form method="post" action="{% url 'submissions:submit' entity.id th.theme %}" class="inline-form">{% csrf_token %}
+      <button type="submit"{% if not th.complete %} disabled{% endif %}>{% t "entity.submit_theme" theme=th.theme %}</button></form>
+    {% endif %}
+  </div>
+  {% if th.can_submit %}<p class="helptext">{% t "entity.submit_help" %}</p>{% endif %}
+  {% if th.can_reopen %}
+  <form method="post" action="{% url 'submissions:reopen' entity.id th.theme %}">{% csrf_token %}
+    {% with form=reason_form %}{% include "form_fields.html" %}{% endwith %}
+    <button type="submit" class="secondary">{% t "entity.reopen_theme" theme=th.theme %}</button></form>
+  {% endif %}
+  <details>
+    <summary>{% t "entity.show_questions" count=p.total %}</summary>
+    {% include "submissions/_question_rows.html" with rows=p.statuses %}
+  </details>
+</section>

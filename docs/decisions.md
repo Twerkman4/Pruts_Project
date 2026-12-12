@@ -296,6 +296,15 @@ Each decision has a date, the choice, and the reason. The owner approved all dec
 - **Hazard classes from the owner's file:** `reference/e2-svhc-hazard-classes.json` (draft) gives the nine classes; the tool uses the ids in lower case (`svhc01` to `svhc09`) as kind parts and as UD2 members, and their names as labels. A test checks the labels against the file.
 - **One main hazard class per substance:** a substance with more than one hazard class is counted once, under its main class, so the SVHC total is the sum of the classes with no double counting. The question text says so.
 - **SoC and SVHC are separate questions:** SVHC are also substances of concern, but ESRS asks both totals; the tool does not subtract or add them.
+## 2026-12-12 · Entity start page and help in the grid (step 33)
+
+- **One block per theme on the start page:** the profile first, then each theme, then the scope 3 amounts when E1 is asked. Progress counts questions (not sites or kinds); a question is done when `QuestionStatus.complete` is true. The page reads the statuses once (`submissions.services.progress`).
+- **Next step is a fixed order:** profile, first open theme, first complete theme not yet submitted, scope 3 amounts, done. The deadline shows calendar days left or late (`timezone.localdate()`).
+- **Help panel is a hidden table row:** it sits under its row, so the grid stays one table. Paste and the arrow keys only use input rows that are visible (`tr[data-row]`), so they skip help rows and rows hidden by the filter (owner decision).
+- **Upload from the grid uses the existing evidence endpoint:** a separate form per row outside the grid form (HTML does not allow nested forms), with a `next` link back to the help panel. The link is only followed on the same host. Rights and lock are the same as on the screen per question.
+- **Upload waits for Save:** adding a file opens the page again, so the upload buttons are disabled while the grid has unsaved changes.
+- **Not built:** folding per question (the filter covers it) and hiding the reason column (the reason also explains a 0); owner decision 12 December 2026.
+
 ## 2026-12-12 · Submission per theme (step 32)
 
 - **Theme = topic of the question:** the same rule as the input grid (`grid.topic_of`). `EntitySubmission` gets a `theme`; one record per entity, period and theme.
