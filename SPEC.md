@@ -1,6 +1,6 @@
 # SPEC: CSRD-rapportagetool
 
-**Status:** concept v0.48 · **Eigenaar:** Thimo · **Laatst bijgewerkt:** 12 december 2026
+**Status:** concept v0.49 · **Eigenaar:** Thimo · **Laatst bijgewerkt:** 12 december 2026
 **Taal van dit document:** Nederlands (werkdocument). **Taal van de tool:** Engels (zie sectie 2 en 8).
 
 > Dit document is de enige bron van waarheid voor de tool. Wat hier niet staat, bouwen we niet.
@@ -396,7 +396,7 @@ Alle AI-voorstellen zijn herkenbaar als voorstel en worden gelogd.
 - **Stappenbalken (plan akkoord opdrachtgever 12 december 2026, step 39):** de stappenbalk van de groep toont het proces, los van een topic: 1 *Double materiality*, 2 *Data request* (met het aantal entiteiten dat alles heeft ingediend, bijvoorbeeld 12 van 25), 3 *Group disclosures and results* (het overzicht van alle topics, BP-2), 4 *Review and approval*. De topics zelf staan in ESRS-volgorde in het menu. De stappenbalk van een entiteit toont haar thema's in ESRS-volgorde: *Profile*, elk thema (E1 met de scope 3-bedragen) en als laatste *Reviewed*; elke stap toont of het thema open, compleet of ingediend is. Dit vervangt de stappenbalk *energievragen, scope 3-bedragen, ingediend, reviewed* uit 5.3.
 - **Context in de topbar (step 18, na de architectuuraudit):** de gebruiker kiest de periode één keer in de topbar (per groep, bewaard in de sessie); elke module toont die periode. Een gesloten periode is alleen te lezen. Scenario staat vast op *Actual*.
 - **Entiteiten in het menu:** gebruikers met een groepsrol zien de entiteiten standaard niet in het menu. Met een schakelaar (*Show/Hide*) zetten ze de lijst aan; de keuze wordt per gebruiker bewaard en gelogd. Een geopende entiteit staat altijd in het menu. Entiteitsgebruikers zien altijd alleen hun eigen entiteiten. Dit verandert geen rechten.
-- **Prestaties:** ten minste **50 gelijktijdige gebruikers** zonder merkbare vertraging (bevestigd door opdrachtgever). Wordt getest met een belastingtest voordat fase 1 als klaar geldt. Grote uploads (grootboekexport) mogen op de achtergrond verwerkt worden, met een duidelijke voortgangsmelding.
+- **Prestaties:** ten minste **50 gelijktijdige gebruikers** zonder merkbare vertraging (bevestigd door opdrachtgever). Wordt getest met een belastingtest voordat fase 1 als klaar geldt. **Geslaagd op 12 december 2026** (akkoord opdrachtgever): 25 entiteiten, 50 gebruikers, 0 fouten, 95% van de verzoeken binnen 0,4 s; ook bij 100 gebruikers 0 fouten. Opzet, cijfers en herhalen: `docs/load-test.md`. Herhalen op de EU-hosting zodra die gekozen is. Grote uploads (grootboekexport) mogen op de achtergrond verwerkt worden, met een duidelijke voortgangsmelding.
 
 ## 9. Buiten scope (fase 1)
 
@@ -417,7 +417,7 @@ Alle AI-voorstellen zijn herkenbaar als voorstel en worden gelogd.
 
 ### Fase 1: prototype E1 Klimaat
 **Klaar als:**
-- [ ] De tool blijft snel bij 50 gelijktijdige gebruikers (belastingtest geslaagd).
+- [x] De tool blijft snel bij 50 gelijktijdige gebruikers (belastingtest geslaagd, 12 december 2026, zie `docs/load-test.md`).
 - [ ] Alle data en back-ups staan in de EU.
 - [ ] Een groep met 2 entiteiten en alle vier de rollen kan worden aangemaakt.
 - [ ] Een entiteitsinvuller ziet uitsluitend eigen entiteit en eigen taken.
@@ -536,3 +536,4 @@ Alle AI-voorstellen zijn herkenbaar als voorstel en worden gelogd.
 | 2026-12-12 | 0.45 | Sectie 5.7: Excel-export met tabblad Facts, een breed tabblad per thema met subtotalen per sub-consolidatie (alleen optelbare waarden) en datakwaliteit; filters thema en sub-consolidatie; openpyxl. Step 38, plan akkoord 12 december 2026 | Claude + Thimo |
 | 2026-12-12 | 0.46 | Sectie 8 en 5.3: stappenbalk van de groep als proces in vier stappen (DMA, datauitvraag met aantal ingediend, groepsdisclosures en resultaten, review); stappenbalk van de entiteit per thema in ESRS-volgorde met status. Step 39, plan akkoord 12 december 2026 | Claude + Thimo |
 | 2026-12-12 | 0.48 | Sectie 5.11 toegevoegd: vergelijken met de vorige periode (plan akkoord 12 december 2026): nieuwe periode één keer starten vanuit de vorige als concept zonder getallen over het jaar (step 41); vergelijkingspagina per topic met verschil en procent, CSV, en de waarde van vorig jaar in het invulraster en bij scope 3 (step 42); geen signalering | Claude + Thimo |
+| 2026-12-12 | 0.49 | Sectie 8 en 10: belastingtest geslaagd (50 gelijktijdige gebruikers, 25 entiteiten, 0 fouten, 95% binnen 0,4 s; doelcijfers akkoord 12 december 2026); klaar-criterium aangevinkt; herhalen op de EU-hosting | Claude + Thimo |
