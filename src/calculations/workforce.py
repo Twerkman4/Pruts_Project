@@ -17,8 +17,10 @@ A ratio only uses entities that gave both its numerator and its denominator; the
 A numerator above its denominator is an error in the input: no percentage, and the entity is listed.
 
 Each entity is one country, from the entity details (owner decision, 10 December 2026). S1-5 paragraph 20 (b) lists the
-countries with 50 or more employees, at most the ten largest. The split between EEA and non-EEA countries (S1-7
-paragraphs 24 (b), 24 (c) and 25 (a)) waits for the reference file with the EEA countries: TODO.
+countries with 50 or more employees, at most the ten largest. S1-7 splits by the EEA list of the owner (calculations.eea,
+step 27f): paragraph 24 (b) whether there is a collective bargaining agreement in the EEA and the coverage per EEA
+country with significant employment (the EEA countries of paragraph 20 (b)); paragraph 24 (c) the coverage outside the
+EEA per region that the group admin gives each country (owner decision, 11 December 2026); paragraph 25 (a) the coverage by workers' representatives per such EEA country.
 
 Percentages are rounded half up to one decimal. Empty is not delivered (SPEC 5.3). Subsidiaries count for 100%."""
 
@@ -27,6 +29,7 @@ from decimal import Decimal
 
 from datarequests.kinds import SEP
 
+from . import eea
 from .waste import percentage
 
 HEADCOUNT, NON_GUARANTEED, START, LEFT, NON_EMPLOYEES, BARGAINING, REPRESENTATIVES = (
@@ -52,6 +55,9 @@ DATAPOINTS = {
     "non_employees": "ESRS26_S1-6_01",
     "bargaining": "ESRS26_S1-7_01",
     "representatives": "ESRS26_S1-7_05",
+    "bargaining_eea_any": "ESRS26_S1-7_02",
+    "bargaining_eea": "ESRS26_S1-7_03",
+    "bargaining_outside_eea": "ESRS26_S1-7_04",
 }
 TWO = Decimal("2")
 
@@ -196,7 +202,7 @@ class WorkforceTotals:
         out = []
         for country, rows in by_country.items():
             t_ = WorkforceTotals(rows)
-            out.append({"country": country, "employees": _sum(r.employees for r in rows),
+            out.append({"country": country, "eea": eea.is_eea(country), "employees": _sum(r.employees for r in rows),
                         "bargaining": t_.bargaining, "representatives": t_.representatives})
         out.sort(key=lambda c: (-(c["employees"] or 0), c["country"]))
         return out
@@ -204,6 +210,35 @@ class WorkforceTotals:
     def significant_countries(self):
         """S1-5 paragraph 20 (b): countries with 50 or more employees, at most the ten largest."""
         return [c for c in self.countries() if c["employees"] is not None and c["employees"] >= SIGNIFICANT][:LARGEST]
+
+    def significant_eea_countries(self):
+        """S1-7 paragraphs 24 (b) and 25 (a): the EEA countries among the countries of paragraph 20 (b)."""
+        return [c for c in self.significant_countries() if c["eea"]]
+
+    @property
+    def bargaining_in_eea(self):
+        """S1-7 paragraph 24 (b): True when an entity in an EEA country has employees covered by a collective
+        bargaining agreement; False when the EEA entities gave 0; None without EEA answers."""
+        values = [r.bargaining for r in self.rows if eea.is_eea(r.country) and r.bargaining is not None]
+        return None if not values else any(v > 0 for v in values)
+
+    def regions(self, region_of):
+        """S1-7 paragraph 24 (c): collective bargaining coverage per region outside the EEA. region_of: country ->
+        region from the group admin; a country without one is listed under region None."""
+        by_region = {}
+        for r in self.rows:
+            if not eea.is_eea(r.country):
+                by_region.setdefault(region_of.get(r.country), []).append(r)
+        out = [{"region": region, "countries": sorted({r.country for r in rows}), "bargaining": WorkforceTotals(rows).bargaining}
+               for region, rows in by_region.items()]
+        out.sort(key=lambda x: (x["region"] is None, x["region"] or ""))
+        return out
+
+    @property
+    def outside_eea(self):
+        """The totals of the entities outside the EEA (S1-7 paragraph 24 (c), one region for now); None without any."""
+        rows = [r for r in self.rows if not eea.is_eea(r.country)]
+        return WorkforceTotals(rows) if rows else None
 
 
 def totals(rows) -> WorkforceTotals:

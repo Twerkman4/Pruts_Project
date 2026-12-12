@@ -420,6 +420,33 @@ def water_stress(request, group_id, period_id, topic="E3"):
     })
 
 
+def regions(request, group_id, period_id, topic="S1"):
+    """S1 only: the group admin gives each country outside the EEA a region (S1-7 paragraph 24 (c), step 27f)."""
+    if topic != services.WORKFORCE:
+        raise Http404
+    group, period, section = _section_or_404(request, group_id, period_id, topic=topic)
+    rights = _rights(request.user, group, period, topic)
+    countries = services.non_eea_countries(group)
+    if request.method == "POST":
+        require(request.user, Do.EDIT_DISCLOSURE, group, period, topic=topic)
+        try:
+            from django.db import transaction
+
+            with transaction.atomic():
+                for country in countries:
+                    services.set_country_region(request.user, section, country, request.POST.get(f"region-{country}", ""))
+            messages.success(request, t("disclosures.saved"))
+        except services.DisclosureError as exc:
+            _error(request, exc)
+        return redirect("disclosures:regions", group_id=group.id, period_id=period.id, topic=topic)
+    chosen = services.country_regions(period)
+    return render(request, "disclosures/regions.html", {
+        "group": group, "period": period, "section": section,
+        "rows": [{"country": c, "region": chosen.get(c, "")} for c in countries],
+        "paragraphs": _paragraphs(reference.for_period(period), ["S1.24"]), **rights,
+    })
+
+
 def key_materials(request, group_id, period_id, topic="E5"):
     """E5 only: the group admin lists the key materials (E5 paragraph 13 (a)); entities give their weight (step 24b)."""
     if topic != services.CIRCULAR:
