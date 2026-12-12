@@ -23,5 +23,5 @@
 - [x] Targets met at 50 users, measured before and after the fixes (see `docs/load-test.md`).
 - [x] No errors at 100 users.
 - [x] Tests for the fixes and read limits for the entity page and the grid.
-- [ ] Measure again after PR 31 (progress matrix and step bars) is merged.
+- [x] Measure again after PR 31 (progress matrix and step bars) is merged.
 - [x] Full test suite passes.

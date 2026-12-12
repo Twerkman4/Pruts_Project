@@ -178,13 +178,13 @@ class EntityWork:
         self.get(f"/scope3/entity/{self.entity}/", "scope 3: open")
 
     def save_scope3_line(self):
+        """The scope 3 grid (step 34): change one amount and save the grid."""
         def change(data, options):
-            data["amount"] = f"{random.randint(100, 50000)},00"
-            data["currency"] = "EUR"
-            data["supplier_country"] = "NLD"
-            data["label"] = "measured"
+            amounts = [k for k in data if k.startswith("a-")]
+            if amounts:
+                data[random.choice(amounts)] = f"{random.randint(100, 50000)},00"  # notation 1.234,56 (default)
 
-        self.post_form(f"/scope3/entity/{self.entity}/", "scope 3: open", f"/scope3/entity/{self.entity}/line/", "scope 3: add amount", change)
+        self.post_form(f"/scope3/entity/{self.entity}/", "scope 3: open", "grid", "scope 3: save amount", change)
 
     def results(self):
         self.get(f"/emissions/entity/{self.entity}/", "emissions: entity results")

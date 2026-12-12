@@ -3,7 +3,7 @@
 SPEC section 8 and 10: the tool stays fast with at least **50 concurrent users**. This page has the set-up, the
 results before and after the fixes, and how to run the test again (for example on the EU hosting, when it is chosen).
 
-**Result (12 December 2026):** passed at 50 users, with no errors. Also no errors at 100 users, but slower there,
+**Result (12 December 2026):** passed at 50 users, with no errors, also after PR 31 and 33. Also no errors at 100 users, but slower there,
 because the test machine ran out of processor time.
 
 ## Target numbers (approved by the owner, 12 December 2026)
@@ -29,7 +29,7 @@ because the test machine ran out of processor time.
   and then works with a think time of 2 to 6 seconds; real users think longer, so this is stricter than real use.
   Role mix at 50 users: 1 group admin, 2 group reviewers, 1 auditor, 11 entity managers, 35 entity users.
   - Entity users and managers: entity page, open a grid (E1, E3, E5, G1, S1), save the E1 grid with a changed
-    value, open scope 3, add a scope 3 amount, results; managers also open the review page and try to submit G1.
+    value, open scope 3, change a scope 3 amount in the scope 3 grid, results; managers also open the review page and try to submit G1.
   - Reviewers: review pages, add a comment, group overviews, entity results, entity CSV export.
   - Auditor: audit trail, audit trail CSV and group CSV export.
   - Group admin: calculation run for the whole group (about once a minute), group overviews.
@@ -65,6 +65,26 @@ because the test machine ran out of processor time.
 - **Login** takes 2 to 3 seconds only when 50 people log in within the same 5 seconds. The password check uses
   Argon2 on purpose: it is slow, so that stolen password hashes are hard to crack. We do not make it weaker. When the
   same 50 logins are spread over a minute, the password step takes 280 ms (p50) and 560 ms (p95).
+
+## Again after PR 31 and PR 33 (12 December 2026)
+
+PR 31 added the progress matrix, the step bars and the scope 3 grid; PR 33 shows last year's values. The matrix
+built the status of each entity twice (once for its cells, once for the entity status); now the second time reuses
+the first (`entity_lifecycle(..., statuses)`): 455 → 330 database reads with 25 entities. The script now changes an
+amount in the scope 3 grid.
+
+| | 50 users | 100 users |
+|---|---:|---:|
+| Requests in 5 minutes | 4,718 | 8,614 |
+| Errors | 0 | 0 |
+| All requests p50 / p95 | 120 / 390 ms | 320 / 1,200 ms |
+| Data request: group progress (matrix) p95 | 598 ms | 1,581 ms |
+| Grid: save E1 p95 | 330 ms | 1,500 ms |
+| Scope 3: save amount p95 | 280 ms | 1,400 ms |
+| Calculation run p95 | 1,600 ms | 3,000 ms |
+| Export: group CSV p95 | 1,164 ms (7 requests, during the login peak) | |
+
+All targets are met at 50 users. Login is the same as above.
 
 ## Results at 100 users (headroom)
 
@@ -127,7 +147,6 @@ data: it adds answers, amounts, comments and calculation runs.
 
 ## Still open
 
-- Measure again after PR 31 (progress matrix, step bars on every page): those pages read data for all 25 entities.
 - Run the same test on the EU hosting once it is chosen (SPEC 8, **[OPEN]**).
 - Without `DEBUG`, Django writes errors of a page only to the admins by e-mail, which is not set up. The hosting needs
   an error log.
