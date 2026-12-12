@@ -28,8 +28,12 @@ KIND_CONDITIONS = {"non_employee": NON_EMPLOYEES}
 def _holds(condition, request) -> bool:
     from disclosures.models import DisclosureSection
 
+    from core.request_cache import get_or_set
+
     topic, switch, value = condition
-    section = DisclosureSection.objects.filter(period_id=request.period_id, topic_code=topic).first()
+    # Read once per web request: a page asks this for every question and kind (load test, SPEC 8).
+    section = get_or_set(("condition_section", request.period_id, topic),
+                         lambda: DisclosureSection.objects.filter(period_id=request.period_id, topic_code=topic).first())
     return section is not None and getattr(section, switch) is value
 
 

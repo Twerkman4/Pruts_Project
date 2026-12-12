@@ -62,6 +62,7 @@ MIDDLEWARE = [
     "accounts.middleware.EnforceAccountSecurityMiddleware",
     "core.middleware.NumberFormatMiddleware",
     "core.middleware.ContextMiddleware",
+    "core.request_cache.RequestCacheMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]

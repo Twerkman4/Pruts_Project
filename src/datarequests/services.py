@@ -69,13 +69,9 @@ def scopes_of(assessment) -> dict:
 
 def codes_for_entity(request, entity) -> set[str]:
     """The material sub-topics of the request that apply to this entity (SPEC 5.2 and 5.3)."""
-    from materiality.services import scope_entity_ids
+    from materiality.services import scope_covers
 
-    out = set()
-    for code in request.material_sub_topics:
-        if entity.id in scope_entity_ids(request.group, request.scopes.get(code)):
-            out.add(code)
-    return out
+    return {code for code in request.material_sub_topics if scope_covers(request.group_id, request.scopes.get(code), entity)}
 
 
 def applies_to_entity(requested_question, codes) -> bool:

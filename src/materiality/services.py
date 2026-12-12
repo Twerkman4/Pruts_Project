@@ -72,6 +72,16 @@ def scope_entity_ids(group, scope):
     return ids | entity_ids_in_units(group, scope.get("units", []))
 
 
+def scope_covers(group_id, scope, entity) -> bool:
+    """True when a stored scope covers this entity today; the same answer as `entity.id in scope_entity_ids(...)`.
+    The default scope (all entities) needs no database read, because a page asks this for every sub-topic (SPEC 8)."""
+    if entity.group_id != group_id:
+        return False
+    if scope is None or scope.get("all", True):
+        return True
+    return entity.id in scope_entity_ids(entity.group, scope)
+
+
 def _scope_snapshot(item):
     scope = scope_of(item)
     if scope["all"]:
