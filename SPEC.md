@@ -1,6 +1,6 @@
 # SPEC: CSRD-rapportagetool
 
-**Status:** concept v0.37 · **Eigenaar:** Thimo · **Laatst bijgewerkt:** 12 december 2026
+**Status:** concept v0.38 · **Eigenaar:** Thimo · **Laatst bijgewerkt:** 12 december 2026
 **Taal van dit document:** Nederlands (werkdocument). **Taal van de tool:** Engels (zie sectie 2 en 8).
 
 > Dit document is de enige bron van waarheid voor de tool. Wat hier niet staat, bouwen we niet.
@@ -211,6 +211,14 @@ Onderwerpen volgens de ESRS-structuur: ESRS 2 (algemeen), E1 klimaat, E2 vervuil
 - **Lijst (groep):** de groepsadmin maakt in de E5-sectie de lijst met key products: naam, verwachte levensduur (E5-5_01) en repareerbaarheid (E5-5_02) als tekst, het gewicht van één product en het deel dat ontworpen is om te recyclen, en hetzelfde voor de verpakking (beide leeg als er geen verpakking is), in kg. Elke wijziging staat in de audit trail; na goedkeuring vergrendeld. Als E5.2 materieel is, kan E5 pas worden goedgekeurd met minstens één key product.
 - **Berekening (code, exacte decimalen, niet opgeslagen):** designed recyclability rate = recyclebaar gewicht / gewicht × 100, half naar boven afgerond op 0,1, voor het product (E5-5_03) en de verpakking (E5-5_04). Een recyclebaar deel boven het gewicht wordt geweigerd.
 - **Export:** per key product bij de groep, met UD6 = key product: de twee teksten en de twee percentages.
+
+**E4 Biodiversiteit (step 31)**
+- **Alleen de groep, geen raster voor entiteiten.** De groep mag het hele topic in de eerste twee boekjaren weglaten via de phase-in (5.6); de opdrachtgever koos ervoor E4 nu al te bouwen (11 december 2026).
+- **Startvragen:** heeft de groep een transitieplan voor biodiversiteit (par. 11)? Bij *ja* de tekst E4-1_01. Gebruikt de groep biodiversity offsets (par. 15 en 17)? Bij *ja* E4-3_01 in vijf delen (doel, financiële effecten als bedrag in EUR, oppervlak, soort, kwaliteitscriteria en standaarden) en E4-4_01.
+- **Teksten:** E4-2_01 en E4-2_02 (par. 13). Policies, actions en targets zoals in 5.6.
+- **Locaties (par. 19):** de groepsadmin koppelt een actieve locatie uit de profielen van de entiteiten aan een materiële E4-IRO in de eigen operaties uit de goedgekeurde DMA (E4-5_01). Ligt de locatie in of bij een biodiversity-sensitive area, dan zijn naam en type van het gebied (E4-5_02) en de activiteit (E4-5_03) verplicht; anders blijven ze leeg. Eén koppeling per locatie en IRO. E4 kan pas worden goedgekeurd als er een locatie is wanneer er materiële E4-IRO's in de eigen operaties zijn (tenzij E4-5_01 via de phase-in is weggelaten).
+- **Metrics (par. 20):** de groepsadmin legt eigen metrics vast volgens GDR-M: naam, eenheid, waarde (exact decimaal, in de notatie van de gebruiker) en methode. De tool rekent niets uit.
+- **Audit, vergrendeling en export:** elke wijziging in de audit trail; de lijsten staan in het goedkeuringsrecord en zijn na goedkeuring vergrendeld. Feiten bij de groep: E4-5_01 met de locatie (*Site*), E4-5_02 en _03 als tekst, E4-5_04 met de eenheid van de groep.
 
 ### 5.9 S1 tot en met S4
 
@@ -498,3 +506,4 @@ Alle AI-voorstellen zijn herkenbaar als voorstel en worden gelogd.
 | 2026-12-11 | 0.35 | Sectie 5.9: EER-splitsing van S1-7 (step 27f) met de EER-lijst van de opdrachtgever in `reference/lists/`; buiten de EER per regio die de groepsadmin per land kiest | Claude + Thimo |
 | 2026-12-11 | 0.36 | Sectie 5.8: E2 stoffen en microplastics (lijst door de groepsadmin uit IEPR Annex II of eigen stof, E2_1 per locatie per stof in kg, E2_2 microplastics, export). Referentiebestanden E2 van de opdrachtgever als concept. Sectie 5.7: UD2-leden voor stoffen komen uit de lijst van de groep | Claude + Thimo |
 | 2026-12-12 | 0.37 | Sectie 5.8: E2-5 SoC en SVHC (step 30b): drie startvragen van de groep, vragen E2_3 tot en met E2_5 per entiteit in kg, SVHC per belangrijkste gevarenklasse uit het bestand van de opdrachtgever (concept), namen van SVHC in artikelen als groepstekst. Sectie 5.7: UD2-leden voor de gevarenklassen | Claude + Thimo |
+| 2026-12-12 | 0.38 | Sectie 5.8: E4 Biodiversiteit (step 31): startvragen transitieplan en offsets, teksten E4-1 tot en met E4-4 met het bedrag van de offsets in EUR, lijst met locaties per materiële E4-IRO in de eigen operaties met gevoelig gebied en activiteit, eigen metrics van de groep | Claude + Thimo |
