@@ -45,6 +45,7 @@ class Action(StrEnum):
     APPROVE_DISCLOSURE = "approve_disclosure"
     REOPEN_DISCLOSURE = "reopen_disclosure"
     MANAGE_PHASE_IN = "manage_phase_in"
+    MANAGE_GROUP_SETTINGS = "manage_group_settings"
 
 
 GROUP_LEVEL_ACTIONS = {
@@ -67,6 +68,7 @@ GROUP_LEVEL_ACTIONS = {
     Action.APPROVE_DISCLOSURE,
     Action.REOPEN_DISCLOSURE,
     Action.MANAGE_PHASE_IN,
+    Action.MANAGE_GROUP_SETTINGS,
 }
 DISCLOSURE_ACTIONS = {Action.VIEW_DISCLOSURE, Action.EDIT_DISCLOSURE, Action.APPROVE_DISCLOSURE, Action.REOPEN_DISCLOSURE}
 DMA_ACTIONS = {Action.VIEW_DMA, Action.EDIT_DMA, Action.APPROVE_DMA, Action.REOPEN_DMA}
@@ -165,6 +167,13 @@ def is_period_approved(period: ReportingPeriod) -> bool:
     return PeriodApproval.objects.filter(period=period, status=ApprovalStatus.APPROVED).exists()
 
 
+def any_period_approved(group: ReportingGroup) -> bool:
+    """True once any period of the group has approved figures (SPEC 8, step 40): then the group settings are fixed."""
+    from review.models import ApprovalStatus, PeriodApproval
+
+    return PeriodApproval.objects.filter(period__group=group, status=ApprovalStatus.APPROVED).exists()
+
+
 def _resolve(target):
     if isinstance(target, Entity):
         return target.group, target
@@ -205,6 +214,10 @@ def decide(user, action: Action, target, period: ReportingPeriod | None = None, 
     if action in {Action.MANAGE_ENTITIES, Action.MANAGE_USERS, Action.MANAGE_PERIODS, Action.MANAGE_DATA_REQUEST, Action.RUN_CALCULATION,
                   Action.MANAGE_SCOPE3, Action.APPROVE_PERIOD, Action.WITHDRAW_APPROVAL, Action.MANAGE_PHASE_IN}:
         return ALLOW if Role.GROUP_ADMIN in group_roles else deny("access.group_admin_required")
+    if action == Action.MANAGE_GROUP_SETTINGS:  # SPEC 8, step 40: only until the first approved period
+        if Role.GROUP_ADMIN not in group_roles:
+            return deny("access.group_admin_required")
+        return deny("access.group_settings_locked") if any_period_approved(group) else ALLOW
     if action == Action.VIEW_AUDIT_LOG:
         return ALLOW if group_roles & {Role.GROUP_ADMIN, Role.AUDITOR} else deny("access.audit_log_not_allowed")
     if action in DMA_ACTIONS:
