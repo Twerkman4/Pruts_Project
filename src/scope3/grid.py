@@ -38,6 +38,27 @@ class Row:
 class Group:
     spend_category: object
     rows: list = field(default_factory=list)
+    previous: list = field(default_factory=list)  # amounts of the previous period per currency (SPEC 5.11, step 42)
+
+
+def add_previous(actor, entity, period, groups):
+    """Put the amounts of the previous period, per spend category and currency, on each group. Read only: nothing is
+    copied to this period. Returns the previous period, or None when there is none or the user may not see it."""
+    from access.policy import decide
+
+    from .models import SpendLine
+
+    previous = period.previous()
+    if previous is None or not decide(actor, Action.VIEW_ENTITY_DATA, entity, previous):
+        return None
+    sums = {}
+    for ln in SpendLine.objects.filter(entity=entity, period=previous):
+        key = (ln.spend_category_id, ln.currency)
+        sums[key] = sums.get(key, 0) + ln.amount
+    for g in groups:
+        g.previous = [(currency, numbers.format_number(amount, 2)) for (sc, currency), amount in sorted(sums.items())
+                      if sc == g.spend_category.id]
+    return previous
 
 
 def build(entity, period) -> list[Group]:

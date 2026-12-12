@@ -1,6 +1,6 @@
 # SPEC: CSRD-rapportagetool
 
-**Status:** concept v0.47 · **Eigenaar:** Thimo · **Laatst bijgewerkt:** 12 december 2026
+**Status:** concept v0.48 · **Eigenaar:** Thimo · **Laatst bijgewerkt:** 12 december 2026
 **Taal van dit document:** Nederlands (werkdocument). **Taal van de tool:** Engels (zie sectie 2 en 8).
 
 > Dit document is de enige bron van waarheid voor de tool. Wat hier niet staat, bouwen we niet.
@@ -285,6 +285,16 @@ Onderwerpen volgens de ESRS-structuur: ESRS 2 (algemeen), E1 klimaat, E2 vervuil
 
 **Niet in deze stappen:** een entity-specific metric voor late betaling aan mkb (AR 10). **Vervolgstap (step 29, gebouwd):** phase-in uitzetten kan alleen nog in de kolom die voor de groep geldt (5.6).
 
+### 5.11 Vergelijken met de vorige periode
+
+*Plan akkoord opdrachtgever, 12 december 2026 ("Plan vergelijken met vorig jaar", met de vijf voorstellen).*
+
+- **Vorige periode:** de periode van de groep die het laatst eindigt vóór de start van de nieuwe periode.
+- **Starten vanuit de vorige periode (step 41):** de groepsadmin kan een nieuwe periode zonder DMA, zonder groepsteksten en zonder phase-in-keuzes één keer vullen vanuit de vorige periode. De tool neemt als concept over: de DMA (drempels, scores, onderbouwing, IRO's, entity-specific topics, *geldt voor*; opnieuw goed te keuren), per topic de groepsteksten, ja/nee-antwoorden, policies, actions, targets (met basis-, tussen- en doelwaarden) en lijsten van de groep (key materials, key products, stoffen, leverancierscategorieën, regio's buiten de EER, waterstressmarkeringen, biodiversiteitslocaties), de phase-in-kolom met de uitgezette datapunten, en de status per scope 3-categorie. De tool neemt geen getallen over het jaar over (antwoorden van entiteiten, scope 3-bedragen, bedragen en aantallen in groepsantwoorden, eigen biodiversiteitsmetrics), geen bewijs, opmerkingen, indieningen, rekenruns of goedkeuringen. De datauitvraag start de groepsadmin zoals in 5.3. Wat niet bij de standaardversie van de nieuwe periode hoort, wordt overgeslagen en gemeld. Elk overgenomen record staat in de audit trail met de bronperiode. De uitgezette phase-ins moet de groepsadmin nakijken: de tool controleert nog niet of een phase-in is verlopen (5.6); het scherm zegt dat.
+- **Vergelijken (step 42):** een groepspagina toont per topic, voor de groep, een sub-consolidatie of een entiteit, elk getal uit de feitenlaag (5.7) van deze en de vorige periode, opgeteld per datapunt, eenheid, bron en uitsplitsing, met verschil (huidig − vorig) en verandering in % ((huidig − vorig) ÷ vorig × 100, half naar boven op 0,1). Ontbreekt een kant of is vorig 0, dan toont de tool –, nooit 0. Emissies en energie komen uit de goedgekeurde rekenrun, anders uit de laatste run met het label *not approved*. Lijstleden worden op naam gekoppeld. De tabel is als CSV te downloaden; de download staat in de audit trail. Alleen de groepsadmin, de groepsreviewer en de auditor zien deze pagina.
+- **Bij het invullen (step 42):** het invulraster toont per regel het antwoord van de vorige periode, en het scope 3-scherm per uitgavencategorie het totaal van de vorige periode per valuta, alleen lezen; een entiteit ziet alleen haar eigen waarden. De tool vult geen getallen vooraf in.
+- De tool signaleert geen grote verschillen; plausibiliteitscontroles blijven buiten scope (sectie 9).
+
 ## 6. Emissieberekening: regels
 
 ### 6.1 Volgorde van betrouwbaarheid (automatische terugval)
@@ -527,3 +537,4 @@ Alle AI-voorstellen zijn herkenbaar als voorstel en worden gelogd.
 | 2026-12-12 | 0.45 | Sectie 5.7: Excel-export met tabblad Facts, een breed tabblad per thema met subtotalen per sub-consolidatie (alleen optelbare waarden) en datakwaliteit; filters thema en sub-consolidatie; openpyxl. Step 38, plan akkoord 12 december 2026 | Claude + Thimo |
 | 2026-12-12 | 0.46 | Sectie 8 en 5.3: stappenbalk van de groep als proces in vier stappen (DMA, datauitvraag met aantal ingediend, groepsdisclosures en resultaten, review); stappenbalk van de entiteit per thema in ESRS-volgorde met status. Step 39, plan akkoord 12 december 2026 | Claude + Thimo |
 | 2026-12-12 | 0.47 | Sectie 8: beheeromgeving (step 40) met Dimensions, Security, Application settings en Metadata; groepsgegevens te wijzigen door de groepsadmin tot de eerste goedgekeurde periode, met audit trail; dimensies, rollen, vragencatalogus en ESRS-datapunten alleen te lezen. Plan akkoord 12 december 2026 | Claude + Thimo |
+| 2026-12-12 | 0.48 | Sectie 5.11 toegevoegd: vergelijken met de vorige periode (plan akkoord 12 december 2026): nieuwe periode één keer starten vanuit de vorige als concept zonder getallen over het jaar (step 41); vergelijkingspagina per topic met verschil en procent, CSV, en de waarde van vorig jaar in het invulraster en bij scope 3 (step 42); geen signalering | Claude + Thimo |

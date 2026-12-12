@@ -1,0 +1,63 @@
+{
+  "about": "Step 42 (SPEC 5.11): FY2026 is the scenario of step05_emissions.json. FY2027 is started from FY2026 and entity A answers three questions again. Expected values are calculated by hand: difference = FY2027 - FY2026; change = difference / FY2026 x 100, half up to 0.1.",
+  "fy2027_answers": [
+    {
+      "entity": "A",
+      "site": "Plant A1",
+      "q": "E1_1",
+      "value": "400000"
+    },
+    {
+      "entity": "A",
+      "site": "Plant A1",
+      "q": "E1_3",
+      "value": "20000"
+    },
+    {
+      "entity": "A",
+      "site": "Plant A1",
+      "q": "E1_4",
+      "kind": "heating_oil",
+      "value": "2500",
+      "label": "estimated",
+      "reason": "Tank level read once"
+    }
+  ],
+  "expected_entity_A": [
+    {
+      "q": "E1_1",
+      "unit": "kWh",
+      "previous": "420550",
+      "current": "400000",
+      "difference": "-20550",
+      "change": "-4.9",
+      "calc": "Electricity bought (E1_1) and EV charging (E1_7 ev_electricity) are the same datapoint, carrier and unit, so they add up. FY2026: 412350 + 8200 = 420550 kWh; FY2027: 400000 (no EV charging answered). Difference -20550; -20550 / 420550 x 100 = -4.886 -> -4.9"
+    },
+    {
+      "q": "E1_3",
+      "unit": "m3",
+      "previous": "18240",
+      "current": "20000",
+      "difference": "1760",
+      "change": "9.6",
+      "calc": "1760 / 18240 x 100 = 9.649 -> 9.6"
+    },
+    {
+      "q": "E1_4",
+      "kind": "heating_oil",
+      "previous": "2500",
+      "current": "2500",
+      "difference": "0",
+      "change": "0.0"
+    },
+    {
+      "q": "E1_4",
+      "kind": "lpg",
+      "previous": "1200",
+      "current": null,
+      "difference": null,
+      "change": null,
+      "calc": "not answered in FY2027: a dash, never 0"
+    }
+  ]
+}

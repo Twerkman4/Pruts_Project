@@ -12,7 +12,7 @@ from accounts import services as account_services
 from accounts.models import RoleAssignment, User
 from core.texts import t
 
-from . import services
+from . import rollover, services
 from .forms import EntityForm, UnitForm, PeriodForm, PeriodStatusForm, RoleAssignForm, UserCreateForm
 from .models import ConsolidationUnit, Entity, ReportingGroup, ReportingPeriod
 from .structure import tree
@@ -174,7 +174,10 @@ def period_list(request, group_id):
             return redirect("tenancy:period_list", group_id=group.id)
         except ValidationError as exc:
             _add_validation_errors(form, exc)
-    periods = group.periods.order_by("-start_date")
+    periods = list(group.periods.select_related("started_from").order_by("-start_date"))
+    for p in periods:
+        p.can_start_from_previous = rollover.can_start(p)
+        p.previous_period = p.previous() if p.can_start_from_previous else None
     return render(
         request,
         "tenancy/period_list.html",
@@ -193,4 +196,20 @@ def period_status(request, group_id, period_id):
             messages.success(request, t("periods.status_changed"))
         except services.PeriodRuleError as exc:
             messages.error(request, t(str(exc)))
+    return redirect("tenancy:period_list", group_id=group.id)
+
+
+@require_POST
+def period_start_from_previous(request, group_id, period_id):
+    """SPEC 5.11 (step 41): fill an empty new period from the previous one, once."""
+    group = _group(request, group_id, Action.MANAGE_PERIODS)
+    period = get_object_or_404(ReportingPeriod, pk=period_id, group=group)
+    try:
+        result = rollover.start_from_previous(request.user, period)
+    except rollover.RolloverError as exc:
+        messages.error(request, t(str(exc)))
+    else:
+        messages.success(request, t("rollover.done", source=result.source.name, count=result.total))
+        if result.skipped:
+            messages.warning(request, t("rollover.skipped", items=", ".join(result.skipped)))
     return redirect("tenancy:period_list", group_id=group.id)
