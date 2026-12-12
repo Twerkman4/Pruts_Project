@@ -71,6 +71,9 @@
   {% if topic == "E2" %}
   <tr><td>E2-4</td><td><a href="{% url 'disclosures:pollutants' group.id topic period.id %}">{% t "pollutants.title" %}</a></td><td>{% t "pollutants.content" %}</td></tr>
   {% endif %}
+  {% if topic == "E4" %}
+  <tr><td>E4-5</td><td><a href="{% url 'disclosures:biodiversity' group.id topic period.id %}">{% t "biodiversity.title" %}</a></td><td>{% t "biodiversity.content" %}</td></tr>
+  {% endif %}
   {% if topic == "E5" %}
   <tr><td>E5-4</td><td><a href="{% url 'disclosures:key_materials' group.id topic period.id %}">{% t "materials.title" %}</a></td><td>{% t "materials.content" %}</td></tr>
   <tr><td>E5-5</td><td><a href="{% url 'disclosures:key_products' group.id topic period.id %}">{% t "products.title" %}</a></td><td>{% t "products.content" %}</td></tr>

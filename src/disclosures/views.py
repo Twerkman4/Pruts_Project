@@ -229,11 +229,12 @@ def _save_narrative(user, section, form, status):
                 prefix = f"{ask.datapoint_id}__{part['part']}"
                 value = form.cleaned_data.get(f"{prefix}__value")
                 kwargs = {"not_applicable": form.cleaned_data.get(f"{prefix}__na"), "reason": form.cleaned_data.get(f"{prefix}__reason")}
-                if ask.kind == structure.AMOUNT:
+                kind = structure.part_kind(ask, part["part"])
+                if kind == structure.AMOUNT:
                     kwargs["amount"] = value
-                elif ask.kind == structure.COUNT:
+                elif kind == structure.COUNT:
                     kwargs["amount"] = None if value is None else Decimal(value)
-                elif ask.kind == structure.YEAR:
+                elif kind == structure.YEAR:
                     kwargs["year"] = value
                 else:
                     kwargs["text"] = value or ""
@@ -504,6 +505,50 @@ def key_products(request, group_id, period_id, topic="E5"):
     return render(request, "disclosures/key_products.html", {
         "group": group, "period": period, "section": section, "rows": rows,
         "paragraphs": _paragraphs(reference.for_period(period), ["E5.15"]), **rights,
+    })
+
+
+def biodiversity(request, group_id, period_id, topic="E4"):
+    """E4 only: the group admin lists the locations of its material E4 IROs in the own operations, with the
+    biodiversity-sensitive areas and activities (E4 paragraph 19), and its own metrics (paragraph 20). Step 31."""
+    from datarequests.models import Site
+
+    if topic != services.BIODIVERSITY:
+        raise Http404
+    group, period, section = _section_or_404(request, group_id, period_id, topic=topic)
+    rights = _rights(request.user, group, period, topic)
+    status = services.topic_status(period, topic)
+    iros = services.biodiversity_iros(status)
+    sites = list(Site.objects.filter(entity__group=group, is_active=True).select_related("entity").order_by("entity__name", "name"))
+    if request.method == "POST":
+        require(request.user, Do.EDIT_DISCLOSURE, group, period, topic=topic)
+        post = request.POST
+        try:
+            if post.get("list") == "metric":
+                metric = get_object_or_404(section.biodiversity_metrics, pk=post["metric"]) if post.get("metric") else None
+                if post.get("delete") and metric is not None:
+                    services.delete_biodiversity_metric(request.user, section, metric)
+                else:
+                    services.save_biodiversity_metric(request.user, section, post.get("name", ""), post.get("unit", ""),
+                                                      post.get("value", ""), post.get("method", ""), metric=metric)
+            else:
+                location = get_object_or_404(section.biodiversity_locations, pk=post["location"]) if post.get("location") else None
+                if post.get("delete") and location is not None:
+                    services.delete_biodiversity_location(request.user, section, location)
+                else:
+                    site = next((x for x in sites if str(x.pk) == post.get("site")), None)
+                    iro = next((i for i in iros if str(i.pk) == post.get("iro")), None)
+                    services.save_biodiversity_location(request.user, section, site, iro, post.get("sensitive_area", ""),
+                                                        post.get("area_type", ""), post.get("activity", ""), location=location)
+            messages.success(request, t("disclosures.saved"))
+        except services.DisclosureError as exc:
+            _error(request, exc)
+        return redirect("disclosures:biodiversity", group_id=group.id, period_id=period.id, topic=topic)
+    return render(request, "disclosures/biodiversity.html", {
+        "group": group, "period": period, "section": section, "sites": sites, "iros": iros,
+        "locations": section.biodiversity_locations.select_related("site__entity", "iro__item__sub_topic"),
+        "metrics": section.biodiversity_metrics.all(),
+        "paragraphs": _paragraphs(reference.for_period(period), ["E4.19", "E4.20"]), **rights,
     })
 
 

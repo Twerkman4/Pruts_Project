@@ -296,6 +296,14 @@ Each decision has a date, the choice, and the reason. The owner approved all dec
 - **Hazard classes from the owner's file:** `reference/e2-svhc-hazard-classes.json` (draft) gives the nine classes; the tool uses the ids in lower case (`svhc01` to `svhc09`) as kind parts and as UD2 members, and their names as labels. A test checks the labels against the file.
 - **One main hazard class per substance:** a substance with more than one hazard class is counted once, under its main class, so the SVHC total is the sum of the classes with no double counting. The question text says so.
 - **SoC and SVHC are separate questions:** SVHC are also substances of concern, but ESRS asks both totals; the tool does not subtract or add them.
+## 2026-12-12 · Biodiversity (step 31)
+
+- **Group only:** E4 has no entity grid. The group answers start questions, texts and two lists in the E4 section.
+- **Offsets behind a start question:** E4-3_01 and E4-4_01 are only asked when the group says it uses biodiversity offsets. Without it, the group would have to mark five parts as not applicable.
+- **One ask, mixed parts:** E4-3_01 is "narrative, monetary". The ask has text parts, and the part `financing` is an amount in EUR (`Ask.amount_parts`, `structure.part_kind`). This avoids two asks for one datapoint.
+- **Locations link a site to an IRO:** the sites come from the entities' profiles and the IROs from the approved DMA. Only IROs in the own operations count (paragraph 19 (a)). A sensitive area needs its type and the activity, so (b) and (c) are always complete.
+- **Metrics are the group's own:** name, unit, value and method as given; the tool stores the value exactly and does not calculate.
+
 ## 2026-12-11 · EEA split of S1-7 (step 27f)
 
 - **Owner's list, no external link:** the EEA countries come from the owner's Excel file in `reference/lists/` (unchanged), with an extract built by `reference/tools/build_eea_list.py`; a test checks that the extract equals the file. Key: ISO alpha-2, as in the entity details.

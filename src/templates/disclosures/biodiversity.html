@@ -1,0 +1,52 @@
+{% extends "patterns/workbench.html" %}
+{% block title %}{% t "biodiversity.title" %}{% endblock %}
+{% block breadcrumbs %}<span class="sep">/</span><span>{% t "grid.topic.E4" %}</span><span class="sep">/</span><a href="{% url 'disclosures:overview' group.id topic %}?period={{ period.id }}">{% t "disclosures.title.E4" %}</a><span class="sep">/</span><span>{% t "biodiversity.title" %}</span>{% endblock %}
+{% block page_title %}{% t "biodiversity.title" %}{% endblock %}
+{% block commands %}<a class="button secondary" href="{% url 'disclosures:overview' group.id topic %}?period={{ period.id }}">{% t "nav.back" %}</a>{% endblock %}
+{% block page_help %}<p class="help">{% t "biodiversity.help" %}</p>{% endblock %}
+{% block work %}
+{% include "disclosures/paragraphs.html" %}
+<h2>{% t "biodiversity.locations" %}</h2>
+{% if not iros %}<p>{% t "biodiversity.no_iros" %}</p>{% endif %}
+<table>
+  <thead><tr><th>{% t "biodiversity.col.site" %}</th><th>{% t "biodiversity.col.iro" %}</th><th>{% t "biodiversity.col.sensitive_area" %}</th><th>{% t "biodiversity.col.area_type" %}</th><th>{% t "biodiversity.col.activity" %}</th>{% if can_edit %}<th></th>{% endif %}</tr></thead>
+  {% for l in locations %}
+  <tr><td>{{ l.site.entity.name }} · {{ l.site.name }}</td><td>{{ l.iro.item.sub_topic.code }}: {{ l.iro.description|truncatechars:120 }}</td>
+    <td>{{ l.sensitive_area|default:"–" }}</td><td>{{ l.area_type|default:"–" }}</td><td>{{ l.activity|default:"–" }}</td>
+    {% if can_edit %}<td><form method="post" class="inline-form">{% csrf_token %}<input type="hidden" name="list" value="location"><input type="hidden" name="location" value="{{ l.id }}"><input type="hidden" name="delete" value="1"><button type="submit" class="secondary">{% t "biodiversity.delete" %}</button></form></td>{% endif %}</tr>
+  {% empty %}
+  <tr><td colspan="6">{% t "biodiversity.no_locations" %}</td></tr>
+  {% endfor %}
+</table>
+{% if can_edit and iros %}
+<h3>{% t "biodiversity.add_location" %}</h3>
+<form method="post">{% csrf_token %}<input type="hidden" name="list" value="location">
+  <p><label>{% t "biodiversity.col.site" %} <select name="site">{% for s in sites %}<option value="{{ s.id }}">{{ s.entity.name }} · {{ s.name }}</option>{% endfor %}</select></label></p>
+  <p><label>{% t "biodiversity.col.iro" %} <select name="iro">{% for i in iros %}<option value="{{ i.id }}">{{ i.item.sub_topic.code }}: {{ i.description|truncatechars:100 }}</option>{% endfor %}</select></label></p>
+  <p><label>{% t "biodiversity.col.sensitive_area" %} <input type="text" name="sensitive_area" maxlength="200"></label></p>
+  <p><label>{% t "biodiversity.col.area_type" %} <input type="text" name="area_type" maxlength="200" placeholder="{% t 'biodiversity.area_type_placeholder' %}"></label></p>
+  <p><label>{% t "biodiversity.col.activity" %} <textarea name="activity" rows="2"></textarea></label></p>
+  <p class="helptext">{% t "biodiversity.area_help" %}</p>
+  <button type="submit">{% t "biodiversity.add_location" %}</button>
+</form>
+{% endif %}
+<h2>{% t "biodiversity.metrics" %}</h2>
+<table>
+  <thead><tr><th>{% t "biodiversity.col.metric" %}</th><th>{% t "biodiversity.col.value" %}</th><th>{% t "biodiversity.col.unit" %}</th><th>{% t "biodiversity.col.method" %}</th>{% if can_edit %}<th></th>{% endif %}</tr></thead>
+  {% for m in metrics %}
+  <tr><td>{{ m.name }}</td><td>{{ m.value|num:4 }}</td><td>{{ m.unit }}</td><td>{{ m.method }}</td>
+    {% if can_edit %}<td><form method="post" class="inline-form">{% csrf_token %}<input type="hidden" name="list" value="metric"><input type="hidden" name="metric" value="{{ m.id }}"><input type="hidden" name="delete" value="1"><button type="submit" class="secondary">{% t "biodiversity.delete" %}</button></form></td>{% endif %}</tr>
+  {% empty %}
+  <tr><td colspan="5">{% t "biodiversity.no_metrics" %}</td></tr>
+  {% endfor %}
+</table>
+{% if can_edit %}
+<h3>{% t "biodiversity.add_metric" %}</h3>
+<form method="post">{% csrf_token %}<input type="hidden" name="list" value="metric">
+  <p><label>{% t "biodiversity.col.metric" %} <input type="text" name="name" maxlength="200"></label></p>
+  <p><label>{% t "biodiversity.col.value" %} <input type="text" name="value"></label> <label>{% t "biodiversity.col.unit" %} <input type="text" name="unit" maxlength="40" placeholder="{% t 'biodiversity.unit_placeholder' %}"></label></p>
+  <p><label>{% t "biodiversity.col.method" %} <textarea name="method" rows="2"></textarea></label></p>
+  <button type="submit">{% t "biodiversity.add_metric" %}</button>
+</form>
+{% endif %}
+{% endblock %}

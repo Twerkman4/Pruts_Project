@@ -45,6 +45,10 @@ class DisclosureSection(models.Model):
     makes_substances = models.BooleanField(null=True, blank=True)
     uses_substances = models.BooleanField(null=True, blank=True)
     svhc_in_articles = models.BooleanField(null=True, blank=True)
+    # E4 start questions (step 31): a transition plan for biodiversity (paragraph 11), biodiversity offsets used
+    # (paragraphs 15 and 17).
+    has_biodiversity_plan = models.BooleanField(null=True, blank=True)
+    uses_biodiversity_offsets = models.BooleanField(null=True, blank=True)
     # S1 (step 27): non-employees are connected to material impacts, risks or opportunities (S1 AR 12).
     non_employees_material = models.BooleanField(null=True, blank=True)
     all_paid_adequate_wage = models.BooleanField(null=True, blank=True)  # S1-9 paragraph 29 / AR 18 (step 27b)
@@ -381,3 +385,47 @@ class CountryRegion(models.Model):
     class Meta:
         ordering = ["country"]
         constraints = [models.UniqueConstraint(fields=["section", "country"], name="unique_country_region")]
+
+
+class BiodiversityLocation(models.Model):
+    """ESRS E4 paragraph 19: a location in the own operations to which a material E4 impact, risk or opportunity
+    relates (a), with the name and type of the biodiversity-sensitive area (b) and the activities related to material
+    negative impacts on that area (c). The group admin makes this list in the E4 section (step 31); the sites come from
+    the entities' profiles and the IROs from the approved DMA."""
+
+    section = models.ForeignKey(DisclosureSection, on_delete=models.PROTECT, related_name="biodiversity_locations")
+    site = models.ForeignKey("datarequests.Site", on_delete=models.PROTECT, related_name="+")
+    iro = models.ForeignKey("materiality.IRO", on_delete=models.PROTECT, related_name="+")
+    sensitive_area = models.CharField(max_length=200, blank=True, help_text="Empty when the site is not in or near a biodiversity-sensitive area")
+    area_type = models.CharField(max_length=200, blank=True)
+    activity = models.TextField(blank=True)
+    updated_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["site__entity__name", "site__name", "iro_id", "id"]
+        constraints = [models.UniqueConstraint(fields=["section", "site", "iro"], name="one_biodiversity_location_per_site_iro")]
+
+    def __str__(self):
+        return f"{self.site_id} / {self.iro_id}"
+
+
+class BiodiversityMetric(models.Model):
+    """ESRS E4 paragraph 20: a metric that the group uses for its material impacts on biodiversity and ecosystems, with
+    its unit, value and method (GDR-M). The group admin makes this list in the E4 section (step 31). The tool does not
+    calculate it."""
+
+    section = models.ForeignKey(DisclosureSection, on_delete=models.PROTECT, related_name="biodiversity_metrics")
+    name = models.CharField(max_length=200)
+    unit = models.CharField(max_length=40)
+    value = models.DecimalField(max_digits=20, decimal_places=4)
+    method = models.TextField()
+    updated_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["name", "id"]
+        constraints = [models.UniqueConstraint(fields=["section", "name"], name="unique_biodiversity_metric_name")]
+
+    def __str__(self):
+        return self.name

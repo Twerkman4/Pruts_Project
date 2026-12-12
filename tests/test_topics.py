@@ -48,7 +48,7 @@ def water(fx, group, period, dma):
 
 @pytest.fixture
 def nature(fx, group, period):
-    """E4 has no topic-specific rules yet (step 26), so it shows the general GDR behaviour only."""
+    """E4 with an approved DMA without IROs: the general GDR behaviour plus the E4 start questions and texts (step 31)."""
     admin = fx.users["admin"]
     dma = dma_services.start_assessment(admin, group, period)
     for item in dma.items.select_related("sub_topic"):
@@ -154,7 +154,17 @@ def test_forms_of_other_topics_have_no_climate_fields(fx, water):
 
 # Approval and lock per topic -----------------------------------------------------------------------------------------
 
-def test_problems_of_a_topic_without_own_rules_are_the_general_ones_only(fx, nature):
+def _answer_e4(admin, section):
+    from disclosures import structure
+
+    for switch in (structure.BIODIVERSITY_PLAN, structure.BIODIVERSITY_OFFSETS):
+        services.set_switch(admin, section, switch, False)
+    for dp in ("ESRS26_E4-2_01", "ESRS26_E4-2_02"):
+        services.save_answer(admin, section, dp, "", text="Fictional policy text for the test.")
+
+
+def test_problems_of_a_topic_are_the_general_ones_once_its_own_questions_are_answered(fx, nature):
+    _answer_e4(fx.users["admin"], nature)
     keys = [k for k, _ in services.problems(nature)]
     assert keys == ["disclosures.problem.no_policies", "disclosures.problem.no_actions", "disclosures.problem.no_targets"]
 
@@ -164,6 +174,7 @@ def test_approving_a_topic_locks_that_topic_and_not_climate(fx, group, period, n
     climate = services.start_section(admin, group, period, "E1")
     for kind in ("policies", "actions", "targets"):
         services.set_no_items_reason(admin, nature, kind, "Not yet adopted; planned for 2028.")
+    _answer_e4(admin, nature)
     services.approve(admin, nature)
     nature.refresh_from_db()
     assert nature.is_approved and nature.approval_record["topic"] == "E4" and "other_e1_answers" not in nature.approval_record
