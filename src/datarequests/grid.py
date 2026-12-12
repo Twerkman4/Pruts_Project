@@ -73,6 +73,7 @@ class Section:
     blocked: list = field(default_factory=list)  # site-level questions while the entity has no active site
     waiting: list = field(default_factory=list)  # questions whose list the group has not made yet (key materials)
     sites_status: object = None  # the question that asks for the sites (profile)
+    editable: bool = True  # False while the section's theme is submitted (step 32); the view sets it per user
 
 
 def _value_text(value):
@@ -171,7 +172,8 @@ class GridError(Exception):
 def save(actor, entity, request, sections, data) -> int:
     """Store the changed cells of the grid. Returns the number of changed answers. Raises GridError when any row is
     wrong; the rows then carry their error and nothing is stored."""
-    require(actor, Action.EDIT_ENTITY_DATA, entity, request.period)
+    themes = [s.topic for s in sections if s.topic != PROFILE_TOPIC] or [PROFILE_TOPIC]
+    require(actor, Action.EDIT_ENTITY_DATA, entity, request.period, theme=themes[0])  # each answer checks its own theme too
     rows = [r for s in sections for r in s.rows]
     for row in rows:
         row.value = data.get(f"v-{row.key}", row.value)  # a row that was not on the screen keeps its answer

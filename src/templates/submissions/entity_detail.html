@@ -63,18 +63,28 @@
   {% if data_request %}<p><a href="{% url 'scope3:entity' entity.id %}">{% t "entity.scope3_link" %}</a></p>{% endif %}
   <p><a href="{% url 'review:entity' entity.id %}">{% t "entity.review_link" count=review_open %}</a></p>
 </div>
-{% if can_submit %}
-<form method="post" action="{% url 'submissions:submit' entity.id %}" class="panel">{% csrf_token %}
-  <p>{% t "entity.submit_help" %}</p>
-  <button type="submit">{% t "entity.submit" %}</button>
-</form>
-{% endif %}
-{% if can_reopen %}
-<form method="post" action="{% url 'submissions:reopen' entity.id %}" class="panel">{% csrf_token %}
-  <p>{% t "entity.reopen_help" %}</p>
-  {% with form=reason_form %}{% include "form_fields.html" %}{% endwith %}
-  <button type="submit">{% t "entity.reopen" %}</button>
-</form>
+{% if themes %}
+<div class="panel" id="themes">
+  <h2>{% t "entity.themes_title" %}</h2>
+  <p class="helptext">{% t "entity.themes_help" %}</p>
+  <table>
+    <thead><tr><th>{% t "entity.col.theme" %}</th><th>{% t "entity.col.status" %}</th></tr></thead>
+    {% for th in themes %}
+    <tr><td><a href="{% url 'datarequests:topic' entity.id th.theme %}">{% t "grid.topic."|add:th.theme %}</a></td>
+      <td>{% if th.submitted %}{% include "status_badge.html" with status="submitted" %}{% elif th.complete %}{% include "status_badge.html" with status="validated" %}{% else %}{% include "status_badge.html" with status="draft" %}{% endif %}</td></tr>
+    {% if th.can_submit %}
+    <tr><td colspan="2"><form method="post" action="{% url 'submissions:submit' entity.id th.theme %}" class="inline-form">{% csrf_token %}
+      <button type="submit"{% if not th.complete %} disabled{% endif %}>{% t "entity.submit_theme" theme=th.theme %}</button></form></td></tr>
+    {% endif %}
+    {% if th.can_reopen %}
+    <tr><td colspan="2"><form method="post" action="{% url 'submissions:reopen' entity.id th.theme %}">{% csrf_token %}
+      {% with form=reason_form %}{% include "form_fields.html" %}{% endwith %}
+      <button type="submit" class="secondary">{% t "entity.reopen_theme" theme=th.theme %}</button></form></td></tr>
+    {% endif %}
+    {% endfor %}
+  </table>
+  <p class="helptext">{% t "entity.submit_help" %}</p>
+</div>
 {% endif %}
 </aside>
 </div>

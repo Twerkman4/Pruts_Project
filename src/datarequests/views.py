@@ -45,7 +45,7 @@ def overview(request, group_id):
     period = current_period(group)
     data_request = services.request_for(period)
     from materiality.models import MaterialityAssessment
-    from submissions.models import EntitySubmission, SubmissionStatus
+    from access.policy import is_locked
 
     assessment = MaterialityAssessment.objects.filter(period=period).first() if period else None
     context = {
@@ -57,15 +57,12 @@ def overview(request, group_id):
         "start_form": StartRequestForm(),
     }
     if data_request:
-        locked = set(
-            EntitySubmission.objects.filter(period=period, status=SubmissionStatus.SUBMITTED).values_list("entity_id", flat=True)
-        )
         progress = []
         active = list(group.entities.filter(is_active=True).order_by("name"))
         codes_per_entity = {e.id: services.codes_for_entity(data_request, e) for e in active}
         for entity in active:
             row = entity_progress(data_request, entity)
-            row["submitted"] = entity.id in locked
+            row["submitted"] = is_locked(entity, period)  # every theme submitted (step 32)
             row["lifecycle"] = entity_lifecycle(entity, period)
             progress.append(row)
         requested = []
@@ -156,7 +153,8 @@ def question(request, entity_id, rq_id, site_id=None):
         raise Http404  # the group has not switched this question on (step 27)
     q = rq.question
     period = data_request.period
-    can_edit = bool(decide(request.user, Action.EDIT_ENTITY_DATA, entity, period)) and rq.is_required
+    theme = services.theme_of(q)
+    can_edit = bool(decide(request.user, Action.EDIT_ENTITY_DATA, entity, period, theme=theme)) and rq.is_required
     context = {
         "entity": entity,
         "data_request": data_request,
@@ -179,7 +177,7 @@ def question(request, entity_id, rq_id, site_id=None):
 
     form = AnswerForm(data=request.POST or None, question=q, kind_keys=kind_keys_of(q, data_request))
     if request.method == "POST":
-        require(request.user, Action.EDIT_ENTITY_DATA, entity, period)
+        require(request.user, Action.EDIT_ENTITY_DATA, entity, period, theme=theme)
         if form.is_valid():
             data = form.cleaned_data
             try:
@@ -235,7 +233,8 @@ def _back_to_question(answer):
 @require_POST
 def answer_delete(request, answer_id):
     answer = get_object_or_404(Answer.objects.select_related("entity__group", "requested_question__request__period"), pk=answer_id)
-    require(request.user, Action.EDIT_ENTITY_DATA, answer.entity, answer.requested_question.request.period)
+    require(request.user, Action.EDIT_ENTITY_DATA, answer.entity, answer.requested_question.request.period,
+            theme=services.theme_of(answer.requested_question.question))
     back = _back_to_question(answer)
     try:
         services.delete_answer(request.user, answer)
@@ -249,7 +248,7 @@ def answer_delete(request, answer_id):
 def evidence_add(request, answer_id):
     answer = get_object_or_404(Answer.objects.select_related("entity__group", "requested_question__request__period"), pk=answer_id)
     period = answer.requested_question.request.period
-    require(request.user, Action.EDIT_ENTITY_DATA, answer.entity, period)
+    require(request.user, Action.EDIT_ENTITY_DATA, answer.entity, period, theme=services.theme_of(answer.requested_question.question))
     form = EvidenceForm(data=request.POST, files=request.FILES)
     if form.is_valid():
         try:
@@ -271,8 +270,8 @@ def evidence_delete(request, attachment_id):
     )
     if attachment.entity is None:
         raise Http404
-    require(request.user, Action.EDIT_ENTITY_DATA, attachment.entity, attachment.period)
-    answer = get_object_or_404(Answer, pk=attachment.linked_id, entity=attachment.entity)
+    answer = get_object_or_404(Answer.objects.select_related("requested_question__question"), pk=attachment.linked_id, entity=attachment.entity)
+    require(request.user, Action.EDIT_ENTITY_DATA, attachment.entity, attachment.period, theme=services.theme_of(answer.requested_question.question))
     attachment_services.delete_attachment(request.user, attachment)
     messages.success(request, t("answer.evidence_deleted"))
     return _back_to_question(answer)
@@ -349,11 +348,13 @@ def topic_grid(request, entity_id, topic):
     if topic not in topics:
         raise Http404
     period = data_request.period
-    can_edit = bool(decide(request.user, Action.EDIT_ENTITY_DATA, entity, period))
     sections = grid.build(data_request, entity, topic)
+    for section in sections:  # each theme has its own lock; the profile is locked while any theme is submitted (step 32)
+        section.editable = bool(decide(request.user, Action.EDIT_ENTITY_DATA, entity, period, theme=section.topic))
+    can_edit = any(s.editable for s in sections)
     preview = None
     if request.method == "POST":
-        require(request.user, Action.EDIT_ENTITY_DATA, entity, period)
+        require(request.user, Action.EDIT_ENTITY_DATA, entity, period, theme=topic)
         try:
             changed = grid.save(request.user, entity, data_request, sections, request.POST)
             if changed:
