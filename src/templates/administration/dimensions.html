@@ -1,0 +1,22 @@
+{% extends "patterns/list.html" %}
+{% block title %}{% t "admin.link.dimensions" %}{% endblock %}
+{% block breadcrumbs %}<span class="sep">/</span><a href="{% url 'administration:home' group.id %}">{% t "nav.section.admin" %}</a><span class="sep">/</span><span>{% t "admin.link.dimensions" %}</span>{% endblock %}
+{% block page_title %}{% t "admin.link.dimensions" %}{% endblock %}
+{% block page_help %}<p class="help">{% t "dimensions.help" %}</p>{% endblock %}
+{% block list %}
+<h2>{% t "dimensions.fixed" %}</h2>
+<table>
+  <thead><tr><th>{% t "dimensions.col.dimension" %}</th><th>{% t "dimensions.col.meaning" %}</th></tr></thead>
+  <tbody>
+  {% for key in fixed %}<tr><td>{% t "facts.col."|add:key %}</td><td>{% t "facts.col."|add:key|add:".help" %}{% if key == "scenario" %} ({{ scenario }}){% endif %}</td></tr>{% endfor %}
+  </tbody>
+</table>
+<h2>{% t "dimensions.user_defined" %}</h2>
+<table>
+  <thead><tr><th>{% t "dimensions.col.dimension" %}</th><th>{% t "dimensions.col.meaning" %}</th><th>{% t "dimensions.col.members" %}</th></tr></thead>
+  <tbody>
+  {% for ud in user_defined %}<tr><td>{% t "facts.col."|add:ud.key %}</td><td>{% t "facts.col."|add:ud.key|add:".help" %}</td>
+    <td>{% for m in ud.members %}<code>{{ m }}</code>{% if not forloop.last %}, {% endif %}{% endfor %}{% if ud.from_list %}{% if ud.members %}<br>{% endif %}<span class="helptext">{% t "dimensions.from_list" %}</span>{% endif %}</td></tr>{% endfor %}
+  </tbody>
+</table>
+{% endblock %}

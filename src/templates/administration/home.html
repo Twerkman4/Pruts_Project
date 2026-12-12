@@ -1,0 +1,18 @@
+{% extends "patterns/list.html" %}
+{% block title %}{% t "admin.title" %}{% endblock %}
+{% block breadcrumbs %}<span class="sep">/</span><span>{% t "nav.section.admin" %}</span>{% endblock %}
+{% block page_title %}{% t "admin.title" %}{% endblock %}
+{% block page_help %}<p class="help">{% t "admin.help" %}</p>{% endblock %}
+{% block list %}
+<div class="admin-blocks">
+{% for block, links in blocks %}
+<section class="panel">
+  <h2>{% t "admin.block."|add:block %}</h2>
+  <p class="helptext">{% t "admin.block."|add:block|add:".help" %}</p>
+  <dl class="facts spaced">
+  {% for link in links %}<dt><a href="{{ link.url }}">{% t link.label %}</a></dt><dd>{% t link.help %}</dd>{% endfor %}
+  </dl>
+</section>
+{% endfor %}
+</div>
+{% endblock %}

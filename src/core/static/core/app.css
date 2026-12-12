@@ -192,3 +192,7 @@ input.checkbox { min-width: 0; width: auto; }
 .grid-help .panel-title { margin-bottom: 2px; }
 .grid-filter { margin: 0 0 10px; }
 .grid-error-summary { margin: 0 0 10px; }
+
+/* Administration area (step 40) ---------------------------------------------------------------------------------- */
+.admin-blocks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.topbar .user .button { margin: 0; }
