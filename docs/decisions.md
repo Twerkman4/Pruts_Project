@@ -318,6 +318,21 @@ Each decision has a date, the choice, and the reason. The owner approved all dec
 - **Owner's list, no external link:** the EEA countries come from the owner's Excel file in `reference/lists/` (unchanged), with an extract built by `reference/tools/build_eea_list.py`; a test checks that the extract equals the file. Key: ISO alpha-2, as in the entity details.
 - **Regions outside the EEA:** the group admin gives each non-EEA country of its entities a region (free text) in the S1 section (owner decision, 11 December 2026). Stored in `CountryRegion` per S1 section, so it is logged, locked with the approval and part of the approval record.
 
+## 2026-12-12 · Load test and web server
+
+- **Tools (approved by the owner, 12 December 2026):** Locust (development only) for the load test, gunicorn as the
+  web server. The test runs with `CSRD_DEBUG=false`, so with secure cookies and https, as in production. Set-up,
+  results and how to run it: `docs/load-test.md`.
+- **Request cache:** `core.request_cache` keeps a read for one web request only; a change to a cached model clears it.
+  Used for the group's start questions (`datarequests.conditions`). Outside a request there is no cache. Not used for
+  roles and rights: those are read for every decision.
+- **Lock order with the audit trail:** every audited change takes the audit lock (one hash chain), so audited changes
+  already commit one at a time. A save of an answer and the calculation run take that lock before they read the rows
+  they change or use; the answer lock is FOR NO KEY UPDATE. This prevents deadlocks, an error when two users fill the
+  same empty cell, and an error when an answer is removed during a run.
+- **Login stays slow on purpose:** Argon2 with Django's settings. 50 logins within 5 seconds take 2 to 3 seconds each;
+  we accept that rather than weaken the password hashing.
+
 ## Open · Hosting
 
 - EU only. Not needed for step 02 (everything runs locally and in CI). Proposal: Scaleway (Amsterdam or Paris), with managed PostgreSQL and S3-compatible object storage for evidence files. Decide before the first test environment.
