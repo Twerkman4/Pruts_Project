@@ -32,6 +32,7 @@
   <table class="input-grid">
     <thead><tr>
       <th>{% t "entity.col.question" %}</th><th>{% t "entity.col.where" %}</th><th>{% t "grid.col.value" %}</th><th>{% t "grid.col.unit" %}</th>
+      {% if previous_period %}<th title="{% t 'grid.col.previous_help' %}">{% t "grid.col.previous" period=previous_period.name %}</th>{% endif %}
       <th>{% t "answer.col.label" %}</th><th>{% t "grid.col.reason" %}</th><th>{% t "answer.col.evidence" %}</th>
       {% if preview %}<th>{% t "grid.col.preview" %}</th>{% endif %}
     </tr></thead>
@@ -47,6 +48,7 @@
         {% if row.has_text %}<input name="x-{{ row.key }}" value="{{ row.text }}" size="14" placeholder="{% t 'q.'|add:row.question.key|add:'.text_label' %}" aria-label="{% t 'q.'|add:row.question.key|add:'.text_label' %}"{% if not section.editable %} disabled{% endif %}>{% endif %}
       </td>
       <td>{% if row.has_value and row.unit %}{% t "unit."|add:row.unit %}{% endif %}</td>
+      {% if previous_period %}<td class="num previous">{{ row.previous|default:"–" }}</td>{% endif %}
       <td><select name="l-{{ row.key }}" aria-label="{% t 'answer.col.label' %}"{% if not section.editable %} disabled{% endif %}>
         {% for l in labels %}<option value="{{ l }}"{% if row.label == l %} selected{% endif %}>{% t "answer.label."|add:l %}</option>{% endfor %}
       </select></td>
@@ -64,7 +66,7 @@
         {% empty %}–{% endfor %}
       </td>{% endif %}
     </tr>
-    <tr class="help-row" id="help-{{ row.key }}" hidden><td colspan="{% if preview %}8{% else %}7{% endif %}">{% include "datarequests/_grid_help.html" %}</td></tr>
+    <tr class="help-row" id="help-{{ row.key }}" hidden><td colspan="{{ colspan }}">{% include "datarequests/_grid_help.html" %}</td></tr>
     {% endfor %}
     </tbody>
   </table>

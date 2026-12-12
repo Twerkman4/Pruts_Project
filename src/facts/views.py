@@ -1,5 +1,5 @@
 from django.http import HttpResponse
-from django.shortcuts import get_object_or_404
+from django.shortcuts import get_object_or_404, render
 from django.utils.text import slugify
 
 from access.policy import current_period
@@ -79,3 +79,58 @@ def entity_export_xlsx(request, entity_id):
     facts = services.facts(request.user, entity.group, period, entity=entity) if period else []  # checks the rights
     content = xlsx.build(facts, [(entity.name, 0, None)], theme=request.GET.get("theme") or None)
     return _xlsx_response(request, content, f"{entity.name} {period.name if period else ''}", entity, len(facts))
+
+
+# Compare with the previous period (SPEC 5.11, step 42) ---------------------------------------------------------------
+
+def _comparison(request, group_id):
+    """The comparison of the current period for the scope and theme in the query: ?scope=u<unit id> or e<entity id>
+    (empty: the whole group) and ?theme=E1. Group roles only (checked in compare)."""
+    from tenancy.structure import entity_ids_in_units, tree
+
+    from . import compare
+
+    group = get_object_or_404(ReportingGroup, pk=group_id)
+    period = current_period(group)
+    scope = request.GET.get("scope", "")
+    entities = list(group.entities.select_related("unit").order_by("name"))
+    names = None
+    if scope[:1] == "u" and scope[1:].isdigit():
+        ids = entity_ids_in_units(group, [int(scope[1:])])
+        names = {e.name for e in entities if e.id in ids}
+    elif scope[:1] == "e" and scope[1:].isdigit():
+        names = {e.name for e in entities if e.id == int(scope[1:])}
+    else:
+        scope = ""
+    if period is None:
+        from access.policy import Action, require
+
+        require(request.user, Action.VIEW_GROUP, group)
+        return group, None, None, [], scope, "", tree(group)
+    result = compare.compare(request.user, group, period, names)
+    themes = result.themes()
+    theme = request.GET.get("theme", "")
+    if theme not in themes:
+        theme = themes[0] if themes else ""
+    rows = [r for r in result.rows if r.theme == theme]
+    return group, period, result, rows, scope, theme, tree(group)
+
+
+def compare_page(request, group_id):
+    group, period, result, rows, scope, theme, tree_rows = _comparison(request, group_id)
+    scopes = [(f"u{r['unit'].id}" if "unit" in r else f"e{r['entity'].id}", (r.get("unit") or r.get("entity")).name, r["depth"] + 1)
+              for r in tree_rows]
+    return render(request, "facts/compare.html", {"group": group, "period": period, "result": result, "rows": rows,
+                                                  "scope": scope, "theme": theme, "scopes": scopes})
+
+
+def compare_export(request, group_id):
+    from . import compare
+
+    group, period, result, rows, scope, theme, _ = _comparison(request, group_id)
+    content = compare.to_csv(result, rows) if result else ""
+    record(AuditAction.EXPORT, actor=request.user, obj=group,
+           new={"export": "compare", "rows": len(rows), "theme": theme, "scope": scope})
+    response = HttpResponse(content, content_type="text/csv; charset=utf-8")
+    response["Content-Disposition"] = f'attachment; filename="{slugify(f"{group.name} {period.name if period else ""} compare {theme}")}.csv"'
+    return response

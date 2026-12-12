@@ -16,4 +16,5 @@ urlpatterns = [
     path("<int:group_id>/roles/<int:assignment_id>/remove/", views.role_remove, name="role_remove"),
     path("<int:group_id>/periods/", views.period_list, name="period_list"),
     path("<int:group_id>/periods/<int:period_id>/status/", views.period_status, name="period_status"),
+    path("<int:group_id>/periods/<int:period_id>/start-from-previous/", views.period_start_from_previous, name="period_start_from_previous"),
 ]

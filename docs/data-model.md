@@ -19,7 +19,7 @@ AuditLogEntry                                 (append-only, hash chain)
 | Tenant | A customer of the tool | name, active |
 | ReportingGroup | The group that reports | tenant, name, country, reporting currency, consolidation approach (default financial control) |
 | Entity | A company in the group | group, name, country, local currency, legal identifier, active, ownership share (default 100%), parent entity (empty) |
-| ReportingPeriod | The reporting year for the whole group | group, name, start, end, status (draft / open / closed), ESRS version |
+| ReportingPeriod | The reporting year for the whole group | group, name, start, end, status (draft / open / closed), ESRS version, started from (the previous period it was filled from, step 41) |
 | User | A person who logs in | tenant, email, name, password hash (Argon2), must change password, active |
 | RoleAssignment | User + role + scope | user, role, group, entity (only for entity roles), valid from, valid until (required for auditor) |
 | TOTP device / static device | Authenticator app and recovery codes | from django-otp |
@@ -132,3 +132,11 @@ The ESRS datapoints are not stored in the database. They are read from `referenc
 | Entity user | One entity | Read and answer the questions of that entity, add sites |
 
 Data can only change while the period is open and the entity is not submitted. All rules are in one place: `src/access/policy.py`.
+
+## Year-over-year (steps 40 and 41)
+
+No new tables besides `ReportingPeriod.started_from`.
+
+- **Start from the previous period** (`tenancy/rollover.py`): the previous period is the period of the group that ends last before the new one starts. The service copies the group's DMA, topic sections (texts, yes/no and year answers, policies, actions, targets with values, lists), phase-in column and omitted datapoints, text-only group datapoint answers and scope 3 category statuses into the new, empty period as a draft. Links (IROs, sub-topics, policies, actions) point to the copies. Numbers of the year, evidence, the data request, submissions, reviews, runs and approvals are not copied. `COPIED` and `NOT_COPIED` name every table that holds period data; a test fails when a new table is in neither list.
+- **Compare** (`facts/compare.py`): a read model on the fact layer. Numeric facts of both periods are added up per datapoint, user-defined dimensions and unit (the columns of the Excel export); a column that cannot be added up keeps only a single value. Difference and change % are exact decimals; the change is rounded half up to 0.1.
+- **Previous values in the entity screens**: `datarequests.grid.add_previous` and `scope3.grid.add_previous` read the previous period's answers and spend lines of the same entity, after a rights check for that period. Nothing is written.

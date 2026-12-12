@@ -163,6 +163,7 @@ def entity(request, entity_id):
     if period:
         can_edit = bool(decide(user, Action.EDIT_SCOPE3, entity, period))
         groups = grid.build(entity, period)
+        context["previous_period"] = grid.add_previous(user, entity, period, groups)
         if request.method == "POST":
             require(user, Action.EDIT_SCOPE3, entity, period)
             try:

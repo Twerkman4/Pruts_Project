@@ -142,6 +142,8 @@ class ReportingPeriod(models.Model):
     end_date = models.DateField()
     status = models.CharField(max_length=10, choices=PeriodStatus.choices, default=PeriodStatus.DRAFT)
     esrs_version = models.CharField(max_length=100, help_text="For example 'Delegated Regulation (EU) 2026/1563'")
+    # The period this one was filled from (SPEC 5.11, step 41). Empty when it was not.
+    started_from = models.ForeignKey("self", null=True, blank=True, on_delete=models.PROTECT, related_name="+")
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -149,6 +151,11 @@ class ReportingPeriod(models.Model):
             models.UniqueConstraint(fields=["group", "name"], name="unique_period_name_per_group"),
             models.CheckConstraint(condition=models.Q(end_date__gt=models.F("start_date")), name="period_end_after_start"),
         ]
+
+    def previous(self):
+        """The period of the group that ends last before this one starts (SPEC 5.11)."""
+        return (ReportingPeriod.objects.filter(group_id=self.group_id, end_date__lt=self.start_date)
+                .order_by("-end_date").first())
 
     def __str__(self):
         return self.name

@@ -371,6 +371,7 @@ def topic_grid(request, entity_id, topic):
     for section in sections:  # each theme has its own lock; the profile is locked while any theme is submitted (step 32)
         section.editable = bool(decide(request.user, Action.EDIT_ENTITY_DATA, entity, period, theme=section.topic))
     can_edit = any(s.editable for s in sections)
+    previous_period = grid.add_previous(request.user, entity, period, sections)
     preview = None
     if request.method == "POST":
         require(request.user, Action.EDIT_ENTITY_DATA, entity, period, theme=topic)
@@ -398,6 +399,8 @@ def topic_grid(request, entity_id, topic):
         "can_edit": can_edit,
         "labels": AnswerLabel.values,
         "preview": preview,
+        "previous_period": previous_period,
+        "colspan": 7 + (1 if preview else 0) + (1 if previous_period else 0),
         "error_count": sum(1 for sec in sections for r in sec.rows if r.error),
     }
     return render(request, "datarequests/grid.html", context)
