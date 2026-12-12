@@ -201,17 +201,18 @@ def save_answer(actor, section, datapoint_id, part="", *, text="", amount=None, 
         text, amount, year = "", None, None
     else:
         reason = ""
-        if ask.kind in (structure.AMOUNT, structure.COUNT):
+        kind = structure.part_kind(ask, part)
+        if kind in (structure.AMOUNT, structure.COUNT):
             text, year = "", None
             if amount is not None and amount < 0:
                 raise DisclosureError("disclosures.error.negative")
-            if ask.kind == structure.COUNT and amount is not None and amount != amount.to_integral_value():
+            if kind == structure.COUNT and amount is not None and amount != amount.to_integral_value():
                 raise DisclosureError("disclosures.error.whole_number")
-        elif ask.kind == structure.YEAR:
+        elif kind == structure.YEAR:
             text, amount = "", None
             if year is not None and not 1990 <= year <= 2100:
                 raise DisclosureError("disclosures.error.year_range")
-        elif ask.kind == structure.YES_NO:
+        elif kind == structure.YES_NO:
             amount, year = None, None
             if text not in ("", "yes", "no"):
                 raise DisclosureError("disclosures.error.invalid")
@@ -237,9 +238,10 @@ def answer_is_given(answer, ask):
         return False
     if answer.not_applicable:
         return True
-    if ask.kind in (structure.AMOUNT, structure.COUNT):
+    kind = structure.part_kind(ask, answer.part)
+    if kind in (structure.AMOUNT, structure.COUNT):
         return answer.amount is not None
-    if ask.kind == structure.YEAR:
+    if kind == structure.YEAR:
         return answer.year is not None
     return bool(answer.text.strip())
 
@@ -787,6 +789,130 @@ def key_products(period):
     return list(KeyProduct.objects.filter(section__period=period, section__topic_code=CIRCULAR))
 
 
+# Biodiversity locations and metrics (E4 paragraphs 19 and 20, step 31) --------------------------------------------
+
+BIODIVERSITY = "E4"
+OWN_OPERATIONS = "own_operations"
+
+
+def _biodiversity_section(actor, section, item=None):
+    if section.topic_code != BIODIVERSITY or (item is not None and item.section_id != section.id):
+        raise DisclosureError("disclosures.error.invalid")
+    return _editable(actor, section)
+
+
+def _location_snapshot(location):
+    return {"site": location.site_id, "iro": location.iro_id, "sensitive_area": location.sensitive_area,
+            "area_type": location.area_type, "activity": location.activity}
+
+
+def biodiversity_iros(status):
+    """The material E4 IROs in the own operations: only these can have a location (E4 paragraph 19 (a))."""
+    return [i for i in status.iros if i.value_chain_location == OWN_OPERATIONS]
+
+
+@transaction.atomic
+def save_biodiversity_location(actor, section, site, iro, sensitive_area="", area_type="", activity="", location=None):
+    """Link a site of the group to a material E4 IRO in the own operations, with the biodiversity-sensitive area and
+    the activity when there is one. Only the group admin, only in E4, logged. A sensitive area needs its type and the
+    activity (paragraph 19 (b) and (c))."""
+    from datarequests.models import Site
+
+    from .models import BiodiversityLocation
+
+    status = _biodiversity_section(actor, section, location)
+    if not Site.objects.filter(pk=getattr(site, "pk", None), entity__group=section.group, is_active=True).exists():
+        raise DisclosureError("disclosures.error.biodiversity_site")
+    if iro not in biodiversity_iros(status):
+        raise DisclosureError("disclosures.error.biodiversity_iro")
+    area, area_type, activity = (sensitive_area or "").strip(), (area_type or "").strip(), (activity or "").strip()
+    if len(area) > 200 or len(area_type) > 200 or len(activity) > 5000:
+        raise DisclosureError("disclosures.error.invalid")
+    if area and (not area_type or not activity):
+        raise DisclosureError("disclosures.error.biodiversity_area_fields")
+    if not area and (area_type or activity):
+        raise DisclosureError("disclosures.error.biodiversity_area_fields")
+    duplicate = BiodiversityLocation.objects.filter(section=section, site=site, iro=iro).exclude(pk=getattr(location, "pk", None))
+    if duplicate.exists():
+        raise DisclosureError("disclosures.error.biodiversity_location_exists")
+    if location is None:
+        location = BiodiversityLocation.objects.create(section=section, site=site, iro=iro, sensitive_area=area,
+                                                       area_type=area_type, activity=activity, updated_by=actor)
+        record(AuditAction.CREATE, actor=actor, obj=location, new=_location_snapshot(location))
+        return location
+    location = BiodiversityLocation.objects.select_for_update().get(pk=location.pk)
+    old = _location_snapshot(location)
+    location.site, location.iro, location.sensitive_area, location.area_type, location.activity = site, iro, area, area_type, activity
+    if old != _location_snapshot(location):
+        location.updated_by = actor
+        location.save()
+        record(AuditAction.UPDATE, actor=actor, obj=location, old=old, new=_location_snapshot(location))
+    return location
+
+
+def delete_biodiversity_location(actor, section, location):
+    _biodiversity_section(actor, section, location)
+    record(AuditAction.DELETE, actor=actor, obj=location, old=_location_snapshot(location))
+    location.delete()
+
+
+def _metric_snapshot(metric):
+    return {"name": metric.name, "unit": metric.unit, "value": str(metric.value), "method": metric.method}
+
+
+@transaction.atomic
+def save_biodiversity_metric(actor, section, name, unit, value, method, metric=None):
+    """Add or change one of the group's metrics for its material impacts on biodiversity (E4 paragraph 20): name, unit,
+    value and method. Only the group admin, only in E4, logged. The value is the group's own; the tool does not
+    calculate it."""
+    from core import numbers
+
+    from .models import BiodiversityMetric
+
+    _biodiversity_section(actor, section, metric)
+    name, unit, method = (name or "").strip(), (unit or "").strip(), (method or "").strip()
+    if not name or not unit or not method or len(name) > 200 or len(unit) > 40:
+        raise DisclosureError("disclosures.error.biodiversity_metric_fields")
+    if not isinstance(value, Decimal):
+        raw = str(value or "").strip()
+        try:
+            value = numbers.parse(raw) if raw else None
+        except numbers.NumberFormatError:
+            value = None
+    if value is None:
+        raise DisclosureError("disclosures.error.biodiversity_metric_value")
+    if BiodiversityMetric.objects.filter(section=section, name__iexact=name).exclude(pk=getattr(metric, "pk", None)).exists():
+        raise DisclosureError("disclosures.error.biodiversity_metric_exists")
+    if metric is None:
+        metric = BiodiversityMetric.objects.create(section=section, name=name, unit=unit, value=value, method=method, updated_by=actor)
+        record(AuditAction.CREATE, actor=actor, obj=metric, new=_metric_snapshot(metric))
+        return metric
+    metric = BiodiversityMetric.objects.select_for_update().get(pk=metric.pk)
+    old = _metric_snapshot(metric)
+    metric.name, metric.unit, metric.value, metric.method = name, unit, value, method
+    if old != _metric_snapshot(metric):
+        metric.updated_by = actor
+        metric.save()
+        record(AuditAction.UPDATE, actor=actor, obj=metric, old=old, new=_metric_snapshot(metric))
+    return metric
+
+
+def delete_biodiversity_metric(actor, section, metric):
+    _biodiversity_section(actor, section, metric)
+    record(AuditAction.DELETE, actor=actor, obj=metric, old=_metric_snapshot(metric))
+    metric.delete()
+
+
+def biodiversity(period):
+    """(locations, metrics) of the E4 section of the period."""
+    from .models import BiodiversityLocation, BiodiversityMetric
+
+    locations = list(BiodiversityLocation.objects.filter(section__period=period, section__topic_code=BIODIVERSITY)
+                     .select_related("site__entity", "iro__item__sub_topic", "updated_by"))
+    metrics = list(BiodiversityMetric.objects.filter(section__period=period, section__topic_code=BIODIVERSITY).select_related("updated_by"))
+    return locations, metrics
+
+
 # Supplier categories (G1 paragraph 18 (a), step 28a) ----------------------------------------------------------------
 
 BUSINESS_CONDUCT = "G1"
@@ -939,6 +1065,9 @@ def problems(section):
         out.append(("disclosures.problem.no_key_materials", ""))  # resource inflows are material (E5 paragraph 13)
     if topic == CIRCULAR and any(st.code == "E5.2" for st in status.sub_topics) and not section.key_products.exists():
         out.append(("disclosures.problem.no_key_products", ""))  # resource outflows are material (E5 paragraph 15)
+    if (topic == BIODIVERSITY and biodiversity_iros(status) and "ESRS26_E4-5_01" not in omitted
+            and not section.biodiversity_locations.exists()):
+        out.append(("disclosures.problem.no_biodiversity_locations", ""))  # E4 paragraph 19 (a)
     if topic == BUSINESS_CONDUCT and any(st.code == "G1.3" for st in status.sub_topics) and not section.supplier_categories.exists():
         out.append(("disclosures.problem.no_supplier_categories", ""))  # payment practices are material (G1 paragraph 18)
     for policy in section.policies.all():
@@ -1004,6 +1133,8 @@ def content(section):
             "key_products": [{"id": k.id, **_product_snapshot({f: getattr(k, f) for f in ("name", *PRODUCT_TEXTS, *PRODUCT_WEIGHTS)})}
                              for k in section.key_products.order_by("id")],
             "supplier_categories": [{"id": c.id, **_supplier_category_snapshot(c)} for c in section.supplier_categories.order_by("id")],
+            "biodiversity_locations": [{"id": b.id, **_location_snapshot(b)} for b in section.biodiversity_locations.order_by("id")],
+            "biodiversity_metrics": [{"id": m.id, **_metric_snapshot(m)} for m in section.biodiversity_metrics.order_by("id")],
             "policies": [{"id": p.pk, **_snapshot(p, LINKS[Policy])} for p in section.policies.all()],
             "actions": [{"id": a.pk, **_snapshot(a, LINKS[Action])} for a in section.actions.all()],
             "targets": [

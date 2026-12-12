@@ -60,16 +60,17 @@ class NarrativeForm(forms.Form):
                     label = t("disclosures.part.country", country=part)
                 else:
                     label = t(f"disclosures.part.{part}") if part else t("disclosures.answer.label")
-                if ask.kind == structure.COUNT:
+                kind = structure.part_kind(ask, part)
+                if kind == structure.COUNT:
                     field = forms.IntegerField(required=False, min_value=0, label=f"{label} ({t('unit.persons')})")
                     initial = int(answer.amount) if answer and answer.amount is not None else None
-                elif ask.kind == structure.AMOUNT:
+                elif kind == structure.AMOUNT:
                     field = NotationDecimalField(required=False, max_digits=20, decimal_places=2, min_value=0, label=f"{label} ({t('disclosures.unit.eur')})")
                     initial = answer.amount if answer else None
-                elif ask.kind == structure.YEAR:
+                elif kind == structure.YEAR:
                     field = forms.IntegerField(required=False, min_value=1990, max_value=2100, label=label)
                     initial = answer.year if answer else None
-                elif ask.kind == structure.YES_NO:
+                elif kind == structure.YES_NO:
                     field = forms.ChoiceField(required=False, choices=_choices(YES_NO_OPEN), label=label)
                     initial = answer.text if answer else ""
                 else:

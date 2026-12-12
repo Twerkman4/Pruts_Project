@@ -19,6 +19,7 @@ E1_URLS = [
     path(P + "pollutants/", views.pollutant_list, name="pollutants"),
     path(P + "regions/", views.regions, name="regions"),
     path(P + "key-products/", views.key_products, name="key_products"),
+    path(P + "biodiversity/", views.biodiversity, name="biodiversity"),
     path(P + "supplier-categories/", views.supplier_categories, name="supplier_categories"),
     path(P + "target-values/<int:item_id>/", views.target, name="target"),
     path(P + "target-values/<int:item_id>/baseline/", views.baseline_from_approval, name="baseline_from_approval"),

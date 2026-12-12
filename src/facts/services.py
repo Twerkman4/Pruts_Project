@@ -277,6 +277,27 @@ def _key_product_facts(period, group):
                        amount=amount, method="recyclable_weight_share", ud={"ud6": p.name}, **base)
 
 
+def _biodiversity_facts(period, group):
+    """E4-5 (step 31): each location of a material E4 IRO (paragraph 19 (a)), with the sensitive area and its type (b)
+    and the activity (c); each metric of the group (paragraph 20) with its own unit."""
+    from disclosures.services import biodiversity
+
+    locations, metrics = biodiversity(period)
+    base = {"entity": group.name, "parent": dim.NONE, "period": period.name, "origin": "measured"}
+    for b in locations:
+        who = {"entered_by": b.updated_by.full_name, "entered_at": b.updated_at, "site": b.site.name}
+        yield Fact(datapoint="ESRS26_E4-5_01", unit=dim.NONE, line=f"BDL-{b.id}-iro",
+                   text=f"{b.iro.item.sub_topic.code}: {b.iro.description}"[:TEXT_LIMIT], **base, **who)
+        if b.sensitive_area:
+            yield Fact(datapoint="ESRS26_E4-5_02", unit=dim.NONE, line=f"BDL-{b.id}-area",
+                       text=f"{b.sensitive_area} ({b.area_type})"[:TEXT_LIMIT], **base, **who)
+            yield Fact(datapoint="ESRS26_E4-5_03", unit=dim.NONE, line=f"BDL-{b.id}-activity", text=b.activity[:TEXT_LIMIT], **base, **who)
+    for m in metrics:
+        yield Fact(datapoint="ESRS26_E4-5_04", unit=m.unit, line=f"BDM-{m.id}", amount=m.value,
+                   text=f"{m.name}: {m.method}"[:TEXT_LIMIT], method="group_metric", entered_by=m.updated_by.full_name,
+                   entered_at=m.updated_at, **base)
+
+
 def _workforce_facts(period, entities, group):
     """S1-5 and S1-7 per entity (step 27): employees in total and per gender (UD1), the rate of turnover and the coverage
     by collective bargaining and by workers' representatives. Each entity is one country (owner decision, 10 December
@@ -464,5 +485,6 @@ def facts(actor, group, period, entity=None) -> list[Fact]:
         out += list(_key_material_facts(period, group))
         out += list(_key_product_facts(period, group))
         out += list(_supplier_category_facts(period, group))
+        out += list(_biodiversity_facts(period, group))
         out += list(_group_s1_facts(period, group))
     return out

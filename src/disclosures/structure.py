@@ -21,6 +21,7 @@ class Ask:
     optional: bool = False
     sub_topics: tuple = ()  # only asked when one of these sub-topics is material (S1, step 27b); empty: always
     per_country: bool = False  # one part per country of the group's entities (S1-10, step 27b)
+    amount_parts: tuple = ()  # parts asked as an amount in EUR in a text ask (E4-3 offsets financing, step 31)
 
 
 @dataclass(frozen=True)
@@ -127,6 +128,7 @@ def all_referenced_ids():
     ids |= set(VALUE_DATAPOINTS) | {NO_POLICIES, NO_TARGETS}
     ids |= set(SWITCH_DATAPOINTS.values())
     ids |= set(G1_SUPPLIER_CATEGORY_DATAPOINTS)  # the list of supplier categories in the G1 section (step 28a)
+    ids |= set(E4_LIST_DATAPOINTS)  # the locations and metrics in the E4 section (step 31)
     return ids
 
 
@@ -143,6 +145,11 @@ def material_sub_topics(section) -> set:
 
 def _sub_topics_hold(needed, section):
     return not needed or bool(set(needed) & material_sub_topics(section))
+
+
+def part_kind(ask, part):
+    """The kind of one part of an ask: AMOUNT for the amount parts of a text ask, else the kind of the ask."""
+    return AMOUNT if part in ask.amount_parts else ask.kind
 
 
 def applies(ask, section):
@@ -193,6 +200,24 @@ E2_NARRATIVE = {
         Ask("ESRS26_E2-5_12", when=((SVHC_IN_ARTICLES, True),), sub_topics=("E2.4",)),
     )),
 }
+# E4 (step 31): almost only text of the group; no grid for entities. E4-1 is asked after "yes" to the start question
+# on a transition plan for biodiversity (paragraph 11). E4-3 and E4-4 are asked after "yes" to the use of biodiversity
+# offsets (paragraphs 15 and 17); the financing effects of the offsets are an amount in EUR. The locations (E4-5
+# paragraph 19) and the group's own metrics (paragraph 20) are lists in the E4 section (E4_LIST_DATAPOINTS).
+BIODIVERSITY_PLAN = "has_biodiversity_plan"
+BIODIVERSITY_OFFSETS = "uses_biodiversity_offsets"
+OFFSET_PARTS = ("aim", "financing", "area", "offset_type", "standard")
+E4_NARRATIVE = {
+    "E4-1": NarrativeRequirement(code="E4-1", switches=(BIODIVERSITY_PLAN,), asks=(
+        Ask("ESRS26_E4-1_01", when=((BIODIVERSITY_PLAN, True),)),
+    )),
+    "E4-2": NarrativeRequirement(code="E4-2", asks=(Ask("ESRS26_E4-2_01"), Ask("ESRS26_E4-2_02"))),
+    "E4-3": NarrativeRequirement(code="E4-3", switches=(BIODIVERSITY_OFFSETS,), asks=(
+        Ask("ESRS26_E4-3_01", parts=OFFSET_PARTS, amount_parts=("financing",), when=((BIODIVERSITY_OFFSETS, True),)),
+    )),
+    "E4-4": NarrativeRequirement(code="E4-4", asks=(Ask("ESRS26_E4-4_01", when=((BIODIVERSITY_OFFSETS, True),)),)),
+}
+E4_LIST_DATAPOINTS = ("ESRS26_E4-5_01", "ESRS26_E4-5_02", "ESRS26_E4-5_03", "ESRS26_E4-5_04")
 # S1 (step 27): the group's texts of S1-1 to S1-3, the explanation of S1-5 paragraph 20 (e) and the European Works
 # Council of S1-7 paragraph 25 (b). Datapoints that apply only "if" something is the case (S1-2_02, S1-2_03, S1-5_07) are
 # optional. The counts of S1-5 to S1-7 come from the entities (questions S1_1 to S1_7).
@@ -279,9 +304,9 @@ G1_SUB_TOPICS = {
 }
 G1_NARRATIVE = from_catalogue("G1", kinds={"ESRS26_G1-1_01": YES_NO, "ESRS26_G1-1_02": YES_NO, "ESRS26_G1-2_03": YES_NO},
                               sub_topics=G1_SUB_TOPICS, exclude=G1_ENTITY_DATAPOINTS + G1_SUPPLIER_CATEGORY_DATAPOINTS)
-TOPIC_NARRATIVE = {"E1": NARRATIVE, "E2": E2_NARRATIVE, "E3": E3_NARRATIVE, "E5": E5_NARRATIVE, "S1": S1_NARRATIVE, "S2": S2_NARRATIVE,
+TOPIC_NARRATIVE = {"E1": NARRATIVE, "E2": E2_NARRATIVE, "E3": E3_NARRATIVE, "E4": E4_NARRATIVE, "E5": E5_NARRATIVE, "S1": S1_NARRATIVE, "S2": S2_NARRATIVE,
                    "S3": S3_NARRATIVE, "S4": S4_NARRATIVE, "G1": G1_NARRATIVE}
-TOPIC_SWITCHES = {"E1": SWITCHES, "E2": E2_SWITCHES, "E5": [CIRCULAR_PRINCIPLES], "S1": [NON_EMPLOYEES, ADEQUATE_WAGE]}
+TOPIC_SWITCHES = {"E1": SWITCHES, "E2": E2_SWITCHES, "E4": [BIODIVERSITY_PLAN, BIODIVERSITY_OFFSETS], "E5": [CIRCULAR_PRINCIPLES], "S1": [NON_EMPLOYEES, ADEQUATE_WAGE]}
 # Start questions that are themselves the answer to a datapoint (step 27b)
 SWITCH_DATAPOINTS = {ADEQUATE_WAGE: "ESRS26_S1-9_01"}
 # Start questions that are only asked when one of these sub-topics is material (step 27b)
