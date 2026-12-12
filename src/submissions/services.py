@@ -151,13 +151,13 @@ class ThemeProgress:
 def progress(request, entity, period, statuses) -> list:
     """The profile and every theme of the entity, with the statuses of their questions. One pass over the statuses,
     so the start page reads the answers once."""
-    from datarequests.grid import topic_of
+    from datarequests.grid import topic_of, topic_order
 
     found = submitted_themes(entity, period)
     by_theme = {}
     for s in statuses:
         by_theme.setdefault(topic_of(s.question), []).append(s)
-    order = sorted(by_theme, key=lambda t: (t != PROFILE, t))
+    order = sorted(by_theme, key=topic_order)
     return [ThemeProgress(theme=t, statuses=by_theme[t], submitted=t in found) for t in order]
 
 

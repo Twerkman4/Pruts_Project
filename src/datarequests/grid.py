@@ -17,6 +17,12 @@ from . import services
 from .models import Answer, AnswerLabel, AnswerType, Level
 
 PROFILE_TOPIC = "ESRS2"
+ESRS_ORDER = ["ESRS2", "E1", "E2", "E3", "E4", "E5", "S1", "S2", "S3", "S4", "G1"]  # simplified ESRS (2026/1563)
+
+
+def topic_order(topic):
+    """Sort key: the order of the simplified ESRS (profile first, then E1 to E5, S1 to S4, G1). Step 39."""
+    return (ESRS_ORDER.index(topic) if topic in ESRS_ORDER else len(ESRS_ORDER), topic)
 
 
 def topic_of(question) -> str:
@@ -97,7 +103,7 @@ def topics_for(request, entity) -> list[str]:
         topic = topic_of(status.question)
         if topic not in found:
             found.append(topic)
-    return sorted(found, key=lambda t: (t != PROFILE_TOPIC, t))
+    return sorted(found, key=topic_order)
 
 
 def build(request, entity, topic) -> list[Section]:

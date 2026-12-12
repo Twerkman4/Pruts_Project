@@ -296,6 +296,13 @@ Each decision has a date, the choice, and the reason. The owner approved all dec
 - **Hazard classes from the owner's file:** `reference/e2-svhc-hazard-classes.json` (draft) gives the nine classes; the tool uses the ids in lower case (`svhc01` to `svhc09`) as kind parts and as UD2 members, and their names as labels. A test checks the labels against the file.
 - **One main hazard class per substance:** a substance with more than one hazard class is counted once, under its main class, so the SVHC total is the sum of the classes with no double counting. The question text says so.
 - **SoC and SVHC are separate questions:** SVHC are also substances of concern, but ESRS asks both totals; the tool does not subtract or add them.
+## 2026-12-12 · Step bars in ESRS order (step 39)
+
+- **Group bar:** four steps for the whole report: Double materiality, Data request, Group disclosures and results, Review and approval. The data request step shows how many active entities submitted every theme ("12 of 25 entities submitted") and is done when all have. Step 3 is current on the ESRS overview, the group disclosures, the calculated metrics and the scope 3 overview; it is done when every disclosure section of the period is approved.
+- **Entity bar:** the profile, then each theme of the entity, then Reviewed. A theme shows "x open", "Complete, not submitted" or "Submitted". E1 is only done when the scope 3 amounts are submitted too; until then it shows "Scope 3 amounts open". Without a data request the entity has no bar.
+- **ESRS order:** themes sort with `datarequests.grid.topic_order` (ESRS 2, E1 to E5, S1 to S4, G1) everywhere: grids, start page, progress matrix, data quality and the Excel export. Before this they sorted alphabetically.
+- **Menu unchanged:** the menu keeps its own list of links (`_menu_steps`); the bar is built separately (`_group_bar`), so the bar can follow the report without moving menu items.
+
 ## 2026-12-12 · Excel export (step 38)
 
 - **Built from the facts layer:** the same facts as the CSV (rights included), so Excel and CSV never differ. Wide sheets pivot by datapoint, user-defined dimensions and unit; amounts in one cell are the sum over sites.

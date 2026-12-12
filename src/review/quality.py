@@ -3,7 +3,7 @@ Deterministic code, exact decimals; a share is rounded half up to 0.1 % for disp
 
 from decimal import ROUND_HALF_UP, Decimal
 
-from datarequests.grid import topic_of
+from datarequests.grid import topic_of, topic_order
 from datarequests.models import Answer, AnswerLabel
 
 ONE_DECIMAL = Decimal("0.1")
@@ -37,7 +37,7 @@ def answers_by_entity(request, entities) -> list:
             themes.setdefault(topic_of(a.requested_question.question), []).append(a)
         rows.append({
             "entity": entity, "all": _counts(mine),
-            "themes": [(t, _counts(themes[t])) for t in sorted(themes, key=lambda t: (t != "ESRS2", t))],
+            "themes": [(t, _counts(themes[t])) for t in sorted(themes, key=topic_order)],
         })
     return rows
 

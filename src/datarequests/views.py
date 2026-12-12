@@ -74,7 +74,7 @@ def overview(request, group_id):
                 "evidence_missing": sum(s.evidence_missing for s in statuses),
                 "scope3": "E1" in cells, "scope3_submitted": scope3_services.get_submission(entity, period).is_locked,
             })
-        themes.sort(key=lambda t: (t != submissions.PROFILE, t))
+        themes.sort(key=grid.topic_order)
         for row in progress:
             row["columns"] = [(theme, row["cells"].get(theme)) for theme in themes]
         context.update({

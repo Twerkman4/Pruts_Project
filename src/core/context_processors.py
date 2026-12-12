@@ -29,25 +29,11 @@ def _link(label_key, url, path, sub=False):
     return {"label": label_key, "url": url, "active": path == url or (url != "/" and path.startswith(url)), "sub": sub}
 
 
-def _steps(group, path):
-    """The reporting process as a step bar (SPEC section 5). Status is read only; nothing is decided here."""
-    from disclosures.models import DisclosureSection, SectionStatus
-    from materiality.models import AssessmentStatus, MaterialityAssessment
-    from review.models import ApprovalStatus, PeriodApproval
-
-    period = current_period(group)
-    done = {}
-    if period is not None:
-        done["dma"] = MaterialityAssessment.objects.filter(period=period, status=AssessmentStatus.APPROVED).exists()
-        from datarequests.models import DataRequest
-
-        done["request"] = DataRequest.objects.filter(period=period).exists()
-        done["emissions"] = period.calculation_runs.exists()
-        done["review"] = PeriodApproval.objects.filter(period=period, status=ApprovalStatus.APPROVED).exists()
-        done["e1"] = DisclosureSection.objects.filter(period=period, status=SectionStatus.APPROVED).exists()
+def _menu_steps(group):
+    """The menu links of the reporting process (SPEC 8). The step bar is built by _group_bar (step 39)."""
     # Order of the simplified ESRS (2026/1563): ESRS 2 first, then the topic E1 in the order of its disclosure
     # requirements, then the approval of the whole report (SPEC 8).
-    steps = [
+    return [
         ("dma", "nav.dma", reverse("materiality:overview", args=[group.id])),
         ("e1", "nav.e1", reverse("disclosures:overview", args=[group.id, "E1"])),
         ("request", "nav.data_request", reverse("datarequests:overview", args=[group.id])),
@@ -55,47 +41,90 @@ def _steps(group, path):
         ("scope3", "nav.scope3", reverse("scope3:overview", args=[group.id])),
         ("review", "nav.review", reverse("review:group", args=[group.id])),
     ]
+
+
+def _group_bar(group, path):
+    """The group step bar (SPEC 8, step 39): the four steps of the whole report, in process order. Status is read only.
+    The data request step counts the active entities that submitted every theme."""
+    from disclosures.models import DisclosureSection, SectionStatus
+    from materiality.models import AssessmentStatus, MaterialityAssessment
+    from review.models import ApprovalStatus, PeriodApproval
+    from submissions.services import is_fully_submitted
+
+    from core.texts import t
+
+    period = current_period(group)
+    done, status = {}, {}
+    if period is not None:
+        from datarequests.services import request_for
+
+        done["dma"] = MaterialityAssessment.objects.filter(period=period, status=AssessmentStatus.APPROVED).exists()
+        if request_for(period) is not None:
+            active = list(group.entities.filter(is_active=True))
+            submitted = sum(1 for e in active if is_fully_submitted(e, period))
+            done["request"] = bool(active) and submitted == len(active)
+            status["request"] = t("step.status.entities_submitted", done=submitted, total=len(active))
+        sections = DisclosureSection.objects.filter(period=period)
+        done["results"] = sections.exists() and not sections.exclude(status=SectionStatus.APPROVED).exists()
+        done["review"] = PeriodApproval.objects.filter(period=period, status=ApprovalStatus.APPROVED).exists()
+    results = reverse("esrs:overview", args=[group.id])
+    # Group disclosures, calculated metrics and scope 3 amounts all belong to step 3.
+    results_prefixes = [results, reverse("disclosures:overview", args=[group.id, "E1"]).removesuffix("topics/E1/"),
+                        reverse("calculations:overview", args=[group.id]), reverse("scope3:overview", args=[group.id])]
+    steps = [
+        ("dma", "step.bar.dma", reverse("materiality:overview", args=[group.id]), None),
+        ("request", "step.bar.request", reverse("datarequests:overview", args=[group.id]), None),
+        ("results", "step.bar.results", results, results_prefixes),
+        ("review", "step.bar.review", reverse("review:group", args=[group.id]), None),
+    ]
     return [
-        {"key": key, "number": n, "label": label, "short": f"step.{key}", "url": url, "done": done.get(key, False),
-         "current": path.startswith(url)}
-        for n, (key, label, url) in enumerate(steps, start=1)
+        {"key": key, "number": n, "label": label, "url": url, "done": done.get(key, False), "status": status.get(key, ""),
+         "current": any(path.startswith(p) for p in (prefixes or [url]))}
+        for n, (key, label, url, prefixes) in enumerate(steps, start=1)
     ]
 
 
 def _entity_steps(entity, path):
-    """Where one entity stands (SPEC 5.3): questions, scope 3 amounts, submitted (every theme), reviewed. Read only."""
-    from datarequests.services import is_complete, request_for
+    """Where one entity stands (SPEC 5.3, step 39): the profile, each theme in ESRS order (E1 includes the scope 3
+    amounts) and the review. Each theme shows open, complete or submitted. Read only."""
+    from datarequests.grid import PROFILE_TOPIC
+    from datarequests.services import entity_status, request_for
     from review.models import ReviewStatus
     from review.services import review_status
     from scope3.models import Scope3Submission
-    from access.policy import is_locked
+    from submissions.services import progress
+
+    from core.texts import t
 
     period = current_period(entity.group)
-    done = {}
-    request = None
-    if period is not None:
-        request = request_for(period)
-        scope3 = Scope3Submission.objects.filter(entity=entity, period=period).first()
-        done["questions"] = request is not None and is_complete(request, entity)
-        done["scope3"] = bool(scope3 and scope3.is_locked)
-        done["submitted"] = is_locked(entity, period)  # every theme submitted (step 32)
-        done["reviewed"] = review_status(entity, period) == ReviewStatus.REVIEWED
-    detail = reverse("submissions:entity_detail", args=[entity.id])
-    from datarequests.grid import PROFILE_TOPIC
-
-    grid_prefix = reverse("datarequests:topic", args=[entity.id, PROFILE_TOPIC]).removesuffix(f"{PROFILE_TOPIC}/")
-    questions_url, on_grid = _grid_url(entity), path.startswith(grid_prefix)
-    steps = [
-        ("questions", "entity.step.questions", questions_url, path == detail or on_grid),
-        ("scope3", "entity.step.scope3", reverse("scope3:entity", args=[entity.id]), None),
-        ("submitted", "entity.step.submitted", detail + "#themes", False),
-        ("reviewed", "entity.step.reviewed", reverse("review:entity", args=[entity.id]), None),
-    ]
-    return [
-        {"key": key, "number": n, "label": label, "url": url, "done": done.get(key, False),
-         "current": path.startswith(url) if current is None else current}
-        for n, (key, label, url, current) in enumerate(steps, start=1)
-    ]
+    request = request_for(period) if period is not None else None
+    if request is None:
+        return []
+    scope3 = Scope3Submission.objects.filter(entity=entity, period=period).first()
+    scope3_done = bool(scope3 and scope3.is_locked)
+    scope3_url = reverse("scope3:entity", args=[entity.id])
+    steps = []
+    for p in progress(request, entity, period, entity_status(request, entity)):
+        url = reverse("datarequests:topic", args=[entity.id, p.theme])
+        current = path.startswith(url) or (p.theme == "E1" and path.startswith(scope3_url))
+        if p.theme == PROFILE_TOPIC:
+            done = p.complete
+            status = t("entity.step.status.profile_complete") if done else t("entity.step.status.open", count=p.open)
+        elif p.submitted and (p.theme != "E1" or scope3_done):
+            done, status = True, t("entity.step.status.submitted")
+        elif p.submitted:  # E1 answers submitted, scope 3 amounts not yet
+            done, status = False, t("entity.step.status.scope3_open")
+        else:
+            done = False
+            status = t("entity.step.status.complete") if p.complete else t("entity.step.status.open", count=p.open)
+        steps.append({"key": p.theme, "label": f"grid.topic.{p.theme}", "url": url, "done": done, "status": status,
+                      "current": current})
+    review_url = reverse("review:entity", args=[entity.id])
+    steps.append({"key": "reviewed", "label": "entity.step.reviewed", "url": review_url, "status": "",
+                  "done": review_status(entity, period) == ReviewStatus.REVIEWED, "current": path.startswith(review_url)})
+    for n, step in enumerate(steps, start=1):
+        step["number"] = n
+    return steps
 
 
 def layout(request):
@@ -111,7 +140,7 @@ def layout(request):
     context["layout_period"] = current_period(group)
     context["layout_periods"] = list(selectable_periods(group))
     if decide(user, Action.VIEW_DMA, group):
-        links = {s["key"]: _link(s["label"], s["url"], path) for s in _steps(group, path)}
+        links = {key: _link(label, url, path) for key, label, url in _menu_steps(group)}
         links["scope3"]["sub"] = True  # scope 3 amounts are part of the GHG emissions (E1-8)
         overview = _link("nav.esrs", reverse("esrs:overview", args=[group.id]), path)
         overview["active"] = path == overview["url"]
@@ -144,7 +173,7 @@ def layout(request):
                     topic_links.insert(1, _link("nav.conduct", reverse("calculations:conduct_group", args=[group.id]), path))
             nav.append({"section_text": f'{topic["standard"]} {topic["title"]}', "links": topic_links})
         nav.append({"section": "nav.section.approval", "links": [links["review"]]})
-        context["layout_steps_factory"] = lambda: _steps(group, path)
+        context["layout_steps_factory"] = lambda: _group_bar(group, path)
     if entity is not None:  # on an entity's pages, the step bar shows where that entity stands
         context["layout_steps_factory"] = lambda: _entity_steps(entity, path)
     entities = list(entities_visible_to(user, group))

@@ -113,7 +113,9 @@ def build(facts, rows, theme=None, quality_rows=None) -> bytes:
     book = Workbook()
     book.remove(book.active)
     _facts_sheet(book, facts)
-    themes = sorted({theme_of(f.datapoint) for f in facts}, key=lambda x: (x != "ESRS2", x))
+    from datarequests.grid import topic_order
+
+    themes = sorted({theme_of(f.datapoint) for f in facts}, key=topic_order)
     for th in themes:
         _wide_sheet(book, th, [f for f in facts if theme_of(f.datapoint) == th], rows)
     if quality_rows is not None:
