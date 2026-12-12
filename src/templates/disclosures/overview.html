@@ -75,6 +75,9 @@
   <tr><td>E5-4</td><td><a href="{% url 'disclosures:key_materials' group.id topic period.id %}">{% t "materials.title" %}</a></td><td>{% t "materials.content" %}</td></tr>
   <tr><td>E5-5</td><td><a href="{% url 'disclosures:key_products' group.id topic period.id %}">{% t "products.title" %}</a></td><td>{% t "products.content" %}</td></tr>
   {% endif %}
+  {% if topic == "S1" %}
+  <tr><td>S1-7</td><td><a href="{% url 'disclosures:regions' group.id topic period.id %}">{% t "regions.title" %}</a></td><td>{% t "regions.content" %}</td></tr>
+  {% endif %}
   {% if topic == "G1" %}
   <tr><td>G1-6</td><td><a href="{% url 'disclosures:supplier_categories' group.id topic period.id %}">{% t "suppliers.title" %}</a></td><td>{% t "suppliers.content" %}</td></tr>
   {% endif %}

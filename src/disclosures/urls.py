@@ -17,6 +17,7 @@ E1_URLS = [
     path(P + "water-stress/", views.water_stress, name="water_stress"),
     path(P + "key-materials/", views.key_materials, name="key_materials"),
     path(P + "pollutants/", views.pollutant_list, name="pollutants"),
+    path(P + "regions/", views.regions, name="regions"),
     path(P + "key-products/", views.key_products, name="key_products"),
     path(P + "supplier-categories/", views.supplier_categories, name="supplier_categories"),
     path(P + "target-values/<int:item_id>/", views.target, name="target"),

@@ -1520,7 +1520,6 @@
   "workforce.detail.genders": "Employees by gender and contract (headcount)",
   "workforce.detail.countries": "Employees per country",
   "workforce.countries_help": "Each entity is one country, from the entity details. ESRS S1-5 (b) shows the countries with 50 or more employees, at most the ten largest.",
-  "workforce.eea_todo": "The split into EEA and non-EEA countries (S1-7 paragraphs 24 and 25) needs the official list of EEA countries. This list is not in the tool yet.",
   "workforce.yes": "Yes",
   "workforce.no": "No",
   "workforce.errors_title": "These counts cannot be right. The tool does not use them for percentages.",
@@ -1831,5 +1830,19 @@
   "disclosures.error.pollutant_name": "Give the name of the pollutant (at most 200 characters).",
   "disclosures.error.pollutant_exists": "This pollutant is already on the list for this medium.",
   "disclosures.error.pollutant_in_use": "An entity has already given an amount for this pollutant, so it cannot be removed. Ask the entity to remove its values first.",
-  "disclosures.problem.no_pollutants": "No pollutants listed yet for:"
+  "disclosures.problem.no_pollutants": "No pollutants listed yet for:",
+  "workforce.col.eea": "EEA",
+  "workforce.eea_help": "EEA countries come from the group's list of EEA countries (EU, Iceland, Liechtenstein, Norway). ESRS S1-7 shows the coverage for each EEA country that is shown under S1-5 (b). Outside the EEA, the tool shows the coverage per region that the group admin chooses.",
+  "workforce.bargaining_in_eea": "Collective bargaining agreement in the EEA",
+  "workforce.bargaining_outside_eea": "Collective bargaining coverage outside the EEA",
+  "regions.title": "Regions outside the EEA",
+  "regions.content": "A region for each country outside the EEA",
+  "regions.help": "ESRS S1-7 asks for the collective bargaining coverage outside the EEA per region. Give each country outside the EEA where the group has an entity a region, for example Asia or North America. Countries with the same region are added up.",
+  "regions.col.country": "Country",
+  "regions.col.region": "Region",
+  "regions.col.countries": "Countries",
+  "regions.placeholder": "For example: Asia",
+  "regions.none": "The group has no entity outside the EEA. No regions are needed.",
+  "regions.missing": "No region yet",
+  "disclosures.problem.region_missing": "A country outside the EEA has no region yet (S1-7)"
 }

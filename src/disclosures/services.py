@@ -643,6 +643,54 @@ def save_key_material(actor, section, name, description, raw_materials, material
     return material
 
 
+# Regions outside the EEA (S1-7 paragraph 24 (c), step 27f) --------------------------------------------------------------
+
+WORKFORCE = "S1"
+
+
+def non_eea_countries(group):
+    """The countries outside the EEA of the group's active entities, sorted. Each entity is one country."""
+    from calculations import eea
+    from tenancy.models import Entity
+
+    countries = Entity.objects.filter(group=group, is_active=True).values_list("country", flat=True)
+    return sorted({c for c in countries if not eea.is_eea(c)})
+
+
+def country_regions(period):
+    """country -> region chosen by the group admin in the S1 section of the period."""
+    from .models import CountryRegion
+
+    return dict(CountryRegion.objects.filter(section__period=period, section__topic_code=WORKFORCE).values_list("country", "region"))
+
+
+def set_country_region(actor, section, country, region):
+    """Give a country outside the EEA a region, or clear it with an empty region. Only in S1, only the group admin, logged."""
+    from .models import CountryRegion
+
+    if section.topic_code != WORKFORCE or country not in non_eea_countries(section.group):
+        raise DisclosureError("disclosures.error.invalid")
+    _editable(actor, section)
+    region = " ".join((region or "").split())
+    if len(region) > 100:
+        raise DisclosureError("disclosures.error.invalid")
+    row = CountryRegion.objects.select_for_update().filter(section=section, country=country).first()
+    old = {"country": country, "region": row.region} if row else None
+    if not region:
+        if row is not None:
+            row.delete()
+            record(AuditAction.DELETE, actor=actor, obj=row, old=old)
+        return None
+    if row is None:
+        row = CountryRegion.objects.create(section=section, country=country, region=region, updated_by=actor)
+        record(AuditAction.CREATE, actor=actor, obj=row, new={"country": country, "region": region})
+    elif row.region != region:
+        row.region, row.updated_by = region, actor
+        row.save()
+        record(AuditAction.UPDATE, actor=actor, obj=row, old=old, new={"country": country, "region": region})
+    return row
+
+
 def delete_key_material(actor, section, material):
     """Remove a key material. Not when an entity has already given a weight for it: those answers would lose their row."""
     if material.section_id != section.id:
@@ -882,6 +930,11 @@ def problems(section):
         for medium, code in annex.MEDIUM_SUB_TOPIC.items():
             if any(st.code == code for st in status.sub_topics) and medium not in listed:
                 out.append(("disclosures.problem.no_pollutants", f"disclosures.pollutants.medium.{medium}"))
+    if topic == WORKFORCE and any(st.code == "S1.2" for st in status.sub_topics):
+        regions = country_regions(section.period)  # S1-7 paragraph 24 (c): every country outside the EEA needs a region
+        for country in non_eea_countries(section.group):
+            if country not in regions:
+                out.append(("disclosures.problem.region_missing", country))
     if topic == CIRCULAR and any(st.code == "E5.1" for st in status.sub_topics) and not section.key_materials.exists():
         out.append(("disclosures.problem.no_key_materials", ""))  # resource inflows are material (E5 paragraph 13)
     if topic == CIRCULAR and any(st.code == "E5.2" for st in status.sub_topics) and not section.key_products.exists():
@@ -922,6 +975,8 @@ def content(section):
     """The full content of the section, as stored at approval."""
     topic = section.topic_code
     extra = {"other_e1_answers": _group_content(section.period)} if topic == TOPIC else {}
+    if topic == WORKFORCE:
+        extra["country_regions"] = dict(sorted(country_regions(section.period).items()))  # S1-7 (c), step 27f
     return normalise(
         {
             "topic": topic,

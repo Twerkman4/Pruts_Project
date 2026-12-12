@@ -360,3 +360,19 @@ class TargetValue(models.Model):
         """The calculation run the value was taken from, when the tool took it from approved figures."""
         prefix = "approved_run:"
         return int(self.source[len(prefix):]) if self.source.startswith(prefix) and self.source[len(prefix):].isdigit() else None
+
+
+class CountryRegion(models.Model):
+    """ESRS S1-7 paragraph 24 (c): the region of a country outside the EEA where the group has an entity. The group admin
+    chooses the regions in the S1 section (owner decision, 11 December 2026); the tool shows the collective bargaining
+    coverage outside the EEA per region (step 27f)."""
+
+    section = models.ForeignKey(DisclosureSection, on_delete=models.PROTECT, related_name="country_regions")
+    country = models.CharField(max_length=2, help_text="ISO 3166-1 alpha-2 code of a country outside the EEA")
+    region = models.CharField(max_length=100)
+    updated_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["country"]
+        constraints = [models.UniqueConstraint(fields=["section", "country"], name="unique_country_region")]
