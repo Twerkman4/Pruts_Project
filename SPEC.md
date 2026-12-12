@@ -1,6 +1,6 @@
 # SPEC: CSRD-rapportagetool
 
-**Status:** concept v0.48 · **Eigenaar:** Thimo · **Laatst bijgewerkt:** 12 december 2026
+**Status:** concept v0.50 · **Eigenaar:** Thimo · **Laatst bijgewerkt:** 12 december 2026
 **Taal van dit document:** Nederlands (werkdocument). **Taal van de tool:** Engels (zie sectie 2 en 8).
 
 > Dit document is de enige bron van waarheid voor de tool. Wat hier niet staat, bouwen we niet.
@@ -295,6 +295,15 @@ Onderwerpen volgens de ESRS-structuur: ESRS 2 (algemeen), E1 klimaat, E2 vervuil
 - **Bij het invullen (step 42):** het invulraster toont per regel het antwoord van de vorige periode, en het scope 3-scherm per uitgavencategorie het totaal van de vorige periode per valuta, alleen lezen; een entiteit ziet alleen haar eigen waarden. De tool vult geen getallen vooraf in.
 - De tool signaleert geen grote verschillen; plausibiliteitscontroles blijven buiten scope (sectie 9).
 
+### 5.12 ESRS 2-basis en concept-duurzaamheidsverklaring
+
+*Plan akkoord opdrachtgever 13 december 2026 (punten 3 en 4 van de review, met de drie voorstellen).*
+
+- **ESRS 2-basis (step 43):** BP-1, GOV-1 tot en met GOV-4, IRO-1 en IRO-2 (36 datapunten) staan op een groepspagina zoals S2 (5.9), met eigen start, vergrendeling, goedkeuring en heropenen door de groepsadmin en audit trail. ESRS 2 geldt altijd: de pagina kan starten zodra de DMA is goedgekeurd, zonder materialiteitsvoorwaarde. Geen policies, actions of targets op deze pagina. SBM-1 tot en met SBM-3 blijven buiten scope (sectie 9).
+- **Afgeleid door de tool (niemand typt het):** BP-1_01 *consolidated* (één geconsolideerde verklaring van de groep); BP-1_04 de standaardversie van de periode; BP-1_05 de uitgezette phase-ins (5.6); IRO-1_06 de goedkeuringsdatum van de DMA; IRO-2_01 en IRO-2_02 de IRO's van de materiële sub-topics met hun topic; IRO-2_05 de disclosure requirements die de tool rapporteert (ESRS 2-basis en van elk materieel topic de DR's met ten minste één datapunt dat niet is uitgezet). Deze waarden staan in het goedkeuringsrecord.
+- **Invullen door de groepsadmin:** de overige datapunten als tekst; GOV-1_01, GOV-1_03 en GOV-2_04 als percentage (0 tot en met 100, exact decimaal). IRO-2_03 alleen als E1 niet materieel is. Datapunten die de catalogus *conditional* noemt zijn optioneel.
+- **Concept-duurzaamheidsverklaring (step 44):** met *Download sustainability statement (Word)* krijgt de groep een .docx (bibliotheek python-docx) in ESRS-volgorde: eerst de ESRS 2-basis, daarna alleen de materiële topics. Per disclosure requirement: de antwoorden van de groep letterlijk, de policies, actions en targets, de getallen van de groep uit de feitenlaag (5.7) als tabel en per uitgezet datapunt een regel *omitted (phase-in)*. Ontbreekt een antwoord, dan staat er *Not provided*. De tool schrijft zelf geen tekst en gebruikt geen AI. Zolang de periode niet is goedgekeurd (5.4) staat *DRAFT* op elke pagina. Alleen de groepsadmin, de groepsreviewer en de auditor kunnen downloaden; de download staat in de audit trail.
+
 ## 6. Emissieberekening: regels
 
 ### 6.1 Volgorde van betrouwbaarheid (automatische terugval)
@@ -536,3 +545,4 @@ Alle AI-voorstellen zijn herkenbaar als voorstel en worden gelogd.
 | 2026-12-12 | 0.45 | Sectie 5.7: Excel-export met tabblad Facts, een breed tabblad per thema met subtotalen per sub-consolidatie (alleen optelbare waarden) en datakwaliteit; filters thema en sub-consolidatie; openpyxl. Step 38, plan akkoord 12 december 2026 | Claude + Thimo |
 | 2026-12-12 | 0.46 | Sectie 8 en 5.3: stappenbalk van de groep als proces in vier stappen (DMA, datauitvraag met aantal ingediend, groepsdisclosures en resultaten, review); stappenbalk van de entiteit per thema in ESRS-volgorde met status. Step 39, plan akkoord 12 december 2026 | Claude + Thimo |
 | 2026-12-12 | 0.48 | Sectie 5.11 toegevoegd: vergelijken met de vorige periode (plan akkoord 12 december 2026): nieuwe periode één keer starten vanuit de vorige als concept zonder getallen over het jaar (step 41); vergelijkingspagina per topic met verschil en procent, CSV, en de waarde van vorig jaar in het invulraster en bij scope 3 (step 42); geen signalering | Claude + Thimo |
+| 2026-12-13 | 0.50 | Sectie 5.12 toegevoegd: ESRS 2-basis (BP-1, GOV-1 tot en met GOV-4, IRO-1, IRO-2) als groepspagina met afgeleide datapunten (step 43) en een concept-duurzaamheidsverklaring in Word met DRAFT tot goedkeuring (step 44). Plan akkoord 13 december 2026. (v0.49 is de belastingtest in PR 34) | Claude + Thimo |
