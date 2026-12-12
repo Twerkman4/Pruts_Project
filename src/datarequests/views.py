@@ -30,23 +30,12 @@ def _entity_url(entity):
 
 # Group ---------------------------------------------------------------------------------------------
 
-def entity_progress(data_request, entity):
-    statuses = services.entity_status(data_request, entity)
-    return {
-        "entity": entity,
-        "done": sum(1 for s in statuses if s.complete),
-        "total": len(statuses),
-        "evidence_missing": sum(s.evidence_missing for s in statuses),
-    }
-
-
 def overview(request, group_id):
     group = get_object_or_404(ReportingGroup, pk=group_id)
     require(request.user, Action.VIEW_GROUP, group)
     period = current_period(group)
     data_request = services.request_for(period)
     from materiality.models import MaterialityAssessment
-    from access.policy import is_locked
 
     assessment = MaterialityAssessment.objects.filter(period=period).first() if period else None
     context = {
@@ -58,14 +47,40 @@ def overview(request, group_id):
         "start_form": StartRequestForm(),
     }
     if data_request:
-        progress = []
+        from django.utils import timezone
+
+        from scope3 import services as scope3_services
+        from submissions import services as submissions
+        from tenancy.structure import entity_ids_in_units
+
         active = list(group.entities.filter(is_active=True).order_by("name"))
         codes_per_entity = {e.id: services.codes_for_entity(data_request, e) for e in active}
-        for entity in active:
-            row = entity_progress(data_request, entity)
-            row["submitted"] = is_locked(entity, period)  # every theme submitted (step 32)
-            row["lifecycle"] = entity_lifecycle(entity, period)
-            progress.append(row)
+        units = list(group.units.order_by("name"))
+        unit_id = request.GET.get("unit", "")
+        shown = active
+        if unit_id.isdigit():
+            ids = entity_ids_in_units(group, [int(unit_id)])
+            shown = [e for e in active if e.id in ids]
+        # Progress matrix (step 36): one row per entity, one cell per theme, the same counts as the start page.
+        progress, themes = [], []
+        for entity in shown:
+            statuses = services.entity_status(data_request, entity)
+            cells = {p.theme: p for p in submissions.progress(data_request, entity, period, statuses)}
+            for theme in cells:
+                if theme not in themes:
+                    themes.append(theme)
+            progress.append({
+                "entity": entity, "cells": cells, "lifecycle": entity_lifecycle(entity, period),
+                "evidence_missing": sum(s.evidence_missing for s in statuses),
+                "scope3": "E1" in cells, "scope3_submitted": scope3_services.get_submission(entity, period).is_locked,
+            })
+        themes.sort(key=lambda t: (t != submissions.PROFILE, t))
+        for row in progress:
+            row["columns"] = [(theme, row["cells"].get(theme)) for theme in themes]
+        context.update({
+            "themes": themes, "units": units, "unit_id": unit_id,
+            "deadline": submissions.days_to_deadline(data_request.deadline, timezone.localdate()),
+        })
         requested = []
         for rq in data_request.requested_questions.select_related("question"):
             names = [e.name for e in active if services.applies_to_entity(rq, codes_per_entity[e.id])]

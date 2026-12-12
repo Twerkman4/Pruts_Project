@@ -296,6 +296,11 @@ Each decision has a date, the choice, and the reason. The owner approved all dec
 - **Hazard classes from the owner's file:** `reference/e2-svhc-hazard-classes.json` (draft) gives the nine classes; the tool uses the ids in lower case (`svhc01` to `svhc09`) as kind parts and as UD2 members, and their names as labels. A test checks the labels against the file.
 - **One main hazard class per substance:** a substance with more than one hazard class is counted once, under its main class, so the SVHC total is the sum of the classes with no double counting. The question text says so.
 - **SoC and SVHC are separate questions:** SVHC are also substances of concern, but ESRS asks both totals; the tool does not subtract or add them.
+## 2026-12-12 · Progress matrix (step 36)
+
+- **One table, replaces the old progress table:** the cells use `submissions.services.progress`, the same counts as the entity start page. A dash means the theme has no questions for that entity.
+- **One filter:** a sub-consolidation and everything under it (`entity_ids_in_units`). No sorting or other filters ("keep it simple", owner).
+
 ## 2026-12-12 · Responsible name and question list (step 35)
 
 - **A name, not a user:** one user per entity (owner decision), so `QuestionResponsible` holds free text per entity and requested question. Same rights and theme lock as the answers; every change in the audit trail.

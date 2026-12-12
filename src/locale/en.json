@@ -1986,5 +1986,8 @@
   "questionlist.col.value": "Value",
   "questionlist.col.text": "Text",
   "questionlist.col.label": "Data quality",
-  "questionlist.col.reason": "Reason"
+  "questionlist.col.reason": "Reason",
+  "datarequest.filter_unit": "Sub-consolidation:",
+  "datarequest.filter_all": "All entities",
+  "datarequest.filter_apply": "Show"
 }
