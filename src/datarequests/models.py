@@ -171,3 +171,22 @@ class Answer(models.Model):
 
     def __str__(self):
         return f"{self.requested_question.question.key} {self.entity} {self.site or ''} {self.kind}".strip()
+
+
+class QuestionResponsible(models.Model):
+    """The name of the person inside the entity who gives the answer to a question (step 35). Free text, not a user
+    account: there is one user per entity (owner decision, 12 December 2026)."""
+
+    entity = models.ForeignKey(Entity, on_delete=models.PROTECT, related_name="question_responsibles")
+    requested_question = models.ForeignKey(RequestedQuestion, on_delete=models.PROTECT, related_name="responsibles")
+    name = models.CharField(max_length=100)
+    updated_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["entity", "requested_question"], name="one_responsible_per_question"),
+        ]
+
+    def __str__(self):
+        return self.name

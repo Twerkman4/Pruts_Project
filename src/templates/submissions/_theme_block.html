@@ -22,6 +22,9 @@
   {% endif %}
   <details>
     <summary>{% t "entity.show_questions" count=p.total %}</summary>
-    {% include "submissions/_question_rows.html" with rows=p.statuses %}
+    <form method="post" action="{% url 'datarequests:responsibles_save' entity.id %}">{% csrf_token %}
+    {% include "submissions/_question_rows.html" with rows=p.statuses can_name=p.can_name %}
+    {% if p.can_name %}<p class="helptext">{% t "responsible.help" %}</p><button type="submit" class="secondary">{% t "responsible.save" %}</button>{% endif %}
+    </form>
   </details>
 </section>

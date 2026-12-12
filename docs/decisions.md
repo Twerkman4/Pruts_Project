@@ -296,6 +296,12 @@ Each decision has a date, the choice, and the reason. The owner approved all dec
 - **Hazard classes from the owner's file:** `reference/e2-svhc-hazard-classes.json` (draft) gives the nine classes; the tool uses the ids in lower case (`svhc01` to `svhc09`) as kind parts and as UD2 members, and their names as labels. A test checks the labels against the file.
 - **One main hazard class per substance:** a substance with more than one hazard class is counted once, under its main class, so the SVHC total is the sum of the classes with no double counting. The question text says so.
 - **SoC and SVHC are separate questions:** SVHC are also substances of concern, but ESRS asks both totals; the tool does not subtract or add them.
+## 2026-12-12 · Responsible name and question list (step 35)
+
+- **A name, not a user:** one user per entity (owner decision), so `QuestionResponsible` holds free text per entity and requested question. Same rights and theme lock as the answers; every change in the audit trail.
+- **Excel list in grid order:** the export builds each theme with `grid.build`, so rows and their order are the grid's. The last four columns are value, text, label, reason: the grid's paste order. Cells are text in the user's notation, so a paste back reads the same.
+- **openpyxl** moves from the development to the runtime requirements (owner approval, 12 December 2026).
+
 ## 2026-12-12 · Scope 3 amounts in a grid (step 34)
 
 - **Fixed rows:** every active spend category of the group is a row group with its lines and one empty line. The entity does not pick a category. An inactive category is only shown while it still has lines.

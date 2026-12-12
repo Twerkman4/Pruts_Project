@@ -21,6 +21,7 @@
 </section>
 {% endif %}
 <p class="helptext">{% t "entity.questions_help" %} {% t "entity.themes_help" %}</p>
+<p><a class="button secondary" href="{% url 'datarequests:question_list' entity.id %}">{% t "questionlist.download" %}</a> <span class="helptext">{% t "questionlist.help" %}</span></p>
 {% if profile %}{% include "submissions/_theme_block.html" with th=None p=profile %}{% endif %}
 {% for th in themes %}{% include "submissions/_theme_block.html" with p=th.progress %}{% endfor %}
 {% if scope3_needed %}

@@ -13,7 +13,7 @@
 - Importing the Excel file (the user pastes in the grid).
 
 ## Done-criteria
-- [ ] Names are saved and logged; other entities cannot read or change them.
-- [ ] The export has the rows of the grid in the same order and the same column order to paste back.
-- [ ] All texts in the language file.
-- [ ] Full test suite passes.
+- [x] Names are saved and logged; other entities cannot read or change them.
+- [x] The export has the rows of the grid in the same order and the same column order to paste back.
+- [x] All texts in the language file.
+- [x] Full test suite passes.

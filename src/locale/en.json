@@ -1969,5 +1969,22 @@
   "scope3.description_on": "Require a description",
   "scope3.description_off": "Do not require a description",
   "scope3.error.description_required": "Give a description. This spend category is a rest category, so the group needs to know what the amount is for.",
-  "scope3.no_spend_categories_entity": "The group has not made its list of spend categories yet."
+  "scope3.no_spend_categories_entity": "The group has not made its list of spend categories yet.",
+  "responsible.col": "Responsible",
+  "responsible.help": "Write the name of the colleague who gives the answer. This is only a note for your entity; the person does not get access to the tool.",
+  "responsible.save": "Save names",
+  "responsible.saved": "Names saved: {count}.",
+  "questionlist.download": "Download questions (Excel)",
+  "questionlist.help": "One sheet per theme, with the same rows as the grid. Share it inside your company. Then copy the columns Value to Reason and paste them in the grid.",
+  "questionlist.col.question": "Question",
+  "questionlist.col.where": "For",
+  "questionlist.col.kind": "Kind",
+  "questionlist.col.unit": "Unit",
+  "questionlist.col.responsible": "Responsible",
+  "questionlist.col.what": "What are we asking?",
+  "questionlist.col.where_to_find": "Where can you find it?",
+  "questionlist.col.value": "Value",
+  "questionlist.col.text": "Text",
+  "questionlist.col.label": "Data quality",
+  "questionlist.col.reason": "Reason"
 }

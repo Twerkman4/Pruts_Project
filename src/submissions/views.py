@@ -29,6 +29,8 @@ def entity_detail(request, entity_id):
     statuses = request_services.entity_status(data_request, entity) if data_request else []
     user = request.user
     progress = services.progress(data_request, entity, period, statuses) if data_request else []
+    for p in progress:  # names per question (step 35): same rights and lock as the answers of the theme
+        p.can_name = bool(decide(user, Action.EDIT_ENTITY_DATA, entity, period, theme=p.theme))
     profile = next((p for p in progress if p.theme == services.PROFILE), None)
     profile_complete = profile is None or profile.complete
     themes = []  # one block per theme: progress, status, submit or reopen (steps 32 and 33)
@@ -56,6 +58,7 @@ def entity_detail(request, entity_id):
         "deadline": deadline,
         "scope3_needed": scope3_needed if data_request else False,
         "scope3_submitted": scope3_submitted if data_request else False,
+        "names": request_services.responsibles(data_request, entity) if data_request else {},
         "lifecycle": entity_lifecycle(entity, period),
         "data_request": data_request,
         "statuses": statuses,

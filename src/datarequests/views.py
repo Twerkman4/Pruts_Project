@@ -386,3 +386,35 @@ def topic_grid(request, entity_id, topic):
         "error_count": sum(1 for sec in sections for r in sec.rows if r.error),
     }
     return render(request, "datarequests/grid.html", context)
+
+
+# Responsible names and the question list (step 35) -------------------------------------------------
+
+@require_POST
+def responsibles_save(request, entity_id):
+    entity, data_request = _entity_and_request(request.user, entity_id)
+    names = {}
+    for key, value in request.POST.items():
+        if key.startswith("resp-") and key[5:].isdigit():
+            names[int(key[5:])] = value
+    changed = services.set_responsibles(request.user, entity, data_request, names)
+    if changed:
+        messages.success(request, t("responsible.saved", count=changed))
+    return _entity_url(entity)
+
+
+def question_list(request, entity_id):
+    from django.http import HttpResponse
+    from django.utils.text import slugify
+
+    from audit.models import AuditAction
+    from audit.services import record
+
+    from . import question_list as export
+
+    entity, data_request = _entity_and_request(request.user, entity_id)
+    content = export.build(data_request, entity)
+    record(AuditAction.EXPORT, actor=request.user, obj=entity, new={"export": "question_list"})
+    response = HttpResponse(content, content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+    response["Content-Disposition"] = f'attachment; filename="{slugify(entity.name)}-questions.xlsx"'
+    return response
