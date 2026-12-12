@@ -2047,5 +2047,21 @@
   "esrs2.derived.version": "Prepared in accordance with ESRS, {version}.",
   "esrs2.derived.no_phase_in": "No datapoints are left out because of a phase-in.",
   "esrs2.derived.dma_open": "The double materiality assessment is not approved yet.",
-  "esrs2.derived.no_iros": "No impacts, risks or opportunities are recorded for the material sub-topics."
+  "esrs2.derived.no_iros": "No impacts, risks or opportunities are recorded for the material sub-topics.",
+  "statement.download": "Download sustainability statement (Word)",
+  "statement.download_help": "A Word file in ESRS order with everything the tool holds: ESRS 2 and the material topics. The tool writes no text of its own.",
+  "statement.title": "Sustainability statement",
+  "statement.subtitle": "{group} \u00b7 reporting period {period} ({start} to {end})",
+  "statement.draft": "DRAFT",
+  "statement.draft_note": "DRAFT. The period is not approved yet. Numbers and texts can still change.",
+  "statement.approved_note": "The period is approved in the tool.",
+  "statement.how_made": "This file is made by the tool from the data in the tool. The texts are the group's own answers, word for word. The numbers are sums for the group, calculated by the tool. The tool writes no text of its own.",
+  "statement.not_provided": "Not provided.",
+  "statement.omitted": "Omitted (phase-in).",
+  "statement.not_applicable": "Not applicable: {reason}",
+  "statement.col.breakdown": "Breakdown",
+  "statement.col.unit": "Unit",
+  "statement.col.value": "Value",
+  "statement.total": "Total",
+  "statement.target_value": "{kind} {year}: {value} {unit}"
 }

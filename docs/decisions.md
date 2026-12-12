@@ -363,6 +363,13 @@ Each decision has a date, the choice, and the reason. The owner approved all dec
 - **Owner's list, no external link:** the EEA countries come from the owner's Excel file in `reference/lists/` (unchanged), with an extract built by `reference/tools/build_eea_list.py`; a test checks that the extract equals the file. Key: ISO alpha-2, as in the entity details.
 - **Regions outside the EEA:** the group admin gives each non-EEA country of its entities a region (free text) in the S1 section (owner decision, 11 December 2026). Stored in `CountryRegion` per S1 section, so it is logged, locked with the approval and part of the approval record.
 
+## 2026-12-13 · ESRS 2 basis and the draft sustainability statement (steps 43 and 44)
+
+- **ESRS 2 is a section like the topics:** `structure.GENERAL = "ESRS2"` is in `SECTION_TOPICS`, not in `TOPICS`, so menus, grids and themes of E1 to G1 do not change. `topic_status` treats ESRS 2 as material once the DMA is approved. No policies, actions or targets: the item pages give 404 for ESRS 2.
+- **Derived, not stored as answers:** `disclosures/esrs2.py` computes BP-1_01, BP-1_04, BP-1_05, IRO-1_06, IRO-2_01, IRO-2_02 and IRO-2_05 on every view. The approval record keeps the values of that moment (`derived`).
+- **New ask kind `percent`:** 0 to 100 with 2 decimals, stored in the answer amount (GOV-1_01, GOV-1_03, GOV-2_04). `Ask.unless_material` asks IRO-2_03 only when E1 is not material.
+- **Word with python-docx:** the statement (`facts/statement.py`) reads the fact layer and the answers; it stores nothing. Numbers are the sums of the comparison (`compare._totals`) without the group's own answers, which are shown as answers. Members of the user-defined dimensions are shown by their key, as on the comparison page. Button on the BP-2 overview; group roles only (`VIEW_GROUP`); each download is an `EXPORT` in the audit trail.
+
 ## Open · Hosting
 
 - EU only. Not needed for step 02 (everything runs locally and in CI). Proposal: Scaleway (Amsterdam or Paris), with managed PostgreSQL and S3-compatible object storage for evidence files. Decide before the first test environment.

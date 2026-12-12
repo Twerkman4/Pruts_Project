@@ -2,6 +2,7 @@
 {% block title %}{% t "esrs.title" %}{% endblock %}
 {% block breadcrumbs %}<span class="sep">/</span><span>{% t "esrs.title" %}</span>{% endblock %}
 {% block page_title %}{% t "esrs.title" %}{% endblock %}
+{% block commands %}{% if period %}<a class="button secondary" href="{% url 'facts:statement_docx' group.id %}" title="{% t 'statement.download_help' %}">{% t "statement.download" %}</a>{% endif %}{% endblock %}
 {% block page_help %}<p class="help">{% t "esrs.help" %}</p>{% endblock %}
 {% block work %}
 <section class="panel">

@@ -134,3 +134,27 @@ def compare_export(request, group_id):
     response = HttpResponse(content, content_type="text/csv; charset=utf-8")
     response["Content-Disposition"] = f'attachment; filename="{slugify(f"{group.name} {period.name if period else ""} compare {theme}")}.csv"'
     return response
+
+
+# Draft sustainability statement in Word (step 44) ---------------------------------------------------------------
+
+DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+
+
+def statement_docx(request, group_id):
+    """The draft sustainability statement of the current period. Group roles only (checked in the statement)."""
+    from . import statement
+
+    group = get_object_or_404(ReportingGroup, pk=group_id)
+    period = current_period(group)
+    if period is None:
+        from access.policy import Action, require
+        from django.http import Http404
+
+        require(request.user, Action.VIEW_GROUP, group)
+        raise Http404
+    content = statement.build(request.user, group, period)
+    record(AuditAction.EXPORT, actor=request.user, obj=group, new={"export": "statement_docx", "period": period.name})
+    response = HttpResponse(content, content_type=DOCX)
+    response["Content-Disposition"] = f'attachment; filename="{slugify(f"{group.name} {period.name}")}-sustainability-statement.docx"'
+    return response
