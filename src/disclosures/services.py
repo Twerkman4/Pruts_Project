@@ -72,6 +72,8 @@ def topic_status(period, topic=TOPIC) -> TopicStatus:
     assessment = MaterialityAssessment.objects.filter(period=period).first()
     if assessment is None or assessment.status != AssessmentStatus.APPROVED:
         return TopicStatus(False, False, [], [])
+    if topic == structure.GENERAL:  # ESRS 2 always applies once the DMA is approved (SPEC 5.12)
+        return TopicStatus(True, True, [], [])
     items = list(assessment.items.filter(sub_topic__topic__code=topic).select_related("sub_topic"))
     material_items = [i for i in items if item_is_material(i, assessment)]
     iros = list(IRO.objects.filter(item__in=material_items).select_related("item__sub_topic").order_by("item__sub_topic__order", "id"))
@@ -98,7 +100,7 @@ def _editable(actor, section):
 
 @transaction.atomic
 def start_section(actor, group, period, topic=TOPIC):
-    if topic not in structure.TOPICS:
+    if topic not in structure.SECTION_TOPICS:
         raise DisclosureError("disclosures.error.invalid")
     require(actor, Do.EDIT_DISCLOSURE, group, period, topic=topic)
     existing = section_for(period, topic)
@@ -202,10 +204,12 @@ def save_answer(actor, section, datapoint_id, part="", *, text="", amount=None, 
     else:
         reason = ""
         kind = structure.part_kind(ask, part)
-        if kind in (structure.AMOUNT, structure.COUNT):
+        if kind in (structure.AMOUNT, structure.COUNT, structure.PERCENT):
             text, year = "", None
             if amount is not None and amount < 0:
                 raise DisclosureError("disclosures.error.negative")
+            if kind == structure.PERCENT and amount is not None and amount > 100:
+                raise DisclosureError("disclosures.error.percent")
             if kind == structure.COUNT and amount is not None and amount != amount.to_integral_value():
                 raise DisclosureError("disclosures.error.whole_number")
         elif kind == structure.YEAR:
@@ -239,7 +243,7 @@ def answer_is_given(answer, ask):
     if answer.not_applicable:
         return True
     kind = structure.part_kind(ask, answer.part)
-    if kind in (structure.AMOUNT, structure.COUNT):
+    if kind in (structure.AMOUNT, structure.COUNT, structure.PERCENT):
         return answer.amount is not None
     if kind == structure.YEAR:
         return answer.year is not None
@@ -1036,7 +1040,7 @@ def problems(section):
 
     for datapoint_id in mismatched_omissions(section.period, topic):  # left out outside the group's column (step 29)
         out.append(("disclosures.problem.phase_in_not_in_column", datapoint_id))
-    for kind, queryset, reason in [
+    for kind, queryset, reason in [] if topic == structure.GENERAL else [  # ESRS 2: no policies, actions or targets
         ("policies", section.policies.all(), section.no_policies_reason),
         ("actions", section.actions.all(), section.no_actions_reason),
         ("targets", section.targets.all(), section.no_targets_reason),
@@ -1104,6 +1108,10 @@ def content(section):
     """The full content of the section, as stored at approval."""
     topic = section.topic_code
     extra = {"other_e1_answers": _group_content(section.period)} if topic == TOPIC else {}
+    if topic == structure.GENERAL:
+        from .esrs2 import derived
+
+        extra["derived"] = [{"datapoint_id": d.datapoint_id, "value": d.value} for d in derived(section.period)]
     if topic == WORKFORCE:
         extra["country_regions"] = dict(sorted(country_regions(section.period).items()))  # S1-7 (c), step 27f
     return normalise(

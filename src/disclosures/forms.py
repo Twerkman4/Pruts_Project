@@ -64,6 +64,10 @@ class NarrativeForm(forms.Form):
                 if kind == structure.COUNT:
                     field = forms.IntegerField(required=False, min_value=0, label=f"{label} ({t('unit.persons')})")
                     initial = int(answer.amount) if answer and answer.amount is not None else None
+                elif kind == structure.PERCENT:
+                    field = NotationDecimalField(required=False, max_digits=5, decimal_places=2, min_value=0, max_value=100,
+                                                 label=f"{label} (%)")
+                    initial = answer.amount if answer else None
                 elif kind == structure.AMOUNT:
                     field = NotationDecimalField(required=False, max_digits=20, decimal_places=2, min_value=0, label=f"{label} ({t('disclosures.unit.eur')})")
                     initial = answer.amount if answer else None

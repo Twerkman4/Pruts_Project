@@ -110,7 +110,7 @@ def test_a_material_topic_gets_its_own_section(fx, group, period, water):
     assert entry.new_value["topic"] == "E3"
 
 
-@pytest.mark.parametrize("topic, key", [("E2", "disclosures.error.not_material"), ("ESRS2", "disclosures.error.invalid")])
+@pytest.mark.parametrize("topic, key", [("E2", "disclosures.error.not_material"), ("XX", "disclosures.error.invalid")])
 def test_no_section_for_a_topic_that_is_not_material_or_not_e1_to_e5(fx, group, period, dma, topic, key):
     with pytest.raises(services.DisclosureError, match=key):
         services.start_section(fx.users["admin"], group, period, topic)
@@ -209,7 +209,7 @@ def test_entity_users_do_not_see_topic_disclosures(fx, client_for, group, period
 
 def test_unknown_topic_is_not_found(fx, client_for, group, period, water):
     client = client_for(fx.users["admin"])
-    assert client.get(reverse("disclosures:overview", args=[group.id, "ESRS2"])).status_code == 404
+    assert client.get(reverse("disclosures:overview", args=[group.id, "XX"])).status_code == 404
     assert client.get(reverse("disclosures:items", args=[group.id, "ESRS2", period.id, "policies"])).status_code == 404
 
 

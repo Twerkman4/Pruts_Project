@@ -2036,5 +2036,16 @@
   "entity.step.status.complete": "Complete, not submitted",
   "entity.step.status.submitted": "Submitted",
   "entity.step.status.scope3_open": "Scope 3 amounts open",
-  "entity.step.status.profile_complete": "Complete"
+  "entity.step.status.profile_complete": "Complete",
+  "disclosures.title.ESRS2": "General disclosures (BP-1, GOV-1 to GOV-4, IRO-1, IRO-2)",
+  "nav.disclosures.ESRS2": "Disclosures BP-1, GOV and IRO",
+  "disclosures.error.percent": "A percentage must be between 0 and 100.",
+  "esrs2.derived.title": "Filled in by the tool",
+  "esrs2.derived.help": "The tool takes these values from the double materiality assessment, the period and the phase-in choices. Nobody types them. They are stored with the approval.",
+  "esrs2.derived.col_value": "Value",
+  "esrs2.derived.consolidated": "Consolidated: one sustainability statement for the group and all its entities.",
+  "esrs2.derived.version": "Prepared in accordance with ESRS, {version}.",
+  "esrs2.derived.no_phase_in": "No datapoints are left out because of a phase-in.",
+  "esrs2.derived.dma_open": "The double materiality assessment is not approved yet.",
+  "esrs2.derived.no_iros": "No impacts, risks or opportunities are recorded for the material sub-topics."
 }

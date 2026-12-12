@@ -3,10 +3,11 @@
 The ESRS text, names, data types and phase-ins come from the reference file (reference.py).
 """
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 TEXT, AMOUNT, YEAR, YES_NO, CLASSIFICATION = "text", "amount", "year", "yes_no", "classification"
 COUNT = "count"  # a whole number of people, stored in the amount (S1-8, step 27b)
+PERCENT = "percent"  # 0 to 100, exact decimal, stored in the amount (GOV-1, GOV-2; step 43)
 
 PLAN, CAPEX, SCENARIO = "has_transition_plan", "has_fossil_capex", "uses_scenario_analysis"
 SWITCHES = [PLAN, CAPEX, SCENARIO]
@@ -22,6 +23,7 @@ class Ask:
     sub_topics: tuple = ()  # only asked when one of these sub-topics is material (S1, step 27b); empty: always
     per_country: bool = False  # one part per country of the group's entities (S1-10, step 27b)
     amount_parts: tuple = ()  # parts asked as an amount in EUR in a text ask (E4-3 offsets financing, step 31)
+    unless_material: str = ""  # only asked when this topic is not material (IRO-2_03 for E1, step 43)
 
 
 @dataclass(frozen=True)
@@ -129,6 +131,7 @@ def all_referenced_ids():
     ids |= set(SWITCH_DATAPOINTS.values())
     ids |= set(G1_SUPPLIER_CATEGORY_DATAPOINTS)  # the list of supplier categories in the G1 section (step 28a)
     ids |= set(E4_LIST_DATAPOINTS)  # the locations and metrics in the E4 section (step 31)
+    ids |= set(ESRS2_DERIVED)  # shown on the ESRS 2 page, derived by the tool (step 43)
     return ids
 
 
@@ -152,7 +155,15 @@ def part_kind(ask, part):
     return AMOUNT if part in ask.amount_parts else ask.kind
 
 
+def _not_material(topic, section):
+    from .services import topic_status
+
+    return not topic_status(section.period, topic).material
+
+
 def applies(ask, section):
+    if ask.unless_material and not _not_material(ask.unless_material, section):
+        return False
     return all(getattr(section, switch) is value for switch, value in ask.when) and _sub_topics_hold(ask.sub_topics, section)
 
 
@@ -259,19 +270,20 @@ S1_NARRATIVE = {
 }
 
 
-def from_catalogue(topic, kinds=None, parts=None, sub_topics=None, exclude=()):
+def from_catalogue(topic, kinds=None, parts=None, sub_topics=None, exclude=(), drs=None):
     """The narrative requirements of a topic that only the group fills in (S2 to S4, plan "Plan S1 tot en met S4"):
     every datapoint of the topic in the official catalogue, except the policies, actions and targets (GDR), as a text
     ask. `kinds` and `parts` change the kind or the parts of a datapoint. A datapoint that the catalogue marks as
     conditional is optional: the group answers it when it applies (owner decision, 10 December 2026). `sub_topics`
     asks a datapoint only when one of its sub-topics is material; `exclude` leaves out datapoints that the tool asks
-    elsewhere (G1, step 28a: the entity grid and the list of supplier categories)."""
+    elsewhere (G1, step 28a: the entity grid and the list of supplier categories). `drs` keeps only these disclosure
+    requirements (ESRS 2, step 43)."""
     from esrs.catalogue import load
 
     kinds, parts, sub_topics = kinds or {}, parts or {}, sub_topics or {}
     out = {}
     for d in load().datapoints:
-        if d["topic"] != topic or ".GDR-" in d["id"] or d["id"] in exclude:
+        if d["topic"] != topic or ".GDR-" in d["id"] or d["id"] in exclude or (drs is not None and d["dr"] not in drs):
             continue
         ask = Ask(d["id"], kind=kinds.get(d["id"], TEXT), parts=parts.get(d["id"], ()), optional=bool(d.get("conditional")),
                   sub_topics=tuple(sub_topics.get(d["id"], ())))
@@ -304,8 +316,22 @@ G1_SUB_TOPICS = {
 }
 G1_NARRATIVE = from_catalogue("G1", kinds={"ESRS26_G1-1_01": YES_NO, "ESRS26_G1-1_02": YES_NO, "ESRS26_G1-2_03": YES_NO},
                               sub_topics=G1_SUB_TOPICS, exclude=G1_ENTITY_DATAPOINTS + G1_SUPPLIER_CATEGORY_DATAPOINTS)
-TOPIC_NARRATIVE = {"E1": NARRATIVE, "E2": E2_NARRATIVE, "E3": E3_NARRATIVE, "E4": E4_NARRATIVE, "E5": E5_NARRATIVE, "S1": S1_NARRATIVE, "S2": S2_NARRATIVE,
+# ESRS 2 basis (step 43, SPEC 5.12): BP-1, GOV-1 to GOV-4, IRO-1 and IRO-2. Always applies, no policies, actions or
+# targets. The tool derives seven datapoints from what it already holds (esrs2.derived); the group answers the rest.
+GENERAL = "ESRS2"
+ESRS2_DRS = ("BP-1", "GOV-1", "GOV-2", "GOV-3", "GOV-4", "IRO-1", "IRO-2")
+ESRS2_DERIVED = ("ESRS26_BP-1_01", "ESRS26_BP-1_04", "ESRS26_BP-1_05", "ESRS26_IRO-1_06", "ESRS26_IRO-2_01",
+                 "ESRS26_IRO-2_02", "ESRS26_IRO-2_05")
+ESRS2_PERCENT = ("ESRS26_GOV-1_01", "ESRS26_GOV-1_03", "ESRS26_GOV-2_04")
+ESRS2_NARRATIVE = {
+    code: NarrativeRequirement(code=code, asks=tuple(
+        replace(a, unless_material="E1", optional=False) if a.datapoint_id == "ESRS26_IRO-2_03" else a for a in requirement.asks))
+    for code, requirement in from_catalogue(GENERAL, kinds={i: PERCENT for i in ESRS2_PERCENT}, drs=ESRS2_DRS,
+                                            exclude=ESRS2_DERIVED).items()
+}
+TOPIC_NARRATIVE = {"E1": NARRATIVE, "ESRS2": ESRS2_NARRATIVE, "E2": E2_NARRATIVE, "E3": E3_NARRATIVE, "E4": E4_NARRATIVE, "E5": E5_NARRATIVE, "S1": S1_NARRATIVE, "S2": S2_NARRATIVE,
                    "S3": S3_NARRATIVE, "S4": S4_NARRATIVE, "G1": G1_NARRATIVE}
+SECTION_TOPICS = (GENERAL,) + TOPICS  # every topic with a group disclosures section
 TOPIC_SWITCHES = {"E1": SWITCHES, "E2": E2_SWITCHES, "E4": [BIODIVERSITY_PLAN, BIODIVERSITY_OFFSETS], "E5": [CIRCULAR_PRINCIPLES], "S1": [NON_EMPLOYEES, ADEQUATE_WAGE]}
 # Start questions that are themselves the answer to a datapoint (step 27b)
 SWITCH_DATAPOINTS = {ADEQUATE_WAGE: "ESRS26_S1-9_01"}
