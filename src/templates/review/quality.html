@@ -2,6 +2,7 @@
 {% block title %}{% t "quality.title" %}{% endblock %}
 {% block breadcrumbs %}<span class="sep">/</span><span>{% t "nav.section.approval" %}</span><span class="sep">/</span><span>{% t "quality.title" %}</span>{% endblock %}
 {% block page_title %}{% t "quality.title" %}{% endblock %}
+{% block commands %}{% include "facts/_xlsx_button.html" with theme="" %}{% endblock %}
 {% block page_help %}<p class="help">{% t "quality.help" %}</p>{% endblock %}
 {% block work %}
 {% if not data_request %}

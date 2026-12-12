@@ -1,6 +1,6 @@
 # SPEC: CSRD-rapportagetool
 
-**Status:** concept v0.44 · **Eigenaar:** Thimo · **Laatst bijgewerkt:** 12 december 2026
+**Status:** concept v0.45 · **Eigenaar:** Thimo · **Laatst bijgewerkt:** 12 december 2026
 **Taal van dit document:** Nederlands (werkdocument). **Taal van de tool:** Engels (zie sectie 2 en 8).
 
 > Dit document is de enige bron van waarheid voor de tool. Wat hier niet staat, bouwen we niet.
@@ -179,6 +179,7 @@ Onderwerpen volgens de ESRS-structuur: ESRS 2 (algemeen), E1 klimaat, E2 vervuil
 - **Feitenlaag (step 16):** alle opgeslagen waarden van een periode zijn als feitenrijen op te vragen (invoer, scope 3-bedragen, rekenresultaten, energiemix, groepsantwoorden), met de vaste dimensies en UD1–UD8. De koppeling van elke vraag naar een EFRAG-datapunt staat op één plek in de code en wordt getest tegen de catalogus. De E1-7-totaal komt alleen uit de energieregels; de energiemix levert alleen de uitsplitsing, zodat niets dubbel telt.
 - **Export (step 16/17):** knop *Download CSV* op de schermen met antwoorden, rekenresultaten, energiemix, groepsantwoorden en audit trail. Eén rij per waarde met steeds dezelfde kolommen: de 8 vaste dimensies, UD1–UD8, *Amount*, *Text*, *Reference*, *Method*, *Emission factor* (met versie), *Entered by*, *Entered at*. Rij 1 bevat de kolomnamen, rij 2 een korte omschrijving per kolom (wens opdrachtgever, 10 december 2026). Getallen in de notatie van de gebruiker; scheidingsteken puntkomma bij *1.234,56* en komma bij *1,234.56*. Elke export staat in de audit trail. De export volgt de rechten: een entiteit krijgt alleen eigen data.
 - **Vaste unieke nummering:** elke rij draagt het officiële EFRAG-ID van het datapunt (bijvoorbeeld `ESRS26_E1-7_04`) en de vindplaats in de verordening (bijvoorbeeld `ESRS E1 §26(c)`), uit de catalogus in `reference/`. Invoerregels die bijdragen aan een berekend datapunt houden een eigen vast regelnummer en verwijzen naar dat datapunt.
+- **Excel-export (plan akkoord opdrachtgever 12 december 2026, step 38):** naast de CSV een knop *Download Excel* op de groepsoverzichten (emissies, water, afval, materialen, vervuiling, personeel, bedrijfsgedrag, datauitvraag, datakwaliteit) en op de resultaten van een entiteit. Het bestand heeft: (1) een tabblad *Facts* met dezelfde rijen en kolommen als de CSV; (2) per thema een breed tabblad met groep, sub-consolidaties en entiteiten als rijen (in de volgorde van de boom) en per datapunt met dimensies en eenheid een kolom; de rijen van groep en sub-consolidatie tellen alleen optelbare waarden op (invoer, emissies, energie, energiemix, water, gewicht key materials), geen percentages, ratio's of gemiddelden; (3) bij de groep een tabblad datakwaliteit (5.4). Filters: thema en sub-consolidatie. De export volgt de rechten (een entiteit krijgt alleen eigen data, zonder groepsrijen) en staat in de audit trail. Bibliotheek: openpyxl (akkoord opdrachtgever).
 
 ### 5.8 E2 tot en met E5
 
@@ -521,3 +522,4 @@ Alle AI-voorstellen zijn herkenbaar als voorstel en worden gelogd.
 | 2026-12-12 | 0.42 | Sectie 5.3: verantwoordelijke per vraag (naam, geen account) en download van de vragenlijst per thema in Excel, in de volgorde van het raster om terug te plakken. Toewijzen aan invullers vervalt in deze stap (één gebruiker per entiteit). Step 35, plan akkoord 12 december 2026 | Claude + Thimo |
 | 2026-12-12 | 0.43 | Sectie 5.3: voortgangsmatrix entiteit × thema voor de groep, met filter op sub-consolidatie en dagen tot de deadline. Step 36, plan akkoord 12 december 2026 | Claude + Thimo |
 | 2026-12-12 | 0.44 | Sectie 5.4: overzicht datakwaliteit per entiteit en thema (aandeel measured, estimated, not applicable; spend-based aandeel van scope 3). Step 37, plan akkoord 12 december 2026 | Claude + Thimo |
+| 2026-12-12 | 0.45 | Sectie 5.7: Excel-export met tabblad Facts, een breed tabblad per thema met subtotalen per sub-consolidatie (alleen optelbare waarden) en datakwaliteit; filters thema en sub-consolidatie; openpyxl. Step 38, plan akkoord 12 december 2026 | Claude + Thimo |

@@ -296,6 +296,12 @@ Each decision has a date, the choice, and the reason. The owner approved all dec
 - **Hazard classes from the owner's file:** `reference/e2-svhc-hazard-classes.json` (draft) gives the nine classes; the tool uses the ids in lower case (`svhc01` to `svhc09`) as kind parts and as UD2 members, and their names as labels. A test checks the labels against the file.
 - **One main hazard class per substance:** a substance with more than one hazard class is counted once, under its main class, so the SVHC total is the sum of the classes with no double counting. The question text says so.
 - **SoC and SVHC are separate questions:** SVHC are also substances of concern, but ESRS asks both totals; the tool does not subtract or add them.
+## 2026-12-12 · Excel export (step 38)
+
+- **Built from the facts layer:** the same facts as the CSV (rights included), so Excel and CSV never differ. Wide sheets pivot by datapoint, user-defined dimensions and unit; amounts in one cell are the sum over sites.
+- **Only summable rows are added up** in group and sub-consolidation rows: answers and spend lines, emissions, energy, energy mix, water consumption, key material weights; never units percent, ratio, rate, days or emission factor. Shares and averages stay empty there and are on the group pages. An answer of the group itself sits on the group row.
+- **Excel numbers are floats:** the sums are exact decimals in the tool; Excel shows 15 digits. The CSV keeps the full decimals.
+
 ## 2026-12-12 · Data quality overview (step 37)
 
 - **Counts answers, not slots:** every stored answer counts once by its label (a kind is its own answer). Empty cells are not answers and are not counted; the progress matrix shows those.

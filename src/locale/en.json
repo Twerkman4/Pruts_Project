@@ -1998,5 +1998,11 @@
   "quality.scope3_title": "Scope 3: spend-based share",
   "quality.scope3_help": "From calculation run {number}. Spend-based means calculated from the money spent. The rest comes from the energy questions (category 3).",
   "quality.col.scope3_total": "Scope 3 (kg CO2e)",
-  "quality.col.spend_based": "Spend-based share"
+  "quality.col.spend_based": "Spend-based share",
+  "xlsx.sheet.facts": "Facts",
+  "xlsx.col.unit_or_entity": "Group, sub-consolidation or entity",
+  "xlsx.col.dimensions": "Dimensions",
+  "xlsx.col.unit": "Unit",
+  "xlsx.download": "Download Excel",
+  "xlsx.download_help": "An Excel file with all values, a sheet per theme with subtotals per sub-consolidation, and the data quality. Shares and averages are not added up."
 }
