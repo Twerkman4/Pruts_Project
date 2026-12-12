@@ -1,6 +1,6 @@
 # SPEC: CSRD-rapportagetool
 
-**Status:** concept v0.39 · **Eigenaar:** Thimo · **Laatst bijgewerkt:** 12 december 2026
+**Status:** concept v0.40 · **Eigenaar:** Thimo · **Laatst bijgewerkt:** 12 december 2026
 **Taal van dit document:** Nederlands (werkdocument). **Taal van de tool:** Engels (zie sectie 2 en 8).
 
 > Dit document is de enige bron van waarheid voor de tool. Wat hier niet staat, bouwen we niet.
@@ -279,6 +279,16 @@ Onderwerpen volgens de ESRS-structuur: ESRS 2 (algemeen), E1 klimaat, E2 vervuil
 
 **Niet in deze stappen:** een entity-specific metric voor late betaling aan mkb (AR 10). **Vervolgstap (step 29, gebouwd):** phase-in uitzetten kan alleen nog in de kolom die voor de groep geldt (5.6).
 
+### 5.11 Vergelijken met de vorige periode
+
+*Plan akkoord opdrachtgever, 12 december 2026 ("Plan vergelijken met vorig jaar", met de vijf voorstellen).*
+
+- **Vorige periode:** de periode van de groep die het laatst eindigt vóór de start van de nieuwe periode.
+- **Starten vanuit de vorige periode (step 40):** de groepsadmin kan een nieuwe periode zonder DMA, zonder groepsteksten en zonder phase-in-keuzes één keer vullen vanuit de vorige periode. De tool neemt als concept over: de DMA (drempels, scores, onderbouwing, IRO's, entity-specific topics, *geldt voor*; opnieuw goed te keuren), per topic de groepsteksten, ja/nee-antwoorden, policies, actions, targets (met basis-, tussen- en doelwaarden) en lijsten van de groep (key materials, key products, stoffen, leverancierscategorieën, regio's buiten de EER, waterstressmarkeringen, biodiversiteitslocaties), de phase-in-kolom met de uitgezette datapunten, en de status per scope 3-categorie. De tool neemt geen getallen over het jaar over (antwoorden van entiteiten, scope 3-bedragen, bedragen en aantallen in groepsantwoorden, eigen biodiversiteitsmetrics), geen bewijs, opmerkingen, indieningen, rekenruns of goedkeuringen. De datauitvraag start de groepsadmin zoals in 5.3. Wat niet bij de standaardversie van de nieuwe periode hoort, wordt overgeslagen en gemeld. Elk overgenomen record staat in de audit trail met de bronperiode. De uitgezette phase-ins moet de groepsadmin nakijken: de tool controleert nog niet of een phase-in is verlopen (5.6); het scherm zegt dat.
+- **Vergelijken (step 41):** een groepspagina toont per topic, voor de groep, een sub-consolidatie of een entiteit, elk getal uit de feitenlaag (5.7) van deze en de vorige periode, opgeteld per datapunt, eenheid, bron en uitsplitsing, met verschil (huidig − vorig) en verandering in % ((huidig − vorig) ÷ vorig × 100, half naar boven op 0,1). Ontbreekt een kant of is vorig 0, dan toont de tool –, nooit 0. Emissies en energie komen uit de goedgekeurde rekenrun, anders uit de laatste run met het label *not approved*. Lijstleden worden op naam gekoppeld. De tabel is als CSV te downloaden; de download staat in de audit trail. Alleen de groepsadmin, de groepsreviewer en de auditor zien deze pagina.
+- **Bij het invullen (step 41):** het invulraster en het scope 3-scherm tonen per regel de waarde van de vorige periode, alleen lezen; een entiteit ziet alleen haar eigen waarden. De tool vult geen getallen vooraf in.
+- De tool signaleert geen grote verschillen; plausibiliteitscontroles blijven buiten scope (sectie 9).
+
 ## 6. Emissieberekening: regels
 
 ### 6.1 Volgorde van betrouwbaarheid (automatische terugval)
@@ -509,3 +519,4 @@ Alle AI-voorstellen zijn herkenbaar als voorstel en worden gelogd.
 | 2026-12-12 | 0.37 | Sectie 5.8: E2-5 SoC en SVHC (step 30b): drie startvragen van de groep, vragen E2_3 tot en met E2_5 per entiteit in kg, SVHC per belangrijkste gevarenklasse uit het bestand van de opdrachtgever (concept), namen van SVHC in artikelen als groepstekst. Sectie 5.7: UD2-leden voor de gevarenklassen | Claude + Thimo |
 | 2026-12-12 | 0.38 | Sectie 5.8: E4 Biodiversiteit (step 31): startvragen transitieplan en offsets, teksten E4-1 tot en met E4-4 met het bedrag van de offsets in EUR, lijst met locaties per materiële E4-IRO in de eigen operaties met gevoelig gebied en activiteit, eigen metrics van de groep | Claude + Thimo |
 | 2026-12-12 | 0.39 | Sectie 5.3, 5.4 en 4: indienen per thema (step 32, plan akkoord 12 december 2026): indiening, vergrendeling en heropenen per thema, profiel vergrendeld zolang er één thema is ingediend, entiteit *Submitted* als alle thema's zijn ingediend, review en goedkeuring op de nieuwe voorwaarden. Sectie 5.8: water niet meer bij de gezamenlijke indiening | Claude + Thimo |
+| 2026-12-12 | 0.40 | Sectie 5.11 toegevoegd: vergelijken met de vorige periode (plan akkoord 12 december 2026): nieuwe periode één keer starten vanuit de vorige als concept zonder getallen over het jaar (step 40); vergelijkingspagina per topic met verschil en procent, CSV, en de waarde van vorig jaar in het invulraster en bij scope 3 (step 41); geen signalering | Claude + Thimo |
