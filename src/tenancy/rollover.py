@@ -1,4 +1,4 @@
-"""Start a new reporting period from the previous one (SPEC 5.11, step 40).
+"""Start a new reporting period from the previous one (SPEC 5.11, step 41).
 
 The group's settings and texts come over as a draft: the DMA, the topic sections with their texts, yes/no answers,
 policies, actions, targets and lists, the phase-in column with the omitted datapoints, and the scope 3 category

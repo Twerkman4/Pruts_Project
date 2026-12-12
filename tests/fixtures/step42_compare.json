@@ -1,5 +1,5 @@
 {
-  "about": "Step 41 (SPEC 5.11): FY2026 is the scenario of step05_emissions.json. FY2027 is started from FY2026 and entity A answers three questions again. Expected values are calculated by hand: difference = FY2027 - FY2026; change = difference / FY2026 x 100, half up to 0.1.",
+  "about": "Step 42 (SPEC 5.11): FY2026 is the scenario of step05_emissions.json. FY2027 is started from FY2026 and entity A answers three questions again. Expected values are calculated by hand: difference = FY2027 - FY2026; change = difference / FY2026 x 100, half up to 0.1.",
   "fy2027_answers": [
     {
       "entity": "A",

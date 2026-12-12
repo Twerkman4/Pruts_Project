@@ -81,7 +81,7 @@ def entity_export_xlsx(request, entity_id):
     return _xlsx_response(request, content, f"{entity.name} {period.name if period else ''}", entity, len(facts))
 
 
-# Compare with the previous period (SPEC 5.11, step 41) ---------------------------------------------------------------
+# Compare with the previous period (SPEC 5.11, step 42) ---------------------------------------------------------------
 
 def _comparison(request, group_id):
     """The comparison of the current period for the scope and theme in the query: ?scope=u<unit id> or e<entity id>

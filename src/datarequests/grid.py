@@ -52,7 +52,7 @@ class Row:
     error: str = ""  # language-file key
     preview: list = field(default_factory=list)
     evidence: list = field(default_factory=list)  # attachments of the answer, shown in the help panel (step 33)
-    previous: str = ""  # the answer of the previous period, read only (SPEC 5.11, step 41); empty: none
+    previous: str = ""  # the answer of the previous period, read only (SPEC 5.11, step 42); empty: none
 
     @property
     def is_open(self):
@@ -161,7 +161,7 @@ def build(request, entity, topic) -> list[Section]:
 
 
 def add_previous(actor, entity, period, sections):
-    """Put the answer of the previous period on each row (SPEC 5.11, step 41): read only, never a value of this period.
+    """Put the answer of the previous period on each row (SPEC 5.11, step 42): read only, never a value of this period.
     Returns the previous period, or None when there is none or the user may not see this entity in it."""
     previous = period.previous()
     if previous is None or not decide(actor, Action.VIEW_ENTITY_DATA, entity, previous):

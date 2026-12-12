@@ -1,5 +1,5 @@
-"""Compare with the previous period (SPEC 5.11, tasks/step-41-compare-previous-period.md). Expected values are the
-hand calculations in tests/fixtures/step41_compare.json."""
+"""Compare with the previous period (SPEC 5.11, tasks/step-42-compare-previous-period.md). Expected values are the
+hand calculations in tests/fixtures/step42_compare.json."""
 
 import csv
 import io
@@ -24,7 +24,7 @@ from tenancy import rollover
 from tenancy.models import ReportingPeriod
 from tests.test_calculations import answered, period, request_, run  # noqa: F401 (shared scenario)
 
-FIXTURE = json.loads((Path(__file__).parent / "fixtures" / "step41_compare.json").read_text(encoding="utf-8"))
+FIXTURE = json.loads((Path(__file__).parent / "fixtures" / "step42_compare.json").read_text(encoding="utf-8"))
 VERSION = "Delegated Regulation (EU) 2026/1563"
 
 

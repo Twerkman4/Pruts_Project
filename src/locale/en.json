@@ -152,7 +152,7 @@
   "compare.col.difference": "Difference",
   "compare.col.change": "Change (%)",
   "rollover.button": "Start from {source}",
-  "rollover.help": "Copy the settings and texts of the group from {source} as a draft: the double materiality assessment, the texts, policies, actions, targets and lists per topic, the phase-in choices and the scope 3 category status. Numbers of the year are not copied. Check the omitted phase-in datapoints: the tool does not check if a phase-in has ended.",
+  "rollover.help": "Copy the settings and texts of the group from {source} as a draft. This is the double materiality assessment, and per topic the texts, policies, actions, targets and lists. It also copies the phase-in choices and the scope 3 category status. Numbers of the year are not copied. Check the omitted phase-in datapoints: the tool does not check if a phase-in has ended.",
   "rollover.done": "The period is started from {source}. {count} records are copied as a draft.",
   "rollover.skipped": "These items are not in the ESRS version of this period and are not copied: {items}",
   "rollover.error.already_started": "This period was already started from a previous period.",

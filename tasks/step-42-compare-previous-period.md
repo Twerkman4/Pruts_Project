@@ -1,4 +1,4 @@
-# Step 41: compare with the previous period
+# Step 42: compare with the previous period
 
 **Read first:** `CLAUDE.md` and `SPEC.md` (sections 5.7 and 5.11). Plan "Plan vergelijken met vorig jaar", approved by the owner on 12 December 2026 with all five proposals.
 **Goal:** the group sees at a glance how each number changed since last year.
@@ -16,7 +16,7 @@
 - An Excel export.
 
 ## Done-criteria
-- [x] Differences and percentages match the hand calculation in `tests/fixtures/step41_compare.json`.
+- [x] Differences and percentages match the hand calculation in `tests/fixtures/step42_compare.json`.
 - [x] Entity users cannot open the page or the CSV; an entity sees no previous value of another entity.
 - [x] All texts in the language file.
 - [x] Full test suite passes.

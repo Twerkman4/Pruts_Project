@@ -201,7 +201,7 @@ def period_status(request, group_id, period_id):
 
 @require_POST
 def period_start_from_previous(request, group_id, period_id):
-    """SPEC 5.11 (step 40): fill an empty new period from the previous one, once."""
+    """SPEC 5.11 (step 41): fill an empty new period from the previous one, once."""
     group = _group(request, group_id, Action.MANAGE_PERIODS)
     period = get_object_or_404(ReportingPeriod, pk=period_id, group=group)
     try:

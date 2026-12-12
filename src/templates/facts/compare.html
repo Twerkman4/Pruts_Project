@@ -16,7 +16,7 @@
 <form method="get" class="inline-form">
   <label>{% t "compare.filter_scope" %} <select name="scope">
     <option value="">{% t "compare.filter_group" %}</option>
-    {% for value, label, depth in scopes %}<option value="{{ value }}"{% if scope == value %} selected{% endif %}>{% for i in ""|center:depth %}&nbsp;&nbsp;{% endfor %}{{ label }}</option>{% endfor %}
+    {% for value, label, depth in scopes %}<option value="{{ value }}"{% if scope == value %} selected{% endif %}>{% for i in ""|center:depth %}  {% endfor %}{{ label }}</option>{% endfor %}
   </select></label>
   <label>{% t "compare.filter_theme" %} <select name="theme">
     {% for th in result.themes %}<option value="{{ th }}"{% if th == theme %} selected{% endif %}>{% t "grid.topic."|add:th %}</option>{% endfor %}

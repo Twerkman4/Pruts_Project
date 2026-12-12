@@ -142,7 +142,7 @@ class ReportingPeriod(models.Model):
     end_date = models.DateField()
     status = models.CharField(max_length=10, choices=PeriodStatus.choices, default=PeriodStatus.DRAFT)
     esrs_version = models.CharField(max_length=100, help_text="For example 'Delegated Regulation (EU) 2026/1563'")
-    # The period this one was filled from (SPEC 5.11, step 40). Empty when it was not.
+    # The period this one was filled from (SPEC 5.11, step 41). Empty when it was not.
     started_from = models.ForeignKey("self", null=True, blank=True, on_delete=models.PROTECT, related_name="+")
     created_at = models.DateTimeField(auto_now_add=True)
 

@@ -1,4 +1,4 @@
-"""Start a new period from the previous one (SPEC 5.11, tasks/step-40-start-from-previous-period.md)."""
+"""Start a new period from the previous one (SPEC 5.11, tasks/step-41-start-from-previous-period.md)."""
 
 from datetime import date
 from decimal import Decimal

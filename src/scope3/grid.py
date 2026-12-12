@@ -38,7 +38,7 @@ class Row:
 class Group:
     spend_category: object
     rows: list = field(default_factory=list)
-    previous: list = field(default_factory=list)  # amounts of the previous period per currency (SPEC 5.11, step 41)
+    previous: list = field(default_factory=list)  # amounts of the previous period per currency (SPEC 5.11, step 42)
 
 
 def add_previous(actor, entity, period, groups):

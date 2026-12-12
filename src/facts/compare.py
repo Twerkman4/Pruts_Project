@@ -1,4 +1,4 @@
-"""Compare a period with the previous one (SPEC 5.11, step 41). A read model on the fact layer: it stores nothing.
+"""Compare a period with the previous one (SPEC 5.11, step 42). A read model on the fact layer: it stores nothing.
 
 Numeric facts of both periods are added up per datapoint, user-defined dimensions and unit (the columns of the Excel
 export), for the group, a sub-consolidation or one entity. List members (key materials, pollutants, supplier

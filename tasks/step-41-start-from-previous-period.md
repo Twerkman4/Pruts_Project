@@ -1,4 +1,4 @@
-# Step 40: start a new period from the previous one
+# Step 41: start a new period from the previous one
 
 **Read first:** `CLAUDE.md` and `SPEC.md` (sections 5.2, 5.3, 5.6, 6.2 and 5.11). Plan "Plan vergelijken met vorig jaar", approved by the owner on 12 December 2026 with all five proposals.
 **Goal:** the group does not start every year from an empty page. Settings and texts of the group come over as a draft; numbers do not.
