@@ -1989,5 +1989,14 @@
   "questionlist.col.reason": "Reason",
   "datarequest.filter_unit": "Sub-consolidation:",
   "datarequest.filter_all": "All entities",
-  "datarequest.filter_apply": "Show"
+  "datarequest.filter_apply": "Show",
+  "quality.title": "Data quality",
+  "quality.help": "This page shows how the answers were given: measured, estimated or not applicable. It only counts. It does not judge the data.",
+  "quality.answers_title": "Answers per entity and theme",
+  "quality.col.answers": "Answers",
+  "quality.all_themes": "All themes",
+  "quality.scope3_title": "Scope 3: spend-based share",
+  "quality.scope3_help": "From calculation run {number}. Spend-based means calculated from the money spent. The rest comes from the energy questions (category 3).",
+  "quality.col.scope3_total": "Scope 3 (kg CO2e)",
+  "quality.col.spend_based": "Spend-based share"
 }

@@ -296,6 +296,11 @@ Each decision has a date, the choice, and the reason. The owner approved all dec
 - **Hazard classes from the owner's file:** `reference/e2-svhc-hazard-classes.json` (draft) gives the nine classes; the tool uses the ids in lower case (`svhc01` to `svhc09`) as kind parts and as UD2 members, and their names as labels. A test checks the labels against the file.
 - **One main hazard class per substance:** a substance with more than one hazard class is counted once, under its main class, so the SVHC total is the sum of the classes with no double counting. The question text says so.
 - **SoC and SVHC are separate questions:** SVHC are also substances of concern, but ESRS asks both totals; the tool does not subtract or add them.
+## 2026-12-12 · Data quality overview (step 37)
+
+- **Counts answers, not slots:** every stored answer counts once by its label (a kind is its own answer). Empty cells are not answers and are not counted; the progress matrix shows those.
+- **Spend-based share from the latest run:** scope 3 results with a spend line, divided by all scope 3 results with a value. Without a run the page says so. Shares half up to 0.1 %, exact decimals (`review.quality`).
+
 ## 2026-12-12 · Progress matrix (step 36)
 
 - **One table, replaces the old progress table:** the cells use `submissions.services.progress`, the same counts as the entity start page. A dash means the theme has no questions for that entity.

@@ -1,6 +1,6 @@
 # SPEC: CSRD-rapportagetool
 
-**Status:** concept v0.43 · **Eigenaar:** Thimo · **Laatst bijgewerkt:** 12 december 2026
+**Status:** concept v0.44 · **Eigenaar:** Thimo · **Laatst bijgewerkt:** 12 december 2026
 **Taal van dit document:** Nederlands (werkdocument). **Taal van de tool:** Engels (zie sectie 2 en 8).
 
 > Dit document is de enige bron van waarheid voor de tool. Wat hier niet staat, bouwen we niet.
@@ -134,6 +134,7 @@ Onderwerpen volgens de ESRS-structuur: ESRS 2 (algemeen), E1 klimaat, E2 vervuil
 - **Heropenen:** blijft alleen bij de groepsadmin, met reden ("dicht is dicht"). De reviewer kan niet heropenen.
 - **Goedkeuring van de periode:** de groepsadmin keurt goed (er is één groepsadmin). Voorwaarden: alle actieve entiteiten *reviewed*, geen open opmerkingen, en een rekenrun die na de laatste indiening van E1 of scope 3 is gestart. De goedkeuring legt die run en de totalen per scope en per entiteit vast.
 - **Vergrendeling:** zolang de periode is goedgekeurd, kan niemand een entiteit heropenen, *reviewed* terugzetten of de status van een scope 3-categorie wijzigen. De groepsadmin kan de goedkeuring intrekken, met reden; de ingetrokken goedkeuring blijft als historie bewaard. Een nieuwe rekenrun na goedkeuring mag, maar is niet de goedgekeurde run; de schermen tonen welke run is goedgekeurd.
+- **Datakwaliteit (plan akkoord opdrachtgever 12 december 2026, step 37):** de groep ziet onder Review per entiteit en per thema het aantal antwoorden en het aandeel *measured*, *estimated* en *not applicable*, en per entiteit het aandeel van scope 3 (in t CO₂e, uit de laatste rekenrun) dat spend-based is. Alleen tellingen in code, exacte decimalen, half naar boven afgerond op 0,1 %. Geen oordeel of drempel. Entiteiten zien deze pagina niet.
 - **Niet in deze fase:** e-mailmeldingen, AI-signalering van opvallende waarden, export.
 
 ### 5.5 E1-verslaglegging door de groep
@@ -519,3 +520,4 @@ Alle AI-voorstellen zijn herkenbaar als voorstel en worden gelogd.
 | 2026-12-12 | 0.41 | Sectie 6.3: invoerraster voor scope 3-bedragen met vaste rijen per uitgavencategorie en plakken vanuit Excel of Word; restcategorie met verplichte omschrijving en aandeel in het groepsoverzicht. Step 34, plan akkoord 12 december 2026 | Claude + Thimo |
 | 2026-12-12 | 0.42 | Sectie 5.3: verantwoordelijke per vraag (naam, geen account) en download van de vragenlijst per thema in Excel, in de volgorde van het raster om terug te plakken. Toewijzen aan invullers vervalt in deze stap (één gebruiker per entiteit). Step 35, plan akkoord 12 december 2026 | Claude + Thimo |
 | 2026-12-12 | 0.43 | Sectie 5.3: voortgangsmatrix entiteit × thema voor de groep, met filter op sub-consolidatie en dagen tot de deadline. Step 36, plan akkoord 12 december 2026 | Claude + Thimo |
+| 2026-12-12 | 0.44 | Sectie 5.4: overzicht datakwaliteit per entiteit en thema (aandeel measured, estimated, not applicable; spend-based aandeel van scope 3). Step 37, plan akkoord 12 december 2026 | Claude + Thimo |
