@@ -6,7 +6,7 @@ from django.db import transaction
 
 from access.policy import Action, current_period, require
 from audit.models import AuditAction
-from audit.services import record
+from audit.services import lock_chain, record
 from datarequests.models import Answer
 from datarequests.services import request_for
 from factors.models import EmissionFactor, ExchangeRate, LibraryStatus
@@ -114,6 +114,9 @@ def run_calculation(actor, group):
     factors, libraries = _factors()
     if not libraries:
         raise CalculationError("calc.error.no_factors")
+    # Before reading: no answer or amount can change or be deleted while the run reads and stores its results.
+    # Without it, a deleted answer broke the run and a saved answer could deadlock with it (load test, SPEC 8).
+    lock_chain()
     answers, by_id = _answers(data_request)
     result = engine.calculate(answers, factors)
 

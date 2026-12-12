@@ -9,7 +9,7 @@ from django.utils import timezone
 
 from access.policy import Action, current_period, require
 from audit.models import AuditAction
-from audit.services import record
+from audit.services import lock_chain, record
 from core import numbers
 
 from .kinds import is_from_group_list
@@ -297,7 +297,11 @@ def save_answer(actor, entity, requested_question, *, site=None, kind="", value=
     if label != AnswerLabel.MEASURED and not reason:
         raise DataRequestError("answer.error.reason_required")
 
-    existing = Answer.objects.select_for_update().filter(requested_question=requested_question, entity=entity, site=site)
+    # The audit lock first (the change is logged below anyway): two users who fill the same empty cell at the same
+    # time then save one after the other, and the second one replaces the first, instead of an error (load test, SPEC 8).
+    lock_chain()
+    # NO KEY: a running calculation checks its foreign keys to answers (FOR KEY SHARE); a plain FOR UPDATE would block it.
+    existing = Answer.objects.select_for_update(no_key=True).filter(requested_question=requested_question, entity=entity, site=site)
     if label == AnswerLabel.NOT_APPLICABLE:
         if existing.exclude(label=AnswerLabel.NOT_APPLICABLE).exists():
             raise DataRequestError("answer.error.remove_values_first")
