@@ -132,6 +132,8 @@ def layout(request):
             topic_links = [_topic_link(group, topic["code"], path)]
             if topic["code"] in material and topic["code"] in TOPICS:
                 topic_links.insert(0, _link(f'nav.disclosures.{topic["code"]}', reverse("disclosures:overview", args=[group.id, topic["code"]]), path))
+                if topic["code"] == "E2":  # pollution metrics of the group (E2-4, step 30a)
+                    topic_links.insert(1, _link("nav.pollution", reverse("calculations:pollution_group", args=[group.id]), path))
                 if topic["code"] == "E3":  # water metrics of the group (E3-4, step 23)
                     topic_links.insert(1, _link("nav.water", reverse("calculations:water_group", args=[group.id]), path))
                 if topic["code"] == "E5":  # waste metrics of the group (E5-5, step 24)
@@ -166,6 +168,8 @@ def layout(request):
                 ]
                 if any(t == "E3" for t, _ in grids):
                     links.append(_link("nav.entity_water", reverse("calculations:water_entity", args=[e.id]), path, sub=True))
+                if any(t == "E2" for t, _ in grids):
+                    links.append(_link("nav.entity_pollution", reverse("calculations:pollution_entity", args=[e.id]), path, sub=True))
                 if any(t == "E5" for t, _ in grids):
                     links.append(_link("nav.entity_waste", reverse("calculations:waste_entity", args=[e.id]), path, sub=True))
                     links.append(_link("nav.entity_materials", reverse("calculations:materials_entity", args=[e.id]), path, sub=True))

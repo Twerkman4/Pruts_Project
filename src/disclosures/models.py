@@ -204,6 +204,30 @@ class KeyMaterial(models.Model):
         return self.name
 
 
+class Pollutant(models.Model):
+    """ESRS E2 paragraph 15 and AR 2: a pollutant that the group finds material, for one medium (air, water or soil).
+    Either a row of Annex II of Regulation (EU) 2024/1244 (annex_row) or a pollutant the group measures itself (no
+    annex_row). The group admin makes this list in the E2 section (step 30a); entities give the amount per site in kg
+    (question E2_1). It is UD2 'Pollutant' on the facts."""
+
+    MEDIA = [("air", "Air"), ("water", "Water"), ("soil", "Soil")]
+
+    section = models.ForeignKey(DisclosureSection, on_delete=models.PROTECT, related_name="pollutants")
+    medium = models.CharField(max_length=10, choices=MEDIA)
+    annex_row = models.PositiveSmallIntegerField(null=True, blank=True)
+    name = models.CharField(max_length=200)
+    cas = models.CharField(max_length=30, blank=True)
+    updated_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["medium", "name", "id"]
+        constraints = [models.UniqueConstraint(fields=["section", "medium", "name"], name="unique_pollutant_per_medium")]
+
+    def __str__(self):
+        return f"{self.name} ({self.medium})"
+
+
 class KeyProduct(models.Model):
     """ESRS E5 paragraph 15: a key product of the group with its expected durability and repairability (text) and the
     weights from which the tool calculates the designed recyclability rate of the product and of its packaging. The

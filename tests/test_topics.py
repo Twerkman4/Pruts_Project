@@ -206,7 +206,7 @@ def test_menu_shows_disclosures_of_material_topics_only(fx, client_for, group, p
     page = client_for(fx.users["admin"]).get(reverse("core:home")).content.decode()
     menu = page[page.index('class="sidenav"'):page.index("</nav>", page.index('class="sidenav"'))]
     assert "Disclosures E3-1 to E3-3" in menu
-    assert "Disclosures E2-1 to E2-3" not in menu and "Disclosures E5-1 to E5-5" not in menu
+    assert "Disclosures E2-1 to E2-5" not in menu and "Disclosures E5-1 to E5-5" not in menu
     assert menu.index("ESRS E3 Water") < menu.index("Disclosures E3-1 to E3-3") < menu.index("ESRS E4")
 
 

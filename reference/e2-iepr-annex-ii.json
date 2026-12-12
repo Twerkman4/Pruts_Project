@@ -1,0 +1,1629 @@
+{
+  "name": "Regulation (EU) 2024/1244 (IEPR), Annex II: pollutants",
+  "source_file": "E2_IEPR_Annex_II_DRAFT.xlsx",
+  "source_sha256": "61176fff3a900c4a48bce7b2be2ce4bd6307ac3c35d0031ec2510d2b2db6f189",
+  "status": "draft_unverified",
+  "readme": [
+    "Regulation (EU) 2024/1244 – Annex II pollutants – DRAFT, NOT VERIFIED",
+    "Created 11 Dec 2026.",
+    "Source: https://eur-lex.europa.eu/legal-content/EN/TXT/PDF/?uri=OJ:L_202401244, read through a web-reading tool in 3 parts. The PDF itself could not be downloaded in this session.",
+    "STATUS: values are a machine reading of the table, not checked cell by cell against the official PDF. Do NOT use as official reference until the Verified column is YES.",
+    "Thresholds in kg per year. Empty cell = no threshold in that medium. Dioxins 0.0001; 'million' converted to numbers; '200 (as BTEX)' = group threshold, see Check_note.",
+    "The off-site transfer of pollutants in waste water is not a separate column here. The reading tool said it uses the water threshold; check this in the regulation (Art. 6).",
+    "Footnote texts (3)-(17) are not included: TODO, take from the PDF.",
+    "Key: Row_no (row in Annex II). Blue text = values taken from the source."
+  ],
+  "pollutants": [
+    {
+      "row": 1,
+      "cas": "74-82-8",
+      "name": "Methane (CH4)",
+      "footnote": "",
+      "thresholds_kg_per_year": {
+        "air": "100000",
+        "water": null,
+        "soil": null
+      },
+      "media": [
+        "air"
+      ],
+      "check_note": "",
+      "verified": false
+    },
+    {
+      "row": 2,
+      "cas": "630-08-0",
+      "name": "Carbon monoxide (CO)",
+      "footnote": "",
+      "thresholds_kg_per_year": {
+        "air": "500000",
+        "water": null,
+        "soil": null
+      },
+      "media": [
+        "air"
+      ],
+      "check_note": "",
+      "verified": false
+    },
+    {
+      "row": 3,
+      "cas": "124-38-9",
+      "name": "Carbon dioxide (CO2)",
+      "footnote": "",
+      "thresholds_kg_per_year": {
+        "air": "100000000",
+        "water": null,
+        "soil": null
+      },
+      "media": [
+        "air"
+      ],
+      "check_note": "",
+      "verified": false
+    },
+    {
+      "row": 4,
+      "cas": "",
+      "name": "Hydro-fluorocarbons (HFCs)",
+      "footnote": "3",
+      "thresholds_kg_per_year": {
+        "air": "100",
+        "water": null,
+        "soil": null
+      },
+      "media": [
+        "air"
+      ],
+      "check_note": "",
+      "verified": false
+    },
+    {
+      "row": 5,
+      "cas": "10024-97-2",
+      "name": "Nitrous oxide (N2O)",
+      "footnote": "",
+      "thresholds_kg_per_year": {
+        "air": "10000",
+        "water": null,
+        "soil": null
+      },
+      "media": [
+        "air"
+      ],
+      "check_note": "",
+      "verified": false
+    },
+    {
+      "row": 6,
+      "cas": "7664-41-7",
+      "name": "Ammonia (NH3)",
+      "footnote": "",
+      "thresholds_kg_per_year": {
+        "air": "10000",
+        "water": null,
+        "soil": null
+      },
+      "media": [
+        "air"
+      ],
+      "check_note": "",
+      "verified": false
+    },
+    {
+      "row": 7,
+      "cas": "",
+      "name": "Non-methane volatile organic compounds (NMVOC)",
+      "footnote": "",
+      "thresholds_kg_per_year": {
+        "air": "100000",
+        "water": null,
+        "soil": null
+      },
+      "media": [
+        "air"
+      ],
+      "check_note": "",
+      "verified": false
+    },
+    {
+      "row": 8,
+      "cas": "",
+      "name": "Nitrogen oxides (NOx/NO2)",
+      "footnote": "",
+      "thresholds_kg_per_year": {
+        "air": "100000",
+        "water": null,
+        "soil": null
+      },
+      "media": [
+        "air"
+      ],
+      "check_note": "",
+      "verified": false
+    },
+    {
+      "row": 9,
+      "cas": "",
+      "name": "Perfluorocarbons (PFCs)",
+      "footnote": "4",
+      "thresholds_kg_per_year": {
+        "air": "100",
+        "water": null,
+        "soil": null
+      },
+      "media": [
+        "air"
+      ],
+      "check_note": "",
+      "verified": false
+    },
+    {
+      "row": 10,
+      "cas": "2551-62-4",
+      "name": "Sulphur hexafluoride (SF6)",
+      "footnote": "",
+      "thresholds_kg_per_year": {
+        "air": "50",
+        "water": null,
+        "soil": null
+      },
+      "media": [
+        "air"
+      ],
+      "check_note": "",
+      "verified": false
+    },
+    {
+      "row": 11,
+      "cas": "",
+      "name": "Sulphur oxides (SOx/SO2)",
+      "footnote": "",
+      "thresholds_kg_per_year": {
+        "air": "150000",
+        "water": null,
+        "soil": null
+      },
+      "media": [
+        "air"
+      ],
+      "check_note": "",
+      "verified": false
+    },
+    {
+      "row": 12,
+      "cas": "",
+      "name": "Total nitrogen",
+      "footnote": "",
+      "thresholds_kg_per_year": {
+        "air": null,
+        "water": "50000",
+        "soil": "50000"
+      },
+      "media": [
+        "water",
+        "soil"
+      ],
+      "check_note": "",
+      "verified": false
+    },
+    {
+      "row": 13,
+      "cas": "",
+      "name": "Total phosphorus",
+      "footnote": "",
+      "thresholds_kg_per_year": {
+        "air": null,
+        "water": "5000",
+        "soil": "5000"
+      },
+      "media": [
+        "water",
+        "soil"
+      ],
+      "check_note": "",
+      "verified": false
+    },
+    {
+      "row": 14,
+      "cas": "",
+      "name": "Hydrochlorofluorocarbons (HCFCs)",
+      "footnote": "5",
+      "thresholds_kg_per_year": {
+        "air": "1",
+        "water": null,
+        "soil": null
+      },
+      "media": [
+        "air"
+      ],
+      "check_note": "",
+      "verified": false
+    },
+    {
+      "row": 15,
+      "cas": "",
+      "name": "Chlorofluorocarbons (CFCs)",
+      "footnote": "6",
+      "thresholds_kg_per_year": {
+        "air": "1",
+        "water": null,
+        "soil": null
+      },
+      "media": [
+        "air"
+      ],
+      "check_note": "",
+      "verified": false
+    },
+    {
+      "row": 16,
+      "cas": "",
+      "name": "Halons",
+      "footnote": "7",
+      "thresholds_kg_per_year": {
+        "air": "1",
+        "water": null,
+        "soil": null
+      },
+      "media": [
+        "air"
+      ],
+      "check_note": "",
+      "verified": false
+    },
+    {
+      "row": 17,
+      "cas": "",
+      "name": "Arsenic and compounds (as As)",
+      "footnote": "8",
+      "thresholds_kg_per_year": {
+        "air": "20",
+        "water": "5",
+        "soil": "5"
+      },
+      "media": [
+        "air",
+        "water",
+        "soil"
+      ],
+      "check_note": "",
+      "verified": false
+    },
+    {
+      "row": 18,
+      "cas": "",
+      "name": "Cadmium and compounds (as Cd)",
+      "footnote": "8",
+      "thresholds_kg_per_year": {
+        "air": "10",
+        "water": "5",
+        "soil": "5"
+      },
+      "media": [
+        "air",
+        "water",
+        "soil"
+      ],
+      "check_note": "",
+      "verified": false
+    },
+    {
+      "row": 19,
+      "cas": "",
+      "name": "Chromium and compounds (as Cr)",
+      "footnote": "8",
+      "thresholds_kg_per_year": {
+        "air": "100",
+        "water": "50",
+        "soil": "50"
+      },
+      "media": [
+        "air",
+        "water",
+        "soil"
+      ],
+      "check_note": "",
+      "verified": false
+    },
+    {
+      "row": 20,
+      "cas": "",
+      "name": "Copper and compounds (as Cu)",
+      "footnote": "8",
+      "thresholds_kg_per_year": {
+        "air": "100",
+        "water": "50",
+        "soil": "50"
+      },
+      "media": [
+        "air",
+        "water",
+        "soil"
+      ],
+      "check_note": "",
+      "verified": false
+    },
+    {
+      "row": 21,
+      "cas": "",
+      "name": "Mercury and compounds (as Hg)",
+      "footnote": "8",
+      "thresholds_kg_per_year": {
+        "air": "10",
+        "water": "1",
+        "soil": "1"
+      },
+      "media": [
+        "air",
+        "water",
+        "soil"
+      ],
+      "check_note": "",
+      "verified": false
+    },
+    {
+      "row": 22,
+      "cas": "",
+      "name": "Nickel and compounds (as Ni)",
+      "footnote": "8",
+      "thresholds_kg_per_year": {
+        "air": "50",
+        "water": "20",
+        "soil": "20"
+      },
+      "media": [
+        "air",
+        "water",
+        "soil"
+      ],
+      "check_note": "",
+      "verified": false
+    },
+    {
+      "row": 23,
+      "cas": "",
+      "name": "Lead and compounds (as Pb)",
+      "footnote": "8",
+      "thresholds_kg_per_year": {
+        "air": "200",
+        "water": "20",
+        "soil": "20"
+      },
+      "media": [
+        "air",
+        "water",
+        "soil"
+      ],
+      "check_note": "",
+      "verified": false
+    },
+    {
+      "row": 24,
+      "cas": "",
+      "name": "Zinc and compounds (as Zn)",
+      "footnote": "8",
+      "thresholds_kg_per_year": {
+        "air": "200",
+        "water": "100",
+        "soil": "100"
+      },
+      "media": [
+        "air",
+        "water",
+        "soil"
+      ],
+      "check_note": "",
+      "verified": false
+    },
+    {
+      "row": 25,
+      "cas": "15972-60-8",
+      "name": "Alachlor",
+      "footnote": "",
+      "thresholds_kg_per_year": {
+        "air": null,
+        "water": "1",
+        "soil": "1"
+      },
+      "media": [
+        "water",
+        "soil"
+      ],
+      "check_note": "",
+      "verified": false
+    },
+    {
+      "row": 26,
+      "cas": "309-00-2",
+      "name": "Aldrin",
+      "footnote": "",
+      "thresholds_kg_per_year": {
+        "air": "1",
+        "water": "1",
+        "soil": "1"
+      },
+      "media": [
+        "air",
+        "water",
+        "soil"
+      ],
+      "check_note": "",
+      "verified": false
+    },
+    {
+      "row": 27,
+      "cas": "1912-24-9",
+      "name": "Atrazine",
+      "footnote": "",
+      "thresholds_kg_per_year": {
+        "air": null,
+        "water": "1",
+        "soil": "1"
+      },
+      "media": [
+        "water",
+        "soil"
+      ],
+      "check_note": "",
+      "verified": false
+    },
+    {
+      "row": 28,
+      "cas": "57-74-9",
+      "name": "Chlordane",
+      "footnote": "",
+      "thresholds_kg_per_year": {
+        "air": "1",
+        "water": "1",
+        "soil": "1"
+      },
+      "media": [
+        "air",
+        "water",
+        "soil"
+      ],
+      "check_note": "",
+      "verified": false
+    },
+    {
+      "row": 29,
+      "cas": "143-50-0",
+      "name": "Chlordecone",
+      "footnote": "",
+      "thresholds_kg_per_year": {
+        "air": "1",
+        "water": "1",
+        "soil": "1"
+      },
+      "media": [
+        "air",
+        "water",
+        "soil"
+      ],
+      "check_note": "",
+      "verified": false
+    },
+    {
+      "row": 30,
+      "cas": "470-90-6",
+      "name": "Chlorfenvinphos",
+      "footnote": "",
+      "thresholds_kg_per_year": {
+        "air": null,
+        "water": "1",
+        "soil": "1"
+      },
+      "media": [
+        "water",
+        "soil"
+      ],
+      "check_note": "",
+      "verified": false
+    },
+    {
+      "row": 31,
+      "cas": "85535-84-8",
+      "name": "Chloro-alkanes, C10-C13",
+      "footnote": "",
+      "thresholds_kg_per_year": {
+        "air": null,
+        "water": "1",
+        "soil": "1"
+      },
+      "media": [
+        "water",
+        "soil"
+      ],
+      "check_note": "",
+      "verified": false
+    },
+    {
+      "row": 32,
+      "cas": "2921-88-2",
+      "name": "Chlorpyrifos",
+      "footnote": "",
+      "thresholds_kg_per_year": {
+        "air": null,
+        "water": "1",
+        "soil": "1"
+      },
+      "media": [
+        "water",
+        "soil"
+      ],
+      "check_note": "",
+      "verified": false
+    },
+    {
+      "row": 33,
+      "cas": "50-29-3",
+      "name": "DDT",
+      "footnote": "",
+      "thresholds_kg_per_year": {
+        "air": "1",
+        "water": "1",
+        "soil": "1"
+      },
+      "media": [
+        "air",
+        "water",
+        "soil"
+      ],
+      "check_note": "",
+      "verified": false
+    },
+    {
+      "row": 34,
+      "cas": "115-32-2",
+      "name": "Dicofol",
+      "footnote": "",
+      "thresholds_kg_per_year": {
+        "air": "1",
+        "water": "1",
+        "soil": "1"
+      },
+      "media": [
+        "air",
+        "water",
+        "soil"
+      ],
+      "check_note": "",
+      "verified": false
+    },
+    {
+      "row": 35,
+      "cas": "107-06-2",
+      "name": "1, 2-dichloroethane (EDC)",
+      "footnote": "",
+      "thresholds_kg_per_year": {
+        "air": "1000",
+        "water": "10",
+        "soil": "10"
+      },
+      "media": [
+        "air",
+        "water",
+        "soil"
+      ],
+      "check_note": "",
+      "verified": false
+    },
+    {
+      "row": 36,
+      "cas": "75-09-2",
+      "name": "Dichloromethane (DCM)",
+      "footnote": "",
+      "thresholds_kg_per_year": {
+        "air": "1000",
+        "water": "10",
+        "soil": "10"
+      },
+      "media": [
+        "air",
+        "water",
+        "soil"
+      ],
+      "check_note": "",
+      "verified": false
+    },
+    {
+      "row": 37,
+      "cas": "60-57-1",
+      "name": "Dieldrin",
+      "footnote": "",
+      "thresholds_kg_per_year": {
+        "air": "1",
+        "water": "1",
+        "soil": "1"
+      },
+      "media": [
+        "air",
+        "water",
+        "soil"
+      ],
+      "check_note": "",
+      "verified": false
+    },
+    {
+      "row": 38,
+      "cas": "330-54-1",
+      "name": "Diuron",
+      "footnote": "",
+      "thresholds_kg_per_year": {
+        "air": null,
+        "water": "1",
+        "soil": "1"
+      },
+      "media": [
+        "water",
+        "soil"
+      ],
+      "check_note": "",
+      "verified": false
+    },
+    {
+      "row": 39,
+      "cas": "115-29-7",
+      "name": "Endosulphan",
+      "footnote": "",
+      "thresholds_kg_per_year": {
+        "air": null,
+        "water": "1",
+        "soil": "1"
+      },
+      "media": [
+        "water",
+        "soil"
+      ],
+      "check_note": "",
+      "verified": false
+    },
+    {
+      "row": 40,
+      "cas": "72-20-8",
+      "name": "Endrin",
+      "footnote": "",
+      "thresholds_kg_per_year": {
+        "air": "1",
+        "water": "1",
+        "soil": "1"
+      },
+      "media": [
+        "air",
+        "water",
+        "soil"
+      ],
+      "check_note": "",
+      "verified": false
+    },
+    {
+      "row": 41,
+      "cas": "",
+      "name": "Halogenated organic compounds (as AOX)",
+      "footnote": "9",
+      "thresholds_kg_per_year": {
+        "air": null,
+        "water": "1000",
+        "soil": "1000"
+      },
+      "media": [
+        "water",
+        "soil"
+      ],
+      "check_note": "",
+      "verified": false
+    },
+    {
+      "row": 42,
+      "cas": "76-44-8",
+      "name": "Heptachlor",
+      "footnote": "",
+      "thresholds_kg_per_year": {
+        "air": "1",
+        "water": "1",
+        "soil": "1"
+      },
+      "media": [
+        "air",
+        "water",
+        "soil"
+      ],
+      "check_note": "",
+      "verified": false
+    },
+    {
+      "row": 43,
+      "cas": "118-74-1",
+      "name": "Hexachlorobenzene (HCB)",
+      "footnote": "",
+      "thresholds_kg_per_year": {
+        "air": "10",
+        "water": "1",
+        "soil": "1"
+      },
+      "media": [
+        "air",
+        "water",
+        "soil"
+      ],
+      "check_note": "",
+      "verified": false
+    },
+    {
+      "row": 44,
+      "cas": "87-68-3",
+      "name": "Hexachlorobutadiene (HCBD)",
+      "footnote": "",
+      "thresholds_kg_per_year": {
+        "air": null,
+        "water": "1",
+        "soil": "1"
+      },
+      "media": [
+        "water",
+        "soil"
+      ],
+      "check_note": "",
+      "verified": false
+    },
+    {
+      "row": 45,
+      "cas": "608-73-1",
+      "name": "1, 2,3, 4,5, 6-hexachlorocyclohexane (HCH)",
+      "footnote": "",
+      "thresholds_kg_per_year": {
+        "air": "10",
+        "water": "1",
+        "soil": "1"
+      },
+      "media": [
+        "air",
+        "water",
+        "soil"
+      ],
+      "check_note": "",
+      "verified": false
+    },
+    {
+      "row": 46,
+      "cas": "58-89-9",
+      "name": "Lindane",
+      "footnote": "",
+      "thresholds_kg_per_year": {
+        "air": "1",
+        "water": "1",
+        "soil": "1"
+      },
+      "media": [
+        "air",
+        "water",
+        "soil"
+      ],
+      "check_note": "",
+      "verified": false
+    },
+    {
+      "row": 47,
+      "cas": "2385-85-5",
+      "name": "Mirex",
+      "footnote": "",
+      "thresholds_kg_per_year": {
+        "air": "1",
+        "water": "1",
+        "soil": "1"
+      },
+      "media": [
+        "air",
+        "water",
+        "soil"
+      ],
+      "check_note": "",
+      "verified": false
+    },
+    {
+      "row": 48,
+      "cas": "",
+      "name": "PCDD + PCDF (dioxins + furans) (as Teq)",
+      "footnote": "10",
+      "thresholds_kg_per_year": {
+        "air": "0.0001",
+        "water": "0.0001",
+        "soil": "0.0001"
+      },
+      "media": [
+        "air",
+        "water",
+        "soil"
+      ],
+      "check_note": "",
+      "verified": false
+    },
+    {
+      "row": 49,
+      "cas": "608-93-5",
+      "name": "Pentachlorobenzene",
+      "footnote": "",
+      "thresholds_kg_per_year": {
+        "air": "1",
+        "water": "1",
+        "soil": "1"
+      },
+      "media": [
+        "air",
+        "water",
+        "soil"
+      ],
+      "check_note": "",
+      "verified": false
+    },
+    {
+      "row": 50,
+      "cas": "87-86-5",
+      "name": "Pentachlorophenol (PCP)",
+      "footnote": "",
+      "thresholds_kg_per_year": {
+        "air": "10",
+        "water": "1",
+        "soil": "1"
+      },
+      "media": [
+        "air",
+        "water",
+        "soil"
+      ],
+      "check_note": "",
+      "verified": false
+    },
+    {
+      "row": 51,
+      "cas": "335-67-1",
+      "name": "Perfluorooctanoic acid (PFOA) and its salts",
+      "footnote": "",
+      "thresholds_kg_per_year": {
+        "air": "1",
+        "water": "1",
+        "soil": "1"
+      },
+      "media": [
+        "air",
+        "water",
+        "soil"
+      ],
+      "check_note": "",
+      "verified": false
+    },
+    {
+      "row": 52,
+      "cas": "355-46-4",
+      "name": "Perfluorohexane-1-sulfonic acid (PFHxS) and its salts",
+      "footnote": "",
+      "thresholds_kg_per_year": {
+        "air": "1",
+        "water": "1",
+        "soil": "1"
+      },
+      "media": [
+        "air",
+        "water",
+        "soil"
+      ],
+      "check_note": "OJ corrigendum exists for row 52 pollutant name (Council doc ST-8542-2026): check text",
+      "verified": false
+    },
+    {
+      "row": 53,
+      "cas": "1336-36-3",
+      "name": "Polychlorinated biphenyls (PCBs)",
+      "footnote": "",
+      "thresholds_kg_per_year": {
+        "air": "0.1",
+        "water": "0.1",
+        "soil": "0.1"
+      },
+      "media": [
+        "air",
+        "water",
+        "soil"
+      ],
+      "check_note": "",
+      "verified": false
+    },
+    {
+      "row": 54,
+      "cas": "122-34-9",
+      "name": "Simazine",
+      "footnote": "",
+      "thresholds_kg_per_year": {
+        "air": null,
+        "water": "1",
+        "soil": "1"
+      },
+      "media": [
+        "water",
+        "soil"
+      ],
+      "check_note": "",
+      "verified": false
+    },
+    {
+      "row": 55,
+      "cas": "127-18-4",
+      "name": "Tetrachloroethylene (PER)",
+      "footnote": "",
+      "thresholds_kg_per_year": {
+        "air": "2000",
+        "water": "10",
+        "soil": null
+      },
+      "media": [
+        "air",
+        "water"
+      ],
+      "check_note": "",
+      "verified": false
+    },
+    {
+      "row": 56,
+      "cas": "56-23-5",
+      "name": "Tetrachloromethane (TCM)",
+      "footnote": "",
+      "thresholds_kg_per_year": {
+        "air": "100",
+        "water": "1",
+        "soil": null
+      },
+      "media": [
+        "air",
+        "water"
+      ],
+      "check_note": "",
+      "verified": false
+    },
+    {
+      "row": 57,
+      "cas": "12002-48-1",
+      "name": "Trichlorobenzenes (TCBs) (all isomers)",
+      "footnote": "",
+      "thresholds_kg_per_year": {
+        "air": "10",
+        "water": "1",
+        "soil": null
+      },
+      "media": [
+        "air",
+        "water"
+      ],
+      "check_note": "",
+      "verified": false
+    },
+    {
+      "row": 58,
+      "cas": "71-55-6",
+      "name": "1, 1,1-trichloroethane",
+      "footnote": "",
+      "thresholds_kg_per_year": {
+        "air": "100",
+        "water": null,
+        "soil": null
+      },
+      "media": [
+        "air"
+      ],
+      "check_note": "",
+      "verified": false
+    },
+    {
+      "row": 59,
+      "cas": "79-34-5",
+      "name": "1, 1,2, 2-tetrachloroethane",
+      "footnote": "",
+      "thresholds_kg_per_year": {
+        "air": "50",
+        "water": null,
+        "soil": null
+      },
+      "media": [
+        "air"
+      ],
+      "check_note": "",
+      "verified": false
+    },
+    {
+      "row": 60,
+      "cas": "79-01-6",
+      "name": "Trichloroethylene",
+      "footnote": "",
+      "thresholds_kg_per_year": {
+        "air": "2000",
+        "water": "10",
+        "soil": null
+      },
+      "media": [
+        "air",
+        "water"
+      ],
+      "check_note": "",
+      "verified": false
+    },
+    {
+      "row": 61,
+      "cas": "67-66-3",
+      "name": "Trichloromethane",
+      "footnote": "",
+      "thresholds_kg_per_year": {
+        "air": "500",
+        "water": "10",
+        "soil": null
+      },
+      "media": [
+        "air",
+        "water"
+      ],
+      "check_note": "",
+      "verified": false
+    },
+    {
+      "row": 62,
+      "cas": "8001-35-2",
+      "name": "Toxaphene",
+      "footnote": "",
+      "thresholds_kg_per_year": {
+        "air": "1",
+        "water": "1",
+        "soil": "1"
+      },
+      "media": [
+        "air",
+        "water",
+        "soil"
+      ],
+      "check_note": "",
+      "verified": false
+    },
+    {
+      "row": 63,
+      "cas": "75-01-4",
+      "name": "Vinyl chloride",
+      "footnote": "",
+      "thresholds_kg_per_year": {
+        "air": "1000",
+        "water": "10",
+        "soil": "10"
+      },
+      "media": [
+        "air",
+        "water",
+        "soil"
+      ],
+      "check_note": "",
+      "verified": false
+    },
+    {
+      "row": 64,
+      "cas": "120-12-7",
+      "name": "Anthracene",
+      "footnote": "",
+      "thresholds_kg_per_year": {
+        "air": "50",
+        "water": "1",
+        "soil": "1"
+      },
+      "media": [
+        "air",
+        "water",
+        "soil"
+      ],
+      "check_note": "",
+      "verified": false
+    },
+    {
+      "row": 65,
+      "cas": "71-43-2",
+      "name": "Benzene",
+      "footnote": "",
+      "thresholds_kg_per_year": {
+        "air": "1000",
+        "water": "200",
+        "soil": "200"
+      },
+      "media": [
+        "air",
+        "water",
+        "soil"
+      ],
+      "check_note": "BTEX group threshold (footnote 11)",
+      "verified": false
+    },
+    {
+      "row": 66,
+      "cas": "",
+      "name": "Brominated diphenylethers (PBDE)",
+      "footnote": "12",
+      "thresholds_kg_per_year": {
+        "air": null,
+        "water": "1",
+        "soil": "1"
+      },
+      "media": [
+        "water",
+        "soil"
+      ],
+      "check_note": "",
+      "verified": false
+    },
+    {
+      "row": 67,
+      "cas": "",
+      "name": "Nonylphenol and Nonylphenol ethoxylates (NP/NPEs)",
+      "footnote": "",
+      "thresholds_kg_per_year": {
+        "air": null,
+        "water": "1",
+        "soil": "1"
+      },
+      "media": [
+        "water",
+        "soil"
+      ],
+      "check_note": "",
+      "verified": false
+    },
+    {
+      "row": 68,
+      "cas": "100-41-4",
+      "name": "Ethyl benzene",
+      "footnote": "",
+      "thresholds_kg_per_year": {
+        "air": null,
+        "water": "200",
+        "soil": "200"
+      },
+      "media": [
+        "water",
+        "soil"
+      ],
+      "check_note": "BTEX group threshold (footnote 11)",
+      "verified": false
+    },
+    {
+      "row": 69,
+      "cas": "75-21-8",
+      "name": "Ethylene oxide",
+      "footnote": "",
+      "thresholds_kg_per_year": {
+        "air": "1000",
+        "water": "10",
+        "soil": "10"
+      },
+      "media": [
+        "air",
+        "water",
+        "soil"
+      ],
+      "check_note": "",
+      "verified": false
+    },
+    {
+      "row": 70,
+      "cas": "34123-59-6",
+      "name": "Isoproturon",
+      "footnote": "",
+      "thresholds_kg_per_year": {
+        "air": null,
+        "water": "1",
+        "soil": "1"
+      },
+      "media": [
+        "water",
+        "soil"
+      ],
+      "check_note": "",
+      "verified": false
+    },
+    {
+      "row": 71,
+      "cas": "91-20-3",
+      "name": "Naphthalene",
+      "footnote": "",
+      "thresholds_kg_per_year": {
+        "air": "100",
+        "water": "10",
+        "soil": "10"
+      },
+      "media": [
+        "air",
+        "water",
+        "soil"
+      ],
+      "check_note": "",
+      "verified": false
+    },
+    {
+      "row": 72,
+      "cas": "",
+      "name": "Organotin compounds (as total Sn)",
+      "footnote": "",
+      "thresholds_kg_per_year": {
+        "air": null,
+        "water": "50",
+        "soil": "50"
+      },
+      "media": [
+        "water",
+        "soil"
+      ],
+      "check_note": "",
+      "verified": false
+    },
+    {
+      "row": 73,
+      "cas": "117-81-7",
+      "name": "Di-(2-ethyl hexyl) phthalate (DEHP)",
+      "footnote": "",
+      "thresholds_kg_per_year": {
+        "air": "10",
+        "water": "1",
+        "soil": "1"
+      },
+      "media": [
+        "air",
+        "water",
+        "soil"
+      ],
+      "check_note": "",
+      "verified": false
+    },
+    {
+      "row": 74,
+      "cas": "108-95-2",
+      "name": "Phenols (as total C)",
+      "footnote": "13",
+      "thresholds_kg_per_year": {
+        "air": null,
+        "water": "20",
+        "soil": "20"
+      },
+      "media": [
+        "water",
+        "soil"
+      ],
+      "check_note": "",
+      "verified": false
+    },
+    {
+      "row": 75,
+      "cas": "",
+      "name": "Polycyclic aromatic hydrocarbons (PAHs)",
+      "footnote": "14",
+      "thresholds_kg_per_year": {
+        "air": "50",
+        "water": "5",
+        "soil": "5"
+      },
+      "media": [
+        "air",
+        "water",
+        "soil"
+      ],
+      "check_note": "",
+      "verified": false
+    },
+    {
+      "row": 76,
+      "cas": "108-88-3",
+      "name": "Toluene",
+      "footnote": "",
+      "thresholds_kg_per_year": {
+        "air": null,
+        "water": "200",
+        "soil": "200"
+      },
+      "media": [
+        "water",
+        "soil"
+      ],
+      "check_note": "BTEX group threshold (footnote 11)",
+      "verified": false
+    },
+    {
+      "row": 77,
+      "cas": "",
+      "name": "Tributyltin and compounds",
+      "footnote": "15",
+      "thresholds_kg_per_year": {
+        "air": null,
+        "water": "1",
+        "soil": "1"
+      },
+      "media": [
+        "water",
+        "soil"
+      ],
+      "check_note": "",
+      "verified": false
+    },
+    {
+      "row": 78,
+      "cas": "",
+      "name": "Triphenyltin and compounds",
+      "footnote": "16",
+      "thresholds_kg_per_year": {
+        "air": null,
+        "water": "1",
+        "soil": "1"
+      },
+      "media": [
+        "water",
+        "soil"
+      ],
+      "check_note": "",
+      "verified": false
+    },
+    {
+      "row": 79,
+      "cas": "",
+      "name": "Total organic carbon (TOC) (as total C or COD/3)",
+      "footnote": "",
+      "thresholds_kg_per_year": {
+        "air": null,
+        "water": "50000",
+        "soil": null
+      },
+      "media": [
+        "water"
+      ],
+      "check_note": "",
+      "verified": false
+    },
+    {
+      "row": 80,
+      "cas": "1582-09-8",
+      "name": "Trifluralin",
+      "footnote": "",
+      "thresholds_kg_per_year": {
+        "air": null,
+        "water": "1",
+        "soil": "1"
+      },
+      "media": [
+        "water",
+        "soil"
+      ],
+      "check_note": "",
+      "verified": false
+    },
+    {
+      "row": 81,
+      "cas": "1330-20-7",
+      "name": "Xylenes",
+      "footnote": "17",
+      "thresholds_kg_per_year": {
+        "air": null,
+        "water": "200",
+        "soil": "200"
+      },
+      "media": [
+        "water",
+        "soil"
+      ],
+      "check_note": "BTEX group threshold (footnote 11)",
+      "verified": false
+    },
+    {
+      "row": 82,
+      "cas": "",
+      "name": "Chlorides (as total Cl)",
+      "footnote": "",
+      "thresholds_kg_per_year": {
+        "air": null,
+        "water": "2000000",
+        "soil": "2000000"
+      },
+      "media": [
+        "water",
+        "soil"
+      ],
+      "check_note": "",
+      "verified": false
+    },
+    {
+      "row": 83,
+      "cas": "",
+      "name": "Chlorine and inorganic compounds (as HCl)",
+      "footnote": "",
+      "thresholds_kg_per_year": {
+        "air": "10000",
+        "water": null,
+        "soil": null
+      },
+      "media": [
+        "air"
+      ],
+      "check_note": "",
+      "verified": false
+    },
+    {
+      "row": 84,
+      "cas": "1332-21-4",
+      "name": "Asbestos",
+      "footnote": "",
+      "thresholds_kg_per_year": {
+        "air": "1",
+        "water": "1",
+        "soil": "1"
+      },
+      "media": [
+        "air",
+        "water",
+        "soil"
+      ],
+      "check_note": "",
+      "verified": false
+    },
+    {
+      "row": 85,
+      "cas": "",
+      "name": "Cyanides (as total CN)",
+      "footnote": "",
+      "thresholds_kg_per_year": {
+        "air": null,
+        "water": "50",
+        "soil": "50"
+      },
+      "media": [
+        "water",
+        "soil"
+      ],
+      "check_note": "",
+      "verified": false
+    },
+    {
+      "row": 86,
+      "cas": "",
+      "name": "Fluorides (as total F)",
+      "footnote": "",
+      "thresholds_kg_per_year": {
+        "air": null,
+        "water": "2000",
+        "soil": "2000"
+      },
+      "media": [
+        "water",
+        "soil"
+      ],
+      "check_note": "",
+      "verified": false
+    },
+    {
+      "row": 87,
+      "cas": "",
+      "name": "Fluorine and inorganic compounds (as HF)",
+      "footnote": "",
+      "thresholds_kg_per_year": {
+        "air": "5000",
+        "water": null,
+        "soil": null
+      },
+      "media": [
+        "air"
+      ],
+      "check_note": "",
+      "verified": false
+    },
+    {
+      "row": 88,
+      "cas": "74-90-8",
+      "name": "Hydrogen cyanide (HCN)",
+      "footnote": "",
+      "thresholds_kg_per_year": {
+        "air": "200",
+        "water": null,
+        "soil": null
+      },
+      "media": [
+        "air"
+      ],
+      "check_note": "",
+      "verified": false
+    },
+    {
+      "row": 89,
+      "cas": "",
+      "name": "Particulate matter (PM10)",
+      "footnote": "",
+      "thresholds_kg_per_year": {
+        "air": "50000",
+        "water": null,
+        "soil": null
+      },
+      "media": [
+        "air"
+      ],
+      "check_note": "",
+      "verified": false
+    },
+    {
+      "row": 90,
+      "cas": "1806-26-4",
+      "name": "Octylphenols and Octylphenol ethoxylates",
+      "footnote": "",
+      "thresholds_kg_per_year": {
+        "air": null,
+        "water": "1",
+        "soil": null
+      },
+      "media": [
+        "water"
+      ],
+      "check_note": "",
+      "verified": false
+    },
+    {
+      "row": 91,
+      "cas": "206-44-0",
+      "name": "Fluoranthene",
+      "footnote": "",
+      "thresholds_kg_per_year": {
+        "air": null,
+        "water": "1",
+        "soil": null
+      },
+      "media": [
+        "water"
+      ],
+      "check_note": "",
+      "verified": false
+    },
+    {
+      "row": 92,
+      "cas": "465-73-6",
+      "name": "Isodrin",
+      "footnote": "",
+      "thresholds_kg_per_year": {
+        "air": null,
+        "water": "1",
+        "soil": null
+      },
+      "media": [
+        "water"
+      ],
+      "check_note": "",
+      "verified": false
+    },
+    {
+      "row": 93,
+      "cas": "36355-1-8",
+      "name": "Hexabromobiphenyl",
+      "footnote": "",
+      "thresholds_kg_per_year": {
+        "air": "0.1",
+        "water": "0.1",
+        "soil": "0.1"
+      },
+      "media": [
+        "air",
+        "water",
+        "soil"
+      ],
+      "check_note": "CAS printed as 36355-1-8 in the reading; check",
+      "verified": false
+    },
+    {
+      "row": 94,
+      "cas": "191-24-2",
+      "name": "Benzo(g,h,i)perylene",
+      "footnote": "",
+      "thresholds_kg_per_year": {
+        "air": "1",
+        "water": null,
+        "soil": null
+      },
+      "media": [
+        "air"
+      ],
+      "check_note": "UNREADABLE in source reading; Only one value read, placed under air; water and land missing: check",
+      "verified": false
+    }
+  ]
+}

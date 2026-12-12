@@ -81,11 +81,12 @@ def _run(group, period):
 
 
 def _answer_facts(period, entities, group):
-    from datarequests.kinds import KEY_MATERIALS, material_id
+    from datarequests.kinds import KEY_MATERIALS, POLLUTANTS, material_id, pollutant_id
     from datarequests.models import Answer, AnswerLabel
-    from disclosures.services import key_materials
+    from disclosures.services import key_materials, pollutants
 
     materials_by_id = {m.id: m for m in key_materials(period)}
+    pollutants_by_id = {p.id: p for p in pollutants(period)}
     rows = (Answer.objects.filter(requested_question__request__period=period, entity__in=entities)
             .exclude(label=AnswerLabel.NOT_APPLICABLE).exclude(value__isnull=True)
             .select_related("entity__unit", "site", "entered_by", "requested_question__question", "requested_question__request").order_by("id"))
@@ -104,6 +105,10 @@ def _answer_facts(period, entities, group):
         material = None
         if key == KEY_MATERIALS:  # weight per key material (step 24b): UD6 is the key material
             material = materials_by_id.get(material_id(a.kind.split(".")[0]))
+        pollutant = None
+        if key == POLLUTANTS:  # amount per material pollutant (step 30a): the medium gives the datapoint, UD2 the pollutant
+            pollutant = pollutants_by_id.get(pollutant_id(a.kind))
+            datapoint = mapping.POLLUTANT_MEDIUM_DATAPOINT[pollutant.medium] if pollutant else None
         if datapoint is None:
             continue
         carrier = mapping.KIND_CARRIER.get(a.kind) or mapping.QUESTION_CARRIER.get(key)
@@ -114,6 +119,8 @@ def _answer_facts(period, entities, group):
             ud[column] = part
         if material is not None:
             ud["ud6"] = material.name
+        if pollutant is not None:
+            ud["ud2"] = pollutant.name
         unit = a.entity.local_currency if a.unit == LOCAL_CURRENCY else a.unit
         yield Fact(entity=a.entity.name, parent=_parent(a.entity, group), period=period.name, datapoint=datapoint,
                    unit=unit, origin=_origin(a.label), line=f"ANS-{a.id}", amount=a.value, text=a.text,

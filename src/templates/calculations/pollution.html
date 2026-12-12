@@ -1,0 +1,26 @@
+{% extends "patterns/workbench.html" %}
+{% block title %}{% t "pollution.title" %}{% endblock %}
+{% block breadcrumbs %}{% if entity %}<span class="sep">/</span><span>{% t "nav.section.entities" %}</span><span class="sep">/</span><a href="{% url 'submissions:entity_detail' entity.id %}">{{ entity.name }}</a>{% else %}<span class="sep">/</span><span>{% t "grid.topic.E2" %}</span>{% endif %}<span class="sep">/</span><span>{% t "pollution.title" %}</span>{% endblock %}
+{% block page_title %}{% t "pollution.title" %}{% endblock %}
+{% block page_help %}<p class="help">{% t "pollution.help" %}</p>{% endblock %}
+{% block work %}
+{% if not data_request %}
+  <div class="panel">{% t "waste.no_request" %}</div>
+{% else %}
+<table>
+  <thead><tr><th>{% t "pollution.col.pollutant" %}</th><th>{% t "pollution.col.cas" %}</th><th>{% t "pollution.col.medium" %}</th><th>{% t "pollution.col.kg" %}</th></tr></thead>
+  {% for r in rows %}
+  <tr><td>{{ r.name }}{% if r.own %} <span class="helptext">({% t "pollution.own" %})</span>{% endif %}</td><td>{{ r.cas|default:"–" }}</td><td>{% t "disclosures.pollutants.medium."|add:r.medium %}</td><td>{% if r.kg is None %}–{% else %}{{ r.kg }}{% endif %}</td></tr>
+  {% empty %}
+  <tr><td colspan="4">{% t "pollutants.none" %}</td></tr>
+  {% endfor %}
+</table>
+<h2>{% t "pollution.microplastics" %}</h2>
+<table>
+  <thead><tr><th></th><th>{% t "pollution.col.kg" %}</th></tr></thead>
+  {% for m in microplastics %}<tr><td>{% t "kind."|add:m.kind %}</td><td>{% if m.kg is None %}–{% else %}{{ m.kg }}{% endif %}</td></tr>{% endfor %}
+</table>
+<p class="helptext">{% t "pollution.units_help" %}</p>
+{% if not annex_verified %}<div class="panel"><span class="badge warn">{% t "pollutants.draft" %}</span></div>{% endif %}
+{% endif %}
+{% endblock %}

@@ -69,7 +69,7 @@ def test_catalogues_load_10_11_and_11_questions(db):
     assert list(v1.questions.values_list("key", flat=True)) == OLD_KEYS[:10]
     assert list(v2.questions.values_list("key", flat=True)) == OLD_KEYS
     assert list(v3.questions.values_list("key", flat=True)) == ALL_KEYS
-    assert len(v1.file_sha256) == 64 and services.current_catalogue().version == "v9"  # v4 water (step 23), v5 waste (step 24), v6 key materials (24b), v7 own workforce (27), v8 own workforce part 2 (27b), v9 business conduct (28b)
+    assert len(v1.file_sha256) == 64 and services.current_catalogue().version == "v10"  # v10 pollution (30a), v4 water (step 23), v5 waste (step 24), v6 key materials (24b), v7 own workforce (27), v8 own workforce part 2 (27b), v9 business conduct (28b)
 
 
 def test_v3_keys_follow_the_simplified_esrs(db):
@@ -503,13 +503,13 @@ def test_update_moves_to_new_catalogue_and_keeps_answers(fx, period, monkeypatch
 
     services.update_request(fx.users["admin"], request)
     request.refresh_from_db()
-    assert request.catalogue.version == "v9" and not services.needs_update(request)
+    assert request.catalogue.version == "v10" and not services.needs_update(request)
     assert keys(request) == ["P1", "P2", "E1_1", "E1_2", "E1_3", "E1_4", "E1_5", "E1_7", "E1_8", "E1_9"]
-    assert all(r.question.catalogue.version == "v9" for r in request.requested_questions.select_related("question__catalogue"))
+    assert all(r.question.catalogue.version == "v10" for r in request.requested_questions.select_related("question__catalogue"))
     answer.refresh_from_db()
     assert answer.requested_question == rq(request, "E1_1") and answer.value == Decimal("100")
     entry = AuditLogEntry.objects.filter(action=AuditAction.UPDATE, object_type="datarequests.DataRequest").last()
-    assert entry.old_value["catalogue"] == "v1" and entry.new_value["catalogue"] == "v9"
+    assert entry.old_value["catalogue"] == "v1" and entry.new_value["catalogue"] == "v10"
 
 
 def test_migration_moves_a_v2_request_to_v3_with_its_answers(fx, period, monkeypatch):

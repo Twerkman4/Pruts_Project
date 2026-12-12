@@ -1,0 +1,39 @@
+"""The pollutants of Annex II of Regulation (EU) 2024/1244 (IEPR), from reference/e2-iepr-annex-ii.json (step 30a).
+
+The file comes from the owner's Excel list of 11 December 2026 and says itself that it is not yet checked against the
+official text (status 'draft_unverified'). The tool shows that status wherever the list is used. Only the names, CAS
+numbers and the media (air, water, soil) of each row are used; the thresholds are not used by the tool."""
+
+import hashlib
+import json
+from dataclasses import dataclass
+from functools import lru_cache
+from pathlib import Path
+
+FILE = Path(__file__).resolve().parents[2] / "reference" / "e2-iepr-annex-ii.json"
+MEDIA = ("air", "water", "soil")
+# The sub-topic of each medium (ESRS 1 Appendix A): a pollutant can only be chosen when its medium is material.
+MEDIUM_SUB_TOPIC = {"air": "E2.1", "water": "E2.2", "soil": "E2.3"}
+
+
+@dataclass(frozen=True)
+class AnnexII:
+    sha256: str
+    data: dict
+
+    @property
+    def verified(self):
+        return self.data["status"] == "verified"
+
+    @property
+    def rows(self):
+        return {p["row"]: p for p in self.data["pollutants"]}
+
+    def for_medium(self, medium):
+        return [p for p in self.data["pollutants"] if medium in p["media"]]
+
+
+@lru_cache(maxsize=1)
+def load() -> AnnexII:
+    raw = FILE.read_bytes()
+    return AnnexII(sha256=hashlib.sha256(raw).hexdigest(), data=json.loads(raw.decode("utf-8")))

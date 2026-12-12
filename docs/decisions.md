@@ -283,6 +283,12 @@ Each decision has a date, the choice, and the reason. The owner approved all dec
 - **Old choices are kept:** a choice outside the column stays, is shown with a warning (`mismatched_omissions`) and blocks the approval of its topic. Nothing is deleted by the tool.
 - **No year check yet:** whether the period still falls within "first two FY of reporting" is not checked.
 
+## 2026-12-11 · Pollution (step 30a)
+
+- **Owner's files, no external links:** the Annex II list and the SVHC hazard classes come from the owner's Excel files. They are kept unchanged in `reference/`, and `reference/tools/build_e2_lists.py` turns them into JSON. Both files say they are not yet checked; the JSON keeps the status `draft_unverified`, and the screens show a warning until a verified file replaces it.
+- **Only names and media are used,** not the thresholds, so a misread threshold cannot change a figure.
+- **Pollutants are a group list, like key materials:** E2_1 gets its kinds from the list (`pl<id>`). The same `keys_of` code serves both lists.
+- **UD2 is open for pollutants:** its fixed members stay for the other topics; the facts test allows the group's pollutant names.
 ## 2026-12-11 · EEA split of S1-7 (step 27f)
 
 - **Owner's list, no external link:** the EEA countries come from the owner's Excel file in `reference/lists/` (unchanged), with an extract built by `reference/tools/build_eea_list.py`; a test checks that the extract equals the file. Key: ISO alpha-2, as in the entity details.
