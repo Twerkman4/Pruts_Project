@@ -1958,5 +1958,16 @@
   "grid.files": "Files: {count}",
   "grid.help_panel.no_evidence": "No files yet.",
   "grid.help_panel.save_first": "Save your changes first. Adding a file opens the page again.",
-  "grid.help_panel.answer_first": "Enter and save an answer first. Then you can add a file here."
+  "grid.help_panel.answer_first": "Enter and save an answer first. Then you can add a file here.",
+  "scope3.grid_help": "Every spend category of the group has its own row. Enter the yearly amount without VAT. Use the empty row below a category for a second currency or supplier country. To remove an amount, empty the cell and click Save. You can paste a block of cells from Excel or Word. The columns are: amount, currency, supplier country, description, data quality, reason.",
+  "scope3.grid_saved": "Saved. Changed amounts: {count}.",
+  "scope3.col.currency": "Currency",
+  "scope3.col.other": "Other categories",
+  "scope3.other_share": "{share} % of the total",
+  "scope3.extra_line": "Extra line",
+  "scope3.requires_description": "Description required",
+  "scope3.description_on": "Require a description",
+  "scope3.description_off": "Do not require a description",
+  "scope3.error.description_required": "Give a description. This spend category is a rest category, so the group needs to know what the amount is for.",
+  "scope3.no_spend_categories_entity": "The group has not made its list of spend categories yet."
 }

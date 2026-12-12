@@ -5,7 +5,10 @@
 // before leaving with unsaved changes, and the cursor on the first row with an error after a failed Save.
 (function () {
   "use strict";
-  var COLUMNS = ["v", "x", "l", "r"]; // value, text, label, reason: the editable columns in screen order
+  // The editable columns in screen order, by the first letter of their input names. Input grid: value, text, label,
+  // reason. A page can give its own (data-columns), such as the scope 3 grid (step 34). One grid per page.
+  var gridForm = document.querySelector("form[data-paste]");
+  var COLUMNS = (gridForm && gridForm.dataset.columns ? gridForm.dataset.columns : "v,x,l,r").split(",");
 
   function controlsOf(row) {
     var found = {};
