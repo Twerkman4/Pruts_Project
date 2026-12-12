@@ -68,6 +68,8 @@ class SpendCategory(models.Model):
     scope3_number = models.PositiveSmallIntegerField()
     sector_code = models.CharField(max_length=10, help_text="Cornerstone EEIO sector code")
     is_active = models.BooleanField(default=True)
+    # A rest category such as "Other goods": an amount needs a description (step 34, SPEC 6.3)
+    requires_description = models.BooleanField(default=False)
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
     created_at = models.DateTimeField(auto_now_add=True)
 

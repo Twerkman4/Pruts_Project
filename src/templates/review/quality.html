@@ -1,0 +1,40 @@
+{% extends "patterns/workbench.html" %}
+{% block title %}{% t "quality.title" %}{% endblock %}
+{% block breadcrumbs %}<span class="sep">/</span><span>{% t "nav.section.approval" %}</span><span class="sep">/</span><span>{% t "quality.title" %}</span>{% endblock %}
+{% block page_title %}{% t "quality.title" %}{% endblock %}
+{% block commands %}{% include "facts/_xlsx_button.html" with theme="" %}{% endblock %}
+{% block page_help %}<p class="help">{% t "quality.help" %}</p>{% endblock %}
+{% block work %}
+{% if not data_request %}
+  <div class="panel">{% t "entity.no_data_request" %}</div>
+{% else %}
+<section class="panel">
+<h2>{% t "quality.answers_title" %}</h2>
+<table>
+  <thead><tr><th>{% t "home.col.entity" %}</th><th>{% t "entity.col.theme" %}</th><th>{% t "quality.col.answers" %}</th>
+    {% for l in labels %}<th>{% t "answer.label."|add:l %}</th>{% endfor %}</tr></thead>
+  {% for row in rows %}
+  <tr class="subtotal"><td><strong>{{ row.entity.name }}</strong></td><td>{% t "quality.all_themes" %}</td><td class="num">{{ row.all.total }}</td>
+    {% for l in labels %}{% with c=row.all|get_item:l %}<td class="num">{% include "review/_share.html" %}</td>{% endwith %}{% endfor %}</tr>
+  {% for theme, counts in row.themes %}
+  <tr><td></td><td>{% t "grid.topic."|add:theme %}</td><td class="num">{{ counts.total }}</td>
+    {% for l in labels %}{% with c=counts|get_item:l %}<td class="num">{% include "review/_share.html" %}</td>{% endwith %}{% endfor %}</tr>
+  {% endfor %}
+  {% endfor %}
+</table>
+</section>
+<section class="panel">
+<h2>{% t "quality.scope3_title" %}</h2>
+{% if not run %}<p>{% t "calc.no_run" %}</p>{% else %}
+<p class="helptext">{% t "quality.scope3_help" number=run.id %}</p>
+<table>
+  <thead><tr><th>{% t "home.col.entity" %}</th><th>{% t "quality.col.scope3_total" %}</th><th>{% t "quality.col.spend_based" %}</th></tr></thead>
+  {% for row in rows %}
+  <tr><td>{{ row.entity.name }}</td><td class="num">{% if row.scope3.total_kg %}{{ row.scope3.total_kg|num:0 }}{% else %}–{% endif %}</td>
+    <td class="num">{% if row.scope3.share is None %}–{% else %}{{ row.scope3.share|num:1 }} %{% endif %}</td></tr>
+  {% endfor %}
+</table>
+{% endif %}
+</section>
+{% endif %}
+{% endblock %}

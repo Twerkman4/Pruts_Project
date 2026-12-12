@@ -46,7 +46,8 @@
     <td>{{ row.sc.name }}</td>
     <td>{{ row.sc.scope3_number }}</td>
     <td>{{ row.sc.sector_code }} {{ row.sector.name }}{% if row.sector.description %}<br><span class="helptext">{{ row.sector.description|truncatewords:30 }}</span>{% endif %}</td>
-    <td>{% if row.sc.is_active %}<span class="badge ok">{% t "scope3.active" %}</span>{% else %}<span class="badge">{% t "scope3.inactive" %}</span>{% endif %}</td>
+    <td>{% if row.sc.is_active %}<span class="badge ok">{% t "scope3.active" %}</span>{% else %}<span class="badge">{% t "scope3.inactive" %}</span>{% endif %}
+      {% if row.sc.requires_description %}<br><span class="helptext">{% t "scope3.requires_description" %}</span>{% endif %}</td>
     {% if can_manage %}<td>
       <form method="post" action="{% url 'scope3:spend_category_rename' row.sc.id %}">{% csrf_token %}
         {% with form=row.rename_form %}{% include "form_fields.html" %}{% endwith %}
@@ -54,6 +55,9 @@
       </form>
       <form method="post" action="{% url 'scope3:spend_category_toggle' row.sc.id %}">{% csrf_token %}
         <button type="submit">{% if row.sc.is_active %}{% t "scope3.turn_off" %}{% else %}{% t "scope3.turn_on" %}{% endif %}</button>
+      </form>
+      <form method="post" action="{% url 'scope3:spend_category_description' row.sc.id %}">{% csrf_token %}
+        <button type="submit" class="secondary">{% if row.sc.requires_description %}{% t "scope3.description_off" %}{% else %}{% t "scope3.description_on" %}{% endif %}</button>
       </form>
     </td>{% endif %}
   </tr>
@@ -69,11 +73,12 @@
 
 <h2>{% t "scope3.progress_title" %}</h2>
 <table>
-  <thead><tr><th>{% t "home.col.entity" %}</th><th>{% t "scope3.col.lines" %}</th><th>{% t "entity.col.status" %}</th></tr></thead>
+  <thead><tr><th>{% t "home.col.entity" %}</th><th>{% t "scope3.col.lines" %}</th><th>{% t "scope3.col.other" %}</th><th>{% t "entity.col.status" %}</th></tr></thead>
   {% for row in progress %}
   <tr><td><a href="{% url 'scope3:entity' row.entity.id %}">{{ row.entity.name }}</a></td><td>{{ row.lines }}</td>
+    <td>{% for o in row.other %}<div>{{ o.other|num:2 }} {{ o.currency }} ({% t "scope3.other_share" share=o.share|num:1 %})</div>{% empty %}–{% endfor %}</td>
     <td>{% if row.submitted %}<span class="badge locked">{% t "entity.status_submitted" %}</span>{% else %}<span class="badge">{% t "entity.status_in_progress" %}</span>{% endif %}</td></tr>
-  {% empty %}<tr><td colspan="3">{% t "home.no_entities" %}</td></tr>{% endfor %}
+  {% empty %}<tr><td colspan="4">{% t "home.no_entities" %}</td></tr>{% endfor %}
 </table>
 {% endif %}
 {% endblock %}

@@ -2,7 +2,7 @@
 {% block title %}{% t "datarequest.title" %}{% endblock %}
 {% block breadcrumbs %}<span class="sep">/</span><span>{% t "nav.section.e1" %}</span><span class="sep">/</span><span>{% t "datarequest.title" %}</span>{% endblock %}
 {% block page_title %}{% t "datarequest.title" %}{% endblock %}
-{% block commands %}{% if data_request and needs_update and can_manage %}<form method="post" action="{% url 'datarequests:update' group.id %}">{% csrf_token %}<button type="submit">{% t "datarequest.update" %}</button></form>{% endif %}{% endblock %}
+{% block commands %}{% include "facts/_xlsx_button.html" with theme="" %}{% if data_request and needs_update and can_manage %}<form method="post" action="{% url 'datarequests:update' group.id %}">{% csrf_token %}<button type="submit">{% t "datarequest.update" %}</button></form>{% endif %}{% endblock %}
 {% block page_help %}<p class="help">{% t "datarequest.help" %}</p>{% endblock %}
 {% block work %}
 {% if not period %}
@@ -31,14 +31,27 @@
 
 <section class="panel">
 <h2>{% t "datarequest.progress_title" %}</h2>
-<table>
-  <thead><tr><th>{% t "home.col.entity" %}</th><th>{% t "datarequest.col.done" %}</th><th>{% t "datarequest.col.evidence_missing" %}</th><th>{% t "entity.col.status" %}</th></tr></thead>
+<p>{% t "entity.deadline" %} <strong>{{ data_request.deadline|date:"j M Y" }}</strong> · {% t deadline.key days=deadline.days %}</p>
+{% if units %}
+<form method="get" class="inline-form">
+  <label>{% t "datarequest.filter_unit" %} <select name="unit">
+    <option value="">{% t "datarequest.filter_all" %}</option>
+    {% for u in units %}<option value="{{ u.id }}"{% if unit_id == u.id|stringformat:"d" %} selected{% endif %}>{{ u.name }}</option>{% endfor %}
+  </select></label>
+  <button type="submit" class="secondary">{% t "datarequest.filter_apply" %}</button>
+</form>
+{% endif %}
+<table class="matrix">
+  <thead><tr><th>{% t "home.col.entity" %}</th><th>{% t "entity.col.status" %}</th>
+    {% for theme in themes %}<th>{% t "grid.topic."|add:theme %}</th>{% endfor %}
+    <th>{% t "entity.scope3_title" %}</th><th>{% t "datarequest.col.evidence_missing" %}</th></tr></thead>
   {% for row in progress %}
   <tr>
     <td><a href="{% url 'submissions:entity_detail' row.entity.id %}">{{ row.entity.name }}</a></td>
-    <td class="num">{{ row.done }} / {{ row.total }}</td>
-    <td class="num">{{ row.evidence_missing }}</td>
     <td>{% include "status_badge.html" with status=row.lifecycle %}</td>
+    {% for theme, p in row.columns %}<td>{% if not p %}–{% else %}<a href="{% url 'datarequests:topic' row.entity.id theme %}">{% if p.submitted %}{% include "status_badge.html" with status="submitted" %}{% elif p.complete %}<span class="badge ok">{% t "entity.q_done" %}</span>{% else %}<span class="badge">{% t "grid.open_count" count=p.open %}</span>{% endif %}</a>{% endif %}</td>{% endfor %}
+    <td>{% if row.scope3 %}<a href="{% url 'scope3:entity' row.entity.id %}">{% if row.scope3_submitted %}{% include "status_badge.html" with status="submitted" %}{% else %}{% include "status_badge.html" with status="draft" %}{% endif %}</a>{% else %}–{% endif %}</td>
+    <td class="num">{{ row.evidence_missing }}</td>
   </tr>
   {% empty %}<tr><td colspan="4">{% t "home.no_entities" %}</td></tr>{% endfor %}
 </table>

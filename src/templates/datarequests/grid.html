@@ -15,12 +15,14 @@
 {% endblock %}
 {% block page_help %}<p class="help">{{ entity.name }} · {% t "grid.help" %}</p>{% endblock %}
 {% block work %}
-<form method="post" id="grid" data-paste data-paste-done="{% t 'grid.paste.done' %}" data-paste-skipped="{% t 'grid.paste.skipped' %}" data-paste-unknown="{% t 'grid.paste.unknown' %}">{% csrf_token %}
+<form method="post" id="grid" data-paste data-unsaved="{% t 'grid.unsaved' %}" data-paste-done="{% t 'grid.paste.done' %}" data-paste-skipped="{% t 'grid.paste.skipped' %}" data-paste-unknown="{% t 'grid.paste.unknown' %}">{% csrf_token %}
 {% if can_edit %}<p class="helptext">{% t "grid.paste.help" %}</p>{% endif %}
 <p class="paste-message" role="status" hidden></p>
+{% if error_count %}<p class="grid-error-summary" role="alert"><span class="badge warn">{% t "grid.error_summary" count=error_count %}</span></p>{% endif %}
+<p class="grid-filter"><label><input type="checkbox" data-only-open> {% t "grid.only_open" %}</label></p>
 {% for section in sections %}
 <section class="panel">
-  <h2>{% t "grid.topic."|add:section.topic %}{% if not section.editable and can_edit %} <span class="badge locked">{% t "grid.section_locked" %}</span>{% endif %}</h2>
+  <h2>{% t "grid.topic."|add:section.topic %}{% if section.rows %} <span class="badge{% if section.open_count %} warn{% else %} ok{% endif %}">{% t "grid.open_count" count=section.open_count %}</span>{% endif %}{% if not section.editable and can_edit %} <span class="badge locked">{% t "grid.section_locked" %}</span>{% endif %}</h2>
   {% if section.sites_status %}
   <p>{% t "q.P1.title" %}: <a href="{% url 'datarequests:question' entity.id section.sites_status.requested_question.id %}">{% t "entity.sites_link" count=section.sites_status.sites_count %}</a></p>
   {% endif %}
@@ -35,8 +37,9 @@
     </tr></thead>
     <tbody>
     {% for row in section.rows %}
-    <tr{% if row.error %} class="error"{% endif %}>
-      <td>{% t "q."|add:row.question.key|add:".title" %}{% if row.kind %}<br><span class="helptext">{{ row.kind|kind_label }}</span>{% endif %}
+    <tr data-row{% if row.is_open %} data-open{% endif %}{% if row.error %} class="error"{% endif %}>
+      <td><button type="button" class="help-toggle secondary" aria-expanded="false" aria-controls="help-{{ row.key }}" title="{% t 'grid.help_button_title' %}">{% t "grid.help_button" %}</button>
+        {% t "q."|add:row.question.key|add:".title" %}{% if row.kind %}<br><span class="helptext">{{ row.kind|kind_label }}</span>{% endif %}
         {% if row.error %}<br><span class="badge warn">{% t row.error %}</span>{% endif %}</td>
       <td>{% if row.site %}{{ row.site.name }}{% else %}{% t "entity.whole_entity" %}{% endif %}</td>
       <td>
@@ -52,7 +55,7 @@
         {% if row.question.evidence_required and row.answer and row.label != "not_applicable" %}
           {% if row.evidence_missing %}<span class="badge warn">{% t "entity.q_evidence_missing" %}</span>{% else %}<span class="badge ok">{% t "entity.q_done" %}</span>{% endif %}
         {% endif %}
-        <a href="{% if row.site %}{% url 'datarequests:question_site' entity.id row.requested_question.id row.site.id %}{% else %}{% url 'datarequests:question' entity.id row.requested_question.id %}{% endif %}">{% t "grid.details" %}</a>
+        {% if row.evidence %}<span class="helptext">{% t "grid.files" count=row.evidence|length %}</span>{% endif %}
       </td>
       {% if preview %}<td class="preview">
         {% for p in row.preview %}
@@ -61,6 +64,7 @@
         {% empty %}–{% endfor %}
       </td>{% endif %}
     </tr>
+    <tr class="help-row" id="help-{{ row.key }}" hidden><td colspan="{% if preview %}8{% else %}7{% endif %}">{% include "datarequests/_grid_help.html" %}</td></tr>
     {% endfor %}
     </tbody>
   </table>
@@ -89,5 +93,8 @@
   {% endif %}
 </div>
 </form>
+{% for section in sections %}{% if section.editable %}{% for row in section.rows %}{% if row.answer and row.label != "not_applicable" %}
+<form method="post" id="ev-{{ row.key }}" action="{% url 'datarequests:evidence_add' row.answer.id %}" enctype="multipart/form-data" hidden>{% csrf_token %}<input type="hidden" name="next" value="{{ request.path }}#help-{{ row.key }}"></form>
+{% endif %}{% endfor %}{% endif %}{% endfor %}
 {% endblock %}
 {% block scripts %}{% load static %}<script src="{% static 'core/grid.js' %}" defer></script>{% endblock %}

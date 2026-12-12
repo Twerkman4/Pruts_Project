@@ -4,15 +4,15 @@ Workbench pattern: the step bar of the reporting process, then the work area. Bl
 commands, page_help, work.
 {% endcomment %}
 {% block above_content %}
-  {% if layout_steps_factory %}
+  {% with steps=layout_steps_factory %}{% if steps %}
   <ol class="steps" aria-label="{% t 'layout.steps' %}">
-    {% for step in layout_steps_factory %}
+    {% for step in steps %}
     <li class="{% if step.done %}done{% endif %}{% if step.current %} current{% endif %}">
-      <a href="{{ step.url }}"{% if step.current %} aria-current="step"{% endif %}><span class="num">{{ step.number }}</span><span class="label">{% if step.short %}{% t step.short %}{% else %}{% t step.label %}{% endif %}</span></a>
+      <a href="{{ step.url }}"{% if step.current %} aria-current="step"{% endif %}><span class="num">{{ step.number }}</span><span class="text"><span class="label">{% t step.label %}</span>{% if step.status %}<span class="status">{{ step.status }}</span>{% endif %}</span></a>
     </li>
     {% endfor %}
   </ol>
-  {% endif %}
+  {% endif %}{% endwith %}
   <div class="pagehead"><h1>{% block page_title %}{% endblock %}</h1></div>
 {% endblock %}
 {% block commandbar %}<div class="commandbar">{% block commands %}{% endblock %}</div>{% endblock %}

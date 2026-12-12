@@ -12,9 +12,9 @@ from datarequests.services import request_for
 from factors.models import EeioSector
 from tenancy.models import Entity, ReportingGroup
 
-from . import services
+from . import grid, services
 from .forms import CategoryStatusForm, RenameForm, SpendCategoryForm, SpendLineForm, SubmitForm
-from .models import NUMBERS, Scope3Submission, SpendCategory, SpendLine, SubmissionStatus
+from .models import NUMBERS, LineLabel, Scope3Submission, SpendCategory, SpendLine, SubmissionStatus
 
 
 def _group_url(group):
@@ -49,10 +49,11 @@ def overview(request, group_id):
         submitted = set(
             Scope3Submission.objects.filter(period=period, status=SubmissionStatus.SUBMITTED).values_list("entity_id", flat=True)
         )
-        progress = [
-            {"entity": e, "lines": SpendLine.objects.filter(entity=e, period=period).count(), "submitted": e.id in submitted}
-            for e in group.entities.filter(is_active=True).order_by("name")
-        ]
+        progress = []
+        for e in group.entities.filter(is_active=True).order_by("name"):
+            lines = list(SpendLine.objects.filter(entity=e, period=period).select_related("spend_category"))
+            progress.append({"entity": e, "lines": len(lines), "submitted": e.id in submitted,
+                             "other": [s for s in services.other_shares(lines) if s["other"]]})
         context.update(
             {
                 "categories": rows,
@@ -141,9 +142,19 @@ def spend_category_toggle(request, sc_id):
     return _group_url(sc.group)
 
 
+@require_POST
+def spend_category_description(request, sc_id):
+    sc = get_object_or_404(SpendCategory.objects.select_related("group"), pk=sc_id)
+    require(request.user, Action.MANAGE_SCOPE3, sc.group)
+    services.set_requires_description(request.user, sc, not sc.requires_description)
+    messages.success(request, t("scope3.spend_category_saved"))
+    return _group_url(sc.group)
+
+
 # Entity --------------------------------------------------------------------------------------------
 
 def entity(request, entity_id):
+    """The scope 3 amounts of one entity in one grid (step 34). POST saves the grid, all or nothing."""
     entity = get_object_or_404(Entity.objects.select_related("group"), pk=entity_id)
     require(request.user, Action.VIEW_ENTITY_DATA, entity)
     period = current_period(entity.group)
@@ -151,35 +162,36 @@ def entity(request, entity_id):
     context = {"entity": entity, "period": period}
     if period:
         can_edit = bool(decide(user, Action.EDIT_SCOPE3, entity, period))
-        edit_line = None
-        if can_edit and request.GET.get("edit"):
-            edit_line = get_object_or_404(SpendLine, pk=request.GET["edit"], entity=entity, period=period)
-        if edit_line:
-            initial = {
-                "spend_category": edit_line.spend_category_id, "amount": edit_line.amount, "currency": edit_line.currency,
-                "supplier_country": edit_line.supplier_country, "description": edit_line.description,
-                "label": edit_line.label, "reason": edit_line.reason,
-            }
-        else:
-            initial = {"currency": entity.local_currency, "supplier_country": services.default_country(entity)}
-        rows = list(services.lines(entity, period))
+        groups = grid.build(entity, period)
+        if request.method == "POST":
+            require(user, Action.EDIT_SCOPE3, entity, period)
+            try:
+                changed = grid.save(user, entity, period, groups, request.POST)
+                if changed:
+                    messages.success(request, t("scope3.grid_saved", count=changed))
+                return _entity_url(entity)
+            except grid.GridError:
+                messages.error(request, t("grid.error.not_saved"))
         from review.services import open_counts
 
         counts = open_counts(entity, period)
-        for line in rows:
-            line.open_comments = counts.get(("spend_line", line.id), 0)
-            line.review_target = f"spend_line:{line.id}"
+        for g in groups:
+            for row in g.rows:
+                if row.line:
+                    row.open_comments = counts.get(("spend_line", row.line.id), 0)
+                    row.review_target = f"spend_line:{row.line.id}"
+        lines = list(services.lines(entity, period))
         totals = {}
-        for line in rows:
+        for line in lines:
             totals[line.currency] = totals.get(line.currency, 0) + line.amount
         context.update(
             {
                 "has_data_request": request_for(period) is not None,
                 "submission": services.get_submission(entity, period),
-                "lines": rows,
+                "groups": groups,
+                "error_count": sum(1 for g in groups for r in g.rows if r.error),
+                "labels": LineLabel.values,
                 "totals": sorted(totals.items()),
-                "edit_line": edit_line,
-                "line_form": SpendLineForm(group=entity.group, initial=initial) if can_edit else None,
                 "can_edit": can_edit,
                 "can_comment": bool(decide(user, Action.COMMENT, entity, period)),
                 "can_submit": bool(decide(user, Action.SUBMIT_SCOPE3, entity, period)),

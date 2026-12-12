@@ -1,0 +1,24 @@
+<div class="grid-help">
+  <div class="grid-help-texts">
+    <p class="panel-title">{% t "question.what" %}</p><p>{% t "q."|add:row.question.key|add:".what" %}</p>
+    <p class="panel-title">{% t "question.why" %}</p><p>{% t "q."|add:row.question.key|add:".why" %}</p>
+    <p class="panel-title">{% t "question.where" %}</p><p>{% t "q."|add:row.question.key|add:".where" %}</p>
+    <p class="panel-title">{% t "question.example" %}</p><p>{% t "q."|add:row.question.key|add:".example" %}</p>
+  </div>
+  <div class="grid-help-evidence">
+    <p class="panel-title">{% t "answer.col.evidence" %}</p>
+    {% if row.question.evidence_required %}<p class="helptext">{% t "question.evidence_required" %}</p>{% endif %}
+    {% for f in row.evidence %}<div>{{ f.original_name }} <span class="helptext">{{ f.uploaded_at|date:"j M Y" }}</span></div>
+    {% empty %}<p>{% t "grid.help_panel.no_evidence" %}</p>{% endfor %}
+    {% if section.editable and row.answer and row.label != "not_applicable" %}
+      <p class="evidence-upload">
+        <input type="file" name="file" form="ev-{{ row.key }}" aria-label="{% t 'answer.evidence_add' %}">
+        <button type="submit" form="ev-{{ row.key }}" class="secondary">{% t "answer.evidence_add" %}</button>
+        <span class="helptext evidence-dirty" hidden>{% t "grid.help_panel.save_first" %}</span>
+      </p>
+    {% elif section.editable and not row.answer %}
+      <p class="helptext">{% t "grid.help_panel.answer_first" %}</p>
+    {% endif %}
+    <p><a href="{% if row.site %}{% url 'datarequests:question_site' entity.id row.requested_question.id row.site.id %}{% else %}{% url 'datarequests:question' entity.id row.requested_question.id %}{% endif %}">{% t "grid.details" %}</a></p>
+  </div>
+</div>
