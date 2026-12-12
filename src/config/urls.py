@@ -14,6 +14,7 @@ urlpatterns = [
     path("disclosures/", include("disclosures.urls")),  # group disclosures per topic (E1 to E5)
     path("esrs/", include("esrs.urls")),
     path("facts/", include("facts.urls")),
+    path("administration/", include("administration.urls")),
 ]
 
 handler403 = "core.views.permission_denied"

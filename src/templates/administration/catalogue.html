@@ -1,0 +1,15 @@
+{% extends "patterns/list.html" %}
+{% block title %}{% t "admin.link.catalogue" %}{% endblock %}
+{% block breadcrumbs %}<span class="sep">/</span><a href="{% url 'administration:home' group.id %}">{% t "nav.section.admin" %}</a><span class="sep">/</span><span>{% t "admin.link.catalogue" %}</span>{% endblock %}
+{% block page_title %}{% t "admin.link.catalogue" %}{% endblock %}
+{% block page_help %}<p class="help">{% t "catalogue.help" %}</p>{% endblock %}
+{% block list %}
+<table>
+  <thead><tr><th>{% t "catalogue.col.version" %}</th><th>{% t "catalogue.col.name" %}</th><th>{% t "catalogue.col.esrs" %}</th><th>{% t "catalogue.col.status" %}</th><th>{% t "catalogue.col.released" %}</th><th class="num">{% t "catalogue.col.questions" %}</th></tr></thead>
+  <tbody>
+  {% for c in catalogues %}<tr><td><a href="{% url 'administration:catalogue_version' group.id c.version %}">{{ c.version }}</a></td><td>{{ c.name }}</td><td>{{ c.esrs_version }}</td>
+    <td>{% t "catalogue.status."|add:c.status %}</td><td>{{ c.released_at|date:"j M Y" }}</td><td class="num">{{ c.count }}</td></tr>
+  {% empty %}<tr><td colspan="6">{% t "catalogue.none" %}</td></tr>{% endfor %}
+  </tbody>
+</table>
+{% endblock %}

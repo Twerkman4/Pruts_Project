@@ -139,6 +139,18 @@ def layout(request):
         return context
     context["layout_period"] = current_period(group)
     context["layout_periods"] = list(selectable_periods(group))
+    from administration.structure import blocks_for, in_area, may_open
+
+    if may_open(user, group):
+        context["layout_admin_url"] = reverse("administration:home", args=[group.id])
+        if in_area(group, path):  # the administration area has its own menu (SPEC 8, step 40)
+            context["layout_in_admin"] = True
+            home = _link("admin.title", context["layout_admin_url"], path)
+            home["active"] = path == home["url"]
+            nav.append({"section": None, "links": [home]})
+            for block, links in blocks_for(user, group):
+                nav.append({"section": f"admin.block.{block}", "links": [_link(link.label, link.url, path) for link in links]})
+            return context
     if decide(user, Action.VIEW_DMA, group):
         links = {key: _link(label, url, path) for key, label, url in _menu_steps(group)}
         links["scope3"]["sub"] = True  # scope 3 amounts are part of the GHG emissions (E1-8)
@@ -206,18 +218,8 @@ def layout(request):
                 if any(t == "G1" for t, _ in grids):
                     links.append(_link("nav.entity_conduct", reverse("calculations:conduct_entity", args=[e.id]), path, sub=True))
         nav.append({"section": "nav.section.entities", "links": links, "toggle": has_group_role, "showing": user.show_entities})
-    admin_links = []
-    if decide(user, Action.MANAGE_USERS, group):
-        admin_links += [
-            _link("nav.entities", reverse("tenancy:entity_list", args=[group.id]), path),
-            _link("nav.structure", reverse("tenancy:structure", args=[group.id]), path),
-            _link("nav.users", reverse("tenancy:user_list", args=[group.id]), path),
-            _link("nav.periods", reverse("tenancy:period_list", args=[group.id]), path),
-        ]
-    if decide(user, Action.VIEW_AUDIT_LOG, group):
-        admin_links.append(_link("nav.audit_log", reverse("audit:audit_log", args=[group.id]), path))
-    if admin_links:
-        nav.append({"section": "nav.section.admin", "links": admin_links})
+    if "layout_admin_url" in context:  # one link to the administration area (SPEC 8, step 40)
+        nav.append({"section": "nav.section.admin", "links": [_link("nav.admin_area", context["layout_admin_url"], path)]})
     return context
 
 

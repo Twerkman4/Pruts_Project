@@ -82,7 +82,11 @@ def test_dynamic_prefixes_cover_all_choices():
         assert f"scope3.category.{number}" in TEXTS and f"scope3.method.{method_for(number)}" in TEXTS
     for item in json.loads((SRC / "scope3" / "proposed_spend_categories.json").read_text(encoding="utf-8"))["categories"]:
         assert f"scope3.proposal.{item['key']}" in TEXTS
-    for prefix, choices in []:
+    from datarequests.models import CatalogueStatus
+    from tenancy.models import ConsolidationApproach
+
+    for prefix, choices in [("consolidation_approach.", ConsolidationApproach), ("catalogue.status.", CatalogueStatus),
+                            ("roles.may.", Role)]:
         for value in choices.values:
             assert f"{prefix}{value}" in TEXTS
 
@@ -93,13 +97,13 @@ def test_form_labels_exist(fx):
     from datarequests.forms import AnswerForm, EvidenceForm as AnswerEvidenceForm, SiteForm, StartRequestForm
     from datarequests.services import current_catalogue
     from materiality.forms import EntitySpecificTopicForm, EvidenceForm, IROForm, ItemForm, ThresholdForm
-    from tenancy.forms import EntityForm, PeriodForm, PeriodStatusForm, UserCreateForm
+    from tenancy.forms import EntityForm, GroupSettingsForm, PeriodForm, PeriodStatusForm, UserCreateForm
     from review.forms import CommentForm, ReplyForm
     from scope3.forms import CategoryStatusForm, RenameForm, SpendCategoryForm, SpendLineForm, SubmitForm
 
     # Only the current catalogue: data requests on older catalogues move to it (step 21).
     answer_forms = [AnswerForm(question=q) for q in current_catalogue().questions.exclude(answer_type="sites")]
-    for form in answer_forms + [SiteForm(), StartRequestForm(), AnswerEvidenceForm()] + [CodeForm(), LoginForm(), ReasonForm(), EntityForm(), PeriodForm(), PeriodStatusForm(), UserCreateForm(),
+    for form in answer_forms + [SiteForm(), StartRequestForm(), AnswerEvidenceForm()] + [CodeForm(), LoginForm(), ReasonForm(), EntityForm(), PeriodForm(), PeriodStatusForm(), UserCreateForm(), GroupSettingsForm(),
                  EntitySpecificTopicForm(), EvidenceForm(), IROForm(), ItemForm(), ThresholdForm(),
                  CategoryStatusForm(number=1), RenameForm(), SpendCategoryForm(), SubmitForm(),
                  SpendLineForm(group=fx.groups["northwind"]), CommentForm(targets=[("entity", "x")]), ReplyForm()]:

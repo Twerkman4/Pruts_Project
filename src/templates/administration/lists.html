@@ -1,0 +1,13 @@
+{% extends "patterns/list.html" %}
+{% block title %}{% t "admin.link.lists" %}{% endblock %}
+{% block breadcrumbs %}<span class="sep">/</span><a href="{% url 'administration:home' group.id %}">{% t "nav.section.admin" %}</a><span class="sep">/</span><span>{% t "admin.link.lists" %}</span>{% endblock %}
+{% block page_title %}{% t "admin.link.lists" %}{% endblock %}
+{% block page_help %}<p class="help">{% t "lists.help" %}</p>{% endblock %}
+{% block list %}
+<table>
+  <thead><tr><th>{% t "lists.col.list" %}</th><th>{% t "lists.col.topic" %}</th><th>{% t "lists.col.where" %}</th></tr></thead>
+  <tbody>
+  {% for item in lists %}<tr><td><a href="{{ item.url }}">{% t "lists."|add:item.key %}</a></td><td>{{ item.topic }}</td><td>{% t "lists."|add:item.key|add:".where" %}</td></tr>{% endfor %}
+  </tbody>
+</table>
+{% endblock %}

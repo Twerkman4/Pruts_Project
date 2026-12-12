@@ -1,0 +1,13 @@
+{% extends "patterns/list.html" %}
+{% block title %}{% t "admin.link.catalogue" %}{% endblock %}
+{% block breadcrumbs %}<span class="sep">/</span><a href="{% url 'administration:home' group.id %}">{% t "nav.section.admin" %}</a><span class="sep">/</span><a href="{% url 'administration:catalogue' group.id %}">{% t "admin.link.catalogue" %}</a><span class="sep">/</span><span>{{ catalogue.version }}</span>{% endblock %}
+{% block page_title %}{% t "admin.link.catalogue" %}: {{ catalogue.version }}{% endblock %}
+{% block page_help %}<p class="help">{% t "catalogue.version_help" %}</p>{% endblock %}
+{% block list %}
+<table>
+  <thead><tr><th>{% t "catalogue.col.key" %}</th><th>{% t "catalogue.col.question" %}</th><th>{% t "catalogue.col.level" %}</th><th>{% t "catalogue.col.unit" %}</th><th>{% t "catalogue.col.references" %}</th></tr></thead>
+  <tbody>
+  {% for q in questions %}<tr><td><code>{{ q.key }}</code></td><td>{% t "q."|add:q.key|add:".title" %}</td><td>{{ q.level }}</td><td>{{ q.unit }}</td><td>{{ q.esrs_references|join:", " }}</td></tr>{% endfor %}
+  </tbody>
+</table>
+{% endblock %}

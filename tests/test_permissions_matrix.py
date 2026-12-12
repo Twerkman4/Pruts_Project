@@ -29,6 +29,7 @@ GROUP = {
     Action.MANAGE_USERS: {"admin"},
     Action.MANAGE_PERIODS: {"admin"},
     Action.VIEW_AUDIT_LOG: {"admin", "auditor"},
+    Action.MANAGE_GROUP_SETTINGS: {"admin"},  # until a period is approved (step 40)
 }
 
 

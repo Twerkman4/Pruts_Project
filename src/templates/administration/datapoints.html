@@ -1,0 +1,21 @@
+{% extends "patterns/list.html" %}
+{% block title %}{% t "admin.link.datapoints" %}{% endblock %}
+{% block breadcrumbs %}<span class="sep">/</span><a href="{% url 'administration:home' group.id %}">{% t "nav.section.admin" %}</a><span class="sep">/</span><span>{% t "admin.link.datapoints" %}</span>{% endblock %}
+{% block page_title %}{% t "admin.link.datapoints" %}: {{ topic.standard }} {{ topic.title }}{% endblock %}
+{% block page_help %}<p class="help">{% t "datapoints.help" %}</p>
+<p class="helptext">{% t "datapoints.source" %} {{ source }} · {{ esrs_version }} · <code>{{ sha256|slice:":12" }}</code></p>{% endblock %}
+{% block filters %}
+<form method="get" class="inline-form">
+  <label for="topic">{% t "datapoints.topic" %}</label>
+  <select id="topic" name="topic">{% for x in topics %}<option value="{{ x.code }}"{% if x.code == topic.code %} selected{% endif %}>{{ x.standard }} {{ x.title }}</option>{% endfor %}</select>
+  <button type="submit" class="secondary">{% t "account.number_format_apply" %}</button>
+</form>
+{% endblock %}
+{% block list %}
+<table>
+  <thead><tr><th>{% t "datapoints.col.id" %}</th><th>{% t "datapoints.col.dr" %}</th><th>{% t "datapoints.col.paragraph" %}</th><th>{% t "datapoints.col.name" %}</th><th>{% t "datapoints.col.type" %}</th></tr></thead>
+  <tbody>
+  {% for d in rows %}<tr><td><code>{{ d.id }}</code></td><td>{{ d.dr }}</td><td>{{ d.paragraph }}</td><td>{{ d.name }}</td><td>{{ d.data_type }}</td></tr>{% endfor %}
+  </tbody>
+</table>
+{% endblock %}

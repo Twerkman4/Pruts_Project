@@ -1,0 +1,14 @@
+{% extends "patterns/list.html" %}
+{% block title %}{% t "admin.link.roles" %}{% endblock %}
+{% block breadcrumbs %}<span class="sep">/</span><a href="{% url 'administration:home' group.id %}">{% t "nav.section.admin" %}</a><span class="sep">/</span><span>{% t "admin.link.roles" %}</span>{% endblock %}
+{% block page_title %}{% t "admin.link.roles" %}{% endblock %}
+{% block commands %}<a class="button secondary" href="{% url 'tenancy:user_list' group.id %}">{% t "admin.link.users" %}</a>{% endblock %}
+{% block page_help %}<p class="help">{% t "roles.help" %}</p>{% endblock %}
+{% block list %}
+<table>
+  <thead><tr><th>{% t "roles.col.role" %}</th><th>{% t "roles.col.level" %}</th><th>{% t "roles.col.may" %}</th></tr></thead>
+  <tbody>
+  {% for row in rows %}<tr><td>{% t "role."|add:row.role %}</td><td>{% t "roles.level."|add:row.level %}</td><td>{% t "roles.may."|add:row.role %}</td></tr>{% endfor %}
+  </tbody>
+</table>
+{% endblock %}
