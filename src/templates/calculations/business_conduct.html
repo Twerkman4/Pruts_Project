@@ -2,7 +2,7 @@
 {% block title %}{% t "conduct.title" %}{% endblock %}
 {% block breadcrumbs %}<span class="sep">/</span>{% if entity %}<span>{% t "nav.section.entities" %}</span><span class="sep">/</span><a href="{% url 'submissions:entity_detail' entity.id %}">{{ entity.name }}</a>{% else %}<span>{% t "grid.topic.G1" %}</span>{% endif %}<span class="sep">/</span><span>{% t "conduct.title" %}</span>{% endblock %}
 {% block page_title %}{% t "conduct.title" %}{% endblock %}
-{% block commands %}{% if entity %}<a class="button secondary" href="{% url 'submissions:entity_detail' entity.id %}">{% t "nav.back" %}</a>{% endif %}{% endblock %}
+{% block commands %}{% include "facts/_xlsx_button.html" with theme="G1" %}{% if entity %}<a class="button secondary" href="{% url 'submissions:entity_detail' entity.id %}">{% t "nav.back" %}</a>{% endif %}{% endblock %}
 {% block page_help %}<p class="help">{% t "conduct.help" %}</p>{% endblock %}
 {% block work %}
 {% if not data_request %}

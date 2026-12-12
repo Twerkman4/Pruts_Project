@@ -1,0 +1,34 @@
+<table>
+  <thead><tr><th>{% t "entity.col.question" %}</th><th>{% t "entity.col.where" %}</th><th>{% t "entity.col.status" %}</th><th>{% t "responsible.col" %}</th></tr></thead>
+  {% for s in rows %}
+    {% if s.question.answer_type == answer_type_sites %}
+    <tr>
+      <td>{% t "q."|add:s.question.key|add:".title" %}</td>
+      <td><a href="{% url 'datarequests:question' entity.id s.requested_question.id %}">{% t "entity.sites_link" count=s.sites_count %}</a></td>
+      <td>{% if s.complete %}<span class="badge ok">{% t "entity.q_done" %}</span>{% else %}<span class="badge">{% t "entity.q_open" %}</span>{% endif %}</td>
+      <td>{% include "submissions/_responsible.html" %}</td>
+    </tr>
+    {% elif s.question.level == level_site %}
+      {% if s.blocked %}
+      <tr><td>{% t "q."|add:s.question.key|add:".title" %}</td><td>{% t "entity.add_site_first" %}</td><td><span class="badge">{% t "entity.q_open" %}</span></td><td>{% include "submissions/_responsible.html" %}</td></tr>
+      {% endif %}
+      {% for slot in s.slots %}
+      <tr>
+        <td>{% t "q."|add:s.question.key|add:".title" %}</td>
+        <td><a href="{% url 'datarequests:question_site' entity.id s.requested_question.id slot.site.id %}">{{ slot.site.name }}</a></td>
+        <td>{% include "datarequests/slot_status.html" %}</td>
+        <td>{% if forloop.first and not s.blocked %}{% include "submissions/_responsible.html" %}{% endif %}</td>
+      </tr>
+      {% endfor %}
+    {% else %}
+      {% for slot in s.slots %}
+      <tr>
+        <td>{% t "q."|add:s.question.key|add:".title" %}</td>
+        <td><a href="{% url 'datarequests:question' entity.id s.requested_question.id %}">{% t "entity.whole_entity" %}</a></td>
+        <td>{% include "datarequests/slot_status.html" %}</td>
+        <td>{% if forloop.first and not s.blocked %}{% include "submissions/_responsible.html" %}{% endif %}</td>
+      </tr>
+      {% endfor %}
+    {% endif %}
+  {% endfor %}
+</table>

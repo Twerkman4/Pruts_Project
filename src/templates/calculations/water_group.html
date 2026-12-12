@@ -2,6 +2,7 @@
 {% block title %}{% t "water.title" %}{% endblock %}
 {% block breadcrumbs %}<span class="sep">/</span><span>{% t "grid.topic.E3" %}</span><span class="sep">/</span><span>{% t "water.title" %}</span>{% endblock %}
 {% block page_title %}{% t "water.title" %}{% endblock %}
+{% block commands %}{% include "facts/_xlsx_button.html" with theme="E3" %}{% endblock %}
 {% block page_help %}<p class="help">{% t "water.help" %}</p>{% endblock %}
 {% block work %}
 {% if not data_request %}

@@ -12,6 +12,7 @@ urlpatterns = [
     path("comment/<int:comment_id>/reply/", views.reply_add, name="reply_add"),
     path("comment/<int:comment_id>/status/<str:status>/", views.comment_status, name="comment_status"),
     path("group/<int:group_id>/", views.group, name="group"),
+    path("group/<int:group_id>/data-quality/", views.quality, name="quality"),
     path("group/<int:group_id>/approve/", views.approve, name="approve"),
     path("group/<int:group_id>/withdraw/", views.withdraw, name="withdraw"),
 ]

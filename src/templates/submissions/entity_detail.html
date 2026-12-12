@@ -10,46 +10,31 @@
 {% else %}
 <div class="detail">
 <div class="main">
-<section class="panel">
-<h2>{% t "entity.questions_title" %}</h2>
 {% if not data_request %}
   <div class="panel">{% t "entity.no_data_request" %}</div>
 {% else %}
-<p class="helptext">{% t "entity.questions_help" %}</p>
-<p>{% t "entity.questions_done" done=done_count total=statuses|length %}</p>
-<table>
-  <thead><tr><th>{% t "entity.col.question" %}</th><th>{% t "entity.col.where" %}</th><th>{% t "entity.col.status" %}</th></tr></thead>
-  {% for s in statuses %}
-    {% if s.question.answer_type == answer_type_sites %}
-    <tr>
-      <td>{% t "q."|add:s.question.key|add:".title" %}</td>
-      <td><a href="{% url 'datarequests:question' entity.id s.requested_question.id %}">{% t "entity.sites_link" count=s.sites_count %}</a></td>
-      <td>{% if s.complete %}<span class="badge ok">{% t "entity.q_done" %}</span>{% else %}<span class="badge">{% t "entity.q_open" %}</span>{% endif %}</td>
-    </tr>
-    {% elif s.question.level == level_site %}
-      {% if s.blocked %}
-      <tr><td>{% t "q."|add:s.question.key|add:".title" %}</td><td>{% t "entity.add_site_first" %}</td><td><span class="badge">{% t "entity.q_open" %}</span></td></tr>
-      {% endif %}
-      {% for slot in s.slots %}
-      <tr>
-        <td>{% t "q."|add:s.question.key|add:".title" %}</td>
-        <td><a href="{% url 'datarequests:question_site' entity.id s.requested_question.id slot.site.id %}">{{ slot.site.name }}</a></td>
-        <td>{% include "datarequests/slot_status.html" %}</td>
-      </tr>
-      {% endfor %}
-    {% else %}
-      {% for slot in s.slots %}
-      <tr>
-        <td>{% t "q."|add:s.question.key|add:".title" %}</td>
-        <td><a href="{% url 'datarequests:question' entity.id s.requested_question.id %}">{% t "entity.whole_entity" %}</a></td>
-        <td>{% include "datarequests/slot_status.html" %}</td>
-      </tr>
-      {% endfor %}
-    {% endif %}
-  {% endfor %}
-</table>
-{% endif %}
+{% if next_step %}
+<section class="panel next-step" id="next-step">
+  <p class="panel-title">{% t "entity.next.title" %}</p>
+  <p class="next-step-text">{% if next_step.theme %}<a href="{% if next_step.key == 'entity.next.submit' %}#theme-{{ next_step.theme }}{% else %}{% url 'datarequests:topic' entity.id next_step.theme %}{% endif %}">{% t next_step.key theme=next_step.theme_name count=next_step.open %}</a>{% elif next_step.key == "entity.next.scope3" %}<a href="{% url 'scope3:entity' entity.id %}">{% t next_step.key %}</a>{% else %}{% t next_step.key %}{% endif %}</p>
+  <p>{% t "entity.deadline" %} <strong>{{ data_request.deadline|date:"j M Y" }}</strong> · {% t deadline.key days=deadline.days %}</p>
 </section>
+{% endif %}
+<p class="helptext">{% t "entity.questions_help" %} {% t "entity.themes_help" %}</p>
+<p><a class="button secondary" href="{% url 'datarequests:question_list' entity.id %}">{% t "questionlist.download" %}</a> <span class="helptext">{% t "questionlist.help" %}</span></p>
+{% if profile %}{% include "submissions/_theme_block.html" with th=None p=profile %}{% endif %}
+{% for th in themes %}{% include "submissions/_theme_block.html" with p=th.progress %}{% endfor %}
+{% if scope3_needed %}
+<section class="panel theme-block" id="theme-scope3">
+  <div class="theme-head">
+    <h2>{% t "entity.scope3_title" %}</h2>
+    {% if scope3_submitted %}{% include "status_badge.html" with status="submitted" %}{% else %}{% include "status_badge.html" with status="draft" %}{% endif %}
+  </div>
+  <p class="helptext">{% t "entity.scope3_help" %}</p>
+  <p><a class="button secondary" href="{% url 'scope3:entity' entity.id %}">{% t "entity.continue" %}</a></p>
+</section>
+{% endif %}
+{% endif %}
 </div>
 <aside class="side">
 <div class="panel" id="submit">
@@ -63,29 +48,6 @@
   {% if data_request %}<p><a href="{% url 'scope3:entity' entity.id %}">{% t "entity.scope3_link" %}</a></p>{% endif %}
   <p><a href="{% url 'review:entity' entity.id %}">{% t "entity.review_link" count=review_open %}</a></p>
 </div>
-{% if themes %}
-<div class="panel" id="themes">
-  <h2>{% t "entity.themes_title" %}</h2>
-  <p class="helptext">{% t "entity.themes_help" %}</p>
-  <table>
-    <thead><tr><th>{% t "entity.col.theme" %}</th><th>{% t "entity.col.status" %}</th></tr></thead>
-    {% for th in themes %}
-    <tr><td><a href="{% url 'datarequests:topic' entity.id th.theme %}">{% t "grid.topic."|add:th.theme %}</a></td>
-      <td>{% if th.submitted %}{% include "status_badge.html" with status="submitted" %}{% elif th.complete %}{% include "status_badge.html" with status="validated" %}{% else %}{% include "status_badge.html" with status="draft" %}{% endif %}</td></tr>
-    {% if th.can_submit %}
-    <tr><td colspan="2"><form method="post" action="{% url 'submissions:submit' entity.id th.theme %}" class="inline-form">{% csrf_token %}
-      <button type="submit"{% if not th.complete %} disabled{% endif %}>{% t "entity.submit_theme" theme=th.theme %}</button></form></td></tr>
-    {% endif %}
-    {% if th.can_reopen %}
-    <tr><td colspan="2"><form method="post" action="{% url 'submissions:reopen' entity.id th.theme %}">{% csrf_token %}
-      {% with form=reason_form %}{% include "form_fields.html" %}{% endwith %}
-      <button type="submit" class="secondary">{% t "entity.reopen_theme" theme=th.theme %}</button></form></td></tr>
-    {% endif %}
-    {% endfor %}
-  </table>
-  <p class="helptext">{% t "entity.submit_help" %}</p>
-</div>
-{% endif %}
 </aside>
 </div>
 {% endif %}

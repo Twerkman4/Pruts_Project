@@ -2,6 +2,7 @@
 {% block title %}{% t "waste.title" %}{% endblock %}
 {% block breadcrumbs %}<span class="sep">/</span><span>{% t "grid.topic.E5" %}</span><span class="sep">/</span><span>{% t "waste.title" %}</span>{% endblock %}
 {% block page_title %}{% t "waste.title" %}{% endblock %}
+{% block commands %}{% include "facts/_xlsx_button.html" with theme="E5" %}{% endblock %}
 {% block page_help %}<p class="help">{% t "waste.help" %}</p>{% endblock %}
 {% block work %}
 {% if not data_request %}

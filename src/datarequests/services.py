@@ -448,3 +448,42 @@ def request_for(period):
 
 def current_request(group):
     return request_for(current_period(group))
+
+
+# Responsible name per question (step 35) ------------------------------------------------------------
+
+def responsibles(request, entity) -> dict:
+    """requested question id -> name, for one entity."""
+    from .models import QuestionResponsible
+
+    return dict(QuestionResponsible.objects.filter(entity=entity, requested_question__request=request)
+                .values_list("requested_question_id", "name"))
+
+
+@transaction.atomic
+def set_responsibles(actor, entity, request, names: dict) -> int:
+    """Store the names {requested question id: name}. An empty name removes it. Rights and lock per theme, as for an
+    answer. Returns the number of changes; every change is in the audit trail."""
+    from .models import QuestionResponsible
+
+    changed = 0
+    current = {r.requested_question_id: r for r in QuestionResponsible.objects.filter(entity=entity, requested_question__request=request)}
+    for rq in request.requested_questions.filter(id__in=list(names)).select_related("question"):
+        name = (names[rq.id] or "").strip()[:100]
+        found = current.get(rq.id)
+        if (found.name if found else "") == name:
+            continue
+        require(actor, Action.EDIT_ENTITY_DATA, entity, request.period, theme=theme_of(rq.question))
+        if found and not name:
+            record(AuditAction.DELETE, actor=actor, obj=found, old={"question": rq.question.key, "name": found.name})
+            found.delete()
+        elif found:
+            old = {"question": rq.question.key, "name": found.name}
+            found.name, found.updated_by = name, actor
+            found.save()
+            record(AuditAction.UPDATE, actor=actor, obj=found, old=old, new={"question": rq.question.key, "name": name})
+        else:
+            new = QuestionResponsible.objects.create(entity=entity, requested_question=rq, name=name, updated_by=actor)
+            record(AuditAction.CREATE, actor=actor, obj=new, new={"question": rq.question.key, "name": name})
+        changed += 1
+    return changed

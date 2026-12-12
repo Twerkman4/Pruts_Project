@@ -2,7 +2,7 @@
 {% block title %}{% t "calc.title" %}{% endblock %}
 {% block breadcrumbs %}<span class="sep">/</span><span>{% t "nav.section.entities" %}</span><span class="sep">/</span><a href="{% url 'submissions:entity_detail' entity.id %}">{{ entity.name }}</a><span class="sep">/</span><span>{% t "calc.title" %}</span>{% endblock %}
 {% block page_title %}{% t "calc.title" %}{% endblock %}
-{% block commands %}{% if period %}<a class="button secondary" href="{% url 'facts:entity_export' entity.id %}" title="{% t 'facts.download_help' %}">{% t "facts.download" %}</a>{% endif %}<a class="button secondary" href="{% url 'submissions:entity_detail' entity.id %}">{% t "nav.back" %}</a>{% endblock %}
+{% block commands %}{% include "facts/_xlsx_button.html" with theme="E1" %}{% if period %}<a class="button secondary" href="{% url 'facts:entity_export' entity.id %}" title="{% t 'facts.download_help' %}">{% t "facts.download" %}</a>{% endif %}<a class="button secondary" href="{% url 'submissions:entity_detail' entity.id %}">{% t "nav.back" %}</a>{% endblock %}
 {% block page_help %}<p class="help">{{ entity.name }}</p>{% endblock %}
 {% block work %}
 {% if not run %}
