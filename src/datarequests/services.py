@@ -9,7 +9,7 @@ from django.utils import timezone
 
 from access.policy import Action, current_period, require
 from audit.models import AuditAction
-from audit.services import record
+from audit.services import lock_chain, record
 from core import numbers
 
 from .kinds import is_from_group_list
@@ -69,13 +69,9 @@ def scopes_of(assessment) -> dict:
 
 def codes_for_entity(request, entity) -> set[str]:
     """The material sub-topics of the request that apply to this entity (SPEC 5.2 and 5.3)."""
-    from materiality.services import scope_entity_ids
+    from materiality.services import scope_covers
 
-    out = set()
-    for code in request.material_sub_topics:
-        if entity.id in scope_entity_ids(request.group, request.scopes.get(code)):
-            out.add(code)
-    return out
+    return {code for code in request.material_sub_topics if scope_covers(request.group_id, request.scopes.get(code), entity)}
 
 
 def applies_to_entity(requested_question, codes) -> bool:
@@ -301,7 +297,11 @@ def save_answer(actor, entity, requested_question, *, site=None, kind="", value=
     if label != AnswerLabel.MEASURED and not reason:
         raise DataRequestError("answer.error.reason_required")
 
-    existing = Answer.objects.select_for_update().filter(requested_question=requested_question, entity=entity, site=site)
+    # The audit lock first (the change is logged below anyway): two users who fill the same empty cell at the same
+    # time then save one after the other, and the second one replaces the first, instead of an error (load test, SPEC 8).
+    lock_chain()
+    # NO KEY: a running calculation checks its foreign keys to answers (FOR KEY SHARE); a plain FOR UPDATE would block it.
+    existing = Answer.objects.select_for_update(no_key=True).filter(requested_question=requested_question, entity=entity, site=site)
     if label == AnswerLabel.NOT_APPLICABLE:
         if existing.exclude(label=AnswerLabel.NOT_APPLICABLE).exists():
             raise DataRequestError("answer.error.remove_values_first")
@@ -438,8 +438,9 @@ def entity_status(request, entity) -> list[QuestionStatus]:
     return statuses
 
 
-def is_complete(request, entity) -> bool:
-    return all(s.complete for s in entity_status(request, entity))
+def is_complete(request, entity, statuses=None) -> bool:
+    """statuses: the result of entity_status for this request and entity, when the caller has it already."""
+    return all(s.complete for s in (entity_status(request, entity) if statuses is None else statuses))
 
 
 def request_for(period):

@@ -1,6 +1,6 @@
 # SPEC: CSRD-rapportagetool
 
-**Status:** concept v0.48 · **Eigenaar:** Thimo · **Laatst bijgewerkt:** 12 december 2026
+**Status:** concept v0.49 · **Eigenaar:** Thimo · **Laatst bijgewerkt:** 12 december 2026
 **Taal van dit document:** Nederlands (werkdocument). **Taal van de tool:** Engels (zie sectie 2 en 8).
 
 > Dit document is de enige bron van waarheid voor de tool. Wat hier niet staat, bouwen we niet.
@@ -397,7 +397,7 @@ Alle AI-voorstellen zijn herkenbaar als voorstel en worden gelogd.
 - **Beheeromgeving (step 40, plan akkoord 12 december 2026):** de groepsadmin opent via *Administration* in de topbar een aparte beheeromgeving met een eigen linkermenu in vier blokken, naar het patroon van gangbare consolidatiepakketten (zonder hun merkelementen): *Dimensions* (entities, consolidatieboom, reporting periods en de dimensies van een fact: de vaste dimensies, scenario *Actual* en UD1 tot en met UD8 met hun leden), *Security* (users, rollenoverzicht volgens sectie 4, audit log), *Application settings* (groepsgegevens; links naar de phase-in-kolom en de DMA-drempels) en *Metadata* (vragencatalogus, ESRS-datapunten uit 2026/1563, links naar de lijsten van de groep). Dimensies, rollen, catalogus en datapunten zijn alleen te lezen. De groepsgegevens (naam, land, rapportagevaluta, consolidatiemethode) wijzigt de groepsadmin zolang geen periode van de groep is goedgekeurd; daarna liggen ze vast. Elke wijziging staat in de audit trail. De auditor ziet in de beheeromgeving alleen de audit log. Het menublok *Administration* in het gewone menu is één link naar de beheeromgeving. Bestaande schermen houden hun adres en rechten; de lijsten van de groep blijven op hun topicpagina. Disclosure-teksten van de groep blijven op de topicpagina's.
 - **Context in de topbar (step 18, na de architectuuraudit):** de gebruiker kiest de periode één keer in de topbar (per groep, bewaard in de sessie); elke module toont die periode. Een gesloten periode is alleen te lezen. Scenario staat vast op *Actual*.
 - **Entiteiten in het menu:** gebruikers met een groepsrol zien de entiteiten standaard niet in het menu. Met een schakelaar (*Show/Hide*) zetten ze de lijst aan; de keuze wordt per gebruiker bewaard en gelogd. Een geopende entiteit staat altijd in het menu. Entiteitsgebruikers zien altijd alleen hun eigen entiteiten. Dit verandert geen rechten.
-- **Prestaties:** ten minste **50 gelijktijdige gebruikers** zonder merkbare vertraging (bevestigd door opdrachtgever). Wordt getest met een belastingtest voordat fase 1 als klaar geldt. Grote uploads (grootboekexport) mogen op de achtergrond verwerkt worden, met een duidelijke voortgangsmelding.
+- **Prestaties:** ten minste **50 gelijktijdige gebruikers** zonder merkbare vertraging (bevestigd door opdrachtgever). Wordt getest met een belastingtest voordat fase 1 als klaar geldt. **Geslaagd op 12 december 2026** (akkoord opdrachtgever): 25 entiteiten, 50 gebruikers, 0 fouten, 95% van de verzoeken binnen 0,4 s; ook bij 100 gebruikers 0 fouten. Opzet, cijfers en herhalen: `docs/load-test.md`. Herhalen op de EU-hosting zodra die gekozen is. Grote uploads (grootboekexport) mogen op de achtergrond verwerkt worden, met een duidelijke voortgangsmelding.
 
 ## 9. Buiten scope (fase 1)
 
@@ -418,7 +418,7 @@ Alle AI-voorstellen zijn herkenbaar als voorstel en worden gelogd.
 
 ### Fase 1: prototype E1 Klimaat
 **Klaar als:**
-- [ ] De tool blijft snel bij 50 gelijktijdige gebruikers (belastingtest geslaagd).
+- [x] De tool blijft snel bij 50 gelijktijdige gebruikers (belastingtest geslaagd, 12 december 2026, zie `docs/load-test.md`).
 - [ ] Alle data en back-ups staan in de EU.
 - [ ] Een groep met 2 entiteiten en alle vier de rollen kan worden aangemaakt.
 - [ ] Een entiteitsinvuller ziet uitsluitend eigen entiteit en eigen taken.
@@ -538,3 +538,4 @@ Alle AI-voorstellen zijn herkenbaar als voorstel en worden gelogd.
 | 2026-12-12 | 0.46 | Sectie 8 en 5.3: stappenbalk van de groep als proces in vier stappen (DMA, datauitvraag met aantal ingediend, groepsdisclosures en resultaten, review); stappenbalk van de entiteit per thema in ESRS-volgorde met status. Step 39, plan akkoord 12 december 2026 | Claude + Thimo |
 | 2026-12-12 | 0.47 | Sectie 8: beheeromgeving (step 40) met Dimensions, Security, Application settings en Metadata; groepsgegevens te wijzigen door de groepsadmin tot de eerste goedgekeurde periode, met audit trail; dimensies, rollen, vragencatalogus en ESRS-datapunten alleen te lezen. Plan akkoord 12 december 2026 | Claude + Thimo |
 | 2026-12-12 | 0.48 | Sectie 5.11 toegevoegd: vergelijken met de vorige periode (plan akkoord 12 december 2026): nieuwe periode één keer starten vanuit de vorige als concept zonder getallen over het jaar (step 41); vergelijkingspagina per topic met verschil en procent, CSV, en de waarde van vorig jaar in het invulraster en bij scope 3 (step 42); geen signalering | Claude + Thimo |
+| 2026-12-12 | 0.49 | Sectie 8 en 10: belastingtest geslaagd (50 gelijktijdige gebruikers, 25 entiteiten, 0 fouten, 95% binnen 0,4 s; doelcijfers akkoord 12 december 2026); klaar-criterium aangevinkt; herhalen op de EU-hosting | Claude + Thimo |
