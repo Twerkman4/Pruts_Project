@@ -77,7 +77,7 @@ def entity_export_xlsx(request, entity_id):
     entity = get_object_or_404(Entity.objects.select_related("group"), pk=entity_id)
     period = current_period(entity.group)
     facts = services.facts(request.user, entity.group, period, entity=entity) if period else []  # checks the rights
-    content = xlsx.build(facts, [(entity.name, 0, None)], theme=request.GET.get("theme") or None)
+    content = xlsx.build(facts, [(entity.name, 0, None, entity.name)], theme=request.GET.get("theme") or None)
     return _xlsx_response(request, content, f"{entity.name} {period.name if period else ''}", entity, len(facts))
 
 
@@ -118,7 +118,7 @@ def _comparison(request, group_id):
 
 def compare_page(request, group_id):
     group, period, result, rows, scope, theme, tree_rows = _comparison(request, group_id)
-    scopes = [(f"u{r['unit'].id}" if "unit" in r else f"e{r['entity'].id}", (r.get("unit") or r.get("entity")).name, r["depth"] + 1)
+    scopes = [(f"u{r['unit'].id}" if "unit" in r else f"e{r['entity'].id}", r["unit"].cons_name if "unit" in r else r["entity"].name, r["depth"] + 1)
               for r in tree_rows]
     return render(request, "facts/compare.html", {"group": group, "period": period, "result": result, "rows": rows,
                                                   "scope": scope, "theme": theme, "scopes": scopes})

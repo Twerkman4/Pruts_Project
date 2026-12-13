@@ -1104,7 +1104,7 @@
   "disclosures.crumb.targets": "Targets",
   "nav.structure": "Consolidation structure",
   "consolidation.title": "Consolidation structure",
-  "consolidation.help": "The structure shows how the group adds up. A sub-consolidation groups entities, for example per business line. It has no data of its own. Its figures are the sum of the entities under it.",
+  "consolidation.help": "The structure shows how the group adds up. A name with (cons) is a consolidated total: the sum of everything under it. A name without (cons) is one entity with its own figures. A sub-consolidation has no data of its own. For a holding with its own figures, make a sub-consolidation with the holding's name. Put the holding entity under it. The tree then shows Holding A (cons), with Holding A first under it.",
   "consolidation.add_unit": "Add sub-consolidation",
   "consolidation.add_unit_help": "Leave the parent empty to put the sub-consolidation directly under the group. To move an entity, edit the entity and choose its sub-consolidation.",
   "consolidation.col.name": "Name",
@@ -2176,5 +2176,13 @@
   "statement.col.unit": "Unit",
   "statement.col.value": "Value",
   "statement.total": "Total",
-  "statement.target_value": "{kind} {year}: {value} {unit}"
+  "statement.target_value": "{kind} {year}: {value} {unit}",
+  "consolidation.cons_name": "{name} (cons)",
+  "consolidation.col.country": "Country",
+  "consolidation.col.currency": "Currency",
+  "consolidation.col.active": "Active",
+  "consolidation.toggle": "Show or hide what is under this node",
+  "consolidation.expand_all": "Expand all",
+  "consolidation.collapse_all": "Collapse all",
+  "consolidation.holding": "own figures of the holding"
 }

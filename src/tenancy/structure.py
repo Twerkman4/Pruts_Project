@@ -39,12 +39,19 @@ def tree(group, entities=None):
         by_unit.setdefault(e.unit_id, []).append(e)
     rows = []
 
+    names = {u.id: u.name for u in units}
+
     def walk(parent_id, depth):
+        # The holding with its own data (an entity with the name of its sub-consolidation) comes first (step 45)
+        own = [e for e in by_unit.get(parent_id, []) if e.name == names.get(parent_id)]
+        for e in own:
+            rows.append({"entity": e, "depth": depth, "holding": True})
         for u in by_parent.get(parent_id, []):
             rows.append({"unit": u, "depth": depth})
             walk(u.id, depth + 1)
         for e in by_unit.get(parent_id, []):
-            rows.append({"entity": e, "depth": depth})
+            if e not in own:
+                rows.append({"entity": e, "depth": depth})
 
     walk(None, 0)
     return rows

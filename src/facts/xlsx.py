@@ -59,7 +59,9 @@ def _facts_sheet(book, facts):
 
 
 def _wide_sheet(book, theme, facts, rows):
-    """rows: [(label, depth, entity names under it or None for an entity row, entity name)] in tree order."""
+    """rows: [(label, depth, entity names under it or None for an entity row, own name)] in tree order. The own name
+    is the entity of the facts that sit on the row itself: the entity, the group for the group row (its own answers),
+    or None for a sub-consolidation."""
     numeric = [f for f in facts if f.amount is not None]
     if not numeric:
         return
@@ -76,11 +78,11 @@ def _wide_sheet(book, theme, facts, rows):
         key = (f.entity, _column(f))
         values[key] = values.get(key, Decimal(0)) + f.amount
         can_sum[_column(f)] = can_sum.get(_column(f), True) and summable(f)
-    for label, depth, members in rows:
+    for label, depth, members, own in rows:
         line = ["  " * depth + label]
         for c in columns:
-            if members is None or (label, c) in values:  # an entity, or an answer of the group itself
-                line.append(values.get((label, c)))
+            if members is None or (own, c) in values:  # an entity, or an answer of the group itself
+                line.append(values.get((own, c)))
             elif can_sum[c]:
                 found = [values[(m, c)] for m in members if (m, c) in values]
                 line.append(sum(found, Decimal(0)) if found else None)
@@ -132,13 +134,13 @@ def tree_rows(group, entities, with_group_row=True):
     from tenancy.structure import descendant_unit_ids, tree
 
     names = [e.name for e in entities]
-    rows = [(group.name, 0, names)] if with_group_row else []
+    rows = [(group.cons_name, 0, names, group.name)] if with_group_row else []
     ids = {e.id for e in entities}
     for row in tree(group, [e for e in entities]):
         if "unit" in row:
             under = set(group.entities.filter(unit_id__in=descendant_unit_ids(row["unit"]), id__in=ids).values_list("name", flat=True))
             if under:
-                rows.append((row["unit"].name, row["depth"] + 1, sorted(under)))
+                rows.append((row["unit"].cons_name, row["depth"] + 1, sorted(under), None))
         else:
-            rows.append((row["entity"].name, row["depth"] + 1, None))
+            rows.append((row["entity"].name, row["depth"] + 1, None, row["entity"].name))
     return rows

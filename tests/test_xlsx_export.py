@@ -48,7 +48,7 @@ def test_subtotals_are_exact_sums_and_shares_are_not_added(fx, client_for, run):
     sheet = _book(client_for(admin).get(_group_url(fx)))[t("grid.topic.E1")]
     rows = {r[0].strip(): r for r in sheet.iter_rows(min_row=4, values_only=True)}
     a, b = fx.entities["A"].name, fx.entities["B"].name
-    group_row, unit_row = rows[fx.groups["northwind"].name], rows["Manufacturing"]
+    group_row, unit_row = rows[fx.groups["northwind"].cons_name], rows["Manufacturing (cons)"]  # step 45
     units = [c.value for c in sheet[3]]
     all_facts = facts.facts(admin, fx.groups["northwind"], run.period)
     checked = 0

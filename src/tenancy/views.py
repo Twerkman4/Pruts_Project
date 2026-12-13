@@ -55,7 +55,34 @@ def structure(request, group_id):
             return redirect("tenancy:structure", group_id=group.id)
         except ValidationError as exc:
             _add_validation_errors(form, exc)
-    return render(request, "tenancy/structure.html", {"group": group, "rows": tree(group), "form": form})
+    return render(request, "tenancy/structure.html", {"group": group, "rows": tree_view(tree(group)), "form": form})
+
+
+def tree_view(rows):
+    """The tree rows with what the screen needs to draw it like OneStream (step 45): a node key and its parent key
+    (for expand and collapse), whether the node adds up, and the tree lines in front of the name."""
+    out = []
+    for row in rows:
+        if "unit" in row:
+            key, parent = f"u{row['unit'].id}", f"u{row['unit'].parent_id}" if row["unit"].parent_id else "g"
+        else:
+            key, parent = f"e{row['entity'].id}", f"u{row['entity'].unit_id}" if row["entity"].unit_id else "g"
+        out.append({**row, "key": key, "parent": parent})
+    for i, row in enumerate(out):  # the last child: no sibling follows before the parent's subtree ends
+        row["last"] = True
+        for later in out[i + 1:]:
+            if later["depth"] < row["depth"]:
+                break
+            if later["depth"] == row["depth"]:
+                row["last"] = False
+                break
+    open_lines = []  # per depth: does a line go on below this level?
+    for row in out:
+        depth = row["depth"]
+        del open_lines[depth:]
+        row["lines"] = "".join("│  " if more else "   " for more in open_lines) + ("└─ " if row["last"] else "├─ ")
+        open_lines.append(not row["last"])
+    return out
 
 
 def unit_edit(request, group_id, unit_id):

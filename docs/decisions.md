@@ -377,6 +377,13 @@ Each decision has a date, the choice, and the reason. The owner approved all dec
 - **New ask kind `percent`:** 0 to 100 with 2 decimals, stored in the answer amount (GOV-1_01, GOV-1_03, GOV-2_04). `Ask.unless_material` asks IRO-2_03 only when E1 is not material.
 - **Word with python-docx:** the statement (`facts/statement.py`) reads the fact layer and the answers; it stores nothing. Numbers are the sums of the comparison (`compare._totals`) without the group's own answers, which are shown as answers. Members of the user-defined dimensions are shown by their key, as on the comparison page. Button on the BP-2 overview; group roles only (`VIEW_GROUP`); each download is an `EXPORT` in the audit trail.
 
+## 2026-12-13 · Entity tree like OneStream (step 45)
+
+- **Display only:** `ReportingGroup.cons_name` and `ConsolidationUnit.cons_name` give "<name> (cons)" from the language file. Stored names, facts and the `parent` column of the export do not change.
+- **Holding with its own figures:** a sub-consolidation and an entity with the same name. `tenancy.structure.tree` lists that entity first under its sub-consolidation (`holding: True`).
+- **Excel wide sheets:** a tree row is now (label, depth, members, own name). The own name links the facts that sit on the row itself, so a sub-consolidation "Holding A (cons)" never takes the own figures of the entity "Holding A".
+- **Expand and collapse:** `core/static/core/tree.js` hides and shows rows on the screen only.
+
 ## Open · Hosting
 
 - EU only. Not needed for step 02 (everything runs locally and in CI). Proposal: Scaleway (Amsterdam or Paris), with managed PostgreSQL and S3-compatible object storage for evidence files. Decide before the first test environment.
