@@ -1,10 +1,13 @@
-"""Excel export of the facts (SPEC 5.7, step 38). Three kinds of sheets:
+"""Excel export of the facts (SPEC 5.7, step 38). These kinds of sheets:
 
 1. Facts: the same rows and columns as the CSV export (row 1 column names, row 2 what each column means).
 2. One wide sheet per theme: a row per entity in the order of the consolidation tree, a column per datapoint with its
    dimensions and unit, and the amounts. Sub-consolidation and group rows add up only columns that can be added up
    (see SUMMABLE); other cells stay empty there, because a share or an average is not a sum.
 3. Data quality (group export only): the counts of the data quality page.
+4. GHG accounts (group export, step 46) and Accounts and dimensions (group export, step 49): per node of the entity
+   tree the account tree of the page, with the consolidation columns Local, Translated (EUR), Share, Elimination and
+   Consolidated (SPEC 5.1).
 
 Amounts are exact decimals; sums are deterministic code. Nothing is rounded here."""
 
@@ -126,7 +129,47 @@ def _accounts_sheet(book, run, emissions, columns):
     sheet.freeze_panes = "B3"
 
 
-def build(facts, rows, theme=None, quality_rows=None, accounts=None) -> bytes:
+def hierarchy_cells(row):
+    """The consolidation columns of one row of the account tree as Excel values (step 49): the same rules as the page
+    Accounts and dimensions (SPEC 5.1). Numbers stay numbers; an empty cell is no value, not 0."""
+    if row.kind == "requirement":
+        return [None] * 6
+    v = row.value
+    if v is None:
+        return [None] * 6
+    local_unit = v.local_unit if v.local is not None else None
+    if not v.consolidates:
+        return [v.local, local_unit, None, None, None, t("hierarchy.not_consolidated")]
+    if v.ratio:
+        return [v.local, local_unit, None, None, None, v.consolidated]
+    translated = t("hierarchy.no_rate") if v.translated is None and v.local is not None else v.translated
+    return [v.local, local_unit, translated, v.share, v.elimination, v.consolidated]
+
+
+def _hierarchy_sheet(book, blocks):
+    """Accounts and dimensions (step 49, SPEC 5.7): per node of the entity tree and per topic the account tree of the
+    page, with the columns Local, Translated (EUR), Share, Elimination and Consolidated. blocks: [(node, depth,
+    [(topic, rows)])], built with facts.hierarchy, the same code as the page."""
+    sheet = book.create_sheet(t("hierarchy.title")[:31])
+    sheet.append([t("hierarchy.sheet_note")])
+    sheet.append([t("accounts.node"), t("hierarchy.topic"), t("accounts.col.account"), t("compare.col.unit"),
+                  t("hierarchy.col.local"), t("hierarchy.col.local_unit"), t("hierarchy.col.translated"),
+                  t("hierarchy.col.share"), t("hierarchy.col.elimination"), t("hierarchy.col.consolidated")])
+    _bold(sheet, 2)
+    for node, depth, topics in blocks:
+        for topic, rows in topics:
+            for row in rows:
+                sheet.append(["  " * depth + node, t(f"grid.topic.{topic}"), "  " * row.depth + row.label, row.unit]
+                             + hierarchy_cells(row))
+                if row.has_children or row.kind == "requirement":
+                    sheet.cell(row=sheet.max_row, column=3).font = Font(bold=True)
+    sheet.column_dimensions["A"].width = 30
+    sheet.column_dimensions["C"].width = 70
+    sheet.freeze_panes = "D3"
+    sheet.auto_filter.ref = f"A2:J{sheet.max_row}"
+
+
+def build(facts, rows, theme=None, quality_rows=None, accounts=None, hierarchy=None) -> bytes:
     """facts: the facts the user may see; rows: the tree rows for the wide sheets; theme: only this theme."""
     if theme:
         facts = [f for f in facts if theme_of(f.datapoint) == theme]
@@ -140,6 +183,8 @@ def build(facts, rows, theme=None, quality_rows=None, accounts=None) -> bytes:
         _wide_sheet(book, th, [f for f in facts if theme_of(f.datapoint) == th], rows)
     if accounts is not None:
         _accounts_sheet(book, *accounts)
+    if hierarchy:
+        _hierarchy_sheet(book, hierarchy)
     if quality_rows is not None:
         _quality_sheet(book, quality_rows)
     out = BytesIO()

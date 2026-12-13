@@ -119,3 +119,42 @@ def test_page_shows_the_consolidation_columns(fx, client_for, group, period, ans
 @pytest.mark.parametrize("user", ["user_a", "user_b", "other_admin"])
 def test_entity_users_and_other_groups_get_403(fx, client_for, group, period, answers, user):  # noqa: F811
     assert client_for(fx.users[user]).get(reverse("facts:accounts", args=[group.id])).status_code == 403
+
+
+# Step 49: the consolidation columns in the Excel export of the group (SPEC 5.7) -----------------------------------
+
+def _sheet(fx, client_for, group, query=""):
+    from io import BytesIO
+
+    from openpyxl import load_workbook
+
+    response = client_for(fx.users["admin"]).get(reverse("facts:group_export_xlsx", args=[group.id]) + query)
+    assert response.status_code == 200
+    return load_workbook(BytesIO(response.content))["Accounts and dimensions"]
+
+
+def _excel_row(sheet, node, account):
+    for row in sheet.iter_rows(min_row=3, values_only=True):
+        if row[0].strip() == node and row[2].strip() == account:
+            return list(row[3:])
+    raise AssertionError((node, account))
+
+
+def test_excel_has_the_consolidation_columns_per_node(fx, client_for, group, period, answers):  # noqa: F811
+    sheet = _sheet(fx, client_for, group)
+    assert [c.value for c in sheet[2]] == ["Entity", "Topic", "Account", "Unit", "Local", "Local unit",
+                                          "Translated (EUR)", "Share", "Elimination", "Consolidated"]
+    permanent = catalogue.load().datapoint("ESRS26_S1-5_03")["name"]
+    turnover = catalogue.load().datapoint("ESRS26_S1-5_06")["name"]
+    # the same hand values as the page: 62 + 46 = 108 permanent employees, turnover (4 + 6) / (60 + 45) = 9.5%
+    assert _excel_row(sheet, group.cons_name, permanent) == ["persons", 108, "persons", 108, 108, 0, 108]
+    assert _excel_row(sheet, group.cons_name, turnover) == ["percent", None, None, None, None, None, Decimal("9.5")]
+    b = fx.entities["B"].name
+    assert _excel_row(sheet, b, permanent)[:2] == ["persons", 46]
+    assert Decimal(str(_excel_row(sheet, b, turnover)[-1])) == Decimal("13.3")  # Excel stores a float
+    assert _excel_row(sheet, group.cons_name, "Opening balance") == ["persons", 102, "persons", 102, 102, 0, 102]
+
+
+def test_excel_theme_filter_keeps_only_that_topic(fx, client_for, group, period, answers):  # noqa: F811
+    sheet = _sheet(fx, client_for, group, "?theme=S1")
+    assert {r[1] for r in sheet.iter_rows(min_row=3, values_only=True)} == {"Own workforce (S1)"}
