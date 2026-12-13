@@ -49,10 +49,18 @@ def compute_hash(entry: AuditLogEntry) -> str:
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
 
+def lock_chain():
+    """Take the audit lock now, until the end of the current transaction. Every audited change takes it when it writes
+    its log entry, so while it is held no other audited change can commit. A long transaction that reads many rows and
+    then writes (the calculation run) takes it first: it then reads a stable state and cannot deadlock with a change
+    that holds the lock and waits for a row (load test, SPEC 8)."""
+    with connection.cursor() as cursor:
+        cursor.execute("SELECT pg_advisory_xact_lock(%s)", [_ADVISORY_LOCK_KEY])
+
+
 def record(action, *, actor=None, tenant=None, obj=None, old=None, new=None, reason="", actor_label=None):
     with transaction.atomic():
-        with connection.cursor() as cursor:
-            cursor.execute("SELECT pg_advisory_xact_lock(%s)", [_ADVISORY_LOCK_KEY])
+        lock_chain()
         last = AuditLogEntry.objects.order_by("-id").only("entry_hash").first()
         if tenant is None and actor is not None and getattr(actor, "is_authenticated", False):
             tenant = actor.tenant

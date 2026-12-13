@@ -22,6 +22,10 @@ make test        # runs all tests
 `make fixture` prints the fictional users and their authenticator keys. Add a key to an authenticator app to log in locally.
 All fixture data is fictional.
 
+## Load test
+
+See [`docs/load-test.md`](docs/load-test.md): fictional data for 25 entities (`manage.py load_loadtest_data`) and a Locust script in `tests/load/`.
+
 ## Configuration
 
 All settings come from environment variables: `CSRD_DEBUG`, `CSRD_SECRET_KEY`, `CSRD_ALLOWED_HOSTS`,

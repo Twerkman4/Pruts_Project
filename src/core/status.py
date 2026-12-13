@@ -32,7 +32,8 @@ def badge_class(status, kind="") -> str:
     return BADGE.get(f"{kind}.{status}" if kind else str(status), "")
 
 
-def entity_lifecycle(entity, period) -> Lifecycle:
+def entity_lifecycle(entity, period, statuses=None) -> Lifecycle:
+    """statuses: entity_status of the period's data request for this entity, when the caller has it (load test)."""
     from access.policy import is_locked, is_period_approved
     from datarequests.services import is_complete, request_for
     from review.models import ReviewStatus
@@ -45,4 +46,4 @@ def entity_lifecycle(entity, period) -> Lifecycle:
     if is_locked(entity, period):
         return Lifecycle.REVIEWED if review_status(entity, period) == ReviewStatus.REVIEWED else Lifecycle.SUBMITTED
     request = request_for(period)
-    return Lifecycle.VALIDATED if request is not None and is_complete(request, entity) else Lifecycle.DRAFT
+    return Lifecycle.VALIDATED if request is not None and is_complete(request, entity, statuses) else Lifecycle.DRAFT

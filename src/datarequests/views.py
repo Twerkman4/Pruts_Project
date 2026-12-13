@@ -70,7 +70,7 @@ def overview(request, group_id):
                 if theme not in themes:
                     themes.append(theme)
             progress.append({
-                "entity": entity, "cells": cells, "lifecycle": entity_lifecycle(entity, period),
+                "entity": entity, "cells": cells, "lifecycle": entity_lifecycle(entity, period, statuses),
                 "evidence_missing": sum(s.evidence_missing for s in statuses),
                 "scope3": "E1" in cells, "scope3_submitted": scope3_services.get_submission(entity, period).is_locked,
             })
