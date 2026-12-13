@@ -2,6 +2,8 @@ from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, render
 from django.utils.text import slugify
 
+from core.numbers import format_number
+
 from access.policy import current_period
 from audit.models import AuditAction
 from audit.services import record
@@ -167,3 +169,47 @@ def statement_docx(request, group_id):
     response = HttpResponse(content, content_type=DOCX)
     response["Content-Disposition"] = f'attachment; filename="{slugify(f"{group.name} {period.name}")}-sustainability-statement.docx"'
     return response
+
+
+# Account and dimension trees (step 47) -------------------------------------------------------------------------------
+
+
+def accounts_page(request, group_id):
+    """Accounts and dimensions like OneStream for one topic and one node of the entity tree: ?theme=E1 and ?scope=
+    ('' the group (cons), u<id> a sub-consolidation (cons), e<id> one entity). Group roles only (checked in facts)."""
+    from tenancy.structure import entity_ids_in_units, tree
+
+    from . import hierarchy
+    from .compare import _in_scope
+
+    group = get_object_or_404(ReportingGroup, pk=group_id)
+    period = current_period(group)
+    if period is None:
+        from access.policy import Action, require
+
+        require(request.user, Action.VIEW_GROUP, group)
+        return render(request, "facts/accounts.html", {"group": group, "period": None})
+    facts = services.facts(request.user, group, period)
+    choices = [("", group.cons_name, 0)]
+    for r in tree(group):
+        choices.append((f"u{r['unit'].id}", r["unit"].cons_name, r["depth"] + 1) if "unit" in r
+                       else (f"e{r['entity'].id}", r["entity"].name, r["depth"] + 1))
+    scope = request.GET.get("scope", "")
+    if scope not in {c[0] for c in choices}:
+        scope = ""
+    names = None
+    if scope.startswith("u"):
+        ids = entity_ids_in_units(group, [int(scope[1:])])
+        names = set(group.entities.filter(id__in=ids).values_list("name", flat=True))
+    elif scope.startswith("e"):
+        names = set(group.entities.filter(id=int(scope[1:])).values_list("name", flat=True))
+    facts = _in_scope(facts, group, names)
+    themes = hierarchy.topics_with_numbers(facts)
+    theme = request.GET.get("theme", "")
+    if theme not in themes:
+        theme = themes[0] if themes else ""
+    rows = hierarchy.build(facts, theme) if theme else []
+    return render(request, "facts/accounts.html", {
+        "group": group, "period": period, "themes": themes, "theme": theme, "scope": scope, "choices": choices,
+        "rows": [{"r": r, "value": "" if r.kind in ("requirement", "dimension") else
+                  ("–" if r.amount is None else format_number(r.amount))} for r in rows]})

@@ -92,3 +92,16 @@ def test_excel_sheet_has_a_column_per_node(fx, client_for, group, run):  # noqa:
     assert Decimal(str(scope1[1])) == _expected("A", "scope1") + _expected("B", "scope1")
     a_col = header.index(fx.entities["A"].name)
     assert Decimal(str(scope1[a_col])) == _expected("A", "scope1")
+
+
+def test_account_dimension_total_ghg_equals_the_scopes(fx, group, run):  # noqa: F811 (step 47)
+    from facts import hierarchy, services
+
+    rows = hierarchy.build(services.facts(fx.users["admin"], group, run.period), "E1")
+    total = next(r for r in rows if r.key.endswith("/ghg_total_location|tCO2e"))
+    scope1 = _expected("A", "scope1") + _expected("B", "scope1")
+    location = _expected("A", "scope2_location") + _expected("B", "scope2_location")
+    scope3 = sum(Decimal(v) for v in SCOPE3["expected_scope3_tonnes"].values())
+    assert total.amount == scope1 + location + scope3
+    children = [r for r in rows if r.parent == total.key and r.kind == "account"]
+    assert [c.key.split("/")[-1] for c in children] == ["ESRS26_E1-8_01|tCO2e", "ESRS26_E1-8_03|tCO2e", "ESRS26_E1-8_05|tCO2e"]

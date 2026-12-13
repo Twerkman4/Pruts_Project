@@ -205,3 +205,8 @@ table.entity-tree .tree-icon { display: inline-block; width: 1.2em; color: #5b6b
 table.entity-tree tr.base .tree-icon { margin-left: 1.3em; }
 table.entity-tree tr.node td { background: #f4f6f9; }
 .tree-commands { margin: 0 0 8px; }
+table.account-tree tr.requirement td { background: #eef1f5; }
+table.account-tree tr.dimension td:first-child { font-style: italic; }
+table.tree td.depth-4 { padding-left: 104px; }
+table.tree td.depth-5 { padding-left: 124px; }
+table.tree td.depth-6 { padding-left: 144px; }

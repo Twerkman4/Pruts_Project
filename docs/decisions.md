@@ -390,6 +390,13 @@ Each decision has a date, the choice, and the reason. The owner approved all dec
 - **Two totals, one tree:** scope 2 has two methods, so the tree has two scope 2 parents and two totals on top (location-based and market-based) instead of one root.
 - **Same code on screen and in Excel:** the emissions page (node chosen with `?scope=`) and the sheet "GHG accounts" (a column per node of the entity tree) both call `accounts.build`.
 
+## 2026-12-13 · Account and dimension trees (step 47)
+
+- **Read model on the fact layer:** `facts/hierarchy.py` builds, per topic and node of the entity tree, the accounts (datapoints under their disclosure requirement) and per account the UD trees. Nothing is stored.
+- **Parents:** `ACCOUNT_CHILDREN` lists where the ESRS builds an account from others (E1-7, S1-5_01) and the tool's own GHG totals. A parent with summable facts of its own shows them (E1-7_01 also holds energy that is not split yet), else the sum of its children.
+- **UD trees:** `UD_TREES` with totals per UD. Pollutants and supplier categories have no total. Only summable facts (`xlsx.summable`) add up; a share or rate shows only where there is one value.
+- **Row keys** carry the parent path, because one account can sit under two parents (E1-8_01 under both GHG totals).
+
 ## Open · Hosting
 
 - EU only. Not needed for step 02 (everything runs locally and in CI). Proposal: Scaleway (Amsterdam or Paris), with managed PostgreSQL and S3-compatible object storage for evidence files. Decide before the first test environment.
