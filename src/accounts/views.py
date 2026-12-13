@@ -121,3 +121,39 @@ def two_factor_verify_view(request):
             return redirect("core:home")
         form.add_error("code", t("two_factor.error.wrong_code"))
     return render(request, "accounts/two_factor_verify.html", {"form": form})
+
+
+@login_required
+def tour_view(request):
+    """One card of the tour for new users (SPEC 8). Shows no data."""
+    from . import tour
+
+    try:
+        number = int(request.GET.get("card", "1"))
+    except ValueError:
+        number = 1
+    count = tour.card_count()
+    number = min(max(number, 1), count)
+    keys = tour.card_keys(number, tour.is_entity_manager(request.user))
+    return render(
+        request,
+        "accounts/tour.html",
+        {
+            "card": keys,
+            "number": number,
+            "count": count,
+            "previous": number - 1 if number > 1 else None,
+            "next": number + 1 if number < count else None,
+        },
+    )
+
+
+@require_POST
+@login_required
+def tour_done_view(request):
+    """Finish or skip the tour. Stored and logged once; going through it again later changes nothing."""
+    from . import tour
+
+    outcome = "finished" if request.POST.get("outcome") == "finished" else "skipped"
+    tour.mark_done(request.user, outcome)
+    return redirect("core:home")

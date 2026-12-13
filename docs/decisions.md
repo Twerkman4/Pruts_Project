@@ -426,6 +426,13 @@ Each decision has a date, the choice, and the reason. The owner approved all dec
 - **Excel sheet *Accounts and dimensions*** in the group export (`facts/xlsx._hierarchy_sheet`): one long table (node, topic, account, unit, Local, Local unit, Translated (EUR), Share, Elimination, Consolidated) instead of a wide sheet, because each node has its own tree and the table can be filtered in Excel. The rows come from `facts/views._node_rows`, the same call as the page, so screen and file cannot differ. Values stay numbers; an empty cell is no value.
 - **Flow stays for permanent employees only** (owner decision): temporary employees and non-employees have no opening or leavers in the data request, and the owner chose not to ask new counts.
 
+## 2026-12-13 · Tour for new entity users (step 50)
+
+- **Five fixed cards** (`accounts/tour.py`, texts `tour.*` in `en.json`) on one page with Next, Back and Skip. Plain server pages, no script and no overlay, so the tour works with the keyboard and does not break when a screen changes.
+- **When:** the start page sends a user with an active entity role to the tour while `User.tour_done_at` is empty. The security middleware runs first, so the tour only comes after the own password and two-factor. Group roles open it only with *Tour* in the top bar.
+- **Stored and logged once:** finishing or skipping sets `tour_done_at` and writes one audit entry (outcome finished or skipped). Opening the tour again later changes nothing.
+- The cards show no data and change no rights. The last card differs for an entity manager (submits) and an entity user (tells the manager).
+
 ## Open · Hosting
 
 - EU only. Not needed for step 02 (everything runs locally and in CI). Proposal: Scaleway (Amsterdam or Paris), with managed PostgreSQL and S3-compatible object storage for evidence files. Decide before the first test environment.

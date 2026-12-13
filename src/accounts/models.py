@@ -26,6 +26,7 @@ class User(AbstractBaseUser):
     full_name = models.CharField(max_length=200)
     is_active = models.BooleanField(default=True)
     must_change_password = models.BooleanField(default=True)
+    tour_done_at = models.DateTimeField(null=True, blank=True, help_text="When the user finished or skipped the tour for new users (SPEC 8)")
     show_entities = models.BooleanField(default=False, help_text="Menu preference for group roles: list every entity in the left menu")
     number_format = models.CharField(
         max_length=5, choices=[("nl", "1.234,56"), ("en", "1,234.56")], default="nl",
