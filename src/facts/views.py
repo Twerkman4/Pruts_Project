@@ -78,7 +78,9 @@ def group_export_xlsx(request, group_id):
                    for label, _, members, own in rows]
         emissions = list(run.emissions.select_related("spend_line__spend_category"))
         account_sheet = (run, [r for r in emissions if r.entity_id in set(ids.values())], columns)
-    content = xlsx.build(facts, rows, theme=theme, quality_rows=quality_rows, accounts=account_sheet)
+    hierarchy_blocks = _hierarchy_blocks(group, period, facts, entities, rows, theme) if period else []
+    content = xlsx.build(facts, rows, theme=theme, quality_rows=quality_rows, accounts=account_sheet,
+                         hierarchy=hierarchy_blocks)
     return _xlsx_response(request, content, f"{group.name} {period.name if period else ''}", group, len(facts))
 
 
@@ -211,15 +213,46 @@ def accounts_page(request, group_id):
         theme = themes[0] if themes else ""
     rows = []
     if theme:
-        from calculations.working_conditions import rates_for
-
-        from .consolidation import node_ratios
-
         entities = list(group.entities.filter(name__in=names) if names is not None else group.entities.all())
-        rows = hierarchy.build(facts, theme, rates=rates_for(period), ratios=node_ratios(period, entities))
+        rows = _node_rows(facts, theme, period, entities)
     return render(request, "facts/accounts.html", {
         "group": group, "period": period, "themes": themes, "theme": theme, "scope": scope, "choices": choices,
         "rows": [{"r": r, **_account_columns(r)} for r in rows]})
+
+
+def _node_rows(facts, theme, period, entities, rates=None):
+    """The account tree of one topic for one node: the same code for the page and the Excel export (step 48 and 49)."""
+    from calculations.working_conditions import rates_for
+
+    from . import hierarchy
+    from .consolidation import node_ratios
+
+    return hierarchy.build(facts, theme, rates=rates if rates is not None else rates_for(period),
+                           ratios=node_ratios(period, entities))
+
+
+def _hierarchy_blocks(group, period, facts, entities, rows, theme):
+    """Accounts and dimensions per node of the entity tree for the Excel export (step 49, SPEC 5.7): [(node, depth,
+    [(topic, rows)])]. rows: the tree rows of the wide sheets (xlsx.tree_rows). The facts are the ones the user may see."""
+    from calculations.working_conditions import rates_for
+
+    from . import hierarchy
+    from .compare import _in_scope
+
+    rates = rates_for(period)
+    blocks = []
+    for label, depth, members, own in rows:
+        if depth == 0 and own == group.name:  # the group (cons): every fact, the group's own answers included
+            node_facts, node_entities = facts, entities
+        else:
+            names = set(members) if members is not None else {own}
+            node_facts = _in_scope(facts, group, names)
+            node_entities = [e for e in entities if e.name in names]
+        themes = [th for th in hierarchy.topics_with_numbers(node_facts) if theme in (None, th)]
+        topics = [(th, _node_rows(node_facts, th, period, node_entities, rates)) for th in themes]
+        if topics:
+            blocks.append((label, depth, topics))
+    return blocks
 
 
 def _account_columns(row):

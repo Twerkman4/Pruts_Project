@@ -1,6 +1,6 @@
 # SPEC: CSRD-rapportagetool
 
-**Status:** concept v0.54 · **Eigenaar:** Thimo · **Laatst bijgewerkt:** 13 december 2026
+**Status:** concept v0.55 · **Eigenaar:** Thimo · **Laatst bijgewerkt:** 13 december 2026
 **Taal van dit document:** Nederlands (werkdocument). **Taal van de tool:** Engels (zie sectie 2 en 8).
 
 > Dit document is de enige bron van waarheid voor de tool. Wat hier niet staat, bouwen we niet.
@@ -89,6 +89,7 @@ Onderwerpen volgens de ESRS-structuur: ESRS 2 (algemeen), E1 klimaat, E2 vervuil
   - *Ratio's:* een ratio telt niet op. Op een knooppunt rekent de tool de ratio opnieuw uit met de bestaande rekenregels over de entiteiten eronder (teller en noemer eerst optellen, dan delen). De invoer van een ratio (bijvoorbeeld *All invoices paid* en *Paid within standard terms*) staat per soort onder de ratio en telt niet samen op.
   - *Flow-dimensie:* een stock-account kan een verloop tonen: *Opening balance* + *Other movements* − *Leavers* = *Closing balance*. Eerst alleen voor de vaste medewerkers (S1-5_03): opening = S1_3, leavers = S1_4, closing = de som van S1_1 met contract permanent, other movements = closing − opening + leavers (berekend). Ontbreekt opening of leavers bij een entiteit onder het knooppunt, dan toont de tool geen verloop.
   - Geen omrekenverschil (CTA): Cornerstone heeft één koers per jaar, dus average en closing zijn gelijk. Alleen weergave; de feitenlaag, de exports en de rekenregels veranderen niet.
+  - *Consolidatiekolommen in Excel (akkoord opdrachtgever 13 december 2026, step 49):* de Excel-export van de groep (5.7) krijgt een tabblad *Accounts and dimensions*: per knooppunt van de entiteitsboom (de groep (cons), elke sub-consolidatie (cons) en elke entiteit, in de volgorde van de boom) en per topic dezelfde accountboom als de pagina, met de kolommen *Local*, *Local unit*, *Translated (EUR)*, *Share*, *Elimination* en *Consolidated*. Dezelfde code als de pagina, dus dezelfde waarden en regels (een ratio toont alleen Local en Consolidated, een niet-geconsolideerd account alleen Local). Getallen blijven getallen; een lege cel is geen waarde, geen 0. De filters op thema en sub-consolidatie gelden ook voor dit tabblad. De export van één entiteit krijgt het tabblad niet. De feitenlaag en de rekenregels veranderen niet.
 
 ### 5.2 Dubbele materialiteit (DMA)
 
@@ -573,3 +574,4 @@ Alle AI-voorstellen zijn herkenbaar als voorstel en worden gelogd.
 | 2026-12-13 | 0.52 | Sectie 6.6 toegevoegd: accountboom broeikasgassen op de emissiepagina per knooppunt van de entiteitsboom en als tabblad in Excel (step 46). Akkoord 13 december 2026 | Claude + Thimo |
 | 2026-12-13 | 0.53 | Sectie 5.1: account- en dimensiebomen zoals OneStream (ouderaccounts als som, UD-bomen met totalen) en de groepspagina Accounts and dimensions (step 47). Akkoord 13 december 2026 | Claude + Thimo |
 | 2026-12-13 | 0.54 | Sectie 5.1: consolidatielogica per account zoals OneStream: accountcatalogus (type, is consolidated, intercompany, FX rate), dimensieregels per account, top-lid per UD, kolommen Local, Translated, Share, Elimination en Consolidated, ratio's opnieuw berekend per knooppunt en een Flow-dimensie voor de vaste medewerkers (step 48). Akkoord 13 december 2026 | Claude + Thimo |
+| 2026-12-13 | 0.55 | Sectie 5.1: de consolidatiekolommen (Local, Translated, Share, Elimination, Consolidated) ook als tabblad *Accounts and dimensions* in de Excel-export van de groep, per knooppunt van de entiteitsboom en per topic (step 49). Akkoord 13 december 2026 | Claude + Thimo |
