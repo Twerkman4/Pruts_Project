@@ -20,7 +20,7 @@ AuditLogEntry                                 (append-only, hash chain)
 | ReportingGroup | The group that reports | tenant, name, country, reporting currency, consolidation approach (default financial control) |
 | Entity | A company in the group | group, name, country, local currency, legal identifier, active, ownership share (default 100%), parent entity (empty) |
 | ReportingPeriod | The reporting year for the whole group | group, name, start, end, status (draft / open / closed), ESRS version, started from (the previous period it was filled from, step 41) |
-| User | A person who logs in | tenant, email, name, password hash (Argon2), must change password, active, menu and number format preferences, tour done at (step 49) |
+| User | A person who logs in | tenant, email, name, password hash (Argon2), must change password, active, menu and number format preferences, tour done at (step 50) |
 | RoleAssignment | User + role + scope | user, role, group, entity (only for entity roles), valid from, valid until (required for auditor) |
 | TOTP device / static device | Authenticator app and recovery codes | from django-otp |
 | EntitySubmission | Submit status per entity, period and theme (step 32). A submitted theme locks its answers; the profile is locked while any theme is submitted | entity, period, theme (E1, E3, ...), status, submitted by/at, reopened by/at, reopen reason |

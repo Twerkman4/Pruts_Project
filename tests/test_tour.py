@@ -1,4 +1,4 @@
-"""Tour for new entity users (SPEC 8, tasks/step-49-tour-for-new-entity-users.md)."""
+"""Tour for new entity users (SPEC 8, tasks/step-50-tour-for-new-entity-users.md)."""
 
 import pytest
 from django.urls import reverse

@@ -1,4 +1,4 @@
-"""Short tour for new entity users (SPEC 8, tasks/step-49-tour-for-new-entity-users.md).
+"""Short tour for new entity users (SPEC 8, tasks/step-50-tour-for-new-entity-users.md).
 
 Five fixed cards. The cards show no data and change no rights. Only the moment the user finished or skipped the
 tour is stored, on the user, and recorded in the audit trail.

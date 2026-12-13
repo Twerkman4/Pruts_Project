@@ -421,7 +421,7 @@ Each decision has a date, the choice, and the reason. The owner approved all dec
 - **Flow** for permanent employees (S1-5_03): opening (S1_3), other movements (calculated), leavers (negative, S1_4), closing. Only when every entity under the node gave opening and leavers.
 - Read model only: facts, exports and calculation rules do not change.
 
-## 2026-12-13 · Tour for new entity users (step 49)
+## 2026-12-13 · Tour for new entity users (step 50)
 
 - **Five fixed cards** (`accounts/tour.py`, texts `tour.*` in `en.json`) on one page with Next, Back and Skip. Plain server pages, no script and no overlay, so the tour works with the keyboard and does not break when a screen changes.
 - **When:** the start page sends a user with an active entity role to the tour while `User.tour_done_at` is empty. The security middleware runs first, so the tour only comes after the own password and two-factor. Group roles open it only with *Tour* in the top bar.

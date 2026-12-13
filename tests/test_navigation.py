@@ -8,7 +8,7 @@ from audit.models import AuditLogEntry
 
 
 def _tour_done(user):
-    """The start page sends a new entity user to the tour first (step 49); these tests look at the start page itself."""
+    """The start page sends a new entity user to the tour first (step 50); these tests look at the start page itself."""
     from django.utils import timezone
 
     user.tour_done_at = timezone.now()

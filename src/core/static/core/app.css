@@ -213,7 +213,7 @@ table.tree td.depth-4 { padding-left: 104px; }
 table.tree td.depth-5 { padding-left: 124px; }
 table.tree td.depth-6 { padding-left: 144px; }
 
-/* Tour for new users (step 49) */
+/* Tour for new users (step 50) */
 .tour-card { max-width: 640px; }
 .tour-actions { display: flex; gap: 8px; align-items: center; margin-top: 12px; }
 .tour-actions form { margin: 0; }
