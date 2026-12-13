@@ -7,6 +7,14 @@ from datarequests.models import Site
 from submissions.services import submit_entity
 
 
+
+def _tour_done(user):
+    """The start page sends a new entity user to the tour first (step 49); these tests look at the start page itself."""
+    from django.utils import timezone
+
+    user.tour_done_at = timezone.now()
+    user.save(update_fields=["tour_done_at"])
+
 def entity_requests(entity_id):
     return [
         ("get", reverse("submissions:entity_detail", args=[entity_id]), {}),
@@ -63,6 +71,7 @@ def test_no_data_of_entity_b_is_changed(fx, client_for):
 
 
 def test_entity_page_of_b_does_not_show_in_a_users_home(fx, client_for):
+    _tour_done(fx.users["user_a"])
     response = client_for(fx.users["user_a"]).get(reverse("core:home"))
     assert fx.entities["A"].name in response.content.decode()
     assert fx.entities["B"].name not in response.content.decode()
