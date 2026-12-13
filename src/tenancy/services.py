@@ -88,3 +88,21 @@ def update_unit(actor, unit, **fields):
     unit.save()
     record(AuditAction.UPDATE, actor=actor, obj=unit, old=old, new=snapshot(unit, UNIT_FIELDS))
     return unit
+
+
+GROUP_FIELDS = ["name", "country", "reporting_currency", "consolidation_approach"]
+
+
+@transaction.atomic
+def update_group_settings(actor, group, **fields):
+    """The group settings (SPEC 8, step 40): only the group admin, only until a period is approved. Logged."""
+    require(actor, Action.MANAGE_GROUP_SETTINGS, group)
+    old = snapshot(group, GROUP_FIELDS)
+    for name, value in fields.items():
+        if name not in GROUP_FIELDS:
+            raise ValueError(f"Field {name} cannot be changed here.")
+        setattr(group, name, value)
+    group.full_clean()
+    group.save()
+    record(AuditAction.UPDATE, actor=actor, obj=group, old=old, new=snapshot(group, GROUP_FIELDS))
+    return group

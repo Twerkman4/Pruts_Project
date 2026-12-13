@@ -2,7 +2,7 @@ from django import forms
 
 from accounts.models import Role
 from core.forms import TextLabelsMixin
-from tenancy.models import ConsolidationUnit, Entity, PeriodStatus, ReportingPeriod
+from tenancy.models import ConsolidationApproach, ConsolidationUnit, Entity, PeriodStatus, ReportingGroup, ReportingPeriod
 
 
 class EntityForm(TextLabelsMixin, forms.ModelForm):
@@ -62,3 +62,40 @@ class RoleAssignForm(TextLabelsMixin, forms.Form):
     def __init__(self, group, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["entity"].queryset = group.entities.order_by("name")
+
+
+class GroupSettingsForm(TextLabelsMixin, forms.ModelForm):
+    """The settings of the group (SPEC 8, step 40). The choice labels come from the language file."""
+
+    text_prefix = "form.group"
+
+    class Meta:
+        model = ReportingGroup
+        fields = ["name", "country", "reporting_currency", "consolidation_approach"]
+
+    def __init__(self, *args, **kwargs):
+        from core.texts import t
+
+        super().__init__(*args, **kwargs)
+        self.fields["consolidation_approach"].choices = [
+            (value, t(f"consolidation_approach.{value}")) for value in ConsolidationApproach.values]
+
+    def clean_country(self):
+        import pycountry
+
+        from core.texts import t
+
+        value = self.cleaned_data["country"].upper()
+        if pycountry.countries.get(alpha_2=value) is None:
+            raise forms.ValidationError(t("group_settings.error.country"))
+        return value
+
+    def clean_reporting_currency(self):
+        import pycountry
+
+        from core.texts import t
+
+        value = self.cleaned_data["reporting_currency"].upper()
+        if pycountry.currencies.get(alpha_3=value) is None:
+            raise forms.ValidationError(t("group_settings.error.currency"))
+        return value

@@ -37,6 +37,7 @@ INSTALLED_APPS = [
     "django_otp.plugins.otp_static",
     "core",
     "tenancy",
+    "administration",
     "accounts",
     "audit",
     "submissions",
