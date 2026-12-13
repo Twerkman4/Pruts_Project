@@ -2184,5 +2184,18 @@
   "consolidation.toggle": "Show or hide what is under this node",
   "consolidation.expand_all": "Expand all",
   "consolidation.collapse_all": "Collapse all",
-  "consolidation.holding": "own figures of the holding"
+  "consolidation.holding": "own figures of the holding",
+  "accounts.title": "GHG accounts",
+  "accounts.help": "The accounts add up from the bottom. Each account with (total) is the sum of the accounts under it. Choose a node of the entity tree: the group (cons), a sub-consolidation (cons) or one entity. A dash means no result yet, not 0.",
+  "accounts.node": "Entity",
+  "accounts.col.account": "Account",
+  "accounts.total_location": "Total GHG emissions, location-based (scope 1 + 2 + 3)",
+  "accounts.total_market": "Total GHG emissions, market-based (scope 1 + 2 + 3)",
+  "accounts.scope1": "Scope 1 GHG emissions (total)",
+  "accounts.scope2_location": "Scope 2 GHG emissions, location-based (total)",
+  "accounts.scope2_market": "Scope 2 GHG emissions, market-based (total)",
+  "accounts.scope3": "Scope 3 GHG emissions (total)",
+  "accounts.category": "Category {number}: {name} (total)",
+  "accounts.sheet": "GHG accounts",
+  "accounts.sheet_note": "Tonnes CO2e from calculation run {run}. Each column is a node of the entity tree."
 }

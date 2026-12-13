@@ -1,6 +1,6 @@
 # SPEC: CSRD-rapportagetool
 
-**Status:** concept v0.51 · **Eigenaar:** Thimo · **Laatst bijgewerkt:** 12 december 2026
+**Status:** concept v0.52 · **Eigenaar:** Thimo · **Laatst bijgewerkt:** 12 december 2026
 **Taal van dit document:** Nederlands (werkdocument). **Taal van de tool:** Engels (zie sectie 2 en 8).
 
 > Dit document is de enige bron van waarheid voor de tool. Wat hier niet staat, bouwen we niet.
@@ -378,6 +378,16 @@ Onderwerpen volgens de ESRS-structuur: ESRS 2 (algemeen), E1 klimaat, E2 vervuil
 - Geen AI-berekening van cijfers.
 - Geen automatische oordelen over materialiteit; de tool geeft hulp, de gebruiker besluit.
 
+### 6.6 Accountboom broeikasgassen
+
+*Plan akkoord opdrachtgever 13 december 2026 (step 46).*
+
+- Op de emissiepagina staan de resultaten van de rekenrun als accountboom, zoals in OneStream: *Scope 1 (total)* met daaronder de bronnen (vraag en soort), *Scope 2 location-based (total)* en *Scope 2 market-based (total)* met hun bronnen, en *Scope 3 (total)* met daaronder de categorieën 1 tot en met 15 en per categorie de uitgavencategorieën van de groep (bij categorie 3 de bronnen). Bovenaan twee totalen: scope 1 + scope 2 (location-based of market-based) + scope 3.
+- Elke ouder is de som van de accounts eronder (code, exacte decimalen). Alleen regels met status ok tellen; per account staat het aantal open regels. Een account zonder ok-regel toont –, nooit 0. Accounts klappen in en uit.
+- De gebruiker kiest een knooppunt van de entiteitsboom (5.1): de groep (cons), een sub-consolidatie (cons) of één entiteit. Alleen groepsrollen.
+- De Excel-export van de groep (5.7) krijgt het tabblad *GHG accounts*: een rij per account, een kolom per knooppunt van de entiteitsboom, uit de goedgekeurde run of anders de laatste.
+- Energie, water, afval, S1 en G1 volgen later op dezelfde manier.
+
 ## 7. Rol van AI in de tool
 
 | Mag | Mag niet |
@@ -550,3 +560,4 @@ Alle AI-voorstellen zijn herkenbaar als voorstel en worden gelogd.
 | 2026-12-12 | 0.48 | Sectie 5.11 toegevoegd: vergelijken met de vorige periode (plan akkoord 12 december 2026): nieuwe periode één keer starten vanuit de vorige als concept zonder getallen over het jaar (step 41); vergelijkingspagina per topic met verschil en procent, CSV, en de waarde van vorig jaar in het invulraster en bij scope 3 (step 42); geen signalering | Claude + Thimo |
 | 2026-12-13 | 0.50 | Sectie 5.12 toegevoegd: ESRS 2-basis (BP-1, GOV-1 tot en met GOV-4, IRO-1, IRO-2) als groepspagina met afgeleide datapunten (step 43) en een concept-duurzaamheidsverklaring in Word met DRAFT tot goedkeuring (step 44). Plan akkoord 13 december 2026. (v0.49 is de belastingtest in PR 34) | Claude + Thimo |
 | 2026-12-13 | 0.51 | Sectie 5.1: weergave van de consolidatieboom zoals OneStream, met *(cons)* bij de groep en sub-consolidaties en de holding-entiteit bovenaan (step 45). Akkoord 13 december 2026 | Claude + Thimo |
+| 2026-12-13 | 0.52 | Sectie 6.6 toegevoegd: accountboom broeikasgassen op de emissiepagina per knooppunt van de entiteitsboom en als tabblad in Excel (step 46). Akkoord 13 december 2026 | Claude + Thimo |

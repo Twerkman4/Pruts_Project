@@ -3,6 +3,7 @@
 {% block breadcrumbs %}<span class="sep">/</span><span>{% t "nav.section.e1" %}</span><span class="sep">/</span><span>{% t "calc.title" %}</span>{% endblock %}
 {% block page_title %}{% t "calc.title" %}{% endblock %}
 {% block commands %}{% include "facts/_xlsx_button.html" with theme="E1" %}{% if period %}<a class="button secondary" href="{% url 'facts:group_export' group.id %}" title="{% t 'facts.download_help' %}">{% t "facts.download" %}</a>{% endif %}{% if period and can_run %}<form method="post" action="{% url 'calculations:start' group.id %}">{% csrf_token %}<button type="submit">{% t "calc.run" %}</button></form>{% endif %}{% endblock %}
+{% block scripts %}{% load static %}<script src="{% static 'core/tree.js' %}"></script>{% endblock %}
 {% block page_help %}<p class="help">{% t "calc.help" %}</p>{% endblock %}
 {% block work %}
 {% if not period %}
@@ -31,6 +32,23 @@
     <td>{% if row.submitted %}<span class="badge ok">{% t "calc.yes" %}</span>{% else %}<span class="badge">{% t "calc.no" %}</span>{% endif %}</td></tr>
   {% endif %}
   {% empty %}<tr><td colspan="7">{% t "calc.no_results" %}</td></tr>{% endfor %}
+</table>
+
+<h2 id="accounts">{% t "accounts.title" %}</h2>
+<p class="helptext">{% t "accounts.help" %}</p>
+<form method="get" action="#accounts" class="inline-form"><label>{% t "accounts.node" %} <select name="scope">
+  {% for value, label, depth in account_choices %}<option value="{{ value }}"{% if account_scope == value %} selected{% endif %}>{% for i in ""|center:depth %}  {% endfor %}{{ label }}</option>{% endfor %}
+</select></label> <button type="submit" class="secondary">{% t "datarequest.filter_apply" %}</button></form>
+<table class="tree account-tree" data-tree>
+  <thead><tr><th>{% t "accounts.col.account" %}</th><th>{% t "calc.col.tonnes" %}</th><th>{% t "calc.col.open" %}</th></tr></thead>
+  <tbody>
+  {% for row in account_rows %}
+  <tr class="{% if row.a.is_total %}total{% elif row.a.is_parent %}node{% else %}base{% endif %}" data-key="{{ row.a.key }}" data-parent="{{ row.a.parent }}">
+    <td class="depth-{{ row.a.depth }}">{% if row.a.is_parent %}<button type="button" class="tree-toggle" data-toggle="{{ row.a.key }}" aria-expanded="true" aria-label="{% t 'consolidation.toggle' %}">▾</button><strong>{{ row.a.label }}</strong>{% elif row.a.is_total %}<strong>{{ row.a.label }}</strong>{% else %}{{ row.a.label }}{% endif %}</td>
+    <td>{{ row.tonnes }}</td><td>{{ row.a.open }}</td>
+  </tr>
+  {% endfor %}
+  </tbody>
 </table>
 
 {% if scope3_rows %}

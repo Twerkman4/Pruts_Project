@@ -82,6 +82,28 @@ def _run(group, period, run_id):
     return services.latest_run(group, period)
 
 
+def _accounts_view(group, emissions, scope):
+    """The GHG account tree (step 46) for the chosen node of the entity tree: '' for the group (cons), u<id> for a
+    sub-consolidation (cons) or e<id> for one entity. The group's rights were checked by the caller."""
+    from tenancy.structure import entity_ids_in_units, tree
+
+    from . import accounts
+
+    choices = [("", group.cons_name, 0)]
+    for r in tree(group):
+        choices.append((f"u{r['unit'].id}", r["unit"].cons_name, r["depth"] + 1) if "unit" in r
+                       else (f"e{r['entity'].id}", r["entity"].name, r["depth"] + 1))
+    if scope not in {c[0] for c in choices}:
+        scope = ""
+    if scope.startswith("u"):
+        ids = entity_ids_in_units(group, [int(scope[1:])])
+        emissions = [r for r in emissions if r.entity_id in ids]
+    elif scope.startswith("e"):
+        emissions = [r for r in emissions if r.entity_id == int(scope[1:])]
+    rows = [{"a": a, "tonnes": "–" if a.tonnes is None else fmt(a.tonnes, 3)} for a in accounts.build(emissions)]
+    return {"account_rows": rows, "account_scope": scope, "account_choices": choices}
+
+
 def overview(request, group_id):
     group = get_object_or_404(ReportingGroup, pk=group_id)
     require(request.user, Action.VIEW_GROUP, group)
@@ -105,6 +127,7 @@ def overview(request, group_id):
         scope3_rows = [
             {"number": n, "tonnes": fmt(v["tonnes"]), "missing": v["missing"]} for n, v in sorted(by_category.items())
         ]
+        context.update(_accounts_view(group, emissions, request.GET.get("scope", "")))
         context.update({"summary": _summary_view(consolidation.totals(emissions, energy, supplier)), "per_entity": per_entity, "scope3_rows": scope3_rows,
                         "open_rows": _rows([r for r in emissions if r.status != "ok"]),
                         "mix": _mix_view(energy_mix.lines_of_run(run))})

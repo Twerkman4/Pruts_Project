@@ -65,8 +65,17 @@ def group_export_xlsx(request, group_id):
         facts = [f for f in facts if f.entity in names]
     data_request = request_for(period)
     quality_rows = quality.answers_by_entity(data_request, entities) if data_request else []
-    content = xlsx.build(facts, xlsx.tree_rows(group, entities), theme=request.GET.get("theme") or None,
-                         quality_rows=quality_rows)
+    rows = xlsx.tree_rows(group, entities)
+    theme = request.GET.get("theme") or None
+    run = services._run(group, period) if period and theme in (None, "E1") else None
+    account_sheet = None
+    if run is not None:  # GHG accounts per node of the entity tree (step 46)
+        ids = {e.name: e.id for e in entities}
+        columns = [(label, {ids[n] for n in (members if members is not None else [own]) if n in ids})
+                   for label, _, members, own in rows]
+        emissions = list(run.emissions.select_related("spend_line__spend_category"))
+        account_sheet = (run, [r for r in emissions if r.entity_id in set(ids.values())], columns)
+    content = xlsx.build(facts, rows, theme=theme, quality_rows=quality_rows, accounts=account_sheet)
     return _xlsx_response(request, content, f"{group.name} {period.name if period else ''}", group, len(facts))
 
 

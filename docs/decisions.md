@@ -384,6 +384,12 @@ Each decision has a date, the choice, and the reason. The owner approved all dec
 - **Excel wide sheets:** a tree row is now (label, depth, members, own name). The own name links the facts that sit on the row itself, so a sub-consolidation "Holding A (cons)" never takes the own figures of the entity "Holding A".
 - **Expand and collapse:** `core/static/core/tree.js` hides and shows rows on the screen only.
 
+## 2026-12-13 · GHG accounts like OneStream (step 46)
+
+- **Read model on the run:** `calculations/accounts.py` builds the account tree from the stored `EmissionResult` rows of one run. Nothing is stored. Leaves: scope 1 and 2 by question and kind; scope 3 by category and then spend category (category 3 by question and kind).
+- **Two totals, one tree:** scope 2 has two methods, so the tree has two scope 2 parents and two totals on top (location-based and market-based) instead of one root.
+- **Same code on screen and in Excel:** the emissions page (node chosen with `?scope=`) and the sheet "GHG accounts" (a column per node of the entity tree) both call `accounts.build`.
+
 ## Open · Hosting
 
 - EU only. Not needed for step 02 (everything runs locally and in CI). Proposal: Scaleway (Amsterdam or Paris), with managed PostgreSQL and S3-compatible object storage for evidence files. Decide before the first test environment.

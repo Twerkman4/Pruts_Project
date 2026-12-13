@@ -108,7 +108,25 @@ def _quality_sheet(book, quality_rows):
                          + [counts[l]["count"] for l in LABELS] + [counts[l]["share"] for l in LABELS])
 
 
-def build(facts, rows, theme=None, quality_rows=None) -> bytes:
+def _accounts_sheet(book, run, emissions, columns):
+    """GHG accounts (step 46): a row per account in tree order, a column per node of the entity tree. columns:
+    [(label, entity ids)]. Every value comes from calculations.accounts, the same code as the screen."""
+    from calculations import accounts
+
+    sheet = book.create_sheet(t("accounts.sheet")[:31])
+    sheet.append([t("accounts.sheet_note", run=run.id)])
+    sheet.append([t("accounts.col.account")] + [label for label, _ in columns])
+    _bold(sheet, 2)
+    per_column = [accounts.values([r for r in emissions if r.entity_id in ids]) for _, ids in columns]
+    for account in accounts.build(emissions):
+        sheet.append(["  " * account.depth + account.label] + [v.get(account.key) for v in per_column])
+        if account.is_parent or account.is_total:
+            sheet.cell(row=sheet.max_row, column=1).font = Font(bold=True)
+    sheet.column_dimensions["A"].width = 60
+    sheet.freeze_panes = "B3"
+
+
+def build(facts, rows, theme=None, quality_rows=None, accounts=None) -> bytes:
     """facts: the facts the user may see; rows: the tree rows for the wide sheets; theme: only this theme."""
     if theme:
         facts = [f for f in facts if theme_of(f.datapoint) == theme]
@@ -120,6 +138,8 @@ def build(facts, rows, theme=None, quality_rows=None) -> bytes:
     themes = sorted({theme_of(f.datapoint) for f in facts}, key=topic_order)
     for th in themes:
         _wide_sheet(book, th, [f for f in facts if theme_of(f.datapoint) == th], rows)
+    if accounts is not None:
+        _accounts_sheet(book, *accounts)
     if quality_rows is not None:
         _quality_sheet(book, quality_rows)
     out = BytesIO()
