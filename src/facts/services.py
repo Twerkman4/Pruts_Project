@@ -209,19 +209,26 @@ def _waste_facts(period, entities, group):
     for row in waste.entities(request, entities):
         t_ = waste.totals([row])
         entity = row.entity
-        shares = []
-        for g, treatments in waste.GROUPS.items():
-            shares.append((g, {}, t_.share(g)))
-            if g != "unknown":
-                shares += [(g, {"ud2": h}, t_.share(g, h)) for h in waste.HAZARDS]
-                shares += [(g, {"ud7": tr}, t_.treatment_share(tr)) for tr in treatments]
-        for g, ud, amount in shares:
+        for g, ud, amount in waste_shares(t_):
             if amount is None:
                 continue
             suffix = "-".join(ud.values()) or "all"
             yield Fact(entity=entity.name, parent=_parent(entity, group), period=period.name, datapoint=waste.DATAPOINTS[g],
                        unit="percent", origin="calculated", line=f"WST-{entity.id}-{g}-{suffix}", amount=amount,
                        method="share_of_total_waste", ud={**ud, "ud5": "consolidated_group"})
+
+
+def waste_shares(t_):
+    """The E5-5 shares of any selection of entities: (group, ud, percentage). Also used per node (step 48)."""
+    from calculations import waste
+
+    shares = []
+    for g, treatments in waste.GROUPS.items():
+        shares.append((g, {}, t_.share(g)))
+        if g != "unknown":
+            shares += [(g, {"ud2": h}, t_.share(g, h)) for h in waste.HAZARDS]
+            shares += [(g, {"ud7": tr}, t_.treatment_share(tr)) for tr in treatments]
+    return shares
 
 
 def _material_facts(period, entities, group):
@@ -348,18 +355,33 @@ def _conditions_facts(period, entities, group):
     for row in wc.entities(request, entities, workforce.entities(request, entities), period):
         t_ = wc.totals([row])
         entity = row.entity
-        values = [(m, {}, "percent", getattr(t_, m)()) for m in ("below_wage", "disability", "reviews", "hs_coverage",
-                                                               "family_leave", "pay_gap")]
-        values += [("training", {}, "hours", t_.training()), ("accident_rate", {}, "rate", t_.accident_rate()),
-                   ("fines", {}, "EUR", t_.fines())]
-        values += [("accident_rate", {"ud2": w}, "rate", t_.accident_rate(w)) for w in row.workers]
-        for metric, ud, unit, amount in values:
+        for metric, ud, unit, amount in conditions_values(t_, row.workers):
             if amount is None:
                 continue
             suffix = "-".join(ud.values()) or "all"
             yield Fact(entity=entity.name, parent=_parent(entity, group), period=period.name, datapoint=wc.DATAPOINTS[metric],
                        unit=unit, origin="calculated", line=f"WCO-{entity.id}-{metric}-{suffix}", amount=amount,
                        method=f"conditions_{metric}", ud={**ud, "ud5": "consolidated_group"})
+
+
+def conditions_values(t_, workers):
+    """The S1-9 and S1-11 to S1-16 values of any selection of entities: (metric, ud, unit, amount). Also per node."""
+    values = [(m, {}, "percent", getattr(t_, m)()) for m in ("below_wage", "disability", "reviews", "hs_coverage",
+                                                           "family_leave", "pay_gap")]
+    values += [("training", {}, "hours", t_.training()), ("accident_rate", {}, "rate", t_.accident_rate()),
+               ("fines", {}, "EUR", t_.fines())]
+    values += [("accident_rate", {"ud2": w}, "rate", t_.accident_rate(w)) for w in workers]
+    return values
+
+
+def conduct_values(t_):
+    """The G1-4 to G1-6 values of any selection of entities: (metric, ud, unit, amount). Also per node."""
+    from calculations import business_conduct as bc
+
+    values = [("fines", {}, "EUR", t_.fines()), ("contributions", {}, "EUR", t_.contributions()),
+              ("within_terms", {}, "percent", t_.within_terms())]
+    values += [("contributions", {"ud2": x}, "EUR", t_.contributions(x)) for x in bc.RECIPIENTS]
+    return values
 
 
 def _conduct_facts(period, entities, group):
@@ -375,10 +397,7 @@ def _conduct_facts(period, entities, group):
     for row in bc.entities(request, entities, period):
         t_ = bc.totals([row])
         entity = row.entity
-        values = [("fines", {}, "EUR", t_.fines()), ("contributions", {}, "EUR", t_.contributions()),
-                  ("within_terms", {}, "percent", t_.within_terms())]
-        values += [("contributions", {"ud2": x}, "EUR", t_.contributions(x)) for x in bc.RECIPIENTS]
-        for metric, ud, unit, amount in values:
+        for metric, ud, unit, amount in conduct_values(t_):
             if amount is None:
                 continue
             suffix = "-".join(ud.values()) or "all"

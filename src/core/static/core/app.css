@@ -196,3 +196,19 @@ input.checkbox { min-width: 0; width: auto; }
 /* Administration area (step 40) ---------------------------------------------------------------------------------- */
 .admin-blocks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .topbar .user .button { margin: 0; }
+
+/* Consolidation tree like OneStream (step 45) */
+table.entity-tree td:first-child { white-space: nowrap; }
+table.entity-tree .tree-lines { font-family: monospace; color: #8a94a3; white-space: pre; }
+table.entity-tree .tree-toggle { border: 0; background: none; padding: 0 4px; cursor: pointer; color: inherit; font-size: 0.9em; }
+table.entity-tree .tree-icon { display: inline-block; width: 1.2em; color: #5b6b80; }
+table.entity-tree tr.base .tree-icon { margin-left: 1.3em; }
+table.entity-tree tr.node td { background: #f4f6f9; }
+.tree-commands { margin: 0 0 8px; }
+table.account-tree tr.requirement td { background: #eef1f5; }
+table.account-tree tr.dimension td:first-child { font-style: italic; }
+table.account-tree td.num, table.account-tree th.num { text-align: right; white-space: nowrap; }
+table.account-tree tr.flow td:first-child, table.account-tree tr.input td:first-child { color: #44505e; }
+table.tree td.depth-4 { padding-left: 104px; }
+table.tree td.depth-5 { padding-left: 124px; }
+table.tree td.depth-6 { padding-left: 144px; }

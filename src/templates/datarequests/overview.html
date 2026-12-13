@@ -36,7 +36,7 @@
 <form method="get" class="inline-form">
   <label>{% t "datarequest.filter_unit" %} <select name="unit">
     <option value="">{% t "datarequest.filter_all" %}</option>
-    {% for u in units %}<option value="{{ u.id }}"{% if unit_id == u.id|stringformat:"d" %} selected{% endif %}>{{ u.name }}</option>{% endfor %}
+    {% for u in units %}<option value="{{ u.id }}"{% if unit_id == u.id|stringformat:"d" %} selected{% endif %}>{{ u.cons_name }}</option>{% endfor %}
   </select></label>
   <button type="submit" class="secondary">{% t "datarequest.filter_apply" %}</button>
 </form>

@@ -42,6 +42,11 @@ class ReportingGroup(models.Model):
     def __str__(self):
         return self.name
 
+    @property
+    def cons_name(self):
+        """The consolidated node, as in OneStream (SPEC 5.1, step 45): 'Northwind Group (cons)'."""
+        return t("consolidation.cons_name", name=self.name)
+
 
 class ConsolidationUnit(models.Model):
     """A sub-consolidation in the group's tree (for example one business line). It holds no data of its own:
@@ -54,6 +59,11 @@ class ConsolidationUnit(models.Model):
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=["group", "name"], name="unique_unit_name_per_group")]
+
+    @property
+    def cons_name(self):
+        """The consolidated node, as in OneStream (SPEC 5.1, step 45): 'Holding A (cons)'."""
+        return t("consolidation.cons_name", name=self.name)
 
     def clean(self):
         if self.parent_id is not None:

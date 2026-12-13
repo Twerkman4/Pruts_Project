@@ -2,6 +2,9 @@ from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, render
 from django.utils.text import slugify
 
+from core.numbers import format_number
+from core.texts import t
+
 from access.policy import current_period
 from audit.models import AuditAction
 from audit.services import record
@@ -65,8 +68,17 @@ def group_export_xlsx(request, group_id):
         facts = [f for f in facts if f.entity in names]
     data_request = request_for(period)
     quality_rows = quality.answers_by_entity(data_request, entities) if data_request else []
-    content = xlsx.build(facts, xlsx.tree_rows(group, entities), theme=request.GET.get("theme") or None,
-                         quality_rows=quality_rows)
+    rows = xlsx.tree_rows(group, entities)
+    theme = request.GET.get("theme") or None
+    run = services._run(group, period) if period and theme in (None, "E1") else None
+    account_sheet = None
+    if run is not None:  # GHG accounts per node of the entity tree (step 46)
+        ids = {e.name: e.id for e in entities}
+        columns = [(label, {ids[n] for n in (members if members is not None else [own]) if n in ids})
+                   for label, _, members, own in rows]
+        emissions = list(run.emissions.select_related("spend_line__spend_category"))
+        account_sheet = (run, [r for r in emissions if r.entity_id in set(ids.values())], columns)
+    content = xlsx.build(facts, rows, theme=theme, quality_rows=quality_rows, accounts=account_sheet)
     return _xlsx_response(request, content, f"{group.name} {period.name if period else ''}", group, len(facts))
 
 
@@ -77,7 +89,7 @@ def entity_export_xlsx(request, entity_id):
     entity = get_object_or_404(Entity.objects.select_related("group"), pk=entity_id)
     period = current_period(entity.group)
     facts = services.facts(request.user, entity.group, period, entity=entity) if period else []  # checks the rights
-    content = xlsx.build(facts, [(entity.name, 0, None)], theme=request.GET.get("theme") or None)
+    content = xlsx.build(facts, [(entity.name, 0, None, entity.name)], theme=request.GET.get("theme") or None)
     return _xlsx_response(request, content, f"{entity.name} {period.name if period else ''}", entity, len(facts))
 
 
@@ -118,7 +130,7 @@ def _comparison(request, group_id):
 
 def compare_page(request, group_id):
     group, period, result, rows, scope, theme, tree_rows = _comparison(request, group_id)
-    scopes = [(f"u{r['unit'].id}" if "unit" in r else f"e{r['entity'].id}", (r.get("unit") or r.get("entity")).name, r["depth"] + 1)
+    scopes = [(f"u{r['unit'].id}" if "unit" in r else f"e{r['entity'].id}", r["unit"].cons_name if "unit" in r else r["entity"].name, r["depth"] + 1)
               for r in tree_rows]
     return render(request, "facts/compare.html", {"group": group, "period": period, "result": result, "rows": rows,
                                                   "scope": scope, "theme": theme, "scopes": scopes})
@@ -134,3 +146,99 @@ def compare_export(request, group_id):
     response = HttpResponse(content, content_type="text/csv; charset=utf-8")
     response["Content-Disposition"] = f'attachment; filename="{slugify(f"{group.name} {period.name if period else ""} compare {theme}")}.csv"'
     return response
+
+
+# Draft sustainability statement in Word (step 44) ---------------------------------------------------------------
+
+DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+
+
+def statement_docx(request, group_id):
+    """The draft sustainability statement of the current period. Group roles only (checked in the statement)."""
+    from . import statement
+
+    group = get_object_or_404(ReportingGroup, pk=group_id)
+    period = current_period(group)
+    if period is None:
+        from access.policy import Action, require
+        from django.http import Http404
+
+        require(request.user, Action.VIEW_GROUP, group)
+        raise Http404
+    content = statement.build(request.user, group, period)
+    record(AuditAction.EXPORT, actor=request.user, obj=group, new={"export": "statement_docx", "period": period.name})
+    response = HttpResponse(content, content_type=DOCX)
+    response["Content-Disposition"] = f'attachment; filename="{slugify(f"{group.name} {period.name}")}-sustainability-statement.docx"'
+    return response
+
+
+# Account and dimension trees (step 47) -------------------------------------------------------------------------------
+
+
+def accounts_page(request, group_id):
+    """Accounts and dimensions like OneStream for one topic and one node of the entity tree: ?theme=E1 and ?scope=
+    ('' the group (cons), u<id> a sub-consolidation (cons), e<id> one entity). Group roles only (checked in facts)."""
+    from tenancy.structure import entity_ids_in_units, tree
+
+    from . import hierarchy
+    from .compare import _in_scope
+
+    group = get_object_or_404(ReportingGroup, pk=group_id)
+    period = current_period(group)
+    if period is None:
+        from access.policy import Action, require
+
+        require(request.user, Action.VIEW_GROUP, group)
+        return render(request, "facts/accounts.html", {"group": group, "period": None})
+    facts = services.facts(request.user, group, period)
+    choices = [("", group.cons_name, 0)]
+    for r in tree(group):
+        choices.append((f"u{r['unit'].id}", r["unit"].cons_name, r["depth"] + 1) if "unit" in r
+                       else (f"e{r['entity'].id}", r["entity"].name, r["depth"] + 1))
+    scope = request.GET.get("scope", "")
+    if scope not in {c[0] for c in choices}:
+        scope = ""
+    names = None
+    if scope.startswith("u"):
+        ids = entity_ids_in_units(group, [int(scope[1:])])
+        names = set(group.entities.filter(id__in=ids).values_list("name", flat=True))
+    elif scope.startswith("e"):
+        names = set(group.entities.filter(id=int(scope[1:])).values_list("name", flat=True))
+    facts = _in_scope(facts, group, names)
+    themes = hierarchy.topics_with_numbers(facts)
+    theme = request.GET.get("theme", "")
+    if theme not in themes:
+        theme = themes[0] if themes else ""
+    rows = []
+    if theme:
+        from calculations.working_conditions import rates_for
+
+        from .consolidation import node_ratios
+
+        entities = list(group.entities.filter(name__in=names) if names is not None else group.entities.all())
+        rows = hierarchy.build(facts, theme, rates=rates_for(period), ratios=node_ratios(period, entities))
+    return render(request, "facts/accounts.html", {
+        "group": group, "period": period, "themes": themes, "theme": theme, "scope": scope, "choices": choices,
+        "rows": [{"r": r, **_account_columns(r)} for r in rows]})
+
+
+def _account_columns(row):
+    """The five consolidation columns of one row of the account tree, as text (SPEC 5.1, step 48)."""
+    if row.kind == "requirement":
+        return {"columns": []}
+    v = row.value
+    if v is None:
+        return {"columns": ["–", "", "", "", "–"]}
+
+    def fmt(amount):
+        return "–" if amount is None else format_number(amount)
+
+    local = fmt(v.local)
+    if v.local is not None and v.local_unit and v.local_unit != row.unit:
+        local = f"{local} {v.local_unit}"
+    if not v.consolidates:
+        return {"columns": [local, "", "", "", t("hierarchy.not_consolidated")]}
+    if v.ratio:
+        return {"columns": [local, "", "", "", fmt(v.consolidated)]}
+    translated = t("hierarchy.no_rate") if v.translated is None and v.local is not None else fmt(v.translated)
+    return {"columns": [local, translated, fmt(v.share), fmt(v.elimination), fmt(v.consolidated)]}

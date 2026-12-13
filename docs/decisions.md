@@ -385,6 +385,42 @@ Each decision has a date, the choice, and the reason. The owner approved all dec
 - **Login stays slow on purpose:** Argon2 with Django's settings. 50 logins within 5 seconds take 2 to 3 seconds each;
   we accept that rather than weaken the password hashing.
 
+## 2026-12-13 · ESRS 2 basis and the draft sustainability statement (steps 43 and 44)
+
+- **ESRS 2 is a section like the topics:** `structure.GENERAL = "ESRS2"` is in `SECTION_TOPICS`, not in `TOPICS`, so menus, grids and themes of E1 to G1 do not change. `topic_status` treats ESRS 2 as material once the DMA is approved. No policies, actions or targets: the item pages give 404 for ESRS 2.
+- **Derived, not stored as answers:** `disclosures/esrs2.py` computes BP-1_01, BP-1_04, BP-1_05, IRO-1_06, IRO-2_01, IRO-2_02 and IRO-2_05 on every view. The approval record keeps the values of that moment (`derived`).
+- **New ask kind `percent`:** 0 to 100 with 2 decimals, stored in the answer amount (GOV-1_01, GOV-1_03, GOV-2_04). `Ask.unless_material` asks IRO-2_03 only when E1 is not material.
+- **Word with python-docx:** the statement (`facts/statement.py`) reads the fact layer and the answers; it stores nothing. Numbers are the sums of the comparison (`compare._totals`) without the group's own answers, which are shown as answers. Members of the user-defined dimensions are shown by their key, as on the comparison page. Button on the BP-2 overview; group roles only (`VIEW_GROUP`); each download is an `EXPORT` in the audit trail.
+
+## 2026-12-13 · Entity tree like OneStream (step 45)
+
+- **Display only:** `ReportingGroup.cons_name` and `ConsolidationUnit.cons_name` give "<name> (cons)" from the language file. Stored names, facts and the `parent` column of the export do not change.
+- **Holding with its own figures:** a sub-consolidation and an entity with the same name. `tenancy.structure.tree` lists that entity first under its sub-consolidation (`holding: True`).
+- **Excel wide sheets:** a tree row is now (label, depth, members, own name). The own name links the facts that sit on the row itself, so a sub-consolidation "Holding A (cons)" never takes the own figures of the entity "Holding A".
+- **Expand and collapse:** `core/static/core/tree.js` hides and shows rows on the screen only.
+
+## 2026-12-13 · GHG accounts like OneStream (step 46)
+
+- **Read model on the run:** `calculations/accounts.py` builds the account tree from the stored `EmissionResult` rows of one run. Nothing is stored. Leaves: scope 1 and 2 by question and kind; scope 3 by category and then spend category (category 3 by question and kind).
+- **Two totals, one tree:** scope 2 has two methods, so the tree has two scope 2 parents and two totals on top (location-based and market-based) instead of one root.
+- **Same code on screen and in Excel:** the emissions page (node chosen with `?scope=`) and the sheet "GHG accounts" (a column per node of the entity tree) both call `accounts.build`.
+
+## 2026-12-13 · Account and dimension trees (step 47)
+
+- **Read model on the fact layer:** `facts/hierarchy.py` builds, per topic and node of the entity tree, the accounts (datapoints under their disclosure requirement) and per account the UD trees. Nothing is stored.
+- **Parents:** `ACCOUNT_CHILDREN` lists where the ESRS builds an account from others (E1-7, S1-5_01) and the tool's own GHG totals. A parent with summable facts of its own shows them (E1-7_01 also holds energy that is not split yet), else the sum of its children.
+- **UD trees:** `UD_TREES` with totals per UD. Pollutants and supplier categories have no total. Only summable facts (`xlsx.summable`) add up; a share or rate shows only where there is one value.
+- **Row keys** carry the parent path, because one account can sit under two parents (E1-8_01 under both GHG totals).
+
+## 2026-12-13 · Consolidation logic per account (step 48)
+
+- **Account catalogue** (`facts/account_catalogue.py`, version 1): per datapoint the account type (flow, stock, ratio, text, from the official data type with fixed exceptions for stocks and averages), is consolidated (no for text, dates and years), is intercompany (always no, SPEC 6.3) and FX rate (average for money over the period, closing for balances; one Cornerstone rate per year, so no CTA). In code, not in the database: nobody edits it on screen, and a change is a new version with tests.
+- **Dimension constraints:** one branch per UD and account (topic defaults plus account overrides). `violations(facts)` lists every fact outside its branch; tests check the fixtures and every UD that a question puts on its datapoint. The tree shows only the allowed UDs, each under a Top member that adds up its branch (the Top of a ratio is the ratio of the account).
+- **Columns** Local, Translated, Share, Elimination, Consolidated on the Accounts and dimensions page. Rows of money are in EUR (`working_conditions.to_eur`); Local is empty when the node mixes currencies, and "No rate" shows a missing Cornerstone rate. Share is 100% and Elimination 0 by rule (SPEC 5.1, 6.3), shown so the logic is visible.
+- **Ratios at a node** (`facts/consolidation.node_ratios`): the existing calculation modules over the entities of the node (workforce, working conditions, business conduct, waste), so numerators and denominators add up first. The value lists of the fact layer are shared functions (`conditions_values`, `conduct_values`, `waste_shares`), so a node and an entity use the same metrics. The inputs of a ratio account show per kind and never add up together (this fixes the sum of S1_3 + S1_4 and of all invoices + invoices within terms in step 47).
+- **Flow** for permanent employees (S1-5_03): opening (S1_3), other movements (calculated), leavers (negative, S1_4), closing. Only when every entity under the node gave opening and leavers.
+- Read model only: facts, exports and calculation rules do not change.
+
 ## Open · Hosting
 
 - EU only. Not needed for step 02 (everything runs locally and in CI). Proposal: Scaleway (Amsterdam or Paris), with managed PostgreSQL and S3-compatible object storage for evidence files. Decide before the first test environment.

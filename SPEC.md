@@ -1,6 +1,6 @@
 # SPEC: CSRD-rapportagetool
 
-**Status:** concept v0.49 · **Eigenaar:** Thimo · **Laatst bijgewerkt:** 12 december 2026
+**Status:** concept v0.54 · **Eigenaar:** Thimo · **Laatst bijgewerkt:** 13 december 2026
 **Taal van dit document:** Nederlands (werkdocument). **Taal van de tool:** Engels (zie sectie 2 en 8).
 
 > Dit document is de enige bron van waarheid voor de tool. Wat hier niet staat, bouwen we niet.
@@ -79,6 +79,16 @@ Onderwerpen volgens de ESRS-structuur: ESRS 2 (algemeen), E1 klimaat, E2 vervuil
 - **Consolidatieboom (besloten 10 december 2026):** groep → sub-consolidaties → entiteiten, zoals in een consolidatietool (bijvoorbeeld OneStream). Een sub-consolidatie is een groepering zonder eigen data (bijvoorbeeld per werkveld: leasing, maakindustrie, handel); een sub-consolidatie kan onder een andere sub-consolidatie hangen. Elke entiteit hangt direct onder de groep of onder precies één sub-consolidatie. De groepsadmin beheert de boom; elke wijziging staat in de audit trail.
 - De groep telt circa 25 entiteiten in drie werkvelden (opgave opdrachtgever, 10 december 2026).
 - Resultaten worden per entiteit, per sub-consolidatie (som van alles eronder) en voor de groep getoond. De som is deterministische code.
+- **Weergave zoals OneStream (akkoord opdrachtgever 13 december 2026, step 45):** elk knooppunt dat optelt (de groep en elke sub-consolidatie) heet in de tool *<naam> (cons)*; een entiteit houdt haar eigen naam. Een holding met eigen data is een sub-consolidatie *Holding A* met daaronder de entiteit *Holding A*; die entiteit staat bovenaan onder haar ouder. Het structuurscherm toont de boom met boomlijnen, in- en uitklappen, vetgedrukte knooppunten die optellen en de kolommen type, land, valuta en actief. Dezelfde namen staan overal waar de boom voorkomt (voortgangsmatrix, Excel-subtotalen, vergelijken, resultaten). De tekst *(cons)* staat vast in het taalbestand. Alleen weergave; de data en de rekenregels veranderen niet.
+- **Account- en dimensiebomen (akkoord opdrachtgever 13 december 2026, step 47):** alle dimensies zijn bomen zoals in OneStream. De accountdimensie (de datapunten) hangt per topic onder de disclosure requirements; een ouderaccount is de som van zijn kinderen waar de ESRS dat zo opbouwt: E1-7_01 = E1-7_02 + E1-7_03 + E1-7_04, E1-7_02 = E1-7_05 tot en met E1-7_09, *energy production* = E1-7_10 + E1-7_11, S1-5_01 = S1-5_03 + S1-5_04, en twee eigen totalen *Total GHG emissions* (location-based en market-based) = E1-8_01 + E1-8_03 of E1-8_04 + E1-8_05. Heeft een ouder zelf opgeslagen feiten (bijvoorbeeld E1-7_01 met ook de niet gesplitste stroom), dan toont de tool die en de kinderen eronder. Elke UD krijgt een boom met totalen: UD1 *Total gender* en *Total energy carrier*; UD2 *Total contract*, *Total worker type*, *Total hazardousness*, *Total recipient* en *Total hazard class*; UD3 *Total time horizon*; UD4 *Total scope 3* (categorie 1 tot en met 15); UD5 *Total consolidation scope*; UD6 *Total key materials*; UD7 *Total treatment* met *Diverted from disposal* (preparation for reuse, recycling, other recovery), *Directed to disposal* (incineration, landfill, other disposal) en *Destination unknown*. Pollutants (UD2) en leverancierscategorieën (UD8) hebben geen totaal, omdat optellen daar niet klopt. Alleen optelbare feiten (5.7) tellen op; een percentage, rate of gemiddelde staat alleen waar er één waarde is. Een groepspagina *Accounts and dimensions* toont per topic en per knooppunt van de entiteitsboom (5.1) de accounts met per account de UD-bomen, met in- en uitklappen. Alleen groepsrollen. Alleen weergave; de feitenlaag en de rekenregels veranderen niet.
+- **Consolidatielogica per account (akkoord opdrachtgever 13 december 2026, step 48, gekozen: plan plus Flow-dimensie):** de logica van OneStream, aangepast aan deze tool.
+  - *Accountcatalogus:* elk datapunt heeft vaste eigenschappen, als versie in de tool (niet op het scherm te wijzigen): *account type* (*flow*: een bedrag of hoeveelheid over de periode; *stock*: een stand op de einddatum, zoals het aantal medewerkers; *ratio*: een percentage, rate of gemiddelde; *text*), *is consolidated* (tekst, datums en jaartallen: nee), *is intercompany* (altijd nee: intercompany blijft buiten de invoer, 6.3) en *FX rate* (*average* voor geld; de Cornerstone-koers per jaar, 6.3). De type komt uit het datatype van de officiële lijst; stock en ratio zonder percentage-datatype staan als vaste uitzondering in de catalogus.
+  - *Dimensieregels:* per account staat welke UD's en welke tak van elke UD zijn toegestaan (standaard per topic, met uitzonderingen per account), bijvoorbeeld S1: UD1 *Total gender*, UD2 *Total contract* (S1-13: *Total worker type*); E1: UD1 *Total energy carrier*, UD4 alleen het eigen scope-lid; E5: UD2 *Total hazardousness*, UD6 en UD7; G1: UD2 *Total recipient*, UD8. UD3 en UD5 mogen overal. Per account en UD is er één tak. Een test controleert dat elk feit zich aan de regels houdt.
+  - *Top-lid per UD:* elke UD krijgt per account een top-lid (*Top UD1* tot en met *Top UD8*) dat de toegestane tak optelt, zonder uitzonderingen.
+  - *Consolidatiekolommen:* de pagina *Accounts and dimensions* toont per account *Local* (eigen eenheid of valuta; leeg als de entiteiten verschillende valuta hebben), *Translated* (euro tegen de Cornerstone-koers, alleen voor geld), *Share* (100%, 5.1), *Elimination* (altijd 0, geen intercompany) en *Consolidated* (Share + Elimination). Een account met *is consolidated* nee toont alleen Local.
+  - *Ratio's:* een ratio telt niet op. Op een knooppunt rekent de tool de ratio opnieuw uit met de bestaande rekenregels over de entiteiten eronder (teller en noemer eerst optellen, dan delen). De invoer van een ratio (bijvoorbeeld *All invoices paid* en *Paid within standard terms*) staat per soort onder de ratio en telt niet samen op.
+  - *Flow-dimensie:* een stock-account kan een verloop tonen: *Opening balance* + *Other movements* − *Leavers* = *Closing balance*. Eerst alleen voor de vaste medewerkers (S1-5_03): opening = S1_3, leavers = S1_4, closing = de som van S1_1 met contract permanent, other movements = closing − opening + leavers (berekend). Ontbreekt opening of leavers bij een entiteit onder het knooppunt, dan toont de tool geen verloop.
+  - Geen omrekenverschil (CTA): Cornerstone heeft één koers per jaar, dus average en closing zijn gelijk. Alleen weergave; de feitenlaag, de exports en de rekenregels veranderen niet.
 
 ### 5.2 Dubbele materialiteit (DMA)
 
@@ -295,6 +305,15 @@ Onderwerpen volgens de ESRS-structuur: ESRS 2 (algemeen), E1 klimaat, E2 vervuil
 - **Bij het invullen (step 42):** het invulraster toont per regel het antwoord van de vorige periode, en het scope 3-scherm per uitgavencategorie het totaal van de vorige periode per valuta, alleen lezen; een entiteit ziet alleen haar eigen waarden. De tool vult geen getallen vooraf in.
 - De tool signaleert geen grote verschillen; plausibiliteitscontroles blijven buiten scope (sectie 9).
 
+### 5.12 ESRS 2-basis en concept-duurzaamheidsverklaring
+
+*Plan akkoord opdrachtgever 13 december 2026 (punten 3 en 4 van de review, met de drie voorstellen).*
+
+- **ESRS 2-basis (step 43):** BP-1, GOV-1 tot en met GOV-4, IRO-1 en IRO-2 (34 datapunten) staan op een groepspagina zoals S2 (5.9), met eigen start, vergrendeling, goedkeuring en heropenen door de groepsadmin en audit trail. ESRS 2 geldt altijd: de pagina kan starten zodra de DMA is goedgekeurd, zonder materialiteitsvoorwaarde. Geen policies, actions of targets op deze pagina. SBM-1 tot en met SBM-3 blijven buiten scope (sectie 9).
+- **Afgeleid door de tool (niemand typt het):** BP-1_01 *consolidated* (één geconsolideerde verklaring van de groep); BP-1_04 de standaardversie van de periode; BP-1_05 de uitgezette phase-ins (5.6); IRO-1_06 de goedkeuringsdatum van de DMA; IRO-2_01 en IRO-2_02 de IRO's van de materiële sub-topics met hun topic; IRO-2_05 de disclosure requirements die de tool rapporteert (ESRS 2-basis en van elk materieel topic de DR's met ten minste één datapunt dat niet is uitgezet). Deze waarden staan in het goedkeuringsrecord.
+- **Invullen door de groepsadmin:** de overige datapunten als tekst; GOV-1_01, GOV-1_03 en GOV-2_04 als percentage (0 tot en met 100, exact decimaal). IRO-2_03 alleen als E1 niet materieel is. Datapunten die de catalogus *conditional* noemt zijn optioneel.
+- **Concept-duurzaamheidsverklaring (step 44):** met *Download sustainability statement (Word)* krijgt de groep een .docx (bibliotheek python-docx) in ESRS-volgorde: eerst de ESRS 2-basis, daarna alleen de materiële topics. Per disclosure requirement: de antwoorden van de groep letterlijk, de policies, actions en targets, de getallen van de groep uit de feitenlaag (5.7) als tabel en per uitgezet datapunt een regel *omitted (phase-in)*. Ontbreekt een antwoord, dan staat er *Not provided*. De tool schrijft zelf geen tekst en gebruikt geen AI. Zolang de periode niet is goedgekeurd (5.4) staat *DRAFT* op elke pagina. Alleen de groepsadmin, de groepsreviewer en de auditor kunnen downloaden; de download staat in de audit trail.
+
 ## 6. Emissieberekening: regels
 
 ### 6.1 Volgorde van betrouwbaarheid (automatische terugval)
@@ -367,6 +386,16 @@ Onderwerpen volgens de ESRS-structuur: ESRS 2 (algemeen), E1 klimaat, E2 vervuil
 - Geen schatting van data die de gebruiker niet heeft ingevoerd, zonder label.
 - Geen AI-berekening van cijfers.
 - Geen automatische oordelen over materialiteit; de tool geeft hulp, de gebruiker besluit.
+
+### 6.6 Accountboom broeikasgassen
+
+*Plan akkoord opdrachtgever 13 december 2026 (step 46).*
+
+- Op de emissiepagina staan de resultaten van de rekenrun als accountboom, zoals in OneStream: *Scope 1 (total)* met daaronder de bronnen (vraag en soort), *Scope 2 location-based (total)* en *Scope 2 market-based (total)* met hun bronnen, en *Scope 3 (total)* met daaronder de categorieën 1 tot en met 15 en per categorie de uitgavencategorieën van de groep (bij categorie 3 de bronnen). Bovenaan twee totalen: scope 1 + scope 2 (location-based of market-based) + scope 3.
+- Elke ouder is de som van de accounts eronder (code, exacte decimalen). Alleen regels met status ok tellen; per account staat het aantal open regels. Een account zonder ok-regel toont –, nooit 0. Accounts klappen in en uit.
+- De gebruiker kiest een knooppunt van de entiteitsboom (5.1): de groep (cons), een sub-consolidatie (cons) of één entiteit. Alleen groepsrollen.
+- De Excel-export van de groep (5.7) krijgt het tabblad *GHG accounts*: een rij per account, een kolom per knooppunt van de entiteitsboom, uit de goedgekeurde run of anders de laatste.
+- Energie, water, afval, S1 en G1 volgen later op dezelfde manier.
 
 ## 7. Rol van AI in de tool
 
@@ -539,3 +568,8 @@ Alle AI-voorstellen zijn herkenbaar als voorstel en worden gelogd.
 | 2026-12-12 | 0.47 | Sectie 8: beheeromgeving (step 40) met Dimensions, Security, Application settings en Metadata; groepsgegevens te wijzigen door de groepsadmin tot de eerste goedgekeurde periode, met audit trail; dimensies, rollen, vragencatalogus en ESRS-datapunten alleen te lezen. Plan akkoord 12 december 2026 | Claude + Thimo |
 | 2026-12-12 | 0.48 | Sectie 5.11 toegevoegd: vergelijken met de vorige periode (plan akkoord 12 december 2026): nieuwe periode één keer starten vanuit de vorige als concept zonder getallen over het jaar (step 41); vergelijkingspagina per topic met verschil en procent, CSV, en de waarde van vorig jaar in het invulraster en bij scope 3 (step 42); geen signalering | Claude + Thimo |
 | 2026-12-12 | 0.49 | Sectie 8 en 10: belastingtest geslaagd (50 gelijktijdige gebruikers, 25 entiteiten, 0 fouten, 95% binnen 0,4 s; doelcijfers akkoord 12 december 2026); klaar-criterium aangevinkt; herhalen op de EU-hosting | Claude + Thimo |
+| 2026-12-13 | 0.50 | Sectie 5.12 toegevoegd: ESRS 2-basis (BP-1, GOV-1 tot en met GOV-4, IRO-1, IRO-2) als groepspagina met afgeleide datapunten (step 43) en een concept-duurzaamheidsverklaring in Word met DRAFT tot goedkeuring (step 44). Plan akkoord 13 december 2026. (v0.49 is de belastingtest in PR 34) | Claude + Thimo |
+| 2026-12-13 | 0.51 | Sectie 5.1: weergave van de consolidatieboom zoals OneStream, met *(cons)* bij de groep en sub-consolidaties en de holding-entiteit bovenaan (step 45). Akkoord 13 december 2026 | Claude + Thimo |
+| 2026-12-13 | 0.52 | Sectie 6.6 toegevoegd: accountboom broeikasgassen op de emissiepagina per knooppunt van de entiteitsboom en als tabblad in Excel (step 46). Akkoord 13 december 2026 | Claude + Thimo |
+| 2026-12-13 | 0.53 | Sectie 5.1: account- en dimensiebomen zoals OneStream (ouderaccounts als som, UD-bomen met totalen) en de groepspagina Accounts and dimensions (step 47). Akkoord 13 december 2026 | Claude + Thimo |
+| 2026-12-13 | 0.54 | Sectie 5.1: consolidatielogica per account zoals OneStream: accountcatalogus (type, is consolidated, intercompany, FX rate), dimensieregels per account, top-lid per UD, kolommen Local, Translated, Share, Elimination en Consolidated, ratio's opnieuw berekend per knooppunt en een Flow-dimensie voor de vaste medewerkers (step 48). Akkoord 13 december 2026 | Claude + Thimo |

@@ -34,7 +34,7 @@ def _period(group, period_id=None):
 
 
 def _section_or_404(request, group_id, period_id, action=Do.VIEW_DISCLOSURE, topic="E1"):
-    if topic not in structure.TOPICS:
+    if topic not in structure.SECTION_TOPICS:
         raise Http404
     group = get_object_or_404(ReportingGroup, pk=group_id)
     period = get_object_or_404(ReportingPeriod, pk=period_id, group=group)
@@ -60,7 +60,7 @@ def _error(request, exc):
 
 
 def overview(request, group_id, topic="E1"):
-    if topic not in structure.TOPICS:
+    if topic not in structure.SECTION_TOPICS:
         raise Http404
     group = get_object_or_404(ReportingGroup, pk=group_id)
     require(request.user, Do.VIEW_DISCLOSURE, group, topic=topic)
@@ -85,14 +85,27 @@ def overview(request, group_id, topic="E1"):
                     "lists": [
                         {"kind": k, "code": _code(topic, k), "title": _title(ref, _code(topic, k)), "count": getattr(section, k).count(),
                          "reason": getattr(section, f"no_{k}_reason")}
-                        for k, v in KINDS.items()
+                        for k, v in KINDS.items() if topic != structure.GENERAL  # ESRS 2: no policies, actions, targets
                     ],
+                    "derived": _derived(period) if topic == structure.GENERAL else [],
                     "problems": services.problems(section),
                     "reason_form": ReasonForm(),
                     "phase_in_column": _phase_in_column(period),
                 }
             )
     return render(request, "disclosures/overview.html", context)
+
+
+def _items_page(topic):
+    """ESRS 2 has no policies, actions or targets (step 43)."""
+    if topic == structure.GENERAL:
+        raise Http404
+
+
+def _derived(period):
+    from .esrs2 import derived
+
+    return derived(period)
 
 
 def _phase_in_column(period):
@@ -230,7 +243,7 @@ def _save_narrative(user, section, form, status):
                 value = form.cleaned_data.get(f"{prefix}__value")
                 kwargs = {"not_applicable": form.cleaned_data.get(f"{prefix}__na"), "reason": form.cleaned_data.get(f"{prefix}__reason")}
                 kind = structure.part_kind(ask, part["part"])
-                if kind == structure.AMOUNT:
+                if kind in (structure.AMOUNT, structure.PERCENT):
                     kwargs["amount"] = value
                 elif kind == structure.COUNT:
                     kwargs["amount"] = None if value is None else Decimal(value)
@@ -242,6 +255,7 @@ def _save_narrative(user, section, form, status):
 
 
 def item_list(request, group_id, period_id, kind, topic="E1"):
+    _items_page(topic)
     group, period, section = _section_or_404(request, group_id, period_id, topic=topic)
     spec = KINDS.get(kind)
     if spec is None:
@@ -267,6 +281,7 @@ def item_list(request, group_id, period_id, kind, topic="E1"):
 
 @require_POST
 def no_items(request, group_id, period_id, kind, topic="E1"):
+    _items_page(topic)
     group, period, section = _section_or_404(request, group_id, period_id, Do.EDIT_DISCLOSURE, topic=topic)
     if kind not in KINDS:
         raise Http404
@@ -281,6 +296,7 @@ def no_items(request, group_id, period_id, kind, topic="E1"):
 
 
 def item_edit(request, group_id, period_id, kind, item_id=None, topic="E1"):
+    _items_page(topic)
     group, period, section = _section_or_404(request, group_id, period_id, topic=topic)
     spec = KINDS.get(kind)
     if spec is None:
@@ -312,6 +328,7 @@ def item_edit(request, group_id, period_id, kind, item_id=None, topic="E1"):
 
 @require_POST
 def item_delete(request, group_id, period_id, kind, item_id, topic="E1"):
+    _items_page(topic)
     group, period, section = _section_or_404(request, group_id, period_id, Do.EDIT_DISCLOSURE, topic=topic)
     spec = KINDS.get(kind)
     if spec is None:
@@ -326,6 +343,7 @@ def item_delete(request, group_id, period_id, kind, item_id, topic="E1"):
 
 
 def target(request, group_id, period_id, item_id, topic="E1"):
+    _items_page(topic)
     group, period, section = _section_or_404(request, group_id, period_id, topic=topic)
     obj = get_object_or_404(Target, pk=item_id, section=section)
     form = TargetValueForm(request.POST or None)
@@ -350,6 +368,7 @@ def target(request, group_id, period_id, item_id, topic="E1"):
 
 @require_POST
 def baseline_from_approval(request, group_id, period_id, item_id, topic="E1"):
+    _items_page(topic)
     group, period, section = _section_or_404(request, group_id, period_id, Do.EDIT_DISCLOSURE, topic=topic)
     obj = get_object_or_404(Target, pk=item_id, section=section)
     try:
@@ -362,6 +381,7 @@ def baseline_from_approval(request, group_id, period_id, item_id, topic="E1"):
 
 @require_POST
 def value_delete(request, group_id, period_id, value_id, topic="E1"):
+    _items_page(topic)
     group, period, section = _section_or_404(request, group_id, period_id, Do.EDIT_DISCLOSURE, topic=topic)
     value = get_object_or_404(TargetValue, pk=value_id, target__section=section)
     target_id = value.target_id

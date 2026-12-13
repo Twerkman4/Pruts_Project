@@ -156,7 +156,9 @@ def layout(request):
         links["scope3"]["sub"] = True  # scope 3 amounts are part of the GHG emissions (E1-8)
         overview = _link("nav.esrs", reverse("esrs:overview", args=[group.id]), path)
         overview["active"] = path == overview["url"]
-        nav.append({"section": "nav.section.esrs2", "links": [links["dma"], overview, _topic_link(group, "ESRS2", path)]})
+        esrs2 = _link("nav.disclosures.ESRS2", reverse("disclosures:overview", args=[group.id, "ESRS2"]), path)  # step 43
+        accounts = _link("nav.accounts", reverse("facts:accounts", args=[group.id]), path)  # step 47
+        nav.append({"section": "nav.section.esrs2", "links": [links["dma"], esrs2, overview, accounts, _topic_link(group, "ESRS2", path)]})
         nav.append({"section": "nav.section.e1",
                     "links": [links[k] for k in ("e1", "request", "emissions", "scope3")]
                     + [_link("nav.e1_other", reverse("esrs:answers", args=[group.id, "E1"]), path), _topic_link(group, "E1", path)]})
