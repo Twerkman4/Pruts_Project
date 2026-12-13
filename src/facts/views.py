@@ -3,6 +3,7 @@ from django.shortcuts import get_object_or_404, render
 from django.utils.text import slugify
 
 from core.numbers import format_number
+from core.texts import t
 
 from access.policy import current_period
 from audit.models import AuditAction
@@ -208,8 +209,36 @@ def accounts_page(request, group_id):
     theme = request.GET.get("theme", "")
     if theme not in themes:
         theme = themes[0] if themes else ""
-    rows = hierarchy.build(facts, theme) if theme else []
+    rows = []
+    if theme:
+        from calculations.working_conditions import rates_for
+
+        from .consolidation import node_ratios
+
+        entities = list(group.entities.filter(name__in=names) if names is not None else group.entities.all())
+        rows = hierarchy.build(facts, theme, rates=rates_for(period), ratios=node_ratios(period, entities))
     return render(request, "facts/accounts.html", {
         "group": group, "period": period, "themes": themes, "theme": theme, "scope": scope, "choices": choices,
-        "rows": [{"r": r, "value": "" if r.kind in ("requirement", "dimension") else
-                  ("–" if r.amount is None else format_number(r.amount))} for r in rows]})
+        "rows": [{"r": r, **_account_columns(r)} for r in rows]})
+
+
+def _account_columns(row):
+    """The five consolidation columns of one row of the account tree, as text (SPEC 5.1, step 48)."""
+    if row.kind == "requirement":
+        return {"columns": []}
+    v = row.value
+    if v is None:
+        return {"columns": ["–", "", "", "", "–"]}
+
+    def fmt(amount):
+        return "–" if amount is None else format_number(amount)
+
+    local = fmt(v.local)
+    if v.local is not None and v.local_unit and v.local_unit != row.unit:
+        local = f"{local} {v.local_unit}"
+    if not v.consolidates:
+        return {"columns": [local, "", "", "", t("hierarchy.not_consolidated")]}
+    if v.ratio:
+        return {"columns": [local, "", "", "", fmt(v.consolidated)]}
+    translated = t("hierarchy.no_rate") if v.translated is None and v.local is not None else fmt(v.translated)
+    return {"columns": [local, translated, fmt(v.share), fmt(v.elimination), fmt(v.consolidated)]}

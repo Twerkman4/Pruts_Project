@@ -412,6 +412,15 @@ Each decision has a date, the choice, and the reason. The owner approved all dec
 - **UD trees:** `UD_TREES` with totals per UD. Pollutants and supplier categories have no total. Only summable facts (`xlsx.summable`) add up; a share or rate shows only where there is one value.
 - **Row keys** carry the parent path, because one account can sit under two parents (E1-8_01 under both GHG totals).
 
+## 2026-12-13 · Consolidation logic per account (step 48)
+
+- **Account catalogue** (`facts/account_catalogue.py`, version 1): per datapoint the account type (flow, stock, ratio, text, from the official data type with fixed exceptions for stocks and averages), is consolidated (no for text, dates and years), is intercompany (always no, SPEC 6.3) and FX rate (average for money over the period, closing for balances; one Cornerstone rate per year, so no CTA). In code, not in the database: nobody edits it on screen, and a change is a new version with tests.
+- **Dimension constraints:** one branch per UD and account (topic defaults plus account overrides). `violations(facts)` lists every fact outside its branch; tests check the fixtures and every UD that a question puts on its datapoint. The tree shows only the allowed UDs, each under a Top member that adds up its branch (the Top of a ratio is the ratio of the account).
+- **Columns** Local, Translated, Share, Elimination, Consolidated on the Accounts and dimensions page. Rows of money are in EUR (`working_conditions.to_eur`); Local is empty when the node mixes currencies, and "No rate" shows a missing Cornerstone rate. Share is 100% and Elimination 0 by rule (SPEC 5.1, 6.3), shown so the logic is visible.
+- **Ratios at a node** (`facts/consolidation.node_ratios`): the existing calculation modules over the entities of the node (workforce, working conditions, business conduct, waste), so numerators and denominators add up first. The value lists of the fact layer are shared functions (`conditions_values`, `conduct_values`, `waste_shares`), so a node and an entity use the same metrics. The inputs of a ratio account show per kind and never add up together (this fixes the sum of S1_3 + S1_4 and of all invoices + invoices within terms in step 47).
+- **Flow** for permanent employees (S1-5_03): opening (S1_3), other movements (calculated), leavers (negative, S1_4), closing. Only when every entity under the node gave opening and leavers.
+- Read model only: facts, exports and calculation rules do not change.
+
 ## Open · Hosting
 
 - EU only. Not needed for step 02 (everything runs locally and in CI). Proposal: Scaleway (Amsterdam or Paris), with managed PostgreSQL and S3-compatible object storage for evidence files. Decide before the first test environment.

@@ -3,7 +3,7 @@
 {% block title %}{% t "hierarchy.title" %}{% endblock %}
 {% block breadcrumbs %}<span class="sep">/</span><span>{% t "nav.section.esrs2" %}</span><span class="sep">/</span><span>{% t "hierarchy.title" %}</span>{% endblock %}
 {% block page_title %}{% t "hierarchy.title" %}{% endblock %}
-{% block page_help %}<p class="help">{% t "hierarchy.help" %}</p>{% endblock %}
+{% block page_help %}<p class="help">{% t "hierarchy.help" %}</p><p class="help">{% t "hierarchy.columns_help" %}</p>{% endblock %}
 {% block work %}
 {% if not period %}
   <div class="panel">{% t "datarequest.no_period" %}</div>
@@ -15,14 +15,14 @@
 </form>
 <p class="tree-commands"><button type="button" class="secondary" data-tree-all="open">{% t "consolidation.expand_all" %}</button> <button type="button" class="secondary" data-tree-all="close">{% t "consolidation.collapse_all" %}</button></p>
 <table class="tree account-tree" data-tree>
-  <thead><tr><th>{% t "accounts.col.account" %}</th><th>{% t "compare.col.unit" %}</th><th>{% t "statement.col.value" %}</th></tr></thead>
+  <thead><tr><th>{% t "accounts.col.account" %}</th><th>{% t "compare.col.unit" %}</th><th class="num">{% t "hierarchy.col.local" %}</th><th class="num">{% t "hierarchy.col.translated" %}</th><th class="num">{% t "hierarchy.col.share" %}</th><th class="num">{% t "hierarchy.col.elimination" %}</th><th class="num">{% t "hierarchy.col.consolidated" %}</th></tr></thead>
   <tbody>
   {% for row in rows %}
   <tr class="{{ row.r.kind }}" data-key="{{ row.r.key }}" data-parent="{{ row.r.parent }}">
     <td class="depth-{{ row.r.depth }}">{% if row.r.has_children %}<button type="button" class="tree-toggle" data-toggle="{{ row.r.key }}" aria-expanded="true" aria-label="{% t 'consolidation.toggle' %}">▾</button>{% endif %}{% if row.r.has_children or row.r.kind == "requirement" %}<strong>{{ row.r.label }}</strong>{% else %}{{ row.r.label }}{% endif %}</td>
-    <td>{{ row.r.unit }}</td><td>{{ row.value }}</td>
+    <td>{{ row.r.unit }}</td>{% for cell in row.columns %}<td class="num">{{ cell }}</td>{% empty %}<td colspan="5"></td>{% endfor %}
   </tr>
-  {% empty %}<tr><td colspan="3">{% t "hierarchy.empty" %}</td></tr>
+  {% empty %}<tr><td colspan="7">{% t "hierarchy.empty" %}</td></tr>
   {% endfor %}
   </tbody>
 </table>

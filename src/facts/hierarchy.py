@@ -6,15 +6,23 @@ with summable facts of its own shows those (for example E1-7_01, which also hold
 
 Each user-defined dimension has a tree with totals (UD_TREES). Members without a total (pollutants, supplier
 categories) are listed as they are. Only summable facts add up (facts.xlsx.summable); a share, rate or average is
-shown only where it has one value. Exact decimals."""
+shown only where it has one value. Exact decimals.
 
+Step 48 adds the consolidation logic per account (facts.account_catalogue): only the UDs and the branch an account
+allows; a Top member per UD; the values Local, Translated (EUR at the Cornerstone rate), Share (100%), Elimination (0)
+and Consolidated; ratios calculated again at the node (facts.consolidation); the inputs of a ratio per kind; and the
+Flow of a stock account (FLOWS)."""
+
+import re
 from dataclasses import dataclass, field
 from decimal import Decimal
 
 from core.texts import MissingText, t
 from esrs import catalogue
 
+from . import account_catalogue as ac
 from . import dimensions as dim
+from .consolidation import key as ratio_key
 from .xlsx import summable, theme_of
 
 E17 = "ESRS26_E1-7_"
@@ -32,6 +40,12 @@ ACCOUNT_CHILDREN = {
 }
 TOOL_ACCOUNTS = {"ghg_total_location": "E1-8", "ghg_total_market": "E1-8", ENERGY_PRODUCTION: "E1-7"}  # -> DR
 TOOL_UNITS = {"ghg_total_location": "tCO2e", "ghg_total_market": "tCO2e"}  # a total adds up only this unit
+
+CURRENCY = re.compile(r"^[A-Z]{3}$")  # ISO 4217 codes; the other units are not all capitals (MWh, m3, tCO2e)
+SHARE = Decimal("1")  # 100%: every entity is under financial control (SPEC 5.1)
+ELIMINATION = Decimal("0")  # intercompany stays out of the input (SPEC 6.3)
+# Flow dimension of a stock account (SPEC 5.1): opening + other movements - leavers = closing. Member -> question.
+FLOWS = {"ESRS26_S1-5_03": {"opening": "S1_3", "leavers": "S1_4"}}
 
 # UD trees: dimension -> [(total key, children)]; a child may itself be a (key, children) group.
 UD_TREES = {
@@ -62,87 +76,163 @@ def member_label(member):
 
 
 @dataclass
+class Value:
+    """The consolidation values of one cell (SPEC 5.1). Share is 100% and Elimination 0, so Consolidated = Translated."""
+    local: Decimal | None = None
+    local_unit: str = ""  # empty when the entities under the node use more than one unit (currency)
+    translated: Decimal | None = None
+    consolidated: Decimal | None = None
+    ratio: bool = False  # not added up; calculated again at the node
+    consolidates: bool = True  # False: the account is not consolidated (only Local)
+
+    @property
+    def share(self):
+        return None if self.ratio or not self.consolidates or self.translated is None else self.translated * SHARE
+
+    @property
+    def elimination(self):
+        return None if self.ratio or not self.consolidates or self.translated is None else ELIMINATION
+
+
+def _add(values):
+    values = [v for v in values if v is not None]
+    if not values:
+        return None
+    units = {v.local_unit for v in values}
+    locals_ = [v.local for v in values]
+    translated = [v.translated for v in values]
+    return Value(local=sum(locals_, Decimal(0)) if len(units) == 1 and None not in locals_ and "" not in units else None,
+                 local_unit=units.pop() if len(units) == 1 else "",
+                 translated=sum(translated, Decimal(0)) if None not in translated else None,
+                 consolidated=sum(translated, Decimal(0)) if None not in translated else None,
+                 consolidates=all(v.consolidates for v in values))
+
+
+@dataclass
 class Row:
     key: str
     label: str
     depth: int
     parent: str = ""
-    kind: str = "account"  # requirement (header), account, dimension (header "By ..."), member
+    kind: str = "account"  # requirement (header), account, input, flow, dimension (Top UD), member
     unit: str = ""
-    amount: Decimal | None = None
+    value: Value | None = None
     has_children: bool = False
+
+    @property
+    def amount(self):
+        if self.value is None:
+            return None
+        return self.value.consolidated if self.value.consolidates else self.value.local
+
+
+@dataclass
+class _Item:
+    fact: object
+    unit: str  # the reporting unit: EUR for every currency
+    translated: Decimal | None
+
+
+def _item(f, rates):
+    from calculations.working_conditions import EUR, to_eur
+
+    if CURRENCY.match(f.unit or ""):
+        return _Item(f, EUR, to_eur(f.amount, f.unit, rates))
+    return _Item(f, f.unit, f.amount)
 
 
 @dataclass
 class _Cells:
-    """The summable amounts of one account and unit, and the single value of a non-summable account."""
-    facts: list = field(default_factory=list)
+    """The facts of one account, reporting unit and input kind."""
+    account: str
+    unit: str
+    items: list = field(default_factory=list)
 
-    def total(self):
-        sums = [f.amount for f in self.facts if summable(f)]
-        if sums:
-            return sum(sums, Decimal(0))
-        values = [f.amount for f in self.facts if all(v == dim.NONE for k, v in f.ud.items() if k != "ud5")]
-        return values[0] if len(values) == 1 else None
+    def _summed(self, items):
+        if not items:
+            return None
+        units = {i.fact.unit for i in items}
+        translated = [i.translated for i in items]
+        total = sum(translated, Decimal(0)) if None not in translated else None
+        return Value(local=sum((i.fact.amount for i in items), Decimal(0)) if len(units) == 1 else None,
+                     local_unit=units.pop() if len(units) == 1 else "", translated=total, consolidated=total,
+                     consolidates=ac.config(self.account).is_consolidated)
 
-    def by_member(self, ud):
-        out = {}
-        for f in self.facts:
-            if not summable(f):
+    def _single(self, items, ratios, ud):
+        conf = ac.config(self.account)
+        value = items[0].fact.amount if len(items) == 1 else None
+        node = ratios.get(ratio_key(self.account, ud, self.unit)) if ratios else None
+        consolidated = node if node is not None else value
+        if not conf.is_consolidated:
+            return Value(local=value, local_unit=self.unit, consolidates=False)
+        if value is None and consolidated is None:
+            return None
+        return Value(local=value, local_unit=self.unit, consolidated=consolidated, ratio=True)
+
+    def total(self, ratios=None):
+        summed = self._summed([i for i in self.items if summable(i.fact)])
+        if summed is not None:
+            return summed
+        plain = [i for i in self.items if all(v == dim.NONE for k, v in i.fact.ud.items() if k != "ud5")]
+        return self._single(plain, ratios, {})
+
+    def by_member(self, ud, ratios=None):
+        out, single = {}, {}
+        for i in self.items:
+            member = i.fact.ud.get(ud, dim.NONE)
+            if member == dim.NONE:
                 continue
-            member = f.ud.get(ud, dim.NONE)
-            if member != dim.NONE:
-                out[member] = out.get(member, Decimal(0)) + f.amount
-        return out
+            if summable(i.fact):
+                out.setdefault(member, []).append(i)
+            elif all(v == dim.NONE for k, v in i.fact.ud.items() if k not in ("ud5", ud)):
+                single.setdefault(member, []).append(i)
+        values = {m: self._summed(items) for m, items in out.items()}
+        for m, items in single.items():
+            if m not in values:
+                v = self._single(items, ratios, {ud: m})
+                if v is not None:
+                    values[m] = v
+        return values
 
 
-def _ud_rows(ud, values, parent, depth, prefix):
-    """The tree rows of one UD for one account: totals over their members; members without a value are left out."""
+def _ud_rows(ud, branch, values, parent, depth, prefix):
+    """The rows of the allowed branch of one UD for one account. Members without a value are left out."""
     rows = []
-    used = set(values)
 
     def walk(node, parent_key, d):
         if isinstance(node, str):
             if node in values:
-                rows.append(Row(key=f"{prefix}-{node}", label=member_label(node), depth=d, parent=parent_key, kind="member",
-                                amount=values[node]))
+                rows.append(Row(key=f"{prefix}-{node}", label=member_label(node), depth=d, parent=parent_key,
+                                kind="member", value=values[node]))
             return values.get(node)
         key, children = node
         if children == "open":
-            children = sorted(m for m in used)
+            children = sorted(values)
         elif children == "hazard_classes":
-            from disclosures.pollutants import hazard_classes
-
-            children = hazard_classes().ids
+            children = _hazard_ids()
         if not any(_has(c, values) for c in children):
             return None
         row = Row(key=f"{prefix}-{key}", label=member_label(key), depth=d, parent=parent_key, kind="member",
                   has_children=True)
         rows.append(row)
-        found = [v for v in (walk(c, row.key, d + 1) for c in children) if v is not None]
-        row.amount = sum(found, Decimal(0)) if found else None
-        return row.amount
+        found = [walk(c, row.key, d + 1) for c in children]
+        row.value = _branch_total(found)
+        return row.value
 
-    trees = UD_TREES.get(ud, [])
-    in_tree = set()
-    for node in trees:
-        in_tree |= _members(node, used)
-        walk(node, parent, depth)
-    for member in sorted(used - in_tree):  # members without a total (pollutants, supplier categories)
-        rows.append(Row(key=f"{prefix}-{member}", label=member_label(member), depth=depth, parent=parent, kind="member",
-                        amount=values[member]))
-    return rows
+    if branch == ac.OPEN:
+        for member in sorted(values):  # the members of a list of the group, without a total of their own
+            rows.append(Row(key=f"{prefix}-{member}", label=member_label(member), depth=depth, parent=parent,
+                            kind="member", value=values[member]))
+        return rows, _branch_total(list(values.values()))
+    node = next((ac._find(n, branch) for n in UD_TREES.get(ud, []) if ac._find(n, branch) is not None), branch)
+    return rows, walk(node, parent, depth)
 
 
-def _members(node, used):
-    if isinstance(node, str):
-        return {node}
-    key, children = node
-    if children == "open":
-        return set(used)  # open members: every member of the facts
-    if children == "hazard_classes":
-        return set(_hazard_ids())
-    return set().union(*(_members(c, used) for c in children))
+def _branch_total(values):
+    values = [v for v in values if v is not None]
+    if not values or any(v.ratio for v in values):
+        return None  # shares and rates are not added up: the Top of a ratio is the account itself
+    return _add(values)
 
 
 def _has(node, values):
@@ -160,26 +250,55 @@ def _hazard_ids():
     return hazard_classes().ids
 
 
-def build(facts, topic):
-    """The rows of one topic for the given facts (already limited to one node of the entity tree)."""
+def _input_key(f):
+    """The kind of an input: the question and the parts of its kind that are not a UD member (G1_4:within_terms)."""
+    question, _, kind = f.method.partition(":")
+    members = set(f.ud.values())
+    parts = [p for p in kind.split(".") if p and p not in members]
+    return f"{question}:{'.'.join(parts)}" if parts else question
+
+
+def _input_label(key):
+    question, _, kind = key.partition(":")
+    for k in ([f"kind.{kind}"] if kind else []) + [f"q.{question}.title"]:
+        try:
+            return t("hierarchy.input", name=t(k))
+        except MissingText:
+            continue
+    return t("hierarchy.input", name=key)
+
+
+def build(facts, topic, rates=None, ratios=None):
+    """The rows of one topic for the given facts (already limited to one node of the entity tree). rates: the
+    Cornerstone units per USD (calculations.working_conditions.rates_for); ratios: the ratios of the node
+    (facts.consolidation.node_ratios)."""
+    rates = rates or {}
     cat = catalogue.load()
-    topic_facts = [f for f in facts if theme_of(f.datapoint) == topic and f.amount is not None]
-    cells = {}
-    for f in topic_facts:
-        cells.setdefault((f.datapoint, f.unit), _Cells()).facts.append(f)
+    items = [_item(f, rates) for f in facts if theme_of(f.datapoint) == topic and f.amount is not None]
+    cells, inputs = {}, {}
+    for i in items:
+        if ac.is_input(i.fact):  # under the ratio row, per kind and unit
+            inputs.setdefault(i.fact.datapoint, {}).setdefault((_input_key(i.fact), i.unit),
+                                                               _Cells(i.fact.datapoint, i.unit)).items.append(i)
+        else:
+            cells.setdefault((i.fact.datapoint, i.unit), _Cells(i.fact.datapoint, i.unit)).items.append(i)
     units = {}
     for datapoint, unit in cells:
-        units.setdefault(datapoint, []).append(unit)
-    children_of = {p: c for p, c in ACCOUNT_CHILDREN.items()}
+        if unit not in units.setdefault(datapoint, []):
+            units[datapoint].append(unit)
+    for datapoint in inputs:
+        units.setdefault(datapoint, [""])  # only inputs: one row without a value yet
+    children_of = dict(ACCOUNT_CHILDREN)
     child_ids = {c for cs in children_of.values() for c in cs}
+    flow_items = [i for i in items if i.fact.method in {q for f in FLOWS.values() for q in f.values()}]
 
-    def amount(account, unit):
+    def value(account, unit):
         own = cells.get((account, unit))
-        if own is not None and own.total() is not None:
-            return own.total()
-        found = [amount(c, unit) for c in children_of.get(account, ())]
-        found = [v for v in found if v is not None]
-        return sum(found, Decimal(0)) if found else None
+        if own is not None:
+            v = own.total(ratios)
+            if v is not None:
+                return v
+        return _add([value(c, unit) for c in children_of.get(account, ())])
 
     def account_units(account):
         if account in units:
@@ -195,26 +314,59 @@ def build(facts, topic):
     def name_of(account):
         return t(f"hierarchy.account.{account}") if account in TOOL_ACCOUNTS else cat.datapoint(account)["name"]
 
+    def add_dimensions(cell, key, depth):
+        for ud, branch in ac.config(cell.account).dimensions.items():
+            values = cell.by_member(ud, ratios)
+            if not values or ud == "ud5" and set(values) == {"consolidated_group"}:
+                continue  # one member only: no breakdown to show
+            header = Row(key=f"{key}|{ud}", label=t("hierarchy.top", dimension=t(f"facts.col.{ud}")),
+                         depth=depth, parent=key, kind="dimension", has_children=True)
+            rows.append(header)
+            ud_rows, top = _ud_rows(ud, branch, values, header.key, depth + 1, header.key)
+            rows.extend(ud_rows)
+            header.value = top if top is not None else cell.total(ratios)
+
+    def add_flow(account, unit, key, depth, closing):
+        if account not in FLOWS or closing is None or closing.local is None:
+            return
+        entities = {i.fact.entity for i in cells[(account, unit)].items} if (account, unit) in cells else set()
+        parts = {}
+        for member, question in FLOWS[account].items():
+            found = [i for i in flow_items if i.fact.method == question and i.unit == unit]
+            if {i.fact.entity for i in found} != entities:
+                return  # an entity under the node gave no opening or leavers: no flow
+            parts[member] = sum((i.fact.amount for i in found), Decimal(0))
+        other = closing.local - parts["opening"] + parts["leavers"]
+        header = Row(key=f"{key}|flow", label=t("hierarchy.flow.top"), depth=depth, parent=key, kind="dimension",
+                     has_children=True, value=closing)
+        rows.append(header)
+        for member, amount in (("opening", parts["opening"]), ("other_movements", other),
+                               ("leavers", -parts["leavers"]), ("closing", closing.local)):
+            rows.append(Row(key=f"{header.key}-{member}", label=t(f"hierarchy.flow.{member}"), depth=depth + 1,
+                            parent=header.key, kind="flow", unit=unit,
+                            value=Value(local=amount, local_unit=unit, translated=amount, consolidated=amount)))
+
     def add_account(account, parent, depth):
         for unit in account_units(account):
             add_account_unit(account, unit, parent, depth)
 
     def add_account_unit(account, unit, parent, depth):
-        name = name_of(account)
         key = f"{parent}/{account}|{unit}"
-        row = Row(key=key, label=name, depth=depth, parent=parent, unit=unit, amount=amount(account, unit))
+        row = Row(key=key, label=name_of(account), depth=depth, parent=parent, unit=unit, value=value(account, unit))
         rows.append(row)
         start = len(rows)
         own = cells.get((account, unit))
         if own is not None:
-            for ud in dim.USER_DEFINED:
-                values = own.by_member(ud)
-                if not values or ud == "ud5" and set(values) == {"consolidated_group"}:
-                    continue  # one member only: no breakdown to show
-                header = Row(key=f"{key}|{ud}", label=t("hierarchy.by", dimension=t(f"facts.col.{ud}")),
-                             depth=depth + 1, parent=key, kind="dimension", has_children=True)
-                rows.append(header)
-                rows.extend(_ud_rows(ud, values, header.key, depth + 2, header.key))
+            add_dimensions(own, key, depth + 1)
+        add_flow(account, unit, key, depth + 1, row.value)
+        first = unit == account_units(account)[0]
+        for (input_key, input_unit), cell in sorted(inputs.get(account, {}).items()) if first else ():
+            input_row = Row(key=f"{key}|in-{input_key}|{input_unit}", label=_input_label(input_key), depth=depth + 1,
+                            parent=key, kind="input", unit=input_unit, value=cell.total(ratios))
+            rows.append(input_row)
+            before = len(rows)
+            add_dimensions(cell, input_row.key, depth + 2)
+            input_row.has_children = len(rows) > before
         for child in children_of.get(account, ()):
             if unit in account_units(child):
                 add_account_unit(child, unit, key, depth + 1)

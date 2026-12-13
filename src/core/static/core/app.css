@@ -207,6 +207,8 @@ table.entity-tree tr.node td { background: #f4f6f9; }
 .tree-commands { margin: 0 0 8px; }
 table.account-tree tr.requirement td { background: #eef1f5; }
 table.account-tree tr.dimension td:first-child { font-style: italic; }
+table.account-tree td.num, table.account-tree th.num { text-align: right; white-space: nowrap; }
+table.account-tree tr.flow td:first-child, table.account-tree tr.input td:first-child { color: #44505e; }
 table.tree td.depth-4 { padding-left: 104px; }
 table.tree td.depth-5 { padding-left: 124px; }
 table.tree td.depth-6 { padding-left: 144px; }
