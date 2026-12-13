@@ -1,5 +1,5 @@
 from django.contrib.auth.decorators import login_required
-from django.shortcuts import render
+from django.shortcuts import redirect, render
 from django.views.decorators.http import require_POST
 
 from access.policy import Action, decide, entities_visible_to, groups_for
@@ -10,6 +10,10 @@ from core.texts import t
 @login_required
 def home(request):
     user = request.user
+    from accounts import tour
+
+    if tour.should_show(user):
+        return redirect("accounts:tour")
     groups = []
     for group in groups_for(user):
         groups.append(

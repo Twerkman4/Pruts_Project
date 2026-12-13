@@ -1,0 +1,23 @@
+{% extends "patterns/detail.html" %}
+{% block title %}{% t "tour.title" %}{% endblock %}
+{% block page_title %}{% t "tour.title" %}{% endblock %}
+{% block page_help %}<p class="help">{% t "tour.help" %}</p>{% endblock %}
+{% block main %}
+<section class="card tour-card" aria-labelledby="tour-card-title">
+  <p class="muted">{% t "tour.card_of" number=number count=count %}</p>
+  <h2 id="tour-card-title">{% t card.title %}</h2>
+  <p>{% t card.body %}</p>
+  <div class="tour-actions">
+    {% if previous %}<a class="button secondary" href="{% url 'accounts:tour' %}?card={{ previous }}">{% t "tour.back" %}</a>{% endif %}
+    {% if next %}<a class="button" href="{% url 'accounts:tour' %}?card={{ next }}">{% t "tour.next" %}</a>
+    {% else %}<form method="post" action="{% url 'accounts:tour_done' %}">{% csrf_token %}<input type="hidden" name="outcome" value="finished"><button type="submit">{% t "tour.finish" %}</button></form>{% endif %}
+    {% if next %}<form method="post" action="{% url 'accounts:tour_done' %}">{% csrf_token %}<input type="hidden" name="outcome" value="skipped"><button type="submit" class="secondary">{% t "tour.skip" %}</button></form>{% endif %}
+  </div>
+</section>
+{% endblock %}
+{% block side %}
+<section class="panel">
+  <p class="panel-title">{% t "tour.side_title" %}</p>
+  <p>{% t "tour.side_help" %}</p>
+</section>
+{% endblock %}

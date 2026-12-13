@@ -88,7 +88,9 @@ def test_new_user_full_first_login(fx):
     response = client.post(reverse("accounts:two_factor_setup"), {"code": totp_token(device)})
     codes = re.findall(r'<code class="secret">([a-z0-9]+)</code>', response.content.decode())
     assert len(codes) == 10
-    # 3. Now the start page opens.
+    # 3. A new entity user first gets the tour (SPEC 8, step 49); after skipping it, the start page opens.
+    assert client.get(reverse("core:home")).url == reverse("accounts:tour")
+    client.post(reverse("accounts:tour_done"), {"outcome": "skipped"})
     assert client.get(reverse("core:home")).status_code == 200
 
     # A recovery code works once at the next login.
