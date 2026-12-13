@@ -421,9 +421,10 @@ Each decision has a date, the choice, and the reason. The owner approved all dec
 - **Flow** for permanent employees (S1-5_03): opening (S1_3), other movements (calculated), leavers (negative, S1_4), closing. Only when every entity under the node gave opening and leavers.
 - Read model only: facts, exports and calculation rules do not change.
 
-## 2026-12-13 · Consolidation columns in Excel and the Flow for more S1 balances (step 49)
+## 2026-12-13 · Consolidation columns in Excel (step 49)
 
 - **Excel sheet *Accounts and dimensions*** in the group export (`facts/xlsx._hierarchy_sheet`): one long table (node, topic, account, unit, Local, Local unit, Translated (EUR), Share, Elimination, Consolidated) instead of a wide sheet, because each node has its own tree and the table can be filtered in Excel. The rows come from `facts/views._node_rows`, the same call as the page, so screen and file cannot differ. Values stay numbers; an empty cell is no value.
+- **Flow stays for permanent employees only** (owner decision): temporary employees and non-employees have no opening or leavers in the data request, and the owner chose not to ask new counts.
 
 ## Open · Hosting
 
