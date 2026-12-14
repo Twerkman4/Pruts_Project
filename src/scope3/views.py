@@ -7,6 +7,7 @@ from django.views.decorators.http import require_POST
 
 from access.policy import Action, current_period, decide, require
 from core.forms import ReasonForm
+from core.saving import wants_close
 from core.texts import t
 from datarequests.services import request_for
 from factors.models import EeioSector
@@ -170,6 +171,8 @@ def entity(request, entity_id):
                 changed = grid.save(user, entity, period, groups, request.POST)
                 if changed:
                     messages.success(request, t("scope3.grid_saved", count=changed))
+                if wants_close(request):  # Save and close (step 51)
+                    return redirect("submissions:entity_detail", entity_id=entity.id)
                 return _entity_url(entity)
             except grid.GridError:
                 messages.error(request, t("grid.error.not_saved"))

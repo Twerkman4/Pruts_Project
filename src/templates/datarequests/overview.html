@@ -2,7 +2,7 @@
 {% block title %}{% t "datarequest.title" %}{% endblock %}
 {% block breadcrumbs %}<span class="sep">/</span><span>{% t "nav.section.e1" %}</span><span class="sep">/</span><span>{% t "datarequest.title" %}</span>{% endblock %}
 {% block page_title %}{% t "datarequest.title" %}{% endblock %}
-{% block commands %}{% include "facts/_xlsx_button.html" with theme="" %}{% if data_request and needs_update and can_manage %}<form method="post" action="{% url 'datarequests:update' group.id %}">{% csrf_token %}<button type="submit">{% t "datarequest.update" %}</button></form>{% endif %}{% endblock %}
+{% block commands %}{% include "facts/_xlsx_button.html" with theme="" %}{% if data_request and needs_update and can_manage %}<form novalidate method="post" action="{% url 'datarequests:update' group.id %}">{% csrf_token %}<button type="submit">{% t "datarequest.update" %}</button></form>{% endif %}{% endblock %}
 {% block page_help %}<p class="help">{% t "datarequest.help" %}</p>{% endblock %}
 {% block work %}
 {% if not period %}
@@ -13,7 +13,7 @@
     {% if not assessment or not assessment.is_approved %}
       <p>{% t "datarequest.dma_first" %}</p>
     {% elif can_manage %}
-    <form method="post" action="{% url 'datarequests:start' group.id %}">{% csrf_token %}
+    <form novalidate method="post" action="{% url 'datarequests:start' group.id %}">{% csrf_token %}
       {% with form=start_form %}{% include "form_fields.html" %}{% endwith %}
       <button type="submit">{% t "datarequest.start" %}</button>
     </form>
@@ -33,7 +33,7 @@
 <h2>{% t "datarequest.progress_title" %}</h2>
 <p>{% t "entity.deadline" %} <strong>{{ data_request.deadline|date:"j M Y" }}</strong> · {% t deadline.key days=deadline.days %}</p>
 {% if units %}
-<form method="get" class="inline-form">
+<form novalidate method="get" class="inline-form">
   <label>{% t "datarequest.filter_unit" %} <select name="unit">
     <option value="">{% t "datarequest.filter_all" %}</option>
     {% for u in units %}<option value="{{ u.id }}"{% if unit_id == u.id|stringformat:"d" %} selected{% endif %}>{{ u.cons_name }}</option>{% endfor %}

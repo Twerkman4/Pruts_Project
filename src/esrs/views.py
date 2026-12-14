@@ -9,6 +9,7 @@ from django.views.decorators.http import require_POST
 
 from access.policy import Action, current_period, decide, require
 from core import numbers
+from core.saving import after_save
 from core.texts import t
 from tenancy.models import ReportingGroup
 
@@ -153,7 +154,7 @@ def answers(request, group_id, code):
         else:
             if changed:
                 messages.success(request, t("grid.saved", count=changed))
-            return redirect(request.path)
+            return after_save(request, request.path, reverse("disclosures:overview", args=[group.id, code]))
     return render(request, "esrs/answers.html", {
         "group": group, "period": period, "code": code, "rows": rows, "can_edit": can_edit,
         "topic": next(tp for tp in catalogue.load().topics if tp["code"] == code), "paragraphs": catalogue.load().data["paragraphs"],

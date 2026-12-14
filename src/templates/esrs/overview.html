@@ -9,7 +9,7 @@
   <h2>{% t "phase_in.column_title" %}</h2>
   <p class="helptext">{% t "phase_in.column_help" %}</p>
   {% if can_manage %}
-  <form method="post" action="{% url 'esrs:phase_in_column' group.id %}" class="inline-form">{% csrf_token %}
+  <form novalidate method="post" action="{% url 'esrs:phase_in_column' group.id %}" class="inline-form">{% csrf_token %}
     <select name="category" aria-label="{% t 'phase_in.column_title' %}">
       {% if not column %}<option value="">{% t "disclosures.phase_in_all" %}</option>{% endif %}
       {% for c in columns %}<option value="{{ c }}"{% if c == column %} selected{% endif %}>{% t "disclosures.phase_in_category."|add:c %}</option>{% endfor %}

@@ -16,17 +16,17 @@
   <thead><tr><th>{% t "pollution.col.pollutant" %}</th><th>{% t "pollution.col.cas" %}</th><th>{% t "pollutants.col.source" %}</th>{% if can_edit %}<th></th>{% endif %}</tr></thead>
   {% for p in m.listed %}
   <tr><td>{{ p.name }}</td><td>{{ p.cas|default:"–" }}</td><td>{% if p.annex_row %}{% t "pollutants.annex_row" row=p.annex_row %}{% else %}{% t "pollution.own" %}{% endif %}</td>
-    {% if can_edit %}<td><form method="post" class="inline-form">{% csrf_token %}<input type="hidden" name="delete" value="{{ p.id }}"><button type="submit" class="secondary">{% t "materials.delete" %}</button></form></td>{% endif %}</tr>
+    {% if can_edit %}<td><form novalidate method="post" class="inline-form">{% csrf_token %}<input type="hidden" name="delete" value="{{ p.id }}"><button type="submit" class="secondary">{% t "materials.delete" %}</button></form></td>{% endif %}</tr>
   {% empty %}
   <tr><td colspan="4">{% t "pollutants.none" %}</td></tr>
   {% endfor %}
 </table>
 {% if can_edit %}
-<form method="post" class="inline-form">{% csrf_token %}<input type="hidden" name="medium" value="{{ m.key }}">
+<form novalidate method="post" class="inline-form">{% csrf_token %}<input type="hidden" name="medium" value="{{ m.key }}">
   <select name="annex_row" aria-label="{% t 'pollutants.choose' %}"><option value="">{% t "pollutants.choose" %}</option>{% for a in m.annex %}<option value="{{ a.row }}">{{ a.row }}. {{ a.name }}{% if a.cas %} ({{ a.cas }}){% endif %}</option>{% endfor %}</select>
   <button type="submit" class="secondary">{% t "pollutants.add_annex" %}</button>
 </form>
-<form method="post" class="inline-form">{% csrf_token %}<input type="hidden" name="medium" value="{{ m.key }}">
+<form novalidate method="post" class="inline-form">{% csrf_token %}<input type="hidden" name="medium" value="{{ m.key }}">
   <input type="text" name="name" maxlength="200" aria-label="{% t 'pollutants.own_name' %}" placeholder="{% t 'pollutants.own_name' %}">
   <button type="submit" class="secondary">{% t "pollutants.add_own" %}</button>
 </form>

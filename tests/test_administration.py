@@ -6,6 +6,7 @@ from django.urls import reverse
 
 from access.policy import Action, decide
 from audit.models import AuditLogEntry
+from core.texts import t
 from review.models import PeriodApproval
 from tenancy.models import ReportingGroup
 from tests.test_calculations import period, request_  # noqa: F401  (pytest fixtures)
@@ -83,7 +84,7 @@ def test_admin_changes_group_settings_and_it_is_logged(fx, client_for):
     group = fx.groups["northwind"]
     old_currency = group.reporting_currency
     r = client_for(fx.users["admin"]).post(_url("group_settings", group), {
-        "name": group.name, "country": "de", "reporting_currency": "usd", "consolidation_approach": "operational_control"})
+        "name": group.name, "country": "DE", "reporting_currency": "USD", "consolidation_approach": "operational_control"})
     assert r.status_code == 302
     group.refresh_from_db()
     assert (group.country, group.reporting_currency, group.consolidation_approach) == ("DE", "USD", "operational_control")
@@ -96,7 +97,7 @@ def test_invalid_codes_are_refused(fx, client_for):
     group = fx.groups["northwind"]
     page = client_for(fx.users["admin"]).post(_url("group_settings", group), {
         "name": group.name, "country": "XX", "reporting_currency": "ABC", "consolidation_approach": "equity_share"}).content.decode()
-    assert "valid country code" in page and "valid currency code" in page
+    assert t("form.error.country") in page and t("form.error.currency") in page  # drop-down lists since step 51
     assert ReportingGroup.objects.get(pk=group.pk).consolidation_approach == group.consolidation_approach
 
 

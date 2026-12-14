@@ -379,6 +379,8 @@ def topic_grid(request, entity_id, topic):
             changed = grid.save(request.user, entity, data_request, sections, request.POST)
             if changed:
                 messages.success(request, t("grid.saved", count=changed))
+            if request.POST.get("action") == "close":  # Save and close (step 51)
+                return redirect("submissions:entity_detail", entity_id=entity.id)
             target = request.path + ("?calculate=1#preview" if request.POST.get("action") == "calculate" else "")
             return redirect(target)
         except grid.GridError:

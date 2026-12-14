@@ -11,11 +11,11 @@
   <h2>{{ r.p.name }}</h2>
   <p>{% t "products.col.product_rate" %}: <strong>{% if r.rates.product_rate is None %}–{% else %}{{ r.rates.product_rate|num:1 }} %{% endif %}</strong> · {% t "products.col.packaging_rate" %}: <strong>{% if r.rates.packaging_rate is None %}{% t "products.no_packaging" %}{% else %}{{ r.rates.packaging_rate|num:1 }} %{% endif %}</strong></p>
   {% if can_edit %}
-  <form method="post">{% csrf_token %}<input type="hidden" name="product" value="{{ r.p.id }}">
+  <form novalidate method="post">{% csrf_token %}<input type="hidden" name="product" value="{{ r.p.id }}">
     {% include "disclosures/_key_product_fields.html" with p=r.p %}
     <button type="submit" class="secondary">{% t "disclosures.save" %}</button>
   </form>
-  <form method="post" class="inline-form">{% csrf_token %}<input type="hidden" name="product" value="{{ r.p.id }}"><input type="hidden" name="delete" value="1"><button type="submit" class="secondary">{% t "products.delete" %}</button></form>
+  <form novalidate method="post" class="inline-form">{% csrf_token %}<input type="hidden" name="product" value="{{ r.p.id }}"><input type="hidden" name="delete" value="1"><button type="submit" class="secondary">{% t "products.delete" %}</button></form>
   {% else %}
   <p><strong>{% t "products.col.durability" %}:</strong> {{ r.p.durability }}</p>
   <p><strong>{% t "products.col.repairability" %}:</strong> {{ r.p.repairability }}</p>
@@ -26,7 +26,7 @@
 {% endfor %}
 {% if can_edit %}
 <h2>{% t "products.add" %}</h2>
-<form method="post">{% csrf_token %}
+<form novalidate method="post">{% csrf_token %}
   {% include "disclosures/_key_product_fields.html" with p=None %}
   <button type="submit">{% t "products.add" %}</button>
 </form>

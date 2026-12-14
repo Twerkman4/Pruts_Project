@@ -2,11 +2,11 @@
 {% block title %}{% t "group_answer.title" topic=topic.standard %}{% endblock %}
 {% block breadcrumbs %}<span class="sep">/</span><span>{{ topic.standard }} {{ topic.title }}</span><span class="sep">/</span><span>{% t "group_answer.title" topic=topic.standard %}</span>{% endblock %}
 {% block page_title %}{% t "group_answer.title" topic=topic.standard %}{% endblock %}
-{% block commands %}<a class="button secondary" href="{% url 'esrs:topic' group.id code %}">{% t "nav.topic_datapoints" %}</a>{% endblock %}
+{% block commands %}{% if can_edit %}{% include "patterns/save_buttons.html" with form="answers-form" %}{% endif %}<a class="button secondary" href="{% url 'esrs:topic' group.id code %}">{% t "nav.topic_datapoints" %}</a>{% endblock %}
 {% block page_help %}<p class="help">{% t "group_answer.help" %}</p>{% endblock %}
 {% block work %}
 {% if problems %}<div class="panel"><span class="badge warn">{% t "group_answer.open" count=problems|length %}</span></div>{% endif %}
-<form method="post">{% csrf_token %}
+<form novalidate method="post" id="answers-form" data-warn-unsaved>{% csrf_token %}
 <table class="input-grid">
   <thead><tr><th>{% t "esrs.col.id" %}</th><th>{% t "esrs.col.name" %}</th><th>{% t "grid.col.value" %}</th><th>{% t "group_answer.col.na" %}</th><th>{% t "grid.col.reason" %}</th></tr></thead>
   <tbody>
@@ -28,6 +28,6 @@
   {% endfor %}
   </tbody>
 </table>
-{% if can_edit %}<div class="panel"><button type="submit">{% t "action.save" %}</button></div>{% else %}<p class="helptext">{% t "grid.read_only" %}</p>{% endif %}
+{% if can_edit %}<div class="panel">{% include "patterns/save_buttons.html" %}</div>{% else %}<p class="helptext">{% t "grid.read_only" %}</p>{% endif %}
 </form>
 {% endblock %}

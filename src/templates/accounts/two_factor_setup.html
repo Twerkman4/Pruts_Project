@@ -9,7 +9,7 @@
   </ol>
   <div class="qr">{{ qr_svg|safe }}</div>
   <p>{% t "two_factor.setup.manual" %} <code class="secret">{{ secret }}</code></p>
-  <form method="post">{% csrf_token %}
+  <form novalidate method="post">{% csrf_token %}
     <p>{% t "two_factor.setup.step3" %}</p>
     {% include "form_fields.html" %}
     <button type="submit">{% t "two_factor.setup.submit" %}</button>

@@ -2,7 +2,7 @@
 {% block title %}{% t "calc.title" %}{% endblock %}
 {% block breadcrumbs %}<span class="sep">/</span><span>{% t "nav.section.e1" %}</span><span class="sep">/</span><span>{% t "calc.title" %}</span>{% endblock %}
 {% block page_title %}{% t "calc.title" %}{% endblock %}
-{% block commands %}{% include "facts/_xlsx_button.html" with theme="E1" %}{% if period %}<a class="button secondary" href="{% url 'facts:group_export' group.id %}" title="{% t 'facts.download_help' %}">{% t "facts.download" %}</a>{% endif %}{% if period and can_run %}<form method="post" action="{% url 'calculations:start' group.id %}">{% csrf_token %}<button type="submit">{% t "calc.run" %}</button></form>{% endif %}{% endblock %}
+{% block commands %}{% include "facts/_xlsx_button.html" with theme="E1" %}{% if period %}<a class="button secondary" href="{% url 'facts:group_export' group.id %}" title="{% t 'facts.download_help' %}">{% t "facts.download" %}</a>{% endif %}{% if period and can_run %}<form novalidate method="post" action="{% url 'calculations:start' group.id %}">{% csrf_token %}<button type="submit">{% t "calc.run" %}</button></form>{% endif %}{% endblock %}
 {% block scripts %}{% load static %}<script src="{% static 'core/tree.js' %}"></script>{% endblock %}
 {% block page_help %}<p class="help">{% t "calc.help" %}</p>{% endblock %}
 {% block work %}
@@ -36,7 +36,7 @@
 
 <h2 id="accounts">{% t "accounts.title" %}</h2>
 <p class="helptext">{% t "accounts.help" %}</p>
-<form method="get" action="#accounts" class="inline-form"><label>{% t "accounts.node" %} <select name="scope">
+<form novalidate method="get" action="#accounts" class="inline-form"><label>{% t "accounts.node" %} <select name="scope">
   {% for value, label, depth in account_choices %}<option value="{{ value }}"{% if account_scope == value %} selected{% endif %}>{% for i in ""|center:depth %}  {% endfor %}{{ label }}</option>{% endfor %}
 </select></label> <button type="submit" class="secondary">{% t "datarequest.filter_apply" %}</button></form>
 <table class="tree account-tree" data-tree>

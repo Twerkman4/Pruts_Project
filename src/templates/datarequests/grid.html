@@ -5,6 +5,7 @@
 {% block commands %}
   {% if can_edit %}
   <button type="submit" form="grid" name="action" value="save">{% t "action.save" %}</button>
+  <button type="submit" form="grid" name="action" value="close" class="secondary">{% t "action.save_close" %}</button>
   <button type="submit" form="grid" name="action" value="calculate" class="secondary">{% t "grid.save_calculate" %}</button>
   {% else %}
   <a class="button secondary" href="?calculate=1#preview">{% t "grid.calculate" %}</a>
@@ -15,7 +16,7 @@
 {% endblock %}
 {% block page_help %}<p class="help">{{ entity.name }} · {% t "grid.help" %}</p>{% endblock %}
 {% block work %}
-<form method="post" id="grid" data-paste data-unsaved="{% t 'grid.unsaved' %}" data-paste-done="{% t 'grid.paste.done' %}" data-paste-skipped="{% t 'grid.paste.skipped' %}" data-paste-unknown="{% t 'grid.paste.unknown' %}">{% csrf_token %}
+<form novalidate method="post" id="grid" data-paste data-unsaved="{% t 'grid.unsaved' %}" data-paste-done="{% t 'grid.paste.done' %}" data-paste-skipped="{% t 'grid.paste.skipped' %}" data-paste-unknown="{% t 'grid.paste.unknown' %}">{% csrf_token %}
 {% if can_edit %}<p class="helptext">{% t "grid.paste.help" %}</p>{% endif %}
 <p class="paste-message" role="status" hidden></p>
 {% if error_count %}<p class="grid-error-summary" role="alert"><span class="badge warn">{% t "grid.error_summary" count=error_count %}</span></p>{% endif %}
@@ -88,6 +89,7 @@
 <div class="panel">
   {% if can_edit %}
   <button type="submit" name="action" value="save">{% t "action.save" %}</button>
+  <button type="submit" name="action" value="close" class="secondary">{% t "action.save_close" %}</button>
   <button type="submit" name="action" value="calculate" class="secondary">{% t "grid.save_calculate" %}</button>
   {% else %}
   <p class="helptext">{% t "grid.read_only" %}</p>
@@ -96,7 +98,7 @@
 </div>
 </form>
 {% for section in sections %}{% if section.editable %}{% for row in section.rows %}{% if row.answer and row.label != "not_applicable" %}
-<form method="post" id="ev-{{ row.key }}" action="{% url 'datarequests:evidence_add' row.answer.id %}" enctype="multipart/form-data" hidden>{% csrf_token %}<input type="hidden" name="next" value="{{ request.path }}#help-{{ row.key }}"></form>
+<form novalidate method="post" id="ev-{{ row.key }}" action="{% url 'datarequests:evidence_add' row.answer.id %}" enctype="multipart/form-data" hidden>{% csrf_token %}<input type="hidden" name="next" value="{{ request.path }}#help-{{ row.key }}"></form>
 {% endif %}{% endfor %}{% endif %}{% endfor %}
 {% endblock %}
 {% block scripts %}{% load static %}<script src="{% static 'core/grid.js' %}" defer></script>{% endblock %}

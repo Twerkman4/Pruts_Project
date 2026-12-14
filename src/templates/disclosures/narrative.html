@@ -2,13 +2,13 @@
 {% block title %}{{ code }}{% endblock %}
 {% block breadcrumbs %}<span class="sep">/</span><span>{% if topic == "ESRS2" %}{% t "nav.section.esrs2" %}{% else %}{% t "grid.topic."|add:topic %}{% endif %}</span><span class="sep">/</span><a href="{% url 'disclosures:overview' group.id topic %}?period={{ period.id }}">{% t "disclosures.title."|add:topic %}</a><span class="sep">/</span><span>{{ code }}</span>{% endblock %}
 {% block page_title %}{{ code }} {{ title }}{% endblock %}
-{% block commands %}<a class="button secondary" href="{% url 'disclosures:overview' group.id topic %}?period={{ period.id }}">{% t "nav.back" %}</a>{% endblock %}
+{% block commands %}{% if can_edit %}{% include "patterns/save_buttons.html" with form="narrative-form" %}{% endif %}<a class="button secondary" href="{% url 'disclosures:overview' group.id topic %}?period={{ period.id }}">{% t "nav.back" %}</a>{% endblock %}
 {% block page_help %}<p class="help">{% t "disclosures.narrative.help" %}</p>{% endblock %}
 {% block work %}
 {% include "disclosures/paragraphs.html" %}
 {% if hidden_by_switch %}<p class="helptext">{% t "disclosures.narrative.hidden" count=hidden_by_switch|length %}</p>{% endif %}
 
-<form method="post">{% csrf_token %}
+<form novalidate method="post" id="narrative-form" data-warn-unsaved>{% csrf_token %}
   {{ form.non_field_errors }}
   {% for row in rows %}
   <div class="panel">
@@ -30,6 +30,6 @@
     {% endfor %}
   </div>
   {% endfor %}
-  {% if can_edit %}<button type="submit">{% t "action.save" %}</button>{% endif %}
+  {% if can_edit %}<div class="form-actions flush-left">{% include "patterns/save_buttons.html" %}</div>{% endif %}
 </form>
 {% endblock %}

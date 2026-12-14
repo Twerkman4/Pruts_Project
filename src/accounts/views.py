@@ -17,7 +17,7 @@ from audit.services import record
 from core.texts import t
 
 from . import services
-from .forms import CodeForm, LoginForm, PasswordChangeForm
+from .forms import CodeForm, ConfirmPasswordForm, LoginForm, PasswordChangeForm
 
 
 def login_view(request):
@@ -78,8 +78,37 @@ def password_change_view(request):
         # Changing the password ends the session; log in again with the same session to continue.
         login(request, request.user)
         messages.success(request, t("password_change.done"))
-        return redirect("core:home")
-    return render(request, "accounts/password_change.html", {"form": form})
+        return redirect("accounts:settings" if request.GET.get("from") == "settings" else "core:home")
+    return render(request, "accounts/password_change.html", {"form": form, "from_settings": request.GET.get("from") == "settings"})
+
+
+@login_required
+def settings_view(request):
+    """My settings (step 51): profile, display, security and help in one place. Changes nothing by itself."""
+    from django_otp.plugins.otp_totp.models import TOTPDevice
+
+    from accounts.models import ENTITY_ROLES, RoleAssignment
+
+    roles = RoleAssignment.objects.active().filter(user=request.user).select_related("group", "entity").order_by("group__name", "role")
+    return render(request, "accounts/settings.html", {
+        "roles": roles,
+        "has_group_role": any(a.role not in ENTITY_ROLES for a in roles),
+        "device": TOTPDevice.objects.filter(user=request.user, confirmed=True).first(),
+        "codes_left": services.recovery_codes_left(request.user),
+        "codes_form": ConfirmPasswordForm(request.user),
+    })
+
+
+@login_required
+@require_POST
+def recovery_codes_view(request):
+    """New recovery codes after the current password (step 51). The codes are shown once."""
+    form = ConfirmPasswordForm(request.user, data=request.POST)
+    if not form.is_valid() or not services.has_confirmed_two_factor(request.user):
+        messages.error(request, t("settings.codes_error"))
+        return redirect("accounts:settings")
+    codes = services.renew_recovery_codes(request.user)
+    return render(request, "accounts/recovery_codes.html", {"codes": codes, "from_settings": True})
 
 
 def _qr_svg(uri):

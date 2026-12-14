@@ -13,7 +13,7 @@
 <p>{% t "compare.periods" current=period.name previous=result.previous.name %}</p>
 {% if result.current_run_approved is False %}<p class="helptext">{% t "compare.run_not_approved" period=period.name %}</p>{% endif %}
 {% if result.previous_run_approved is False %}<p class="helptext">{% t "compare.run_not_approved" period=result.previous.name %}</p>{% endif %}
-<form method="get" class="inline-form">
+<form novalidate method="get" class="inline-form">
   <label>{% t "compare.filter_scope" %} <select name="scope">
     <option value="">{% t "compare.filter_group" %}</option>
     {% for value, label, depth in scopes %}<option value="{{ value }}"{% if scope == value %} selected{% endif %}>{% for i in ""|center:depth %}  {% endfor %}{{ label }}</option>{% endfor %}

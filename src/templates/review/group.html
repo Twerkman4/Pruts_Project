@@ -20,7 +20,7 @@
   {% empty %}<tr><td colspan="5">{% t "home.no_entities" %}</td></tr>{% endfor %}
 </table>
 
-<h2>{% t "review.approval_title" %}</h2>
+<h2 id="approval">{% t "review.approval_title" %}</h2>
 <div class="panel">
   {% if run %}<p>{% t "review.latest_run" number=run.id %} {{ run.started_at|date:"j M Y H:i" }} · <a href="{% url 'calculations:overview' group.id %}?run={{ run.id }}">{% t "review.see_results" %}</a></p>
   {% else %}<p>{% t "calc.no_run" %}</p>{% endif %}
@@ -31,18 +31,18 @@
     <p>{% t "review.not_approved" %}</p>
   {% endif %}
   {% if problems and not approval %}
-    <p><strong>{% t "review.problems_title" %}</strong></p>
-    <ul>{% for key, names in problems %}<li>{% t key %}{% if names %} {{ names|join:", " }}{% endif %}</li>{% endfor %}</ul>
+    <div class="approval-problems" role="alert"><p><strong>{% t "review.problems_title" %}</strong></p>
+    <ul>{% for key, names in problems %}<li>{% t key %}{% if names %} {{ names|join:", " }}{% endif %}</li>{% endfor %}</ul></div>
   {% endif %}
 </div>
 {% if can_approve %}
-<form method="post" action="{% url 'review:approve' group.id %}" class="panel">{% csrf_token %}
+<form novalidate method="post" action="{% url 'review:approve' group.id %}" class="panel">{% csrf_token %}
   <p>{% t "review.approve_help" %}</p>
   <button type="submit">{% t "review.approve" %}</button>
 </form>
 {% endif %}
 {% if can_withdraw %}
-<form method="post" action="{% url 'review:withdraw' group.id %}" class="panel">{% csrf_token %}
+<form novalidate method="post" action="{% url 'review:withdraw' group.id %}" class="panel">{% csrf_token %}
   <p>{% t "review.withdraw_help" %}</p>
   {% with form=reason_form %}{% include "form_fields.html" %}{% endwith %}
   <button type="submit" class="secondary">{% t "review.withdraw" %}</button>

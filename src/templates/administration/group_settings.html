@@ -2,11 +2,11 @@
 {% block title %}{% t "admin.link.group_settings" %}{% endblock %}
 {% block breadcrumbs %}<span class="sep">/</span><a href="{% url 'administration:home' group.id %}">{% t "nav.section.admin" %}</a><span class="sep">/</span><span>{% t "admin.link.group_settings" %}</span>{% endblock %}
 {% block page_title %}{% t "admin.link.group_settings" %}{% endblock %}
-{% block commands %}{% if can_edit %}<button type="submit" form="group-form">{% t "action.save" %}</button>{% endif %}{% endblock %}
+{% block commands %}{% if can_edit %}{% include "patterns/save_buttons.html" with form="group-form" %}{% endif %}{% endblock %}
 {% block page_help %}<p class="help">{% t "group_settings.help" %}</p>
 {% if not can_edit %}<p><span class="badge locked">{% t locked_reason %}</span></p>{% endif %}{% endblock %}
 {% block main %}
-<form method="post" class="panel" id="group-form">{% csrf_token %}
+<form novalidate method="post" class="panel" id="group-form" data-warn-unsaved>{% csrf_token %}
   {% include "form_fields.html" %}
 </form>
 {% endblock %}

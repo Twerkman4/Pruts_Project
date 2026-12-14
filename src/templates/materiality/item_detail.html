@@ -2,13 +2,13 @@
 {% block title %}{{ item.code }}{% endblock %}
 {% block breadcrumbs %}<span class="sep">/</span><span>{% t "nav.section.esrs2" %}</span><span class="sep">/</span><a href="{% url 'materiality:overview' group.id %}?period={{ period.id }}">{% t "dma.title" %}</a><span class="sep">/</span><span>{{ item.code }}</span>{% endblock %}
 {% block page_title %}{{ item.code }} {{ item.name }}{% endblock %}
-{% block commands %}{% if can_edit %}<button type="submit" form="item-form">{% t "action.save" %}</button>{% endif %}<a class="button secondary" href="{% url 'materiality:overview' group.id %}?period={{ period.id }}">{% t "nav.back" %}</a>{% endblock %}
+{% block commands %}{% if can_edit %}{% include "patterns/save_buttons.html" with form="item-form" %}{% endif %}<a class="button secondary" href="{% url 'materiality:overview' group.id %}?period={{ period.id }}">{% t "nav.back" %}</a>{% endblock %}
 {% block page_help %}<p class="help">{% t "dma.item.help" %}</p>{% endblock %}
 {% block main %}
 {% if can_edit %}
-<form method="post" class="panel" id="item-form">{% csrf_token %}
+<form novalidate method="post" class="panel" id="item-form" data-warn-unsaved>{% csrf_token %}
   {% include "form_fields.html" %}
-  <button type="submit">{% t "action.save" %}</button>
+  <div class="form-actions">{% include "patterns/save_buttons.html" %}</div>
 </form>
 {% else %}
 <section class="panel">
@@ -27,12 +27,12 @@
   <tr><td>{{ iro.description|linebreaksbr }}</td><td>{% t "dma.iro_type."|add:iro.iro_type %}</td>
       <td>{% if iro.actuality %}{% t "dma.actuality."|add:iro.actuality %}, {% t "dma.effect."|add:iro.effect %}{% endif %}</td>
       <td>{% t "dma.value_chain."|add:iro.value_chain_location %}</td><td>{% t "dma.time_horizon."|add:iro.time_horizon %}</td>
-      <td>{% if can_edit %}<form method="post" action="{% url 'materiality:iro_delete' group.id iro.id %}" class="inline-form">{% csrf_token %}<button class="secondary">{% t "roles.remove" %}</button></form>{% endif %}</td></tr>
+      <td>{% if can_edit %}<form novalidate method="post" action="{% url 'materiality:iro_delete' group.id iro.id %}" class="inline-form">{% csrf_token %}<button class="secondary">{% t "roles.remove" %}</button></form>{% endif %}</td></tr>
   {% empty %}<tr><td colspan="6">{% t "dma.iro.none" %}</td></tr>{% endfor %}
   </tbody>
 </table>
 {% if can_edit %}
-<form method="post" action="{% url 'materiality:iro_add' group.id item.id %}">{% csrf_token %}
+<form novalidate method="post" action="{% url 'materiality:iro_add' group.id item.id %}">{% csrf_token %}
   {% with form=iro_form %}{% include "form_fields.html" %}{% endwith %}
   <button type="submit">{% t "dma.iro.add" %}</button>
 </form>
@@ -59,7 +59,7 @@
     <p>{% if item.applies_to_all %}{% t "dma.scope.all" %}{% else %}{% t "dma.scope.selected_count" count=scope_entities|length %}{% endif %}</p>
     {% if not item.applies_to_all %}<ul>{% for name in scope_entities %}<li>{{ name }}</li>{% empty %}<li>{% t "dma.scope.none_now" %}</li>{% endfor %}</ul>{% endif %}
     {% if can_edit %}
-    <form method="post" action="{% url 'materiality:item_scope' group.id item.id %}">{% csrf_token %}
+    <form novalidate method="post" action="{% url 'materiality:item_scope' group.id item.id %}">{% csrf_token %}
       {% with form=scope_form %}{% include "form_fields.html" %}{% endwith %}
       <button type="submit" class="secondary">{% t "action.save" %}</button>
     </form>

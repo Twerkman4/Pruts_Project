@@ -14,7 +14,7 @@
     <td>{% if r.mark is None %}<span class="badge warn">{% t "water.stress.unmarked" %}</span>{% elif r.mark.in_area %}<span class="badge warn">{% t "water.in_area" %}</span>{% else %}{% t "water.stress.not_in_area" %}{% endif %}</td>
     <td>{{ r.mark.basis|default:"" }}</td>
     {% if can_edit %}<td>
-      <form method="post" class="inline-form">{% csrf_token %}<input type="hidden" name="site" value="{{ r.site.id }}">
+      <form novalidate method="post" class="inline-form">{% csrf_token %}<input type="hidden" name="site" value="{{ r.site.id }}">
         <select name="in_area" aria-label="{% t 'water.stress.col.mark' %}"><option value="">{% t "disclosures.answer.choose" %}</option><option value="yes"{% if r.mark.in_area %} selected{% endif %}>{% t "water.in_area" %}</option><option value="no"{% if r.mark and not r.mark.in_area %} selected{% endif %}>{% t "water.stress.not_in_area" %}</option></select>
         <input type="text" name="basis" value="{{ r.mark.basis|default:'' }}" maxlength="500" aria-label="{% t 'water.stress.col.basis' %}" placeholder="{% t 'water.stress.basis_placeholder' %}">
         <button type="submit" class="secondary">{% t "disclosures.save" %}</button>

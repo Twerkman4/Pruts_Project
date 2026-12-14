@@ -28,7 +28,7 @@
 <section class="panel" id="add">
   <h2>{% t "consolidation.add_unit" %}</h2>
   <p class="helptext">{% t "consolidation.add_unit_help" %}</p>
-  <form method="post">{% csrf_token %}
+  <form novalidate method="post">{% csrf_token %}
     {% include "form_fields.html" %}
     <button type="submit">{% t "consolidation.add_unit" %}</button>
   </form>
