@@ -2432,5 +2432,9 @@
   "consolidation.move": "Move",
   "consolidation.moved": "The consolidation tree is changed. The change is in the audit trail.",
   "consolidation.drag_help": "To move an entity or a sub-consolidation, drag its row onto the group or onto a sub-consolidation. You can also use Move to in the row.",
-  "consolidation.error.move_invalid": "This move is not possible. Choose the group or a sub-consolidation of this group."
+  "consolidation.error.move_invalid": "This move is not possible. Choose the group or a sub-consolidation of this group.",
+  "dma.actuality_short.actual": "Actual",
+  "dma.actuality_short.potential": "Potential",
+  "dma.effect_short.positive": "Positive",
+  "dma.effect_short.negative": "Negative"
 }

@@ -61,7 +61,7 @@
   <tbody>
   {% for iro in iros %}
   <tr><td>{{ iro.description|linebreaksbr }}</td><td>{% t "dma.iro_type."|add:iro.iro_type %}</td>
-      <td>{% if iro.actuality %}{% t "dma.actuality."|add:iro.actuality %}, {% t "dma.effect."|add:iro.effect %}{% endif %}</td>
+      <td>{% if iro.actuality %}{% t "dma.actuality_short."|add:iro.actuality %}, {% t "dma.effect_short."|add:iro.effect %}{% endif %}</td>
       <td>{% t "dma.value_chain."|add:iro.value_chain_location %}</td><td>{% t "dma.time_horizon."|add:iro.time_horizon %}</td>
       <td>{% if can_edit %}<form novalidate method="post" action="{% url 'materiality:iro_delete' group.id iro.id %}" class="inline-form">{% csrf_token %}<button class="secondary small">{% t "roles.remove" %}</button></form>{% endif %}</td></tr>
   {% empty %}<tr><td colspan="6">{% t "dma.iro.none" %}</td></tr>{% endfor %}
