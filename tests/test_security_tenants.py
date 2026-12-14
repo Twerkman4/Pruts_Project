@@ -286,8 +286,6 @@ def test_exports_refuse_other_customer_when_no_period_is_open(fx, client_for, cu
     assert leaks == []
 
 
-@pytest.mark.xfail(strict=True, reason="F2: a refused attempt stores the other customer's object name in the log of "
-                                       "the attacker's own tenant")
 def test_audit_log_of_customer_a_never_shows_names_of_customer_b(fx, client_for, customer_b):
     attacker = client_for(fx.users["other_admin"])
     attacker.get(reverse("tenancy:entity_list", args=[fx.groups["northwind"].id]))
@@ -298,6 +296,9 @@ def test_audit_log_of_customer_a_never_shows_names_of_customer_b(fx, client_for,
     labels = list(AuditLogEntry.objects.filter(tenant=fx.tenants["other"]).values_list("object_label", flat=True))
     assert "Northwind" not in page and "Northwind" not in csv
     assert not [label for label in labels if "Northwind" in label]
+    refused = AuditLogEntry.objects.filter(tenant=fx.tenants["other"], action="access_denied").order_by("id")
+    assert [(e.new_value["object_type"], e.new_value["object_id"]) for e in refused] == [
+        ("tenancy.ReportingGroup", str(fx.groups["northwind"].id)), ("tenancy.Entity", str(fx.entities["A"].id))]
 
 
 @pytest.mark.xfail(strict=True, reason="F3: 403 for an existing id of another customer, 404 for a free id: the ids and "
