@@ -12,14 +12,14 @@
   <tr>
     {% if can_edit %}
     <td colspan="3">
-      <form method="post" class="inline-form">{% csrf_token %}<input type="hidden" name="category" value="{{ c.id }}">
+      <form novalidate method="post" class="inline-form">{% csrf_token %}<input type="hidden" name="category" value="{{ c.id }}">
         <input type="text" name="name" value="{{ c.name }}" maxlength="100" aria-label="{% t 'suppliers.col.name' %}">
         <input type="text" name="standard_days" value="{{ c.standard_days }}" size="5" aria-label="{% t 'suppliers.col.standard_days' %}">
         <input type="text" name="sme_days" value="{{ c.sme_days|default_if_none:'' }}" size="5" aria-label="{% t 'suppliers.col.sme_days' %}">
         <button type="submit" class="secondary">{% t "disclosures.save" %}</button>
       </form>
     </td>
-    <td><form method="post" class="inline-form">{% csrf_token %}<input type="hidden" name="category" value="{{ c.id }}"><input type="hidden" name="delete" value="1"><button type="submit" class="secondary">{% t "suppliers.delete" %}</button></form></td>
+    <td><form novalidate method="post" class="inline-form">{% csrf_token %}<input type="hidden" name="category" value="{{ c.id }}"><input type="hidden" name="delete" value="1"><button type="submit" class="secondary">{% t "suppliers.delete" %}</button></form></td>
     {% else %}
     <td>{{ c.name }}</td><td>{{ c.standard_days }}</td><td>{% if c.sme_days is None %}{% t "suppliers.same_as_standard" %}{% else %}{{ c.sme_days }}{% endif %}</td>
     {% endif %}
@@ -30,7 +30,7 @@
 </table>
 {% if can_edit %}
 <h2>{% t "suppliers.add" %}</h2>
-<form method="post" class="inline-form">{% csrf_token %}
+<form novalidate method="post" class="inline-form">{% csrf_token %}
   <label>{% t "suppliers.col.name" %} <input type="text" name="name" maxlength="100"></label>
   <label>{% t "suppliers.col.standard_days" %} <input type="text" name="standard_days" size="5"></label>
   <label>{% t "suppliers.col.sme_days" %} <input type="text" name="sme_days" size="5"></label>

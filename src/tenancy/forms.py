@@ -16,6 +16,23 @@ class EntityForm(TextLabelsMixin, forms.ModelForm):
         super().__init__(*args, **kwargs)
         self.fields["unit"].queryset = group.units.order_by("name") if group is not None else ConsolidationUnit.objects.none()
         self.fields["unit"].required = False
+        _country_and_currency(self, "country", "local_currency", default_currency=group.reporting_currency if group else "")
+
+
+def _country_and_currency(form, country, currency, default_currency=""):
+    """Drop-down lists for country and currency instead of free text (step 51)."""
+    from core.choices import country_choices, currency_choices, with_empty
+    from core.texts import t
+
+    current = (form.initial.get(currency) or getattr(form.instance, currency, "") or default_currency or "").upper()
+    for name, choices in [(country, country_choices()), (currency, currency_choices(current))]:
+        old = form.fields[name]
+        error = t("form.error.country" if name == country else "form.error.currency")
+        form.fields[name] = forms.ChoiceField(choices=with_empty(choices, t("form.choose")), required=True,
+                                              label=old.label, help_text=old.help_text,
+                                              error_messages={"invalid_choice": error, "required": error})
+    if not form.is_bound and not form.initial.get(currency) and default_currency:
+        form.initial[currency] = default_currency
 
 
 class UnitForm(TextLabelsMixin, forms.Form):
@@ -79,23 +96,4 @@ class GroupSettingsForm(TextLabelsMixin, forms.ModelForm):
         super().__init__(*args, **kwargs)
         self.fields["consolidation_approach"].choices = [
             (value, t(f"consolidation_approach.{value}")) for value in ConsolidationApproach.values]
-
-    def clean_country(self):
-        import pycountry
-
-        from core.texts import t
-
-        value = self.cleaned_data["country"].upper()
-        if pycountry.countries.get(alpha_2=value) is None:
-            raise forms.ValidationError(t("group_settings.error.country"))
-        return value
-
-    def clean_reporting_currency(self):
-        import pycountry
-
-        from core.texts import t
-
-        value = self.cleaned_data["reporting_currency"].upper()
-        if pycountry.currencies.get(alpha_3=value) is None:
-            raise forms.ValidationError(t("group_settings.error.currency"))
-        return value
+        _country_and_currency(self, "country", "reporting_currency")

@@ -51,6 +51,8 @@ def set_group_column(actor, period, category):
         raise PhaseInError("phase_in.error.unknown_column")
     if is_period_approved(period):
         raise PhaseInError("phase_in.error.period_approved")
+    if not dma_approved(period):  # the DMA comes first, then the phase-in (step 52)
+        raise PhaseInError("phase_in.error.dma_not_approved")
     row = PhaseInColumn.objects.select_for_update().filter(period=period).first()
     old = {"category": row.category if row else ""}
     if row is None:
@@ -61,6 +63,20 @@ def set_group_column(actor, period, category):
     row.save()
     record(AuditAction.UPDATE if old["category"] else AuditAction.CREATE, actor=actor, obj=row, old=old, new={"category": category})
     return row
+
+
+def dma_approved(period) -> bool:
+    from materiality.models import AssessmentStatus, MaterialityAssessment
+
+    return period is not None and MaterialityAssessment.objects.filter(period=period, status=AssessmentStatus.APPROVED).exists()
+
+
+def topic_is_material(period, topic_code) -> bool:
+    """ESRS 2 always applies; another topic only when it is material in the approved DMA (step 52)."""
+    from disclosures.services import topic_status
+    from disclosures.structure import GENERAL
+
+    return topic_code == GENERAL or topic_status(period, topic_code).material
 
 
 def mismatched_omissions(period, topic_code=None) -> list[str]:
@@ -102,6 +118,10 @@ def set_omitted(actor, period, datapoint_id, omitted, reason=""):
     if _topic_locked(period, datapoint["topic"]):
         raise PhaseInError("phase_in.error.topic_approved")
     if omitted:  # only in the group's own phase-in column (step 29); reporting again is always possible
+        if not dma_approved(period):  # first the DMA, then the phase-in (step 52)
+            raise PhaseInError("phase_in.error.dma_not_approved")
+        if not topic_is_material(period, datapoint["topic"]):
+            raise PhaseInError("phase_in.error.topic_not_material")
         column = group_column(period)
         if not column:
             raise PhaseInError("phase_in.error.no_column")

@@ -1,0 +1,19 @@
+{% comment %}The path through one topic (step 52). Parameters: flow (core.flow steps), topic_name, current (key of this page).{% endcomment %}
+<section class="topic-flow panel" aria-label="{% t 'flow.title' topic=topic_name %}">
+  <div class="topic-flow-head">
+    <p class="panel-title">{% t "flow.title" topic=topic_name %}</p>
+    {% if flow_next %}<p class="topic-flow-next">{% t "flow.next" %} <a href="{{ flow_next.url }}">{% t flow_next.label %}</a></p>
+    {% else %}<p class="topic-flow-next">{% t "flow.nothing_open" %}</p>{% endif %}
+  </div>
+  <ol class="flow">
+    {% for s in flow %}
+    <li class="flow-{{ s.status }}{% if s.key == current %} current{% endif %}">
+      {% if s.url and s.status != "blocked" and s.status != "not_needed" %}<a href="{{ s.url }}"{% if s.key == current %} aria-current="step"{% endif %}>{% else %}<span class="flow-item">{% endif %}
+        <span class="num" aria-hidden="true">{% if s.status == "done" %}&#10003;{% elif s.status == "blocked" %}&#128274;{% elif s.status == "not_needed" %}–{% else %}{{ s.number }}{% endif %}</span>
+        <span class="text"><span class="label">{% t s.label %}</span>
+          <span class="status"><span class="visually-hidden">{% t "flow.status."|add:s.status %}: </span>{% if s.detail %}{% t s.detail done=s.values.done total=s.values.total column=s.values.column %}{% else %}{% t "flow.status."|add:s.status %}{% endif %}</span></span>
+      {% if s.url and s.status != "blocked" and s.status != "not_needed" %}</a>{% else %}</span>{% endif %}
+    </li>
+    {% endfor %}
+  </ol>
+</section>

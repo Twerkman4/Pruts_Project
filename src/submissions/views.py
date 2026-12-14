@@ -3,6 +3,7 @@
 from django.contrib import messages
 from django.utils import timezone
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.views.decorators.http import require_POST
 
 from access.policy import Action, current_period, decide, require
@@ -52,6 +53,7 @@ def entity_detail(request, entity_id):
     context = {
         "entity": entity,
         "period": period,
+        "check": request.GET.get("check", ""),  # the theme whose submit failed: its question list opens (step 51)
         "themes": themes,
         "profile": profile,
         "next_step": next_step,
@@ -80,6 +82,7 @@ def submit(request, entity_id, theme):
         messages.success(request, t("entity.submitted", theme=t(f"grid.topic.{theme}")))
     except services.IncompleteSubmission as exc:
         messages.error(request, t(str(exc)))
+        return redirect(f"{reverse('submissions:entity_detail', args=[entity.id])}?check={theme}#theme-{theme}")
     return redirect("submissions:entity_detail", entity_id=entity.id)
 
 

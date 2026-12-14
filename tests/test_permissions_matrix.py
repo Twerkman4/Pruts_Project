@@ -10,7 +10,7 @@ ROLES = ["admin", "reviewer", "auditor", "manager_a", "user_a", "manager_b", "us
 # Expected decisions on entity A while the period is open and A is not submitted.
 ENTITY_A_UNLOCKED = {
     Action.VIEW_ENTITY_DATA: {"admin", "reviewer", "auditor", "manager_a", "user_a"},
-    Action.EDIT_ENTITY_DATA: {"manager_a", "user_a"},
+    Action.EDIT_ENTITY_DATA: {"admin", "manager_a", "user_a"},  # step 53: the group admin may fill in
     Action.SUBMIT_ENTITY: {"manager_a"},
     Action.REOPEN_ENTITY: set(),
 }

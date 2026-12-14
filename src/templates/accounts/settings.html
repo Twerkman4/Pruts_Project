@@ -1,0 +1,97 @@
+{% extends "patterns/detail.html" %}
+{% block title %}{% t "settings.title" %}{% endblock %}
+{% block breadcrumbs %}<span class="sep">/</span><span>{% t "settings.title" %}</span>{% endblock %}
+{% block page_title %}{% t "settings.title" %}{% endblock %}
+{% block page_help %}<p class="help">{% t "settings.help" %}</p>{% endblock %}
+{% block main %}
+<section class="panel" id="profile">
+  <h2>{% t "settings.profile" %}</h2>
+  <dl class="fields">
+    <dt>{% t "settings.name" %}</dt><dd>{{ user.full_name }}</dd>
+    <dt>{% t "settings.email" %}</dt><dd>{{ user.email }}</dd>
+    <dt>{% t "settings.last_login" %}</dt><dd>{% if user.last_login %}{{ user.last_login|date:"j M Y H:i" }}{% else %}{% t "settings.never" %}{% endif %}</dd>
+  </dl>
+  <p class="helptext">{% t "settings.profile_help" %}</p>
+</section>
+
+<section class="panel" id="display">
+  <h2>{% t "settings.display" %}</h2>
+  <form novalidate method="post" action="{% url 'accounts:number_format' %}" class="form-row">{% csrf_token %}
+    <input type="hidden" name="next" value="{% url 'accounts:settings' %}">
+    <fieldset class="field-row">
+      <legend>{% t "settings.number_format" %}</legend>
+      <div class="field">
+        <div class="choice-group">
+          <label class="choice"><input type="radio" name="number_format" value="nl" data-autosubmit{% if user.number_format == "nl" %} checked{% endif %}> 1.234,56</label>
+          <label class="choice"><input type="radio" name="number_format" value="en" data-autosubmit{% if user.number_format == "en" %} checked{% endif %}> 1,234.56</label>
+          <noscript><button type="submit" class="secondary small">{% t "settings.save" %}</button></noscript>
+        </div>
+        <span class="helptext">{% t "settings.number_format_help" %}</span>
+      </div>
+    </fieldset>
+  </form>
+  {% if has_group_role %}
+  <form novalidate method="post" action="{% url 'accounts:toggle_entities' %}">{% csrf_token %}
+    <input type="hidden" name="next" value="{% url 'accounts:settings' %}">
+    <div class="field-row">
+      <span class="label">{% t "settings.entities_menu" %}</span>
+      <div class="field">
+        <p class="inline-value">{% if user.show_entities %}{% t "settings.entities_menu_on" %}{% else %}{% t "settings.entities_menu_off" %}{% endif %}
+          <button type="submit" class="secondary small" aria-pressed="{% if user.show_entities %}true{% else %}false{% endif %}">{% if user.show_entities %}{% t "nav.entities_hide" %}{% else %}{% t "nav.entities_show" %}{% endif %}</button></p>
+        <span class="helptext">{% t "settings.entities_menu_help" %}</span>
+      </div>
+    </div>
+  </form>
+  {% endif %}
+</section>
+
+<section class="panel" id="security">
+  <h2>{% t "settings.security" %}</h2>
+  <div class="field-row">
+    <span class="label">{% t "settings.password" %}</span>
+    <div class="field"><a class="button secondary small" href="{% url 'accounts:password_change' %}?from=settings">{% t "settings.password_change" %}</a></div>
+  </div>
+  <div class="field-row">
+    <span class="label">{% t "settings.two_factor" %}</span>
+    <div class="field">{% if device %}<p class="inline-value">{% t "settings.two_factor_on" %}</p>{% endif %}
+      <span class="helptext">{% t "settings.two_factor_help" %}</span></div>
+  </div>
+  {% if device %}
+  <form novalidate method="post" action="{% url 'accounts:recovery_codes' %}">{% csrf_token %}
+    <div class="field-row">
+      <span class="label">{% t "settings.codes" %}</span>
+      <div class="field">
+        <p class="inline-value">{% t "settings.codes_left" count=codes_left %}</p>
+        <span class="helptext">{% t "settings.codes_help" %}</span>
+      </div>
+    </div>
+    {% include "form_fields.html" with form=codes_form %}
+    <div class="form-actions"><button type="submit" class="secondary">{% t "settings.codes_renew" %}</button></div>
+  </form>
+  {% endif %}
+</section>
+
+<section class="panel" id="help">
+  <h2>{% t "settings.help_title" %}</h2>
+  <div class="field-row">
+    <span class="label">{% t "nav.tour" %}</span>
+    <div class="field"><a class="button secondary small" href="{% url 'accounts:tour' %}">{% t "settings.tour" %}</a>
+      <span class="helptext">{% t "settings.tour_help" %}</span></div>
+  </div>
+</section>
+{% endblock %}
+{% block side %}
+<section class="panel">
+  <p class="panel-title">{% t "home.your_roles" %}</p>
+  {% if roles %}
+  <table>
+    <thead><tr><th>{% t "home.col.role" %}</th><th>{% t "home.col.scope" %}</th><th>{% t "home.col.valid_until" %}</th></tr></thead>
+    <tbody>
+    {% for a in roles %}
+    <tr><td>{% t "role."|add:a.role %}</td><td>{% if a.entity %}{{ a.entity.name }}{% else %}{{ a.group.name }}{% endif %}</td><td>{% if a.valid_until %}{{ a.valid_until|date:"j M Y" }}{% else %}{% t "home.no_end_date" %}{% endif %}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}<p>{% t "home.no_roles" %}</p>{% endif %}
+</section>
+{% endblock %}

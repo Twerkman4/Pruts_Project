@@ -5,6 +5,7 @@
 {% block commands %}
   {% if can_edit %}
   <button type="submit" form="grid" name="action" value="save">{% t "action.save" %}</button>
+  <button type="submit" form="grid" name="action" value="close" class="secondary">{% t "action.save_close" %}</button>
   <button type="submit" form="grid" name="action" value="calculate" class="secondary">{% t "grid.save_calculate" %}</button>
   {% else %}
   <a class="button secondary" href="?calculate=1#preview">{% t "grid.calculate" %}</a>
@@ -13,9 +14,9 @@
   <a class="button secondary" href="{% url 'scope3:entity' entity.id %}">{% t "entity.scope3_link" %}</a>
   <a class="button secondary" href="{% url 'submissions:entity_detail' entity.id %}">{% t "nav.back" %}</a>
 {% endblock %}
-{% block page_help %}<p class="help">{{ entity.name }} · {% t "grid.help" %}</p>{% endblock %}
+{% block page_help %}<p class="help">{{ entity.name }} · {% t "grid.help" %}</p>{% if filling_in_for_entity %}<p class="help warn">{% t "grid.admin_fills_in" %}</p>{% endif %}{% endblock %}
 {% block work %}
-<form method="post" id="grid" data-paste data-unsaved="{% t 'grid.unsaved' %}" data-paste-done="{% t 'grid.paste.done' %}" data-paste-skipped="{% t 'grid.paste.skipped' %}" data-paste-unknown="{% t 'grid.paste.unknown' %}">{% csrf_token %}
+<form novalidate method="post" id="grid" data-paste data-unsaved="{% t 'grid.unsaved' %}" data-paste-done="{% t 'grid.paste.done' %}" data-paste-skipped="{% t 'grid.paste.skipped' %}" data-paste-unknown="{% t 'grid.paste.unknown' %}">{% csrf_token %}
 {% if can_edit %}<p class="helptext">{% t "grid.paste.help" %}</p>{% endif %}
 <p class="paste-message" role="status" hidden></p>
 {% if error_count %}<p class="grid-error-summary" role="alert"><span class="badge warn">{% t "grid.error_summary" count=error_count %}</span></p>{% endif %}
@@ -33,12 +34,12 @@
     <thead><tr>
       <th>{% t "entity.col.question" %}</th><th>{% t "entity.col.where" %}</th><th>{% t "grid.col.value" %}</th><th>{% t "grid.col.unit" %}</th>
       {% if previous_period %}<th title="{% t 'grid.col.previous_help' %}">{% t "grid.col.previous" period=previous_period.name %}</th>{% endif %}
-      <th>{% t "answer.col.label" %}</th><th>{% t "grid.col.reason" %}</th><th>{% t "answer.col.evidence" %}</th>
+      <th>{% t "answer.col.label" %}</th><th title="{% t 'grid.col.explanation_help' %}">{% t "grid.col.explanation" %}</th><th>{% t "answer.col.evidence" %}</th>
       {% if preview %}<th>{% t "grid.col.preview" %}</th>{% endif %}
     </tr></thead>
     <tbody>
     {% for row in section.rows %}
-    <tr data-row{% if row.is_open %} data-open{% endif %}{% if row.error %} class="error"{% endif %}>
+    <tr id="row-{{ row.key }}" data-row{% if row.is_open %} data-open{% endif %}{% if row.error %} class="error"{% endif %}>
       <td><button type="button" class="help-toggle secondary" aria-expanded="false" aria-controls="help-{{ row.key }}" title="{% t 'grid.help_button_title' %}">{% t "grid.help_button" %}</button>
         {% t "q."|add:row.question.key|add:".title" %}{% if row.kind %}<br><span class="helptext">{{ row.kind|kind_label }}</span>{% endif %}
         {% if row.error %}<br><span class="badge warn">{% t row.error %}</span>{% endif %}</td>
@@ -52,7 +53,7 @@
       <td><select name="l-{{ row.key }}" aria-label="{% t 'answer.col.label' %}"{% if not section.editable %} disabled{% endif %}>
         {% for l in labels %}<option value="{{ l }}"{% if row.label == l %} selected{% endif %}>{% t "answer.label."|add:l %}</option>{% endfor %}
       </select></td>
-      <td><input name="r-{{ row.key }}" value="{{ row.reason }}" size="18" aria-label="{% t 'grid.col.reason' %}"{% if not section.editable %} disabled{% endif %}></td>
+      <td><input name="r-{{ row.key }}" value="{{ row.reason }}" size="18" aria-label="{% t 'grid.col.explanation' %}" title="{% t 'grid.col.explanation_help' %}"{% if not section.editable %} disabled{% endif %}></td>
       <td>
         {% if row.question.evidence_required and row.answer and row.label != "not_applicable" %}
           {% if row.evidence_missing %}<span class="badge warn">{% t "entity.q_evidence_missing" %}</span>{% else %}<span class="badge ok">{% t "entity.q_done" %}</span>{% endif %}
@@ -88,6 +89,7 @@
 <div class="panel">
   {% if can_edit %}
   <button type="submit" name="action" value="save">{% t "action.save" %}</button>
+  <button type="submit" name="action" value="close" class="secondary">{% t "action.save_close" %}</button>
   <button type="submit" name="action" value="calculate" class="secondary">{% t "grid.save_calculate" %}</button>
   {% else %}
   <p class="helptext">{% t "grid.read_only" %}</p>
@@ -96,7 +98,7 @@
 </div>
 </form>
 {% for section in sections %}{% if section.editable %}{% for row in section.rows %}{% if row.answer and row.label != "not_applicable" %}
-<form method="post" id="ev-{{ row.key }}" action="{% url 'datarequests:evidence_add' row.answer.id %}" enctype="multipart/form-data" hidden>{% csrf_token %}<input type="hidden" name="next" value="{{ request.path }}#help-{{ row.key }}"></form>
+<form novalidate method="post" id="ev-{{ row.key }}" action="{% url 'datarequests:evidence_add' row.answer.id %}" enctype="multipart/form-data" hidden>{% csrf_token %}<input type="hidden" name="next" value="{{ request.path }}#help-{{ row.key }}"></form>
 {% endif %}{% endfor %}{% endif %}{% endfor %}
 {% endblock %}
 {% block scripts %}{% load static %}<script src="{% static 'core/grid.js' %}" defer></script>{% endblock %}

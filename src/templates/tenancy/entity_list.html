@@ -19,7 +19,7 @@
 {% block after_list %}
 <section class="panel" id="add">
   <h2>{% t "entities.add" %}</h2>
-  <form method="post">{% csrf_token %}
+  <form novalidate method="post">{% csrf_token %}
     {% include "form_fields.html" %}
     <button type="submit">{% t "entities.add" %}</button>
   </form>

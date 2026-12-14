@@ -1,0 +1,9 @@
+<div class="approval-problems" role="alert">
+  <p><strong>{% t title_key %}</strong></p>
+  {% for g in groups %}
+  <div class="problem-group">
+    <p class="problem-page">{{ g.title }} <a class="button secondary small" href="{{ g.url }}">{% t "approval.go_to" %}</a></p>
+    <ul>{% for item in g.items %}<li>{{ item }}</li>{% endfor %}</ul>
+  </div>
+  {% endfor %}
+</div>

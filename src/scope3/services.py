@@ -8,7 +8,7 @@ import pycountry
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 
-from access.policy import Action, current_period, is_period_approved, require
+from access.policy import Action, current_period, entered_for_entity_note, is_period_approved, require
 from audit.models import AuditAction
 from audit.services import record
 from core import numbers
@@ -284,7 +284,8 @@ def save_line(actor, entity, *, spend_category, amount, currency, supplier_count
     line.description, line.label, line.reason = (description or "").strip()[:300], label, reason
     line.entered_by = actor
     line.save()
-    record(AuditAction.UPDATE if old else AuditAction.CREATE, actor=actor, obj=line, old=old, new=_line_snapshot(line))
+    record(AuditAction.UPDATE if old else AuditAction.CREATE, actor=actor, obj=line, old=old, new=_line_snapshot(line),
+           reason=entered_for_entity_note(actor, entity))
     return line
 
 
@@ -292,7 +293,7 @@ def save_line(actor, entity, *, spend_category, amount, currency, supplier_count
 def delete_line(actor, line):
     require(actor, Action.EDIT_SCOPE3, line.entity, line.period)
     old = _line_snapshot(line)
-    record(AuditAction.DELETE, actor=actor, obj=line, old=old)
+    record(AuditAction.DELETE, actor=actor, obj=line, old=old, reason=entered_for_entity_note(actor, line.entity))
     line.delete()
 
 

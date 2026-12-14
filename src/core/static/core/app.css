@@ -16,17 +16,42 @@ body { margin: 0; font: 14px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, s
 a { color: var(--accent); }
 a:hover { text-decoration: underline; }
 
-/* Top bar ------------------------------------------------------------------------------------------------------- */
+/* Top bar (calm layout, step 51): app name, one context block, then Administration, Help and the user menu ----------- */
 .topbar { position: fixed; inset: 0 0 auto 0; height: var(--topbar-h); background: var(--panel); border-bottom: 1px solid var(--line);
   display: flex; align-items: center; gap: 16px; padding: 0 16px; z-index: 20; }
 .topbar .app { font-weight: 700; color: var(--ink); text-decoration: none; white-space: nowrap; }
-.topbar .context { display: flex; gap: 6px; align-items: center; color: var(--muted); font-size: 13px; overflow: hidden; }
-.topbar .context strong { color: var(--ink); font-weight: 600; }
+.topbar .context { display: flex; gap: 8px; align-items: center; color: var(--muted); font-size: 13px; min-width: 0;
+  padding-left: 16px; border-left: 1px solid var(--line); }
+.topbar .context-group, .topbar .context-entity { color: var(--ink); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 280px; }
 .topbar .context .sep { color: var(--line-strong); }
-.topbar .user { margin-left: auto; display: flex; align-items: center; gap: 12px; font-size: 13px; color: var(--muted); }
+.topbar .chip { font-size: 12px; padding: 1px 8px; border-radius: 10px; background: var(--status-neutral-bg); color: var(--status-neutral); }
+.topbar .user { margin-left: auto; display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
 .topbar .user form { margin: 0; }
-.topbar .number-format { display: flex; align-items: center; gap: 6px; }
-.topbar .user .number-format select { margin: 0; width: 110px; min-width: 0; padding: 4px 6px; }
+.topbar .context-select { display: flex; align-items: center; gap: 6px; margin: 0; }
+.topbar .context-select select { margin: 0; width: auto; min-width: 0; padding: 3px 6px; font-size: 13px; }
+details.menu { position: relative; }
+details.menu > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 6px; padding: 4px 8px;
+  border-radius: 3px; color: var(--ink); white-space: nowrap; }
+details.menu > summary::-webkit-details-marker { display: none; }
+details.menu > summary::after { content: "\25BE"; color: var(--muted); font-size: 11px; }
+details.menu > summary:hover, details.menu[open] > summary { background: var(--bg); }
+details.menu .avatar { display: inline-flex; width: 24px; height: 24px; border-radius: 50%; background: var(--accent); color: #fff;
+  align-items: center; justify-content: center; font-size: 12px; font-weight: 700; }
+details.menu .user-name { max-width: 180px; overflow: hidden; text-overflow: ellipsis; }
+.menu-panel { position: absolute; right: 0; top: calc(100% + 6px); min-width: 230px; background: var(--panel); border: 1px solid var(--line);
+  border-radius: 4px; box-shadow: 0 6px 18px rgba(20, 30, 50, .12); padding: 6px 0; z-index: 30; }
+.menu-panel > a, .menu-panel button.link { display: block; width: 100%; text-align: left; padding: 7px 14px; color: var(--ink);
+  text-decoration: none; background: none; border: 0; margin: 0; font: inherit; font-size: 13px; cursor: pointer; }
+.menu-panel > a:hover, .menu-panel button.link:hover { background: var(--bg); filter: none; }
+.menu-panel .menu-head { margin: 0; padding: 6px 14px 8px; border-bottom: 1px solid var(--line); color: var(--ink); font-weight: 600; }
+.menu-panel .menu-head .muted { font-weight: 400; }
+.menu-panel .menu-form { border-top: 1px solid var(--line); margin: 0; }
+.menu-panel fieldset { border: 0; margin: 0; padding: 6px 14px; }
+.menu-panel legend { font-size: 12px; color: var(--muted); padding: 0; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+label.choice { display: inline-flex; align-items: center; gap: 6px; font-weight: 400; margin: 4px 12px 0 0; }
+.menu-panel label.choice { display: flex; }
+button.small, .button.small { padding: 3px 10px; font-size: 12px; margin-top: 0; }
 
 /* Left navigation ------------------------------------------------------------------------------------------------ */
 .sidenav { position: fixed; top: var(--topbar-h); bottom: 0; left: 0; width: var(--nav-w); background: var(--nav-bg); color: var(--nav-ink);
@@ -157,9 +182,6 @@ table.tree td.depth-1 { padding-left: 44px; }
 table.tree td.depth-2 { padding-left: 64px; }
 table.tree td.depth-3 { padding-left: 84px; }
 tr.subtotal td { background: var(--bg); }
-.topbar .context-select { display: flex; align-items: center; gap: 6px; margin: 0; }
-.topbar .context-select select { margin: 0; width: auto; min-width: 0; padding: 4px 6px; }
-.topbar .context-select button { margin: 0; padding: 4px 10px; }
 
 /* Former inline styles (refactor step 5) */
 .flush { margin: 0; }
@@ -217,3 +239,128 @@ table.tree td.depth-6 { padding-left: 144px; }
 .tour-card { max-width: 640px; }
 .tour-actions { display: flex; gap: 8px; align-items: center; margin-top: 12px; }
 .tour-actions form { margin: 0; }
+
+/* Forms with the label next to the field (step 51). In a narrow side panel and on the sign-in pages the label stays above. */
+.field-row { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 4px 16px; align-items: start; padding: 6px 0; margin: 0; border: 0; }
+.field-row > label, .field-row > .label, .field-row > legend { margin: 0; padding-top: 6px; font-weight: 600; font-size: 13px; float: left; }
+.field-row .field { min-width: 0; }
+.field-row .field > input:not([type=checkbox]):not([type=radio]), .field-row .field > select { width: 100%; max-width: 420px; min-width: 0; }
+.field-row .field > textarea { max-width: 720px; }
+.field-row .field ul { margin: 4px 0 0; }
+.field-row.has-error > label { color: var(--status-locked); }
+.field-row .errorlist { margin: 4px 0 0; padding: 0; list-style: none; color: var(--status-locked); font-size: 12px; }
+.field-row .inline-value { margin: 6px 0 2px; display: flex; gap: 12px; align-items: center; }
+.side .field-row, .auth .field-row, .inline-form .field-row { display: block; }
+.side .field-row > label, .auth .field-row > label { padding-top: 0; margin-top: 10px; float: none; }
+.form-actions { margin-left: 236px; }
+.side .form-actions, .auth .form-actions { margin-left: 0; }
+dl.fields { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 6px 16px; margin: 0 0 8px; }
+dl.fields dt { font-weight: 600; font-size: 13px; }
+dl.fields dd { margin: 0; }
+.choice-group { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding-top: 2px; }
+
+/* Approval: the open points appear only after a click on Approve (step 51) */
+.approval-problems { border: 1px solid #f2c9c5; background: var(--status-locked-bg); border-radius: 4px; padding: 10px 14px; margin-bottom: 12px; }
+.approval-problems .problem-group { margin-top: 8px; }
+.approval-problems .problem-page { display: flex; gap: 10px; align-items: center; margin: 0; font-weight: 600; }
+.approval-problems ul { margin: 4px 0 0 18px; padding: 0; list-style: disc; }
+.panel .approval-problems ul { padding-left: 0; list-style: disc; }
+table.parts ul.part-links { margin: 2px 0 0; padding: 0; list-style: none; }
+.form-actions.flush-left { margin-left: 0; }
+.form-actions button + button { margin-left: 6px; }
+
+/* Path per topic (step 52) and "not available yet" */
+.topic-flow { margin-bottom: 14px; }
+.topic-flow-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.topic-flow-next { margin: 0; font-size: 13px; }
+ol.flow { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0; margin: 8px 0 0; padding: 0; list-style: none; counter-reset: none; }
+ol.flow li { position: relative; border-top: 3px solid var(--line); padding-top: 8px; }
+ol.flow li + li { margin-left: 2px; }
+ol.flow a, ol.flow .flow-item { display: flex; gap: 8px; align-items: flex-start; text-decoration: none; color: var(--ink); font-size: 13px; padding: 2px 8px 2px 0; }
+ol.flow a:hover .label { text-decoration: underline; }
+ol.flow .num { flex: none; width: 22px; height: 22px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
+  background: var(--status-neutral-bg); color: var(--status-neutral); font-size: 12px; font-weight: 700; }
+ol.flow .text { display: flex; flex-direction: column; min-width: 0; }
+ol.flow .label { font-weight: 600; }
+ol.flow .status { font-size: 12px; color: var(--muted); }
+ol.flow li.flow-done { border-top-color: var(--status-ok); }
+ol.flow li.flow-done .num { background: var(--status-ok-bg); color: var(--status-ok); }
+ol.flow li.flow-open { border-top-color: var(--accent); }
+ol.flow li.flow-open .num { background: var(--accent); color: #fff; }
+ol.flow li.flow-blocked, ol.flow li.flow-not_needed { opacity: .65; }
+ol.flow li.current { background: var(--accent-soft); }
+.blocked { border-left: 4px solid var(--line-strong); }
+.blocked .blocked-title { font-weight: 600; margin-top: 0; }
+.sidenav a.locked { color: var(--nav-muted); }
+.sidenav a.locked::after { content: " \1F512"; font-size: 11px; }
+table.flow-matrix td.flow-cell { font-size: 12px; }
+table.flow-matrix td:first-child { min-width: 170px; }
+table.flow-matrix .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 4px; vertical-align: middle; background: var(--line-strong); }
+table.flow-matrix .flow-done .dot { background: var(--status-ok); }
+table.flow-matrix .flow-open .dot { background: var(--accent); }
+table.flow-matrix .flow-blocked, table.flow-matrix .flow-not_needed { color: var(--muted); }
+.steps .locked a { color: var(--muted); }
+.steps .locked .num { background: transparent; font-size: 12px; }
+
+/* DMA item (step 52): the two scores side by side, the meaning of the chosen score right under it */
+.score-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-bottom: 8px; }
+.score-group { border: 1px solid var(--line); border-radius: 4px; padding: 10px 12px; margin: 0; min-width: 0; }
+.score-group legend { font-weight: 600; font-size: 13px; padding: 0 4px; }
+.segmented { display: inline-flex; border: 1px solid var(--line-strong); border-radius: 4px; overflow: hidden; margin: 4px 0 6px; }
+.segmented .segment { margin: 0; font-weight: 600; cursor: pointer; border-right: 1px solid var(--line-strong); }
+.segmented .segment:last-child { border-right: 0; }
+.segmented .segment input { position: absolute; opacity: 0; width: 1px; height: 1px; min-width: 0; }
+.segmented .segment span { display: block; padding: 5px 14px; }
+.segmented .segment:hover span { background: var(--bg); }
+.segmented .segment:has(input:checked) span { background: var(--accent); color: #fff; }
+.segmented .segment:has(input:focus-visible) span { outline: 3px solid var(--focus); outline-offset: -3px; }
+.score-meaning { display: none; margin: 2px 0 4px; font-size: 13px; }
+.score-group .score-none { display: block; color: var(--muted); }
+.score-group:has(input:checked) .score-none { display: none; }
+.score-group:has(input[value="1"]:checked) .score-1, .score-group:has(input[value="2"]:checked) .score-2,
+.score-group:has(input[value="3"]:checked) .score-3, .score-group:has(input[value="4"]:checked) .score-4,
+.score-group:has(input[value="5"]:checked) .score-5 { display: block; }
+.score-pair.read-only .score-value { font-size: 22px; font-weight: 700; margin: 0; }
+.field-row.stacked { display: block; }
+.field-row.stacked > label { float: none; padding-top: 0; margin-bottom: 4px; }
+details.scale { margin-top: 10px; }
+details.scale summary { cursor: pointer; color: var(--accent); font-size: 13px; }
+details.scale table td:first-child { white-space: nowrap; }
+table.compact td, table.compact th { padding-top: 4px; padding-bottom: 4px; }
+.iro-add { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 8px; }
+.iro-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)) auto; gap: 8px 10px; align-items: start; }
+.iro-grid .iro-submit { padding-top: 20px; }
+.iro-grid .iro-description { grid-column: 1 / -1; }
+.iro-grid label { margin-top: 0; font-size: 12px; }
+.iro-grid select, .iro-grid input { min-width: 0; width: 100%; }
+.iro-grid .iro-field .helptext { min-height: 0; }
+.iro-grid .iro-submit button { margin-top: 0; }
+.iro-grid:has(select[name=iro_type] option[value=risk]:checked) .iro-actuality,
+.iro-grid:has(select[name=iro_type] option[value=risk]:checked) .iro-effect,
+.iro-grid:has(select[name=iro_type] option[value=opportunity]:checked) .iro-actuality,
+.iro-grid:has(select[name=iro_type] option[value=opportunity]:checked) .iro-effect { visibility: hidden; }
+/* Group disclosures (step 52): one panel per datapoint, label next to the field, like the DMA */
+.panel.datapoint h2 { font-size: 15px; margin: 0; }
+.datapoint-head { display: flex; gap: 10px; align-items: center; justify-content: space-between; }
+.panel.datapoint > .helptext { margin: 2px 0 8px; }
+.panel.datapoint .field-row { margin-top: 6px; }
+.panel.datapoint .read-value { margin: 6px 0 0; white-space: pre-wrap; }
+.help.warn { background: var(--status-warn-bg, #fdf3e1); border-left-color: var(--status-warn, #8a5a00); }
+/* Energy and emissions (step 53): how to read the figures, drilldown links */
+details.explain summary { cursor: pointer; font-weight: 600; }
+dl.explain-list { display: grid; grid-template-columns: 220px 1fr; gap: 6px 16px; margin: 10px 0 0; }
+dl.explain-list dt { font-weight: 600; }
+dl.explain-list dd { margin: 0; }
+a.drill { color: inherit; text-decoration: underline dotted; }
+a.drill:hover { color: var(--accent); }
+.filter-links a[aria-current] { font-weight: 600; text-decoration: none; color: var(--ink); }
+a.small-link { font-size: 12px; }
+/* Consolidation tree (step 53): drag and drop, Move to */
+table.entity-tree tr[draggable="true"] { cursor: grab; }
+table.entity-tree tr.dragging { opacity: .5; }
+table.entity-tree tr.drop-target td { background: var(--accent-soft); box-shadow: inset 0 2px 0 var(--accent), inset 0 -2px 0 var(--accent); }
+td.row-actions { white-space: nowrap; }
+td.row-actions .move-menu { display: inline-block; margin-left: 10px; }
+td.row-actions .move-menu summary { cursor: pointer; color: var(--accent); list-style: none; }
+td.row-actions .move-menu .menu-panel { padding: 10px; min-width: 280px; right: 0; }
+td.row-actions .move-menu select { max-width: 100%; }

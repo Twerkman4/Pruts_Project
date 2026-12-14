@@ -56,6 +56,23 @@ class PasswordChangeForm(TextLabelsMixin, forms.Form):
         return cleaned
 
 
+class ConfirmPasswordForm(TextLabelsMixin, forms.Form):
+    """Asks the current password again before a change to the user's own login (My settings, step 51)."""
+
+    text_prefix = "form.confirm_password"
+    current_password = forms.CharField(widget=forms.PasswordInput)
+
+    def __init__(self, user, *args, **kwargs):
+        self.user = user
+        super().__init__(*args, **kwargs)
+
+    def clean_current_password(self):
+        value = self.cleaned_data["current_password"]
+        if not self.user.check_password(value):
+            raise forms.ValidationError(t("password_change.error.current_wrong"))
+        return value
+
+
 class CodeForm(TextLabelsMixin, forms.Form):
     text_prefix = "form.code"
     code = forms.CharField(max_length=16, widget=forms.TextInput(attrs={"autocomplete": "one-time-code"}))

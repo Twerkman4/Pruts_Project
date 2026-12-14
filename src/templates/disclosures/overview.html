@@ -10,8 +10,9 @@
   <div class="panel">{% t "dma.no_period" %}</div>
 {% else %}
 
+{% include "patterns/topic_flow.html" with current="disclosures" %}
 {% if not status.dma_approved %}
-  <div class="panel">{% t "disclosures.problem.dma_not_approved" %}</div>
+  {% url 'materiality:overview' group.id as dma_url %}{% include "patterns/blocked.html" with reason="blocked.reason.dma" first="blocked.first.dma" url=dma_url button="blocked.go_dma" %}
 {% elif not status.material %}
   <div class="panel">{% t "disclosures.problem.not_material" %}</div>
 {% endif %}
@@ -21,7 +22,7 @@
   <div class="panel">
     <p>{% t "disclosures.not_started" %}</p>
     {% if can_edit %}
-    <form method="post" action="{% url 'disclosures:start' group.id topic period.id %}">{% csrf_token %}
+    <form novalidate method="post" action="{% url 'disclosures:start' group.id topic period.id %}">{% csrf_token %}
       <button type="submit">{% t "disclosures.start" %}</button>
     </form>
     {% endif %}
@@ -37,13 +38,13 @@
   {% if section.reopen_reason and not section.is_approved %}<p class="helptext">{% t "disclosures.reopened_because" %} {{ section.reopen_reason }}</p>{% endif %}
 </div>
 
-<h2>{% t "disclosures.questions" %}</h2>
+<h2 id="questions">{% t "disclosures.questions" %}</h2>
 <p class="helptext">{% t "disclosures.questions_help" %}</p>
 <table>
   {% for s in switches %}
   <tr><td>{% t "disclosures.switch."|add:s.name %}</td>
     <td>{% if can_edit %}
-      <form method="post" action="{% url 'disclosures:switch' group.id topic period.id %}" class="inline-form">{% csrf_token %}
+      <form novalidate method="post" action="{% url 'disclosures:switch' group.id topic period.id %}" class="inline-form">{% csrf_token %}
         {{ s.form.switch }}{{ s.form.value }}
         <button type="submit" class="secondary">{% t "action.save" %}</button>
       </form>
@@ -51,39 +52,18 @@
   {% endfor %}
 </table>
 
-<h2>{% t "disclosures.phase_in_title" %}</h2>
-<div class="panel">{% if phase_in_column %}{% t "disclosures.phase_in_category."|add:phase_in_column %}{% else %}{% t "disclosures.phase_in_all" %}{% endif %}
-  <p class="helptext">{% t "disclosures.phase_in_help" %} <a href="{% url 'esrs:overview' group.id %}">{% t "esrs.title" %}</a></p></div>
+<p class="helptext">{% t "disclosures.phase_in_title" %}: {% if phase_in_column %}{% t "disclosures.phase_in_category."|add:phase_in_column %}{% else %}{% t "disclosures.phase_in_all" %}{% endif %}. {% t "disclosures.phase_in_help" %} <a href="{% url 'esrs:overview' group.id %}">{% t "esrs.title" %}</a></p>
 
 <h2>{% t "disclosures.parts" %}</h2>
-<table>
+<table class="parts">
   <thead><tr><th>{% t "disclosures.col.code" %}</th><th>{% t "disclosures.col.title" %}</th><th>{% t "disclosures.col.content" %}</th></tr></thead>
-  {% for r in requirements %}
-  <tr><td>{{ r.code }}</td><td><a href="{% url 'disclosures:narrative' group.id topic period.id r.code %}">{{ r.title }}</a></td><td>{% t "disclosures.content.narrative" %}</td></tr>
+  {% for r in parts %}
+  <tr><td>{{ r.code }}</td>
+    <td>{% if r.parts|length == 1 %}<a href="{{ r.parts.0.url }}">{{ r.link_text }}</a>{% else %}{{ r.title }}
+      <ul class="part-links">{% for p in r.parts %}<li><a href="{{ p.url }}">{% t p.label %}</a></li>{% endfor %}</ul>{% endif %}</td>
+    <td>{% if r.parts|length == 1 %}{% t r.parts.0.content count=r.parts.0.count %}{% else %}
+      <ul class="part-links">{% for p in r.parts %}<li>{% t p.content count=p.count %}</li>{% endfor %}</ul>{% endif %}</td></tr>
   {% endfor %}
-  {% for l in lists %}
-  <tr><td>{{ l.code }}</td><td><a href="{% url 'disclosures:items' group.id topic period.id l.kind %}">{{ l.title }}</a></td>
-    <td>{% if l.count %}{% t "disclosures.content.count" count=l.count %}{% elif l.reason %}{% t "disclosures.content.none_with_reason" %}{% else %}{% t "disclosures.content.empty" %}{% endif %}</td></tr>
-  {% endfor %}
-  {% if topic == "E3" %}
-  <tr><td>E3-1, E3-4</td><td><a href="{% url 'disclosures:water_stress' group.id topic period.id %}">{% t "water.stress.title" %}</a></td><td>{% t "water.stress.content" %}</td></tr>
-  {% endif %}
-  {% if topic == "E2" %}
-  <tr><td>E2-4</td><td><a href="{% url 'disclosures:pollutants' group.id topic period.id %}">{% t "pollutants.title" %}</a></td><td>{% t "pollutants.content" %}</td></tr>
-  {% endif %}
-  {% if topic == "E4" %}
-  <tr><td>E4-5</td><td><a href="{% url 'disclosures:biodiversity' group.id topic period.id %}">{% t "biodiversity.title" %}</a></td><td>{% t "biodiversity.content" %}</td></tr>
-  {% endif %}
-  {% if topic == "E5" %}
-  <tr><td>E5-4</td><td><a href="{% url 'disclosures:key_materials' group.id topic period.id %}">{% t "materials.title" %}</a></td><td>{% t "materials.content" %}</td></tr>
-  <tr><td>E5-5</td><td><a href="{% url 'disclosures:key_products' group.id topic period.id %}">{% t "products.title" %}</a></td><td>{% t "products.content" %}</td></tr>
-  {% endif %}
-  {% if topic == "S1" %}
-  <tr><td>S1-7</td><td><a href="{% url 'disclosures:regions' group.id topic period.id %}">{% t "regions.title" %}</a></td><td>{% t "regions.content" %}</td></tr>
-  {% endif %}
-  {% if topic == "G1" %}
-  <tr><td>G1-6</td><td><a href="{% url 'disclosures:supplier_categories' group.id topic period.id %}">{% t "suppliers.title" %}</a></td><td>{% t "suppliers.content" %}</td></tr>
-  {% endif %}
 </table>
 
 {% if derived %}
@@ -95,21 +75,20 @@
 </table>
 {% endif %}
 
-<h2>{% t "disclosures.approval" %}</h2>
+<h2 id="approval">{% t "disclosures.approval" %}</h2>
 <div class="panel">
-  {% if problems %}
-    <p>{% t "disclosures.problems_title" %}</p>
-    <ul>{% for key, label in problems %}<li>{% t key %}{% if label %} {% if label|slice:":12" == "disclosures." %}{% t label %}{% else %}{{ label }}{% endif %}{% endif %}</li>{% endfor %}</ul>
-  {% elif not section.is_approved %}
-    <p>{% t "disclosures.ready" %}</p>
+  {% if section.is_approved %}{% elif problem_groups %}
+    {% include "patterns/approval_problems.html" with groups=problem_groups title_key="disclosures.problems_title" %}
+  {% else %}
+    <p class="helptext">{% t "approval.check_on_click" %}</p>
   {% endif %}
   {% if can_approve %}
-  <form method="post" action="{% url 'disclosures:approve' group.id topic period.id %}">{% csrf_token %}
-    <button type="submit" {% if problems %}disabled{% endif %}>{% t "disclosures.approve" %}</button>
+  <form novalidate method="post" action="{% url 'disclosures:approve' group.id topic period.id %}">{% csrf_token %}
+    <button type="submit">{% t "disclosures.approve" %}</button>
   </form>
   {% endif %}
   {% if can_reopen %}
-  <form method="post" action="{% url 'disclosures:reopen' group.id topic period.id %}">{% csrf_token %}
+  <form novalidate method="post" action="{% url 'disclosures:reopen' group.id topic period.id %}">{% csrf_token %}
     {% with form=reason_form %}{% include "form_fields.html" %}{% endwith %}
     <button type="submit" class="secondary">{% t "disclosures.reopen" %}</button>
   </form>

@@ -6,7 +6,7 @@ from django.core.files.base import ContentFile
 from django.core.files.storage import default_storage
 from django.db import transaction
 
-from access.policy import Action, current_period, require
+from access.policy import Action, current_period, entered_for_entity_note, require
 from audit.models import AuditAction
 from audit.services import record
 
@@ -48,6 +48,7 @@ def store_attachment(actor, entity, uploaded_file, period=None, linked=None):
         actor=actor,
         obj=attachment,
         new={"name": attachment.original_name, "sha256": digest, "size_bytes": attachment.size_bytes},
+        reason=entered_for_entity_note(actor, entity),
     )
     return attachment
 
@@ -119,7 +120,8 @@ def delete_attachment(actor, attachment):
         require(actor, Action.EDIT_DMA, attachment.group, attachment.period)
     old = {"name": attachment.original_name, "sha256": attachment.sha256, "storage_key": attachment.storage_key}
     key = attachment.storage_key
-    record(AuditAction.DELETE, actor=actor, obj=attachment, old=old)
+    note = entered_for_entity_note(actor, attachment.entity) if attachment.entity_id else ""
+    record(AuditAction.DELETE, actor=actor, obj=attachment, old=old, reason=note)
     attachment.delete()
     transaction.on_commit(lambda: default_storage.delete(key))
 
