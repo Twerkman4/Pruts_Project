@@ -226,7 +226,9 @@ def preview_entity(actor, entity):
     answers, _ = _answers(data_request, entity)
     result = engine.calculate(answers, factors)
     lines = [line for line in result.emissions if line.entity_id == entity.id]
-    return {"lines": lines, "summary": summary(lines), "libraries": [f"{lib.name} {lib.version}" for lib in libraries]}
+    energy = [line for line in result.energy if line.entity_id == entity.id]
+    return {"lines": lines, "energy": energy, "summary": summary(lines),
+            "libraries": [f"{lib.name} {lib.version}" for lib in libraries]}
 
 
 def latest_run(group, period):

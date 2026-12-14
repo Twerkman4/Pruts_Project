@@ -50,6 +50,28 @@
     box.hidden = false;
   }
 
+  // Step 56: "None of these" puts an explicit 0 in every empty value cell of one question at one location, for a
+  // question with several kinds (for example seven refrigerants). Nothing is saved until the user clicks Save.
+  document.querySelectorAll("form[data-paste]").forEach(function (form) {
+    form.addEventListener("click", function (event) {
+      var button = event.target.closest("button[data-none]");
+      if (!button) return;
+      var filled = 0;
+      form.querySelectorAll('tr[data-none-group="' + button.dataset.none + '"]').forEach(function (row) {
+        var input = row.querySelector('input[name^="v-"]');
+        if (input && !input.disabled && input.value.trim() === "") {
+          input.value = "0";
+          input.classList.add("pasted");
+          filled++;
+        }
+      });
+      if (filled) {
+        markDirty(form);
+        show(form, form.dataset.noneDone, false);
+      }
+    });
+  });
+
   document.querySelectorAll("form[data-paste]").forEach(function (form) {
     form.addEventListener("paste", function (event) {
       var start = event.target;
