@@ -3,6 +3,7 @@ from django.db import transaction
 from access.policy import Action, require
 from audit.models import AuditAction
 from audit.services import record, snapshot
+from core.texts import t
 
 from .models import ConsolidationUnit, Entity, PeriodStatus, ReportingPeriod
 
@@ -88,6 +89,35 @@ def update_unit(actor, unit, **fields):
     unit.save()
     record(AuditAction.UPDATE, actor=actor, obj=unit, old=old, new=snapshot(unit, UNIT_FIELDS))
     return unit
+
+
+@transaction.atomic
+def move_in_structure(actor, group, node: str, target: str):
+    """Step 53 (SPEC 5.1): move an entity ("e<id>") or a sub-consolidation ("u<id>") under another sub-consolidation
+    ("u<id>") or directly under the group ("g"). Only nodes of this group are found; the model checks refuse a unit
+    under itself or under one of its own children. Logged as an update of the entity or unit."""
+    from django.core.exceptions import ValidationError
+
+    require(actor, Action.MANAGE_ENTITIES, group)
+    invalid = ValidationError({"__all__": t("consolidation.error.move_invalid")})
+    target_unit = None
+    if target != "g":
+        if not target.startswith("u") or not target[1:].isdigit():
+            raise invalid
+        target_unit = ConsolidationUnit.objects.filter(group=group, pk=int(target[1:])).first()
+        if target_unit is None:
+            raise invalid
+    if node[:1] == "e" and node[1:].isdigit():
+        entity = Entity.objects.filter(group=group, pk=int(node[1:])).first()
+        if entity is None:
+            raise invalid
+        return update_entity(actor, entity, unit=target_unit)
+    if node[:1] == "u" and node[1:].isdigit():
+        unit = ConsolidationUnit.objects.filter(group=group, pk=int(node[1:])).first()
+        if unit is None:
+            raise invalid
+        return update_unit(actor, unit, parent=target_unit)
+    raise invalid
 
 
 GROUP_FIELDS = ["name", "country", "reporting_currency", "consolidation_approach"]

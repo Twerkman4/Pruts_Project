@@ -11,6 +11,7 @@ from django.views.decorators.http import require_POST
 from access.policy import Action as Do, current_period
 from access.policy import decide, require
 from core.forms import ReasonForm
+from core.saving import after_save
 from core.texts import t
 from tenancy.models import PeriodStatus, ReportingGroup, ReportingPeriod
 
@@ -71,6 +72,10 @@ def overview(request, group_id, topic="E1"):
         section = services.section_for(period, topic)
         context.update(_rights(request.user, group, period, topic))
         context.update({"status": status, "section": section})
+        from core import flow
+
+        steps = flow.topic_flow(group, period, topic)  # step 52: where this topic stands
+        context.update({"flow": steps, "flow_next": flow.next_step(steps), "topic_name": dict(flow.topic_names()).get(topic, topic)})
         if section:
             ref = reference.for_period(period)
             switches = [
@@ -81,14 +86,9 @@ def overview(request, group_id, topic="E1"):
             context.update(
                 {
                     "switches": switches,
-                    "requirements": [{"code": c, "title": _title(ref, c)} for c in structure.narrative_for(topic)],
-                    "lists": [
-                        {"kind": k, "code": _code(topic, k), "title": _title(ref, _code(topic, k)), "count": getattr(section, k).count(),
-                         "reason": getattr(section, f"no_{k}_reason")}
-                        for k, v in KINDS.items() if topic != structure.GENERAL  # ESRS 2: no policies, actions, targets
-                    ],
+                    "parts": _parts(group, topic, period, section, ref),
                     "derived": _derived(period) if topic == structure.GENERAL else [],
-                    "problems": services.problems(section),
+                    "problem_groups": _problem_groups(group, topic, period, ref, services.problems(section)) if request.GET.get("check") else [],
                     "reason_form": ReasonForm(),
                     "phase_in_column": _phase_in_column(period),
                 }
@@ -174,7 +174,8 @@ def narrative(request, group_id, period_id, code, topic="E1"):
             try:
                 _save_narrative(request.user, section, form, status)
                 messages.success(request, t("disclosures.saved"))
-                return redirect("disclosures:narrative", group_id=group.id, period_id=period.id, topic=topic, code=code)
+                return after_save(request, reverse("disclosures:narrative", args=[group.id, topic, period.id, code]),
+                                  _overview_url(group, period, topic))
             except services.DisclosureError as exc:
                 form.add_error(None, t(str(exc)))
     from esrs.services import omitted_ids
@@ -188,6 +189,7 @@ def narrative(request, group_id, period_id, code, topic="E1"):
             "rows": [{**r, "phase_in": services.phase_in_for(r["dp"], section), "omitted": r["dp"]["id"] in omitted}
                      for r in form.bound_rows()], "paragraphs": _paragraphs(ref, [r["dp"]["paragraph_key"] for r in form.rows]),
             "hidden_by_switch": [a.datapoint_id for a in requirement.asks if not structure.applies(a, section)], **rights,
+            "questions_url": f"{_overview_url(group, period, topic)}#questions",
         },
     )
 
@@ -221,6 +223,96 @@ def _title(ref, code):
                 if dr["code"] == code:
                     return dr["title"]
         raise
+
+
+# Pages of a topic that are not text answers or policies, actions and targets: (code, url name, title key, content key).
+SPECIAL_PARTS = {
+    "E2": [("E2-4", "disclosures:pollutants", "pollutants.title", "pollutants.content")],
+    "E3": [("E3-1", "disclosures:water_stress", "water.stress.title", "water.stress.content")],
+    "E4": [("E4-5", "disclosures:biodiversity", "biodiversity.title", "biodiversity.content")],
+    "E5": [("E5-4", "disclosures:key_materials", "materials.title", "materials.content"),
+           ("E5-5", "disclosures:key_products", "products.title", "products.content")],
+    "S1": [("S1-7", "disclosures:regions", "regions.title", "regions.content")],
+    "G1": [("G1-6", "disclosures:supplier_categories", "suppliers.title", "suppliers.content")],
+}
+
+
+def _code_order(code):
+    """E5-5 sorts after E5-4 and E1-10 after E1-9."""
+    head, _, number = code.partition("-")
+    return (head, int(number) if number.isdigit() else 0, code)
+
+
+def _parts(group, topic, period, section, ref):
+    """One row per disclosure requirement (step 51): a requirement with text answers and a list, such as E5-1 or
+    E5-5, is one row with two parts, so that no code shows twice."""
+    args = (group.id, topic, period.id)
+    rows = {}
+
+    def row(code):
+        return rows.setdefault(code, {"code": code, "title": _title(ref, code), "parts": []})
+
+    for code in structure.narrative_for(topic):
+        row(code)["parts"].append({"label": "disclosures.part.narrative", "content": "disclosures.content.narrative",
+                                   "url": reverse("disclosures:narrative", args=(*args, code))})
+    if topic != structure.GENERAL:  # ESRS 2: no policies, actions, targets
+        for kind in KINDS:
+            count, reason = getattr(section, kind).count(), getattr(section, f"no_{kind}_reason")
+            content = "disclosures.content.count" if count else ("disclosures.content.none_with_reason" if reason else "disclosures.content.empty")
+            row(_code(topic, kind))["parts"].append({"label": f"disclosures.part.{kind}", "content": content, "count": count,
+                                                     "url": reverse("disclosures:items", args=(*args, kind))})
+    for code, url_name, title_key, content_key in SPECIAL_PARTS.get(topic, []):
+        row(code)["parts"].append({"label": title_key, "content": content_key, "url": reverse(url_name, args=args)})
+    for r in rows.values():  # a row with only a page of its own keeps that page's name (for example E4-5)
+        only = r["parts"][0] if len(r["parts"]) == 1 else None
+        r["link_text"] = t(only["label"]) if only and not only["label"].startswith("disclosures.part.") else r["title"]
+    return sorted(rows.values(), key=lambda r: _code_order(r["code"]))
+
+
+PROBLEM_PAGES = {
+    "disclosures.problem.no_policies": "policies", "disclosures.problem.policy_unlinked": "policies",
+    "disclosures.problem.no_actions": "actions",
+    "disclosures.problem.no_targets": "targets", "disclosures.problem.target_value_missing": "targets",
+    "disclosures.problem.ghg_statements_missing": "targets",
+}
+SPECIAL_PROBLEMS = {
+    "disclosures.problem.water_stress_unmarked": "disclosures:water_stress",
+    "disclosures.problem.no_pollutants": "disclosures:pollutants",
+    "disclosures.problem.region_missing": "disclosures:regions",
+    "disclosures.problem.no_key_materials": "disclosures:key_materials",
+    "disclosures.problem.no_key_products": "disclosures:key_products",
+    "disclosures.problem.no_biodiversity_locations": "disclosures:biodiversity",
+    "disclosures.problem.no_supplier_categories": "disclosures:supplier_categories",
+}
+SPECIAL_TITLES = {url: title for parts in SPECIAL_PARTS.values() for _, url, title, _ in parts}
+
+
+def _problem_groups(group, topic, period, ref, problems):
+    """The open points after a click on Approve (step 51), grouped per page, each group with a link to its page.
+    Before the click the page shows no list."""
+    args = (group.id, topic, period.id)
+    groups = {}
+    for key, label in problems:
+        if key in ("disclosures.problem.dma_not_approved", "disclosures.problem.not_material"):
+            url, title, text = reverse("materiality:overview", args=(group.id,)), t("dma.title"), ""
+        elif key in ("disclosures.problem.datapoint_open", "disclosures.problem.risks_unclassified"):
+            code = label.split("_")[1]
+            url, title = reverse("disclosures:narrative", args=(*args, code)), f"{code} {_title(ref, code)}"
+        elif key == "disclosures.problem.group_answer_open":
+            url, title = reverse("esrs:answers", args=(group.id, topic)), t("group_answer.title", topic=topic)
+        elif key == "disclosures.problem.phase_in_not_in_column":
+            url, title = reverse("esrs:overview", args=(group.id,)), t("esrs.title")
+        elif key in PROBLEM_PAGES:
+            kind = PROBLEM_PAGES[key]
+            code = _code(topic, kind)
+            url, title = reverse("disclosures:items", args=(*args, kind)), f"{code} {_title(ref, code)}"
+        elif key in SPECIAL_PROBLEMS:
+            url, title = reverse(SPECIAL_PROBLEMS[key], args=args), t(SPECIAL_TITLES[SPECIAL_PROBLEMS[key]])
+        else:  # the start questions of this page
+            url, title = f"{_overview_url(group, period, topic)}#questions", t("disclosures.questions")
+        text = t(key) + (f" {t(label) if label.startswith('disclosures.') else label}" if label else "")
+        groups.setdefault(url, {"url": url, "title": title, "items": []})["items"].append(text)
+    return list(groups.values())
 
 
 def _code(topic, kind):
@@ -311,9 +403,8 @@ def item_edit(request, group_id, period_id, kind, item_id=None, topic="E1"):
         try:
             saved = services.save_item(request.user, section, spec["model"], form.values(), form.links(), instance=instance)
             messages.success(request, t("disclosures.saved"))
-            if kind == "targets":
-                return redirect("disclosures:target", group_id=group.id, period_id=period.id, topic=topic, item_id=saved.pk)
-            return redirect("disclosures:items", group_id=group.id, period_id=period.id, topic=topic, kind=kind)
+            return after_save(request, reverse("disclosures:item_edit", args=[group.id, topic, period.id, kind, saved.pk]),
+                              reverse("disclosures:items", args=[group.id, topic, period.id, kind]))
         except services.DisclosureError as exc:
             form.add_error(None, t(str(exc)))
     if instance is not None and not rights["can_edit"]:
@@ -401,6 +492,7 @@ def approve(request, group_id, period_id, topic="E1"):
         messages.success(request, t("disclosures.approved"))
     except services.DisclosureError as exc:
         _error(request, exc)
+        return redirect(f"{_overview_url(group, period, topic)}&check=1#approval")
     return redirect(_overview_url(group, period, topic))
 
 
@@ -459,7 +551,7 @@ def regions(request, group_id, period_id, topic="S1"):
             messages.success(request, t("disclosures.saved"))
         except services.DisclosureError as exc:
             _error(request, exc)
-        return redirect("disclosures:regions", group_id=group.id, period_id=period.id, topic=topic)
+        return after_save(request, reverse("disclosures:regions", args=[group.id, topic, period.id]), _overview_url(group, period, topic))
     chosen = services.country_regions(period)
     return render(request, "disclosures/regions.html", {
         "group": group, "period": period, "section": section,

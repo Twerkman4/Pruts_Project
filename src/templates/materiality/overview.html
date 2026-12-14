@@ -13,7 +13,7 @@
   <div class="panel">
     <p>{% t "dma.not_started" %}</p>
     {% if can_edit %}
-    <form method="post" action="{% url 'materiality:start' group.id period.id %}">{% csrf_token %}
+    <form novalidate method="post" action="{% url 'materiality:start' group.id period.id %}">{% csrf_token %}
       <button type="submit">{% t "dma.start" %}</button>
     </form>
     {% endif %}
@@ -50,12 +50,12 @@
   <tbody>
   {% for a in evidence %}
   <tr><td>{{ a.original_name }}</td><td>{{ a.uploaded_at|date:"j M Y" }}</td><td><code>{{ a.sha256|truncatechars:17 }}</code></td>
-      <td>{% if can_edit %}<form method="post" action="{% url 'materiality:evidence_delete' group.id a.id %}" class="inline-form">{% csrf_token %}<button class="secondary">{% t "roles.remove" %}</button></form>{% endif %}</td></tr>
+      <td>{% if can_edit %}<form novalidate method="post" action="{% url 'materiality:evidence_delete' group.id a.id %}" class="inline-form">{% csrf_token %}<button class="secondary">{% t "roles.remove" %}</button></form>{% endif %}</td></tr>
   {% empty %}<tr><td colspan="4">{% t "dma.evidence_none" %}</td></tr>{% endfor %}
   </tbody>
 </table>
 {% if can_edit %}
-<form method="post" enctype="multipart/form-data" action="{% url 'materiality:evidence_add' group.id period.id %}">{% csrf_token %}
+<form novalidate method="post" enctype="multipart/form-data" action="{% url 'materiality:evidence_add' group.id period.id %}">{% csrf_token %}
   {% with form=evidence_form %}{% include "form_fields.html" %}{% endwith %}
   <button type="submit">{% t "dma.evidence_add" %}</button>
 </form>
@@ -65,7 +65,7 @@
 {% if can_edit %}
 <section class="panel">
 <h2>{% t "dma.entity_specific.title" %}</h2>
-<form method="post" action="{% url 'materiality:entity_specific_add' group.id period.id %}">{% csrf_token %}
+<form novalidate method="post" action="{% url 'materiality:entity_specific_add' group.id period.id %}">{% csrf_token %}
   <p class="helptext">{% t "dma.entity_specific.help" %}</p>
   {% with form=entity_specific_form %}{% include "form_fields.html" %}{% endwith %}
   <button type="submit">{% t "dma.entity_specific.add" %}</button>
@@ -84,20 +84,21 @@
   <p class="helptext">{% t "dma.thresholds_now" impact=assessment.impact_threshold financial=assessment.financial_threshold %}</p>
 </section>
 {% if can_approve %}
-<form method="post" action="{% url 'materiality:approve' group.id period.id %}" class="panel">{% csrf_token %}
+<form novalidate method="post" action="{% url 'materiality:approve' group.id period.id %}" class="panel" id="approval">{% csrf_token %}
+  {% if problem_groups %}{% include "patterns/approval_problems.html" with groups=problem_groups title_key="dma.problems_title" %}{% endif %}
   <p>{% t "dma.approve_help" %}</p>
   <button type="submit">{% t "dma.approve" %}</button>
 </form>
 {% endif %}
 {% if can_reopen %}
-<form method="post" action="{% url 'materiality:reopen' group.id period.id %}" class="panel">{% csrf_token %}
+<form novalidate method="post" action="{% url 'materiality:reopen' group.id period.id %}" class="panel">{% csrf_token %}
   <p>{% t "dma.reopen_help" %}</p>
   {% with form=reason_form %}{% include "form_fields.html" %}{% endwith %}
   <button type="submit">{% t "dma.reopen" %}</button>
 </form>
 {% endif %}
 {% if can_edit %}
-<form method="post" action="{% url 'materiality:thresholds' group.id period.id %}" class="panel">{% csrf_token %}
+<form novalidate method="post" action="{% url 'materiality:thresholds' group.id period.id %}" class="panel">{% csrf_token %}
   <p class="panel-title">{% t "dma.thresholds_title" %}</p>
   <p class="helptext">{% t "dma.thresholds_help" %}</p>
   {% with form=threshold_form %}{% include "form_fields.html" %}{% endwith %}

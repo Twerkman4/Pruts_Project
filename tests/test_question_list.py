@@ -57,7 +57,7 @@ def test_other_entities_cannot_read_or_change_names(fx, client_for, answered, ro
     assert not QuestionResponsible.objects.exists()
 
 
-@pytest.mark.parametrize("role", ["admin", "reviewer", "auditor"])
+@pytest.mark.parametrize("role", ["reviewer", "auditor"])  # step 53: the group admin may fill in for the entity
 def test_group_roles_cannot_change_names(fx, client_for, answered, role):
     rq = _rq(answered, "E1_1")
     assert client_for(fx.users[role]).post(_save_url(fx), {f"resp-{rq.id}": "X"}).status_code == 403

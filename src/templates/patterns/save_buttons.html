@@ -1,0 +1,3 @@
+{% comment %}Save and Save and close (step 51). Parameters: form_id (the id of the form, for buttons outside it), label (optional text key of Save).{% endcomment %}
+<button type="submit"{% if form_id %} form="{{ form_id }}"{% endif %} name="_after" value="stay">{% if label %}{% t label %}{% else %}{% t "action.save" %}{% endif %}</button>
+<button type="submit"{% if form_id %} form="{{ form_id }}"{% endif %} name="_after" value="close" class="secondary">{% t "action.save_close" %}</button>

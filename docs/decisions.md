@@ -433,6 +433,26 @@ Each decision has a date, the choice, and the reason. The owner approved all dec
 - **Stored and logged once:** finishing or skipping sets `tour_done_at` and writes one audit entry (outcome finished or skipped). Opening the tour again later changes nothing.
 - The cards show no data and change no rights. The last card differs for an entity manager (submits) and an entity user (tells the manager).
 
+## 2026-12-14 · Calm top bar, Save and close, approval on click (step 51)
+
+- **One save helper** (`core/saving.py`): every edit form posts `_after=stay` or `_after=close`; the view redirects to its own page or to the list. The buttons come from `patterns/save_buttons.html` (parameter `form_id` for buttons outside the form).
+- **No browser validation:** every form has `novalidate`, so the browser never shows a message in its own language. The server message comes from `en.json`.
+- **Open points on click:** approve and submit buttons are always active. A refused click redirects with `?check=1` and the page then lists what is missing, grouped per page with a *Go to* link. The check is the same server check as before.
+- **Country and currency** are dropdowns from `core/choices.py` (pycountry for countries; the codes with an exchange rate plus EUR for currencies).
+
+## 2026-12-14 · The DMA first and a path per topic (step 52)
+
+- **Rule on the server:** `esrs.services.set_group_column` and `set_omitted` refuse before the DMA is approved, and leaving out refuses for a topic that is not material. The lock in the menu and the block panels only explain this.
+- **Path per topic is computed, not stored** (`core/flow.py`): each step reads existing data (DMA status, phase-in column, disclosure section, submissions per theme, calculation runs). `period_facts` reads what all topics share once, so the BP-2 matrix stays fast with many topics.
+- **Compact DMA scores without script:** radio buttons styled as segments; the meaning of the chosen score is shown with CSS `:has()`. Without `:has()` the full scale below still explains every score.
+
+## 2026-12-14 · Admin input, Explanation, drilldown, moving in the tree (step 53)
+
+- **Admin input in the policy, not in the views:** `access.policy.decide` allows `EDIT_ENTITY_DATA` and `EDIT_SCOPE3` for the group admin after the same lock checks; `SUBMIT_*` still needs the entity manager. Every service that changes entity data adds the audit reason from `entered_for_entity_note`.
+- **Explanation reuses `Answer.reason` and `SpendLine.reason`:** same meaning, no migration. The export puts it in Text after any text answer.
+- **Drilldown is links and a filter:** the group table links to the entity page with `?scope=`; each line links to `#row-<key>` in the grid or `#line-<id>` in the scope 3 grid. No new queries on stored results.
+- **Moving nodes is one service** (`tenancy.services.move_in_structure`) behind both drag and drop (a small script that posts a hidden form) and *Move to* (a plain form). The model `clean` methods keep refusing cycles and other groups.
+
 ## Open · Hosting
 
 - EU only. Not needed for step 02 (everything runs locally and in CI). Proposal: Scaleway (Amsterdam or Paris), with managed PostgreSQL and S3-compatible object storage for evidence files. Decide before the first test environment.
@@ -440,7 +460,7 @@ Each decision has a date, the choice, and the reason. The owner approved all dec
 ## 2026-12-14 · Security fixes after the audit of 13 December (F1, F2, F7, S1)
 
 - **Login on every page:** Django's `LoginRequiredMiddleware`; only the login page is marked `@login_not_required`. Every export view also calls `require(...)` as its first step, before it looks up the period.
-- **Session limit (SPEC 8, v0.57):** 8 hours after login, also when the user is active. At login the session stores `login_at` and gets a fixed end date (`set_expiry(datetime)`), which later saves do not move. `accounts.middleware.SessionLifetimeMiddleware` ends older sessions and sessions without `login_at`, and sends the user to the login page with an explanation. After the deploy every user logs in once more.
+- **Session limit (SPEC 8, v0.60):** 8 hours after login, also when the user is active. At login the session stores `login_at` and gets a fixed end date (`set_expiry(datetime)`), which later saves do not move. `accounts.middleware.SessionLifetimeMiddleware` ends older sessions and sessions without `login_at`, and sends the user to the login page with an explanation. After the deploy every user logs in once more.
 - **User management per group:** a group admin resets the password or two-step login only of users whose roles are all in the own group, and gives roles only to users with no role or a role in the own group (`accounts.services.can_reset_login_of`, `can_manage_roles_of`). A user with roles in more groups (for example the consultant) is reset by support. Other users give 404 on the user screens.
 - **Refused access to another tenant:** the audit entry, which goes to the user's own tenant, stores only the type and id of the other tenant's object, not its name.
 - **Still open from the audit:** see `docs/security-audit-2026-12-13.md` (database roles and RLS, F3, F4, F5, F8, S2, S3).

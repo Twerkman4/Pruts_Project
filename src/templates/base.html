@@ -10,36 +10,46 @@
   <header class="topbar">
     <a class="app" href="{% url 'core:home' %}">{% t "app.name" %}</a>
     {% if layout_group %}
-    <div class="context">
-      <span class="sep">|</span><span>{% t "layout.group" %}</span> <strong>{{ layout_group.name }}</strong>
-      {% if layout_periods %}<span class="sep">|</span>
-      <form method="post" action="{% url 'core:select_period' %}" class="context-select">{% csrf_token %}
+    <div class="context" aria-label="{% t 'layout.context' %}">
+      <span class="context-group" title="{% t 'layout.group' %}">{{ layout_group.name }}</span>
+      {% if layout_periods %}
+      <form novalidate method="post" action="{% url 'core:select_period' %}" class="context-select">{% csrf_token %}
         <input type="hidden" name="group" value="{{ layout_group.id }}"><input type="hidden" name="next" value="{{ request.get_full_path }}">
-        <label for="context-period">{% t "layout.period" %}</label>
-        <select id="context-period" name="period">{% for p in layout_periods %}<option value="{{ p.id }}"{% if p.id == layout_period.id %} selected{% endif %}>{{ p.name }}{% if p.status == "closed" %} ({% t "layout.period_closed" %}){% endif %}</option>{% endfor %}</select>
-        <button type="submit" class="secondary">{% t "account.number_format_apply" %}</button>
+        <label for="context-period" class="visually-hidden">{% t "layout.period" %}</label>
+        <select id="context-period" name="period" data-autosubmit title="{% t 'layout.period' %}">{% for p in layout_periods %}<option value="{{ p.id }}"{% if p.id == layout_period.id %} selected{% endif %}>{{ p.name }}{% if p.status == "closed" %} ({% t "layout.period_closed" %}){% endif %}</option>{% endfor %}</select>
+        <noscript><button type="submit" class="secondary small">{% t "account.number_format_apply" %}</button></noscript>
       </form>
-      <span class="sep">|</span><span>{% t "layout.scenario" %}</span> <strong>{% t "layout.scenario_actual" %}</strong>{% endif %}
-      {% if layout_entity %}<span class="sep">|</span><span>{% t "layout.entity" %}</span> <strong>{{ layout_entity.name }}</strong>{% endif %}
+      <span class="chip" title="{% t 'layout.scenario' %}">{% t "layout.scenario_actual" %}</span>{% endif %}
+      {% if layout_entity %}<span class="sep" aria-hidden="true">/</span><span class="context-entity" title="{% t 'layout.entity' %}">{{ layout_entity.name }}</span>{% endif %}
     </div>
     {% endif %}
     {% if user.is_authenticated %}
     <div class="user">
-      {% if layout_admin_url %}{% if layout_in_admin %}<a class="button secondary" href="{% url 'core:home' %}">{% t "admin.leave" %}</a>{% else %}<a class="button secondary" href="{{ layout_admin_url }}">{% t "nav.section.admin" %}</a>{% endif %}{% endif %}
-      <a class="button secondary" href="{% url 'accounts:tour' %}">{% t "nav.tour" %}</a>
-      <span>{{ user.email }}</span>
-      <form method="post" action="{% url 'accounts:number_format' %}" class="number-format">{% csrf_token %}
-        <input type="hidden" name="next" value="{{ request.get_full_path }}">
-        <label for="number-format">{% t "account.number_format" %}</label>
-        <select id="number-format" name="number_format">
-          <option value="nl"{% if user.number_format == "nl" %} selected{% endif %}>1.234,56</option>
-          <option value="en"{% if user.number_format == "en" %} selected{% endif %}>1,234.56</option>
-        </select>
-        <button type="submit" class="secondary flush">{% t "account.number_format_apply" %}</button>
-      </form>
-      <form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}
-        <button type="submit" class="secondary flush">{% t "nav.logout" %}</button>
-      </form>
+      {% if layout_admin_url %}{% if layout_in_admin %}<a class="button secondary small" href="{% url 'core:home' %}">{% t "admin.leave" %}</a>{% else %}<a class="button secondary small" href="{{ layout_admin_url }}">{% t "nav.section.admin" %}</a>{% endif %}{% endif %}
+      <details class="menu">
+        <summary aria-label="{% t 'nav.help_menu' %}">{% t "nav.help" %}</summary>
+        <div class="menu-panel">
+          <a href="{% url 'accounts:tour' %}">{% t "nav.tour" %}</a>
+        </div>
+      </details>
+      <details class="menu">
+        <summary aria-label="{% t 'nav.user_menu' %}"><span class="avatar" aria-hidden="true">{{ user.full_name|default:user.email|make_list|first|upper }}</span><span class="user-name">{{ user.full_name|default:user.email }}</span></summary>
+        <div class="menu-panel">
+          <p class="menu-head">{{ user.full_name }}<br><span class="muted">{{ user.email }}</span></p>
+          <a href="{% url 'accounts:settings' %}">{% t "nav.settings" %}</a>
+          <form novalidate method="post" action="{% url 'accounts:number_format' %}" class="menu-form">{% csrf_token %}
+            <input type="hidden" name="next" value="{{ request.get_full_path }}">
+            <fieldset><legend>{% t "account.number_format" %}</legend>
+              <label class="choice"><input type="radio" name="number_format" value="nl" data-autosubmit{% if user.number_format == "nl" %} checked{% endif %}> 1.234,56</label>
+              <label class="choice"><input type="radio" name="number_format" value="en" data-autosubmit{% if user.number_format == "en" %} checked{% endif %}> 1,234.56</label>
+              <noscript><button type="submit" class="secondary small">{% t "account.number_format_apply" %}</button></noscript>
+            </fieldset>
+          </form>
+          <form novalidate method="post" action="{% url 'accounts:logout' %}" class="menu-form">{% csrf_token %}
+            <button type="submit" class="link">{% t "nav.logout" %}</button>
+          </form>
+        </div>
+      </details>
     </div>
     {% endif %}
   </header>
@@ -49,11 +59,11 @@
     {% for block in layout_nav %}
       {% if block.section_text %}<div class="section">{{ block.section_text }}</div>{% endif %}
       {% if block.section %}<div class="section">{% t block.section %}
-        {% if block.toggle %}<form method="post" action="{% url 'accounts:toggle_entities' %}" class="nav-toggle">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+        {% if block.toggle %}<form novalidate method="post" action="{% url 'accounts:toggle_entities' %}" class="nav-toggle">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
           <button type="submit" class="link" aria-pressed="{% if block.showing %}true{% else %}false{% endif %}">{% if block.showing %}{% t "nav.entities_hide" %}{% else %}{% t "nav.entities_show" %}{% endif %}</button></form>{% endif %}
       </div>{% endif %}
       {% for link in block.links %}
-        <a href="{{ link.url }}" class="{% if link.active %}active{% endif %}{% if link.sub %} sub{% endif %}"{% if link.active %} aria-current="page"{% endif %}>{% if link.text %}{{ link.text }}{% else %}{% t link.label %}{% endif %}</a>
+        <a href="{{ link.url }}" class="{% if link.active %}active{% endif %}{% if link.sub %} sub{% endif %}{% if link.locked %} locked{% endif %}"{% if link.active %} aria-current="page"{% endif %}{% if link.locked %} title="{% t 'nav.locked.dma' %}"{% endif %}>{% if link.locked %}<span class="visually-hidden">{% t "flow.status.blocked" %}: </span>{% endif %}{% if link.text %}{{ link.text }}{% else %}{% t link.label %}{% endif %}</a>
       {% endfor %}
     {% endfor %}
   </nav>
@@ -72,6 +82,7 @@
       {% block content %}{% endblock %}
     </main>
   </div>
+<script src="{% static 'core/app.js' %}" defer></script>
 {% block scripts %}{% endblock %}
 </body>
 </html>

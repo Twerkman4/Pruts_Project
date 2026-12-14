@@ -2,6 +2,7 @@
 
 from django.contrib import messages
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.views.decorators.http import require_POST
 
 from access.policy import Action, current_period, decide, is_locked, is_scope3_locked, require
@@ -172,7 +173,7 @@ def group(request, group_id):
         context.update(
             {
                 "rows": rows,
-                "problems": services.readiness(group, period),
+                "problems": services.readiness(group, period) if request.GET.get("check") else [],  # only after a click (step 51)
                 "run": latest_run(group, period),
                 "approval": approval,
                 "history": PeriodApproval.objects.filter(period=period, status=ApprovalStatus.WITHDRAWN).select_related("withdrawn_by"),
@@ -193,6 +194,7 @@ def approve(request, group_id):
         messages.success(request, t("review.approved"))
     except services.ReviewError as exc:
         messages.error(request, t(str(exc)))
+        return redirect(f"{reverse('review:group', args=[group.id])}?check=1#approval")
     return _group_url(group)
 
 

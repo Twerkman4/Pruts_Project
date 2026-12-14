@@ -146,7 +146,8 @@ def customer_a_ids(fx):
 
 # Endpoints that carry no id of a customer: the attacker's own login, menu and preferences.
 OWN_ACCOUNT_URLS = {"core:home", "core:select_period", "accounts:login", "accounts:logout", "accounts:toggle_entities",
-                    "accounts:number_format", "accounts:password_change", "accounts:tour", "accounts:tour_done",
+                    "accounts:number_format", "accounts:password_change", "accounts:settings", "accounts:recovery_codes", "accounts:tour",
+                    "accounts:tour_done",
                     "accounts:two_factor_setup",
                     "accounts:two_factor_verify"}
 

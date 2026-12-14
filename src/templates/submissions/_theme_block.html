@@ -10,19 +10,19 @@
   <div class="theme-actions">
     <a class="button{% if th.submitted or p.complete %} secondary{% endif %}" href="{% url 'datarequests:topic' entity.id p.theme %}">{% t "entity.continue" %}</a>
     {% if th.can_submit %}
-    <form method="post" action="{% url 'submissions:submit' entity.id th.theme %}" class="inline-form">{% csrf_token %}
-      <button type="submit"{% if not th.complete %} disabled{% endif %}>{% t "entity.submit_theme" theme=th.theme %}</button></form>
+    <form novalidate method="post" action="{% url 'submissions:submit' entity.id th.theme %}" class="inline-form">{% csrf_token %}
+      <button type="submit">{% t "entity.submit_theme" theme=th.theme %}</button></form>
     {% endif %}
   </div>
   {% if th.can_submit %}<p class="helptext">{% t "entity.submit_help" %}</p>{% endif %}
   {% if th.can_reopen %}
-  <form method="post" action="{% url 'submissions:reopen' entity.id th.theme %}">{% csrf_token %}
+  <form novalidate method="post" action="{% url 'submissions:reopen' entity.id th.theme %}">{% csrf_token %}
     {% with form=reason_form %}{% include "form_fields.html" %}{% endwith %}
     <button type="submit" class="secondary">{% t "entity.reopen_theme" theme=th.theme %}</button></form>
   {% endif %}
-  <details>
+  <details{% if check and check == p.theme %} open{% endif %}>
     <summary>{% t "entity.show_questions" count=p.total %}</summary>
-    <form method="post" action="{% url 'datarequests:responsibles_save' entity.id %}">{% csrf_token %}
+    <form novalidate method="post" action="{% url 'datarequests:responsibles_save' entity.id %}">{% csrf_token %}
     {% include "submissions/_question_rows.html" with rows=p.statuses can_name=p.can_name %}
     {% if p.can_name %}<p class="helptext">{% t "responsible.help" %}</p><button type="submit" class="secondary">{% t "responsible.save" %}</button>{% endif %}
     </form>

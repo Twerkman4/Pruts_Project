@@ -3,6 +3,7 @@
 
 from django.contrib import messages
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.views.decorators.http import require_POST
 
 from access.policy import Action, current_period, decide, require
@@ -14,6 +15,7 @@ from . import business_conduct as conduct
 from . import consolidation, energy_mix, materials, pollution, services, substances, waste, water, workforce
 from . import working_conditions as conditions
 from .models import CalculationRun
+from datarequests.services import request_for
 from review.services import approved_run_id
 
 NOT_DELIVERED = "–"  # a total without any delivered line (SPEC 5.7: empty is not 0)
@@ -22,6 +24,24 @@ SPECIAL_SOURCES = {"guarantees_of_origin", "supplier_factor"}
 
 def fmt(value, places=3):
     return numbers.format_number(value, places)  # in the notation of the user (SPEC 5.7)
+
+
+def _add_sources(entity, rows):
+    """Step 53: each line links to the input it came from (the grid row or the scope 3 line) and shows the entity's
+    explanation. The link and the text are read only; the numbers stay those of the run."""
+    from datarequests.grid import topic_of
+
+    for row in rows:
+        r = row["r"]
+        if r.spend_line_id:
+            row["explanation"] = r.spend_line.reason
+            row["source_url"] = f"{reverse('scope3:entity', args=[entity.id])}#line-{r.spend_line_id}"
+        elif r.answer_id:
+            a = r.answer
+            row["explanation"] = a.reason
+            key = f"{a.requested_question_id}-{a.site_id or 0}-{a.kind or '_'}"
+            topic = topic_of(a.requested_question.question)
+            row["source_url"] = f"{reverse('datarequests:topic', args=[entity.id, topic])}#row-{key}"
 
 
 def _rows(emissions):
@@ -116,6 +136,7 @@ def overview(request, group_id):
         "approved_run_id": approved_run_id(period) if period else None,
         "runs": CalculationRun.objects.filter(group=group).select_related("started_by")[:20],
         "can_run": bool(decide(request.user, Action.RUN_CALCULATION, group)) and period is not None,
+        "has_data_request": period is not None and request_for(period) is not None,
     }
     if run:
         emissions = list(run.emissions.select_related("entity", "spend_line__spend_category"))
@@ -154,13 +175,19 @@ def entity_results(request, entity_id):
     context = {"entity": entity, "period": period, "run": run}
     if run:
         emissions = list(
-            run.emissions.filter(entity=entity).select_related("site", "entered_by", "factor__library_version", "spend_line__spend_category")
+            run.emissions.filter(entity=entity).select_related("site", "entered_by", "factor__library_version", "spend_line__spend_category",
+                                                               "answer__requested_question__question")
         )
         energy = list(run.energy.filter(entity=entity).select_related("site", "entity"))
         from review.services import open_counts
 
         counts = open_counts(entity, period)
+        scope_filter = request.GET.get("scope", "")
+        if scope_filter in ("1", "2", "3"):  # drilldown from a total (step 53)
+            emissions = [e for e in emissions if str(e.scope) == scope_filter]
+        context["scope_filter"] = scope_filter
         rows = _rows(emissions)
+        _add_sources(entity, rows)
         for row in rows:
             row["comments"] = counts.get(("result", row["r"].id), 0)
             row["target"] = f"result:{row['r'].id}"

@@ -1,7 +1,12 @@
 {{ form.non_field_errors }}
-{% for field in form %}
+{% for field in form.hidden_fields %}{{ field }}{% endfor %}
+{% for field in form.visible_fields %}
+<div class="field-row{% if field.errors %} has-error{% endif %}">
   <label for="{{ field.id_for_label }}">{{ field.label }}</label>
-  {{ field }}
-  {% if field.help_text %}<span class="helptext">{{ field.help_text }}</span>{% endif %}
-  {{ field.errors }}
+  <div class="field">
+    {{ field }}
+    {% if field.help_text %}<span class="helptext">{{ field.help_text }}</span>{% endif %}
+    {{ field.errors }}
+  </div>
+</div>
 {% endfor %}

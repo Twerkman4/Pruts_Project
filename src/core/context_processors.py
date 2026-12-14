@@ -67,19 +67,29 @@ def _group_bar(group, path):
         sections = DisclosureSection.objects.filter(period=period)
         done["results"] = sections.exists() and not sections.exclude(status=SectionStatus.APPROVED).exists()
         done["review"] = PeriodApproval.objects.filter(period=period, status=ApprovalStatus.APPROVED).exists()
-    results = reverse("esrs:overview", args=[group.id])
-    # Group disclosures, calculated metrics and scope 3 amounts all belong to step 3.
-    results_prefixes = [results, reverse("disclosures:overview", args=[group.id, "E1"]).removesuffix("topics/E1/"),
+        from esrs.services import group_column
+
+        column = group_column(period)
+        done["phase_in"] = bool(column)
+        status["phase_in"] = t(f"phase_in.short.{column}") if column else t("phase_in.short.none")
+    # Step 52: the phase-in follows the DMA. The BP-2 page with the phase-in choice is its own step; group
+    # disclosures, calculated metrics and scope 3 amounts belong to the results step.
+    phase_in = reverse("esrs:overview", args=[group.id])
+    results = reverse("disclosures:overview", args=[group.id, "ESRS2"])
+    results_prefixes = [reverse("disclosures:overview", args=[group.id, "E1"]).removesuffix("topics/E1/"),
                         reverse("calculations:overview", args=[group.id]), reverse("scope3:overview", args=[group.id])]
     steps = [
         ("dma", "step.bar.dma", reverse("materiality:overview", args=[group.id]), None),
+        ("phase_in", "step.bar.phase_in", phase_in, [phase_in]),
         ("request", "step.bar.request", reverse("datarequests:overview", args=[group.id]), None),
         ("results", "step.bar.results", results, results_prefixes),
         ("review", "step.bar.review", reverse("review:group", args=[group.id]), None),
     ]
+    locked = period is not None and not done.get("dma", False)
     return [
         {"key": key, "number": n, "label": label, "url": url, "done": done.get(key, False), "status": status.get(key, ""),
-         "current": any(path.startswith(p) for p in (prefixes or [url]))}
+         "locked": locked and key in ("phase_in", "request"),
+         "current": path == url if key == "phase_in" else any(path.startswith(p) for p in (prefixes or [url]))}
         for n, (key, label, url, prefixes) in enumerate(steps, start=1)
     ]
 
@@ -158,6 +168,13 @@ def layout(request):
         overview["active"] = path == overview["url"]
         esrs2 = _link("nav.disclosures.ESRS2", reverse("disclosures:overview", args=[group.id, "ESRS2"]), path)  # step 43
         accounts = _link("nav.accounts", reverse("facts:accounts", args=[group.id]), path)  # step 47
+        # Step 52: what uses the outcome of the DMA is marked as locked until the DMA is approved. The pages
+        # themselves explain why and the services refuse the change (server side); the menu only shows it.
+        from esrs.services import dma_approved
+
+        if context["layout_period"] is not None and not dma_approved(context["layout_period"]):
+            for link in (links["e1"], links["request"], links["emissions"], links["scope3"], overview):
+                link["locked"] = True
         nav.append({"section": "nav.section.esrs2", "links": [links["dma"], esrs2, overview, accounts, _topic_link(group, "ESRS2", path)]})
         nav.append({"section": "nav.section.e1",
                     "links": [links[k] for k in ("e1", "request", "emissions", "scope3")]

@@ -19,9 +19,24 @@ E1_14 = "ESRS26_E1-2_04"  # a datapoint the E1 disclosures ask, with a phase-in 
 REF = Path(settings.REPO_DIR) / "reference"
 
 
+def _all_material(fx, period):
+    """Step 52: the phase-in follows the approved DMA. Here every sub-topic is material."""
+    from materiality import services as dma_services
+    from materiality.models import AssessmentStatus, MaterialityAssessment
+
+    if MaterialityAssessment.objects.filter(period=period, status=AssessmentStatus.APPROVED).exists():
+        return
+    admin = fx.users["admin"]
+    dma = MaterialityAssessment.objects.filter(period=period).first() or dma_services.start_assessment(admin, period.group, period)
+    for item in dma.items.all():
+        dma_services.assess_item(admin, item, 4, 4, "Workshop, 12 Nov 2026.")
+    dma_services.approve(admin, dma)
+
+
 def _column(fx, period, category="wave_one_other"):
     """Step 29: a datapoint can only be left out in the group's phase-in column. Most fixtures use wave-one, other,
     because that column has a phase-in for almost every datapoint."""
+    _all_material(fx, period)
     services.set_group_column(fx.users["admin"], period, category)
 
 
@@ -232,6 +247,7 @@ def test_answer_page_over_http(fx, client_for, period):
 # Phase-in column of the group (step 29) --------------------------------------------------------------------------------
 
 def test_nothing_can_be_left_out_before_the_column_is_chosen(fx, period):
+    _all_material(fx, period)
     with pytest.raises(services.PhaseInError, match="no_column"):
         services.set_omitted(fx.users["admin"], period, E1_14, True, "First year.")
 
@@ -279,9 +295,29 @@ def test_overview_shows_only_the_column_of_the_group(fx, client_for, period):
 
     admin = client_for(fx.users["admin"])
     group = period.group
+    _all_material(fx, period)
     assert admin.post(reverse("esrs:phase_in_column", args=[group.id]), {"category": "other_undertakings"}).status_code == 302
     page = admin.get(reverse("esrs:topic", args=[group.id, "G1"])).content.decode()
     assert "wave-one, other:" not in page and "Leave out" not in page
     page = admin.get(reverse("esrs:topic", args=[group.id, "S2"])).content.decode()
     assert "other undertakings:" in page and "wave-one, other:" not in page
     assert client_for(fx.users["user_a"]).post(reverse("esrs:phase_in_column", args=[group.id]), {"category": "wave_one_other"}).status_code == 403
+
+
+# Phase-in after the DMA (step 52) ---------------------------------------------------------------------------------------
+
+
+def test_the_phase_in_column_needs_an_approved_dma(fx, period):
+    with pytest.raises(services.PhaseInError, match="dma_not_approved"):
+        services.set_group_column(fx.users["admin"], period, "other_undertakings")
+    _all_material(fx, period)
+    assert services.set_group_column(fx.users["admin"], period, "other_undertakings").category == "other_undertakings"
+
+
+def test_only_a_material_topic_can_be_left_out_but_reporting_again_always_works(fx, period, dma):  # noqa: F811
+    """The scenario DMA has E1 material and E2 not material."""
+    services.set_group_column(fx.users["admin"], period, "wave_one_other")
+    with pytest.raises(services.PhaseInError, match="topic_not_material"):
+        services.set_omitted(fx.users["admin"], period, _with_phase_in("E2")["id"], True, "First year.")
+    assert services.set_omitted(fx.users["admin"], period, E1_14, True, "First year.").omitted
+    assert not services.set_omitted(fx.users["admin"], period, E1_14, False).omitted

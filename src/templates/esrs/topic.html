@@ -10,13 +10,13 @@
 <section class="panel">
   <h2>{% t "phase_in.topic_title" %}</h2>
   <p class="helptext">{% t "phase_in.topic_help" %}</p>
-  <form method="post" action="{% url 'esrs:phase_in_topic' group.id topic.code %}" class="inline-form">{% csrf_token %}
+  <form novalidate method="post" action="{% url 'esrs:phase_in_topic' group.id topic.code %}" class="inline-form">{% csrf_token %}
     <input type="hidden" name="omitted" value="1">
     <input name="reason" placeholder="{% t 'phase_in.reason' %}" aria-label="{% t 'phase_in.reason' %}" required>
     <button type="submit" class="secondary">{% t "phase_in.omit_topic" %}</button>
   </form>
   {% if topic.omitted %}
-  <form method="post" action="{% url 'esrs:phase_in_topic' group.id topic.code %}" class="inline-form">{% csrf_token %}
+  <form novalidate method="post" action="{% url 'esrs:phase_in_topic' group.id topic.code %}" class="inline-form">{% csrf_token %}
     <input type="hidden" name="omitted" value="0">
     <button type="submit" class="secondary">{% t "phase_in.report_topic" %}</button>
   </form>
@@ -40,7 +40,7 @@
           {% if r.omitted %}<span class="badge warn">{% t "phase_in.badge_omitted" %}</span><span class="helptext">{{ r.choice.reason }}</span>{% endif %}
           {% if r.mismatched %}<span class="badge warn">{% t "phase_in.badge_mismatched" %}</span>{% endif %}
           {% if can_manage and r.omitted or can_manage and r.can_omit %}
-          <form method="post" action="{% url 'esrs:phase_in' group.id %}" class="inline-form">{% csrf_token %}
+          <form novalidate method="post" action="{% url 'esrs:phase_in' group.id %}" class="inline-form">{% csrf_token %}
             <input type="hidden" name="datapoint_id" value="{{ r.dp.id }}">
             {% if r.omitted %}
               <input type="hidden" name="omitted" value="0">

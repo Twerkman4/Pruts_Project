@@ -77,4 +77,4 @@ def test_choice_needs_post_and_a_safe_next(fx, client_for, old_period):
 
 def test_top_bar_shows_scenario_actual(fx, client_for):
     page = client_for(fx.users["admin"]).get(reverse("calculations:overview", args=[fx.groups["northwind"].id])).content.decode()
-    assert "Scenario</span> <strong>Actual</strong>" in page
+    assert 'title="Scenario">Actual</span>' in page  # a chip in the context block since step 51

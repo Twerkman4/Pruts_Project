@@ -5,8 +5,9 @@ from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
-from access.policy import Action, current_period, decide, require
+from access.policy import Action, current_period, decide, entered_for_entity_note, require
 from core.forms import ReasonForm
+from core.saving import wants_close
 from core.texts import t
 from datarequests.services import request_for
 from factors.models import EeioSector
@@ -170,6 +171,8 @@ def entity(request, entity_id):
                 changed = grid.save(user, entity, period, groups, request.POST)
                 if changed:
                     messages.success(request, t("scope3.grid_saved", count=changed))
+                if wants_close(request):  # Save and close (step 51)
+                    return redirect("submissions:entity_detail", entity_id=entity.id)
                 return _entity_url(entity)
             except grid.GridError:
                 messages.error(request, t("grid.error.not_saved"))
@@ -194,6 +197,7 @@ def entity(request, entity_id):
                 "labels": LineLabel.values,
                 "totals": sorted(totals.items()),
                 "can_edit": can_edit,
+                "filling_in_for_entity": can_edit and bool(entered_for_entity_note(user, entity)),  # step 53
                 "can_comment": bool(decide(user, Action.COMMENT, entity, period)),
                 "can_submit": bool(decide(user, Action.SUBMIT_SCOPE3, entity, period)),
                 "can_reopen": bool(decide(user, Action.REOPEN_SCOPE3, entity, period)),

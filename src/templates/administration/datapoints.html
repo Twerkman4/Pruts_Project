@@ -5,7 +5,7 @@
 {% block page_help %}<p class="help">{% t "datapoints.help" %}</p>
 <p class="helptext">{% t "datapoints.source" %} {{ source }} · {{ esrs_version }} · <code>{{ sha256|slice:":12" }}</code></p>{% endblock %}
 {% block filters %}
-<form method="get" class="inline-form">
+<form novalidate method="get" class="inline-form">
   <label for="topic">{% t "datapoints.topic" %}</label>
   <select id="topic" name="topic">{% for x in topics %}<option value="{{ x.code }}"{% if x.code == topic.code %} selected{% endif %}>{{ x.standard }} {{ x.title }}</option>{% endfor %}</select>
   <button type="submit" class="secondary">{% t "account.number_format_apply" %}</button>

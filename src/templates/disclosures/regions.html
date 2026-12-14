@@ -2,12 +2,12 @@
 {% block title %}{% t "regions.title" %}{% endblock %}
 {% block breadcrumbs %}<span class="sep">/</span><span>{% t "grid.topic.S1" %}</span><span class="sep">/</span><a href="{% url 'disclosures:overview' group.id topic %}?period={{ period.id }}">{% t "disclosures.title.S1" %}</a><span class="sep">/</span><span>{% t "regions.title" %}</span>{% endblock %}
 {% block page_title %}{% t "regions.title" %}{% endblock %}
-{% block commands %}<a class="button secondary" href="{% url 'disclosures:overview' group.id topic %}?period={{ period.id }}">{% t "nav.back" %}</a>{% endblock %}
+{% block commands %}{% if can_edit and rows %}{% include "patterns/save_buttons.html" with form_id="regions-form" label="disclosures.save" %}{% endif %}<a class="button secondary" href="{% url 'disclosures:overview' group.id topic %}?period={{ period.id }}">{% t "nav.back" %}</a>{% endblock %}
 {% block page_help %}<p class="help">{% t "regions.help" %}</p>{% endblock %}
 {% block work %}
 {% include "disclosures/paragraphs.html" %}
 {% if rows %}
-<form method="post">{% csrf_token %}
+<form novalidate method="post" id="regions-form" data-warn-unsaved>{% csrf_token %}
 <table>
   <thead><tr><th>{% t "regions.col.country" %}</th><th>{% t "regions.col.region" %}</th></tr></thead>
   {% for r in rows %}
@@ -15,7 +15,7 @@
     <td>{% if can_edit %}<input type="text" name="region-{{ r.country }}" value="{{ r.region }}" maxlength="100" aria-label="{% t 'regions.col.region' %} {{ r.country }}" placeholder="{% t 'regions.placeholder' %}">{% else %}{{ r.region|default:"–" }}{% endif %}</td></tr>
   {% endfor %}
 </table>
-{% if can_edit %}<button type="submit">{% t "disclosures.save" %}</button>{% endif %}
+{% if can_edit %}<div class="form-actions flush-left">{% include "patterns/save_buttons.html" with label="disclosures.save" %}</div>{% endif %}
 </form>
 {% else %}
 <div class="panel">{% t "regions.none" %}</div>

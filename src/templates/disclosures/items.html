@@ -12,7 +12,7 @@
   {% for i in items %}
   <tr><td><a href="{% url 'disclosures:item_edit' group.id topic period.id kind i.obj.id %}">{{ i.obj.name }}</a></td>
     {% if kind == "targets" %}<td><a href="{% url 'disclosures:target' group.id topic period.id i.obj.id %}">{% if i.progress.progress_pct is not None %}{% t "disclosures.progress.short" pct=i.progress.progress_pct %}{% else %}{% t "disclosures.progress.values" %}{% endif %}</a></td>{% endif %}
-    <td>{% if can_edit %}<form method="post" action="{% url 'disclosures:item_delete' group.id topic period.id kind i.obj.id %}" class="inline-form">{% csrf_token %}<button class="secondary">{% t "disclosures.delete" %}</button></form>{% endif %}</td></tr>
+    <td>{% if can_edit %}<form novalidate method="post" action="{% url 'disclosures:item_delete' group.id topic period.id kind i.obj.id %}" class="inline-form">{% csrf_token %}<button class="secondary">{% t "disclosures.delete" %}</button></form>{% endif %}</td></tr>
   {% empty %}<tr><td colspan="3">{% t "disclosures.items_none" %}</td></tr>{% endfor %}
 </table>
 {% if can_edit %}<a class="button" href="{% url 'disclosures:item_new' group.id topic period.id kind %}">{% t "disclosures.add."|add:kind %}</a>{% endif %}
@@ -20,7 +20,7 @@
 <h2>{% t "disclosures.no_items.title."|add:kind %}</h2>
 <p class="helptext">{% t "disclosures.no_items.help."|add:kind %} [{{ no_items_datapoint }}]</p>
 {% if can_edit %}
-<form method="post" action="{% url 'disclosures:no_items' group.id topic period.id kind %}" class="panel">{% csrf_token %}
+<form novalidate method="post" action="{% url 'disclosures:no_items' group.id topic period.id kind %}" class="panel">{% csrf_token %}
   {% with form=no_items_form %}{% include "form_fields.html" %}{% endwith %}
   <button type="submit">{% t "action.save" %}</button>
 </form>

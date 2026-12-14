@@ -2,10 +2,10 @@
 {% block title %}{% t "entities.edit_title" %}{% endblock %}
 {% block breadcrumbs %}<span class="sep">/</span><span>{% t "nav.section.admin" %}</span><span class="sep">/</span><a href="{% url 'tenancy:entity_list' group.id %}">{% t "entities.title" %}</a><span class="sep">/</span><span>{{ entity.name }}</span>{% endblock %}
 {% block page_title %}{% t "entities.edit_title" %}: {{ entity.name }}{% endblock %}
-{% block commands %}<button type="submit" form="entity-form">{% t "action.save" %}</button><a class="button secondary" href="{% url 'tenancy:entity_list' group.id %}">{% t "nav.back" %}</a>{% endblock %}
+{% block commands %}{% include "patterns/save_buttons.html" with form_id="entity-form" %}<a class="button secondary" href="{% url 'tenancy:entity_list' group.id %}">{% t "nav.back" %}</a>{% endblock %}
 {% block page_help %}<p class="help">{% t "entities.edit_help" %}</p>{% endblock %}
 {% block main %}
-<form method="post" class="panel" id="entity-form">{% csrf_token %}
+<form novalidate method="post" class="panel" id="entity-form" data-warn-unsaved>{% csrf_token %}
   {% include "form_fields.html" %}
 </form>
 {% endblock %}

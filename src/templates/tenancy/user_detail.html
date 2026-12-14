@@ -13,14 +13,14 @@
     {% for a in assignments %}
     <tr><td>{% t "role."|add:a.role %}</td><td>{% if a.entity %}{{ a.entity.name }}{% else %}{{ group.name }}{% endif %}</td>
         <td>{{ a.valid_from|date:"j M Y" }}</td><td>{% if a.valid_until %}{{ a.valid_until|date:"j M Y" }}{% else %}{% t "home.no_end_date" %}{% endif %}</td>
-        <td><form method="post" action="{% url 'tenancy:role_remove' group.id a.id %}" class="inline-form">{% csrf_token %}<button class="secondary">{% t "roles.remove" %}</button></form></td></tr>
+        <td><form novalidate method="post" action="{% url 'tenancy:role_remove' group.id a.id %}" class="inline-form">{% csrf_token %}<button class="secondary">{% t "roles.remove" %}</button></form></td></tr>
     {% empty %}<tr><td colspan="5">{% t "home.no_roles" %}</td></tr>{% endfor %}
     </tbody>
   </table>
 </section>
 <section class="panel" id="add">
   <h2>{% t "roles.add" %}</h2>
-  <form method="post">{% csrf_token %}
+  <form novalidate method="post">{% csrf_token %}
     {% include "form_fields.html" %}
     <button type="submit">{% t "roles.add" %}</button>
   </form>
@@ -30,8 +30,8 @@
 <section class="panel">
   <p class="panel-title">{% t "users.security" %}</p>
   {% if can_reset %}
-  <form method="post" action="{% url 'tenancy:user_reset_password' group.id target.id %}">{% csrf_token %}<button class="secondary">{% t "users.reset_password" %}</button></form>
-  <form method="post" action="{% url 'tenancy:user_reset_two_factor' group.id target.id %}">{% csrf_token %}<button class="secondary">{% t "users.reset_two_factor" %}</button></form>
+  <form novalidate method="post" action="{% url 'tenancy:user_reset_password' group.id target.id %}">{% csrf_token %}<button class="secondary">{% t "users.reset_password" %}</button></form>
+  <form novalidate method="post" action="{% url 'tenancy:user_reset_two_factor' group.id target.id %}">{% csrf_token %}<button class="secondary">{% t "users.reset_two_factor" %}</button></form>
   {% else %}<p>{% t "access.user_other_group" %}</p>{% endif %}
   <p class="helptext">{% t "users.security_help" %}</p>
 </section>

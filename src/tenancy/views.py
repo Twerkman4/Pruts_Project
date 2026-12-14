@@ -6,11 +6,13 @@ from django.db import IntegrityError
 from django.db.models import Q
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.views.decorators.http import require_POST
 
 from access.policy import Action, require
 from accounts import services as account_services
 from accounts.models import RoleAssignment, User
+from core.saving import after_save
 from core.texts import t
 
 from . import rollover, services
@@ -56,7 +58,22 @@ def structure(request, group_id):
             return redirect("tenancy:structure", group_id=group.id)
         except ValidationError as exc:
             _add_validation_errors(form, exc)
-    return render(request, "tenancy/structure.html", {"group": group, "rows": tree_view(tree(group)), "form": form})
+    rows = tree_view(tree(group))
+    targets = [{"key": "g", "label": group.cons_name, "depth": 0}] + [
+        {"key": r["key"], "label": r["unit"].cons_name, "depth": r["depth"] + 1} for r in rows if "unit" in r]
+    return render(request, "tenancy/structure.html", {"group": group, "rows": rows, "form": form, "targets": targets})
+
+
+@require_POST
+def structure_move(request, group_id):
+    """Step 53: move an entity or sub-consolidation in the tree, by drag and drop or with 'Move to'."""
+    group = _group(request, group_id, Action.MANAGE_ENTITIES)
+    try:
+        services.move_in_structure(request.user, group, request.POST.get("node", ""), request.POST.get("target", ""))
+        messages.success(request, t("consolidation.moved"))
+    except ValidationError as exc:
+        messages.error(request, " ".join(m for ms in exc.message_dict.values() for m in ms))
+    return redirect("tenancy:structure", group_id=group.id)
 
 
 def tree_view(rows):
@@ -95,7 +112,7 @@ def unit_edit(request, group_id, unit_id):
         try:
             services.update_unit(request.user, unit, name=form.cleaned_data["name"], parent=form.cleaned_data["parent"])
             messages.success(request, t("consolidation.unit_saved"))
-            return redirect("tenancy:structure", group_id=group.id)
+            return after_save(request, reverse("tenancy:unit_edit", args=[group.id, unit.id]), reverse("tenancy:structure", args=[group.id]))
         except ValidationError as exc:
             _add_validation_errors(form, exc)
     entities = unit.entities.order_by("name")
@@ -110,7 +127,7 @@ def entity_edit(request, group_id, entity_id):
         try:
             services.update_entity(request.user, entity, **form.cleaned_data)
             messages.success(request, t("entities.saved"))
-            return redirect("tenancy:entity_list", group_id=group.id)
+            return after_save(request, reverse("tenancy:entity_edit", args=[group.id, entity.id]), reverse("tenancy:entity_list", args=[group.id]))
         except ValidationError as exc:
             _add_validation_errors(form, exc)
     return render(request, "tenancy/entity_edit.html", {"group": group, "entity": entity, "form": form})

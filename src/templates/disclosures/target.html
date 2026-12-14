@@ -13,16 +13,16 @@
   {% for v in values %}
   <tr><td>{% t "disclosures.value_kind."|add:v.kind %}</td><td>{{ v.year }}</td><td>{{ v.value|num }}</td>
     <td>{% if v.from_run_id %}{% t "disclosures.values.from_run" run=v.from_run_id %}{% else %}{{ v.source }}{% endif %}</td>
-    <td>{% if can_edit %}<form method="post" action="{% url 'disclosures:value_delete' group.id topic period.id v.id %}" class="inline-form">{% csrf_token %}<button class="secondary">{% t "disclosures.delete" %}</button></form>{% endif %}</td></tr>
+    <td>{% if can_edit %}<form novalidate method="post" action="{% url 'disclosures:value_delete' group.id topic period.id v.id %}" class="inline-form">{% csrf_token %}<button class="secondary">{% t "disclosures.delete" %}</button></form>{% endif %}</td></tr>
   {% empty %}<tr><td colspan="5">{% t "disclosures.values.none" %}</td></tr>{% endfor %}
 </table>
 {% if can_edit %}
-<form method="post" class="panel">{% csrf_token %}
+<form novalidate method="post" class="panel">{% csrf_token %}
   {% include "form_fields.html" %}
   <button type="submit">{% t "disclosures.values.add" %}</button>
 </form>
 {% if progress.status == "ok" %}
-<form method="post" action="{% url 'disclosures:baseline_from_approval' group.id topic period.id target.id %}" class="panel">{% csrf_token %}
+<form novalidate method="post" action="{% url 'disclosures:baseline_from_approval' group.id topic period.id target.id %}" class="panel">{% csrf_token %}
   <p>{% t "disclosures.values.baseline_from_run_help" %}</p>
   <button type="submit" class="secondary">{% t "disclosures.values.baseline_from_run" %}</button>
 </form>

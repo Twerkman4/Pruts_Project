@@ -14,10 +14,10 @@
   <p>{% t "review.review_status" %} <span class="badge {{ review_status|badge_class }}">{% t "review.status."|add:review_status %}</span> · {% t "review.open_count" count=open_count %}</p>
   {% if can_mark %}
     {% if review_status == "reviewed" %}
-    <form method="post" action="{% url 'review:unmark' entity.id %}">{% csrf_token %}<button type="submit" class="secondary">{% t "review.unmark" %}</button></form>
+    <form novalidate method="post" action="{% url 'review:unmark' entity.id %}">{% csrf_token %}<button type="submit" class="secondary">{% t "review.unmark" %}</button></form>
     {% else %}
     <p class="helptext">{% t "review.mark_help" %}</p>
-    <form method="post" action="{% url 'review:mark' entity.id %}">{% csrf_token %}<button type="submit">{% t "review.mark" %}</button></form>
+    <form novalidate method="post" action="{% url 'review:mark' entity.id %}">{% csrf_token %}<button type="submit">{% t "review.mark" %}</button></form>
     {% endif %}
   {% endif %}
 </div>
@@ -33,13 +33,13 @@
     <div class="reply"><p>{{ r.text|linebreaksbr }}</p><p class="helptext">{{ r.author.full_name }} · {{ r.created_at|date:"j M Y H:i" }}</p></div>
   {% endfor %}
   {% if can_reply %}
-  <form method="post" action="{% url 'review:reply_add' c.id %}">{% csrf_token %}
+  <form novalidate method="post" action="{% url 'review:reply_add' c.id %}">{% csrf_token %}
     {% with form=reply_form %}{% include "form_fields.html" %}{% endwith %}
     <button type="submit" class="secondary">{% t "review.reply" %}</button>
   </form>
   {% endif %}
   {% if can_close %}
-  <form method="post" action="{% if c.current == status_closed %}{% url 'review:comment_status' c.id 'open' %}{% else %}{% url 'review:comment_status' c.id 'closed' %}{% endif %}">{% csrf_token %}
+  <form novalidate method="post" action="{% if c.current == status_closed %}{% url 'review:comment_status' c.id 'open' %}{% else %}{% url 'review:comment_status' c.id 'closed' %}{% endif %}">{% csrf_token %}
     <button type="submit">{% if c.current == status_closed %}{% t "review.reopen_comment" %}{% else %}{% t "review.close_comment" %}{% endif %}</button>
   </form>
   {% endif %}
@@ -47,7 +47,7 @@
 {% empty %}<div class="panel">{% t "review.no_comments" %}</div>{% endfor %}
 
 {% if comment_form %}
-<form method="post" action="{% url 'review:comment_add' entity.id %}" class="panel">{% csrf_token %}
+<form novalidate method="post" action="{% url 'review:comment_add' entity.id %}" class="panel">{% csrf_token %}
   <h2>{% t "review.add_comment" %}</h2>
   {% with form=comment_form %}{% include "form_fields.html" %}{% endwith %}
   <button type="submit">{% t "review.add" %}</button>

@@ -2,12 +2,14 @@
 
 from django.contrib import messages
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.views.decorators.http import require_POST
 
 from access.policy import Action, current_period, decide, require
 from attachments import services as attachment_services
 from attachments.models import Attachment
 from core.forms import ReasonForm
+from core.saving import after_save
 from core.texts import t
 from tenancy.models import PeriodStatus, ReportingGroup, ReportingPeriod
 
@@ -61,9 +63,24 @@ def overview(request, group_id):
                 "evidence_form": EvidenceForm(),
                 "evidence": attachment_services.attachments_for(assessment),
                 "reason_form": ReasonForm(),
+                "problem_groups": _problem_groups(group, all_items) if request.GET.get("check") else [],
             }
         )
     return render(request, "materiality/overview.html", context)
+
+
+def _problem_groups(group, rows):
+    """After a click on Approve (step 51): each sub-topic that is not complete, with what is missing and a link."""
+    groups = []
+    for r in rows:
+        item = r["item"]
+        missing = [key for key, gap in [("dma.missing.impact", item.impact_score is None),
+                                        ("dma.missing.financial", item.financial_score is None),
+                                        ("dma.missing.justification", not item.justification.strip())] if gap]
+        if missing:
+            groups.append({"title": f"{item.code} {item.name}", "url": reverse("materiality:item_detail", args=[group.id, item.id]),
+                           "items": [t(k) for k in missing]})
+    return groups
 
 
 @require_POST
@@ -80,8 +97,6 @@ def start(request, group_id, period_id):
 
 
 def _overview_url(group):
-    from django.urls import reverse
-
     return reverse("materiality:overview", args=[group.id])
 
 
@@ -127,7 +142,8 @@ def item_detail(request, group_id, item_id):
                     request.user, item, form.cleaned_data["impact_score"], form.cleaned_data["financial_score"], form.cleaned_data["justification"]
                 )
                 messages.success(request, t("dma.item_saved"))
-                return redirect("materiality:item_detail", group_id=group.id, item_id=item.id)
+                return after_save(request, reverse("materiality:item_detail", args=[group.id, item.id]),
+                                  f"{_overview_url(group)}?period={period.id}")
             except services.DMARuleError as exc:
                 form.add_error(None, t(str(exc)))
     return render(
@@ -250,6 +266,7 @@ def approve(request, group_id, period_id):
         messages.success(request, t("dma.approved"))
     except services.DMARuleError as exc:
         messages.error(request, t(str(exc)))
+        return redirect(f"{_overview_url(group)}?period={period.id}&check=1#approval")
     return _back(group, period)
 
 

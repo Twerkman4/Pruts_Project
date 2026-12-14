@@ -7,8 +7,8 @@ commands, page_help, work.
   {% with steps=layout_steps_factory %}{% if steps %}
   <ol class="steps" aria-label="{% t 'layout.steps' %}">
     {% for step in steps %}
-    <li class="{% if step.done %}done{% endif %}{% if step.current %} current{% endif %}">
-      <a href="{{ step.url }}"{% if step.current %} aria-current="step"{% endif %}><span class="num">{{ step.number }}</span><span class="text"><span class="label">{% t step.label %}</span>{% if step.status %}<span class="status">{{ step.status }}</span>{% endif %}</span></a>
+    <li class="{% if step.done %}done{% endif %}{% if step.current %} current{% endif %}{% if step.locked %} locked{% endif %}">
+      <a href="{{ step.url }}"{% if step.current %} aria-current="step"{% endif %}{% if step.locked %} title="{% t 'nav.locked.dma' %}"{% endif %}><span class="num">{% if step.locked %}<span aria-hidden="true">&#128274;</span><span class="visually-hidden">{% t "flow.status.blocked" %}</span>{% else %}{{ step.number }}{% endif %}</span><span class="text"><span class="label">{% t step.label %}</span>{% if step.locked %}<span class="status">{% t "flow.detail.after_dma" %}</span>{% elif step.status %}<span class="status">{{ step.status }}</span>{% endif %}</span></a>
     </li>
     {% endfor %}
   </ol>

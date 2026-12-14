@@ -113,6 +113,24 @@ def change_own_password(user, new_password):
     record(AuditAction.PASSWORD_CHANGED, actor=user, obj=user)
 
 
+@transaction.atomic
+def renew_recovery_codes(user):
+    """New recovery codes for the user's own login (My settings, step 51). The old codes stop working. Returns the
+    codes (shown once). Only for a user with a confirmed authenticator app."""
+    if not has_confirmed_two_factor(user):
+        raise ValueError("No confirmed two-step login.")
+    StaticDevice.objects.filter(user=user).delete()
+    static = StaticDevice.objects.create(user=user, name="Recovery codes", confirmed=True)
+    codes = [StaticToken.random_token() for _ in range(RECOVERY_CODE_COUNT)]
+    StaticToken.objects.bulk_create([StaticToken(device=static, token=code) for code in codes])
+    record(AuditAction.UPDATE, actor=user, obj=user, new={"recovery_codes": "renewed"})
+    return codes
+
+
+def recovery_codes_left(user) -> int:
+    return StaticToken.objects.filter(device__user=user, device__confirmed=True).count()
+
+
 def unconfirmed_totp_device(user):
     device = TOTPDevice.objects.filter(user=user, confirmed=False).first()
     if device is None:

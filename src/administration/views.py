@@ -5,9 +5,11 @@ from django.core.exceptions import ValidationError
 from django.db.models import Count
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 
 from access.policy import Action, decide, require
 from accounts.models import Role
+from core.saving import after_save
 from core.texts import t
 from datarequests.models import QuestionCatalogue
 from esrs.catalogue import load
@@ -46,7 +48,7 @@ def group_settings(request, group_id):
             try:
                 tenancy_services.update_group_settings(request.user, group, **form.cleaned_data)
                 messages.success(request, t("group_settings.saved"))
-                return redirect("administration:group_settings", group_id=group.id)
+                return after_save(request, reverse("administration:group_settings", args=[group.id]), reverse("administration:home", args=[group.id]))
             except ValidationError as exc:
                 for field, errors in exc.message_dict.items():
                     for error in errors:

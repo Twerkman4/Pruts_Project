@@ -12,13 +12,16 @@
   <p>{% t "calc.run_info" number=run.id %} {{ run.started_at|date:"j M Y H:i" }}{% if run.id == approved_run_id %} <span class="badge ok">{% t "review.approved_badge" %}</span>{% endif %}</p>
   {% with s=summary %}{% include "calculations/summary.html" %}{% endwith %}
 </div>
-<h2>{% t "calc.lines_title" %}</h2>
+<h2 id="lines">{% t "calc.lines_title" %}</h2>
 <p class="helptext">{% t "calc.lines_help" %}</p>
+<p class="filter-links">{% t "calc.show_scope" %} <a href="?#lines"{% if not scope_filter %} aria-current="true"{% endif %}>{% t "calc.scope_all" %}</a>{% for s in "123" %} · <a href="?scope={{ s }}#lines"{% if scope_filter == s %} aria-current="true"{% endif %}>{% t "calc.col.scope" %} {{ s }}</a>{% endfor %}</p>
 <table>
   <thead><tr><th>{% t "entity.col.question" %}</th><th>{% t "entity.col.where" %}</th><th>{% t "calc.col.quantity" %}</th><th>{% t "calc.col.scope" %}</th><th>{% t "calc.col.method" %}</th><th>{% t "calc.col.factor" %}</th><th>{% t "calc.col.source" %}</th><th>{% t "calc.col.tonnes" %}</th><th>{% t "calc.col.quality" %}</th><th>{% t "calc.col.entered" %}</th><th>{% t "review.col.comments" %}</th></tr></thead>
   {% for row in rows %}
   <tr>
-    <td>{% include "calculations/what.html" %}</td>
+    <td>{% include "calculations/what.html" %}
+      {% if row.explanation %}<br><span class="helptext">{% t "calc.explanation" %} {{ row.explanation }}</span>{% endif %}
+      {% if row.source_url %}<br><a class="small-link" href="{{ row.source_url }}">{% t "calc.go_to_input" %}</a>{% endif %}</td>
     <td>{% if row.r.spend_line %}{{ row.r.spend_line.supplier_country }}{% elif row.r.site %}{{ row.r.site.name }}{% else %}{% t "entity.whole_entity" %}{% endif %}</td>
     <td>{% include "calculations/quantity.html" %}</td>
     <td>{{ row.r.scope }}</td>

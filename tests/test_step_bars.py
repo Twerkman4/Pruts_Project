@@ -20,15 +20,15 @@ def test_topic_order_is_the_esrs_order():
     assert sorted(topics, key=grid.topic_order) == ["ESRS2", "E1", "E2", "E3", "S1", "S4", "G1", "E10"]
 
 
-def test_group_bar_has_four_steps(fx, request_):  # noqa: F811
+def test_group_bar_has_five_steps_with_phase_in_after_the_dma(fx, request_):  # noqa: F811
     group = fx.groups["northwind"]
     steps = _group_bar(group, reverse("esrs:overview", args=[group.id]))
-    assert [s["key"] for s in steps] == ["dma", "request", "results", "review"]
-    assert [s["number"] for s in steps] == [1, 2, 3, 4]
+    assert [s["key"] for s in steps] == ["dma", "phase_in", "request", "results", "review"]
+    assert [s["number"] for s in steps] == [1, 2, 3, 4, 5]
     assert steps[0]["done"]  # the DMA of the scenario is approved
-    assert steps[2]["current"] and not steps[1]["current"]
+    assert steps[1]["current"] and not steps[3]["current"]
     active = group.entities.filter(is_active=True).count()
-    assert steps[1]["status"] == f"0 of {active} entities submitted" and not steps[1]["done"]
+    assert steps[2]["status"] == f"0 of {active} entities submitted" and not steps[2]["done"]
 
 
 def test_group_bar_results_step_is_current_on_calculations_and_scope3(fx, request_):  # noqa: F811
@@ -44,7 +44,7 @@ def test_group_bar_counts_fully_submitted_entities(fx, request_):  # noqa: F811
     for entity in active:
         for theme in themes(entity, period):
             _submit(entity, period, theme)
-    step = _group_bar(group, "/")[1]
+    step = _group_bar(group, "/")[2]
     assert step["status"] == f"{len(active)} of {len(active)} entities submitted" and step["done"]
 
 
@@ -84,4 +84,4 @@ def test_entity_page_shows_the_bar_with_status(fx, answered, client_for):  # noq
 def test_group_page_shows_the_bar(fx, request_, client_for):  # noqa: F811
     group = fx.groups["northwind"]
     page = client_for(fx.users["admin"]).get(reverse("datarequests:overview", args=[group.id])).content.decode()
-    assert "Group disclosures and results" in page and "entities submitted" in page
+    assert "Disclosures and figures" in page and "Phase-in" in page and "entities submitted" in page

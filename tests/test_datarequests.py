@@ -297,7 +297,7 @@ def test_saving_again_replaces_and_logs_old_and_new(fx, request_a, site_a):
     assert entry.old_value["value"] == "100.000000" and entry.new_value["value"] == "120.500000"
 
 
-@pytest.mark.parametrize("role", ["user_b", "manager_b", "reviewer", "auditor", "admin", "other_admin"])
+@pytest.mark.parametrize("role", ["user_b", "manager_b", "reviewer", "auditor", "other_admin"])
 def test_others_cannot_answer_for_entity_a(fx, request_a, site_a, role):
     with pytest.raises(AccessDenied):
         services.save_answer(fx.users[role], fx.entities["A"], rq(request_a, "E1_3"), site=site_a, value="1")
@@ -415,7 +415,7 @@ def test_entity_a_refused_on_entity_b(fx, client_for, request_a, data_b, role, i
     assert answer.value == Decimal("5") and Site.objects.filter(entity=fx.entities["B"]).count() == 1
 
 
-@pytest.mark.parametrize("role", ["reviewer", "auditor", "admin"])
+@pytest.mark.parametrize("role", ["reviewer", "auditor"])  # step 53: the group admin may fill in (test_step53_entity_input)
 @pytest.mark.parametrize("index", range(9))
 def test_group_roles_read_but_do_not_write(fx, client_for, request_a, data_b, role, index):
     method, url, data = entity_b_endpoints(fx, request_a, data_b)[index]

@@ -3,4 +3,4 @@
 {% block page_title %}{% t "two_factor.codes.title" %}{% endblock %}
 {% block page_help %}<p class="help">{% t "two_factor.codes.help" %}</p>{% endblock %}
 {% block form %}<ul>{% for code in codes %}<li><code class="secret">{{ code }}</code></li>{% endfor %}</ul>{% endblock %}
-{% block after_form %}<a class="button" href="{% url 'core:home' %}">{% t "two_factor.codes.continue" %}</a>{% endblock %}
+{% block after_form %}<a class="button" href="{% if from_settings %}{% url 'accounts:settings' %}{% else %}{% url 'core:home' %}{% endif %}">{% t "two_factor.codes.continue" %}</a>{% endblock %}

@@ -90,7 +90,7 @@ def test_grid_of_another_entity_is_refused(fx, client_for, group, amounts, role)
     assert SpendLine.objects.filter(entity=fx.entities["B"]).count() == before
 
 
-@pytest.mark.parametrize("role", ["admin", "reviewer", "auditor"])
+@pytest.mark.parametrize("role", ["reviewer", "auditor"])
 def test_group_roles_read_the_grid_but_cannot_save(fx, client_for, group, amounts, role):
     client = client_for(fx.users[role])
     page = client.get(_url(fx)).content.decode()
