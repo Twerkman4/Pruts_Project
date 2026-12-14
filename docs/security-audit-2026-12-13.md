@@ -6,6 +6,13 @@ repository and a local PostgreSQL 16 with the fictional fixture were examined. N
 No existing code was changed. New files: `tests/test_security_tenants.py`, `tests/test_security_sessions.py`, this
 document.
 
+## Status update (14 December 2026)
+
+Fixed, and their tests no longer xfail: **F1** (login on every page and the check comes first in every export), **F2**
+(no names of another tenant in the audit log), **F7** (user management only inside the own group) and **S1** (fixed
+end 8 hours after login; SPEC 8 v0.56). Details in `docs/decisions.md`. Line numbers below are those of 13 December.
+Still open: D1 to D3, F3, F4, F5, F8, S2, S3, B1 to B3, L4.
+
 ## 1. What the tool looks like today
 
 | Part | Finding |
@@ -124,5 +131,5 @@ environment), then D1, D2 and F4 together.
 python -m pytest tests/test_security_tenants.py tests/test_security_sessions.py -rxX
 ```
 
-Expected today: 23 passed, 12 xfailed. Each xfail is one finding above. After a fix the test passes, pytest reports
+Expected on 13 December: 23 passed, 12 xfailed. After the fixes of 14 December: 6 xfailed (F3, F4, F5, F8, S2, S3). Each xfail is one finding above. After a fix the test passes, pytest reports
 XPASS(strict) as a failure, and the `xfail` marker must be removed in the same commit.
