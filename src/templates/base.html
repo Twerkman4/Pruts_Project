@@ -63,7 +63,7 @@
           <button type="submit" class="link" aria-pressed="{% if block.showing %}true{% else %}false{% endif %}">{% if block.showing %}{% t "nav.entities_hide" %}{% else %}{% t "nav.entities_show" %}{% endif %}</button></form>{% endif %}
       </div>{% endif %}
       {% for link in block.links %}
-        <a href="{{ link.url }}" class="{% if link.active %}active{% endif %}{% if link.sub %} sub{% endif %}"{% if link.active %} aria-current="page"{% endif %}>{% if link.text %}{{ link.text }}{% else %}{% t link.label %}{% endif %}</a>
+        <a href="{{ link.url }}" class="{% if link.active %}active{% endif %}{% if link.sub %} sub{% endif %}{% if link.locked %} locked{% endif %}"{% if link.active %} aria-current="page"{% endif %}{% if link.locked %} title="{% t 'nav.locked.dma' %}"{% endif %}>{% if link.locked %}<span class="visually-hidden">{% t "flow.status.blocked" %}: </span>{% endif %}{% if link.text %}{{ link.text }}{% else %}{% t link.label %}{% endif %}</a>
       {% endfor %}
     {% endfor %}
   </nav>

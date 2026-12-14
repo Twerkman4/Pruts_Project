@@ -1,0 +1,7 @@
+{% comment %}A page or part that is not available yet (step 52). Parameters: reason (text key), first (text key of the first step), url, button (text key).{% endcomment %}
+<div class="panel blocked" role="status">
+  <p class="blocked-title"><span aria-hidden="true">&#128274;</span> {% t "blocked.title" %}</p>
+  <p>{% t reason %}</p>
+  {% if first %}<p class="helptext">{% t "blocked.first_step" %} {% t first %}</p>{% endif %}
+  {% if url %}<a class="button" href="{{ url }}">{% t button %}</a>{% endif %}
+</div>

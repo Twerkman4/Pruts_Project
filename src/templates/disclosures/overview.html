@@ -10,8 +10,9 @@
   <div class="panel">{% t "dma.no_period" %}</div>
 {% else %}
 
+{% include "patterns/topic_flow.html" with current="disclosures" %}
 {% if not status.dma_approved %}
-  <div class="panel">{% t "disclosures.problem.dma_not_approved" %}</div>
+  {% url 'materiality:overview' group.id as dma_url %}{% include "patterns/blocked.html" with reason="blocked.reason.dma" first="blocked.first.dma" url=dma_url button="blocked.go_dma" %}
 {% elif not status.material %}
   <div class="panel">{% t "disclosures.problem.not_material" %}</div>
 {% endif %}
@@ -51,9 +52,7 @@
   {% endfor %}
 </table>
 
-<h2>{% t "disclosures.phase_in_title" %}</h2>
-<div class="panel">{% if phase_in_column %}{% t "disclosures.phase_in_category."|add:phase_in_column %}{% else %}{% t "disclosures.phase_in_all" %}{% endif %}
-  <p class="helptext">{% t "disclosures.phase_in_help" %} <a href="{% url 'esrs:overview' group.id %}">{% t "esrs.title" %}</a></p></div>
+<p class="helptext">{% t "disclosures.phase_in_title" %}: {% if phase_in_column %}{% t "disclosures.phase_in_category."|add:phase_in_column %}{% else %}{% t "disclosures.phase_in_all" %}{% endif %}. {% t "disclosures.phase_in_help" %} <a href="{% url 'esrs:overview' group.id %}">{% t "esrs.title" %}</a></p>
 
 <h2>{% t "disclosures.parts" %}</h2>
 <table class="parts">

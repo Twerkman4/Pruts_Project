@@ -293,8 +293,54 @@ ol.flow li.current { background: var(--accent-soft); }
 .blocked .blocked-title { font-weight: 600; margin-top: 0; }
 .sidenav a.locked { color: var(--nav-muted); }
 .sidenav a.locked::after { content: " \1F512"; font-size: 11px; }
-table.flow-matrix td.flow-cell { white-space: nowrap; font-size: 12px; }
+table.flow-matrix td.flow-cell { font-size: 12px; }
+table.flow-matrix td:first-child { min-width: 170px; }
 table.flow-matrix .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 4px; vertical-align: middle; background: var(--line-strong); }
 table.flow-matrix .flow-done .dot { background: var(--status-ok); }
 table.flow-matrix .flow-open .dot { background: var(--accent); }
 table.flow-matrix .flow-blocked, table.flow-matrix .flow-not_needed { color: var(--muted); }
+.steps .locked a { color: var(--muted); }
+.steps .locked .num { background: transparent; font-size: 12px; }
+
+/* DMA item (step 52): the two scores side by side, the meaning of the chosen score right under it */
+.score-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-bottom: 8px; }
+.score-group { border: 1px solid var(--line); border-radius: 4px; padding: 10px 12px; margin: 0; min-width: 0; }
+.score-group legend { font-weight: 600; font-size: 13px; padding: 0 4px; }
+.segmented { display: inline-flex; border: 1px solid var(--line-strong); border-radius: 4px; overflow: hidden; margin: 4px 0 6px; }
+.segmented .segment { margin: 0; font-weight: 600; cursor: pointer; border-right: 1px solid var(--line-strong); }
+.segmented .segment:last-child { border-right: 0; }
+.segmented .segment input { position: absolute; opacity: 0; width: 1px; height: 1px; min-width: 0; }
+.segmented .segment span { display: block; padding: 5px 14px; }
+.segmented .segment:hover span { background: var(--bg); }
+.segmented .segment:has(input:checked) span { background: var(--accent); color: #fff; }
+.segmented .segment:has(input:focus-visible) span { outline: 3px solid var(--focus); outline-offset: -3px; }
+.score-meaning { display: none; margin: 2px 0 4px; font-size: 13px; }
+.score-group .score-none { display: block; color: var(--muted); }
+.score-group:has(input:checked) .score-none { display: none; }
+.score-group:has(input[value="1"]:checked) .score-1, .score-group:has(input[value="2"]:checked) .score-2,
+.score-group:has(input[value="3"]:checked) .score-3, .score-group:has(input[value="4"]:checked) .score-4,
+.score-group:has(input[value="5"]:checked) .score-5 { display: block; }
+.score-pair.read-only .score-value { font-size: 22px; font-weight: 700; margin: 0; }
+.field-row.stacked { display: block; }
+.field-row.stacked > label { float: none; padding-top: 0; margin-bottom: 4px; }
+details.scale { margin-top: 10px; }
+details.scale summary { cursor: pointer; color: var(--accent); font-size: 13px; }
+details.scale table td:first-child { white-space: nowrap; }
+table.compact td, table.compact th { padding-top: 4px; padding-bottom: 4px; }
+.iro-add { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 8px; }
+.iro-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)) auto; gap: 8px 10px; align-items: end; }
+.iro-grid .iro-description { grid-column: 1 / -1; }
+.iro-grid label { margin-top: 0; font-size: 12px; }
+.iro-grid select, .iro-grid input { min-width: 0; width: 100%; }
+.iro-grid .iro-field .helptext { min-height: 0; }
+.iro-grid .iro-submit button { margin-top: 0; }
+.iro-grid:has(select[name=iro_type] option[value=risk]:checked) .iro-actuality,
+.iro-grid:has(select[name=iro_type] option[value=risk]:checked) .iro-effect,
+.iro-grid:has(select[name=iro_type] option[value=opportunity]:checked) .iro-actuality,
+.iro-grid:has(select[name=iro_type] option[value=opportunity]:checked) .iro-effect { visibility: hidden; }
+/* Group disclosures (step 52): one panel per datapoint, label next to the field, like the DMA */
+.panel.datapoint h2 { font-size: 15px; margin: 0; }
+.datapoint-head { display: flex; gap: 10px; align-items: center; justify-content: space-between; }
+.panel.datapoint > .helptext { margin: 2px 0 8px; }
+.panel.datapoint .field-row { margin-top: 6px; }
+.panel.datapoint .read-value { margin: 6px 0 0; white-space: pre-wrap; }

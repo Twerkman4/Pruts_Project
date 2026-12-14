@@ -433,6 +433,19 @@ Each decision has a date, the choice, and the reason. The owner approved all dec
 - **Stored and logged once:** finishing or skipping sets `tour_done_at` and writes one audit entry (outcome finished or skipped). Opening the tour again later changes nothing.
 - The cards show no data and change no rights. The last card differs for an entity manager (submits) and an entity user (tells the manager).
 
+## 2026-12-14 · Calm top bar, Save and close, approval on click (step 51)
+
+- **One save helper** (`core/saving.py`): every edit form posts `_after=stay` or `_after=close`; the view redirects to its own page or to the list. The buttons come from `patterns/save_buttons.html` (parameter `form_id` for buttons outside the form).
+- **No browser validation:** every form has `novalidate`, so the browser never shows a message in its own language. The server message comes from `en.json`.
+- **Open points on click:** approve and submit buttons are always active. A refused click redirects with `?check=1` and the page then lists what is missing, grouped per page with a *Go to* link. The check is the same server check as before.
+- **Country and currency** are dropdowns from `core/choices.py` (pycountry for countries; the codes with an exchange rate plus EUR for currencies).
+
+## 2026-12-14 · The DMA first and a path per topic (step 52)
+
+- **Rule on the server:** `esrs.services.set_group_column` and `set_omitted` refuse before the DMA is approved, and leaving out refuses for a topic that is not material. The lock in the menu and the block panels only explain this.
+- **Path per topic is computed, not stored** (`core/flow.py`): each step reads existing data (DMA status, phase-in column, disclosure section, submissions per theme, calculation runs). `period_facts` reads what all topics share once, so the BP-2 matrix stays fast with many topics.
+- **Compact DMA scores without script:** radio buttons styled as segments; the meaning of the chosen score is shown with CSS `:has()`. Without `:has()` the full scale below still explains every score.
+
 ## Open · Hosting
 
 - EU only. Not needed for step 02 (everything runs locally and in CI). Proposal: Scaleway (Amsterdam or Paris), with managed PostgreSQL and S3-compatible object storage for evidence files. Decide before the first test environment.

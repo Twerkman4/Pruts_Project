@@ -8,7 +8,9 @@
 <section class="panel">
   <h2>{% t "phase_in.column_title" %}</h2>
   <p class="helptext">{% t "phase_in.column_help" %}</p>
-  {% if can_manage %}
+  {% if period and not dma_approved %}
+  {% url 'materiality:overview' group.id as dma_url %}{% include "patterns/blocked.html" with reason="blocked.reason.dma" first="blocked.first.dma" url=dma_url button="blocked.go_dma" %}
+  {% elif can_manage %}
   <form novalidate method="post" action="{% url 'esrs:phase_in_column' group.id %}" class="inline-form">{% csrf_token %}
     <select name="category" aria-label="{% t 'phase_in.column_title' %}">
       {% if not column %}<option value="">{% t "disclosures.phase_in_all" %}</option>{% endif %}
@@ -21,6 +23,24 @@
   {% endif %}
   {% if mismatched %}<p><span class="badge warn">{% t "phase_in.mismatched_title" %}</span> {{ mismatched|join:", " }}</p>{% endif %}
 </section>
+{% if flows %}
+<section class="panel">
+  <h2>{% t "flow.matrix_title" %}</h2>
+  <p class="helptext">{% t "flow.matrix_help" %}</p>
+  <table class="flow-matrix">
+    <thead><tr><th>{% t "esrs.col.topic" %}</th>{% for key in flow_steps %}<th>{% t key %}</th>{% endfor %}</tr></thead>
+    <tbody>
+    {% for row in flows %}
+    <tr>
+      <td><a href="{% url 'disclosures:overview' group.id row.code %}">{{ row.name }}</a></td>
+      {% for s in row.steps %}<td class="flow-cell flow-{{ s.status }}"><span class="dot" aria-hidden="true"></span>{% if s.url and s.status == "open" %}<a href="{{ s.url }}">{% if s.detail %}{% t s.detail done=s.values.done total=s.values.total column=s.values.column %}{% else %}{% t "flow.status."|add:s.status %}{% endif %}</a>{% elif s.detail %}{% t s.detail done=s.values.done total=s.values.total column=s.values.column %}{% else %}{% t "flow.status."|add:s.status %}{% endif %}</td>{% endfor %}
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endif %}
+<h2>{% t "esrs.datapoints_title" %}</h2>
 <table>
   <thead><tr><th>{% t "esrs.col.topic" %}</th><th class="num">{% t "esrs.col.datapoints" %}</th><th class="num">{% t "esrs.col.in_tool" %}</th><th class="num">{% t "esrs.col.with_phase_in" %}</th><th class="num">{% t "esrs.col.omitted" %}</th></tr></thead>
   {% for tp in topics %}

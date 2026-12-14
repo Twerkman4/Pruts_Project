@@ -10,7 +10,9 @@
   <div class="panel">{% t "datarequest.no_period" %}</div>
 {% else %}
 {% if can_run %}<p class="helptext">{% t "calc.run_help" %}</p>{% endif %}
-{% if not run %}
+{% if not run and not has_data_request %}
+  {% url 'datarequests:overview' group.id as request_url %}{% include "patterns/blocked.html" with reason="blocked.reason.request" first="blocked.first.request" url=request_url button="blocked.go_request" %}
+{% elif not run %}
   <div class="panel">{% t "calc.no_run" %}</div>
 {% else %}
 <div class="panel">

@@ -72,6 +72,10 @@ def overview(request, group_id, topic="E1"):
         section = services.section_for(period, topic)
         context.update(_rights(request.user, group, period, topic))
         context.update({"status": status, "section": section})
+        from core import flow
+
+        steps = flow.topic_flow(group, period, topic)  # step 52: where this topic stands
+        context.update({"flow": steps, "flow_next": flow.next_step(steps), "topic_name": dict(flow.topic_names()).get(topic, topic)})
         if section:
             ref = reference.for_period(period)
             switches = [
@@ -185,6 +189,7 @@ def narrative(request, group_id, period_id, code, topic="E1"):
             "rows": [{**r, "phase_in": services.phase_in_for(r["dp"], section), "omitted": r["dp"]["id"] in omitted}
                      for r in form.bound_rows()], "paragraphs": _paragraphs(ref, [r["dp"]["paragraph_key"] for r in form.rows]),
             "hidden_by_switch": [a.datapoint_id for a in requirement.asks if not structure.applies(a, section)], **rights,
+            "questions_url": f"{_overview_url(group, period, topic)}#questions",
         },
     )
 

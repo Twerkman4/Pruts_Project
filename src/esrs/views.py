@@ -25,8 +25,16 @@ def _group(request, group_id):
 def overview(request, group_id):
     group, period = _group(request, group_id)
     can_manage = period is not None and bool(decide(request.user, Action.MANAGE_PHASE_IN, group, period))
+    flows = []
+    if period is not None:  # step 52: the path of every topic, one row per topic
+        from core import flow
+
+        facts = flow.period_facts(group, period)
+        flows = [{"code": code, "name": name, "steps": flow.topic_flow(group, period, code, facts)} for code, name in flow.topic_names()]
     return render(request, "esrs/overview.html", {
         "group": group, "period": period, "topics": services.overview(period), "can_manage": can_manage,
+        "dma_approved": period is not None and services.dma_approved(period), "flows": flows,
+        "flow_steps": [f"flow.step.{key}" for key in ("material", "phase_in", "disclosures", "entity_data", "metrics", "approved")],
         "column": services.group_column(period), "columns": services.COLUMNS,
         "mismatched": services.mismatched_omissions(period) if period else []})
 

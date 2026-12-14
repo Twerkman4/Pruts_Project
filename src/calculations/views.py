@@ -14,6 +14,7 @@ from . import business_conduct as conduct
 from . import consolidation, energy_mix, materials, pollution, services, substances, waste, water, workforce
 from . import working_conditions as conditions
 from .models import CalculationRun
+from datarequests.services import request_for
 from review.services import approved_run_id
 
 NOT_DELIVERED = "–"  # a total without any delivered line (SPEC 5.7: empty is not 0)
@@ -116,6 +117,7 @@ def overview(request, group_id):
         "approved_run_id": approved_run_id(period) if period else None,
         "runs": CalculationRun.objects.filter(group=group).select_related("started_by")[:20],
         "can_run": bool(decide(request.user, Action.RUN_CALCULATION, group)) and period is not None,
+        "has_data_request": period is not None and request_for(period) is not None,
     }
     if run:
         emissions = list(run.emissions.select_related("entity", "spend_line__spend_category"))

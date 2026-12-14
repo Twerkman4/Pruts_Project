@@ -2,39 +2,84 @@
 {% block title %}{{ item.code }}{% endblock %}
 {% block breadcrumbs %}<span class="sep">/</span><span>{% t "nav.section.esrs2" %}</span><span class="sep">/</span><a href="{% url 'materiality:overview' group.id %}?period={{ period.id }}">{% t "dma.title" %}</a><span class="sep">/</span><span>{{ item.code }}</span>{% endblock %}
 {% block page_title %}{{ item.code }} {{ item.name }}{% endblock %}
-{% block commands %}{% if can_edit %}{% include "patterns/save_buttons.html" with form="item-form" %}{% endif %}<a class="button secondary" href="{% url 'materiality:overview' group.id %}?period={{ period.id }}">{% t "nav.back" %}</a>{% endblock %}
+{% block commands %}{% if can_edit %}{% include "patterns/save_buttons.html" with form_id="item-form" %}{% endif %}<a class="button secondary" href="{% url 'materiality:overview' group.id %}?period={{ period.id }}">{% t "nav.back" %}</a>{% endblock %}
 {% block page_help %}<p class="help">{% t "dma.item.help" %}</p>{% endblock %}
 {% block main %}
-{% if can_edit %}
-<form novalidate method="post" class="panel" id="item-form" data-warn-unsaved>{% csrf_token %}
-  {% include "form_fields.html" %}
-  <div class="form-actions">{% include "patterns/save_buttons.html" %}</div>
-</form>
-{% else %}
 <section class="panel">
-  <p>{% t "dma.col.impact" %}: {{ item.impact_score|default_if_none:"–" }} · {% t "dma.col.financial" %}: {{ item.financial_score|default_if_none:"–" }}</p>
+  <h2>{% t "dma.item.scores" %}</h2>
+  {% if can_edit %}
+  <form novalidate method="post" id="item-form" data-warn-unsaved>{% csrf_token %}
+    {{ form.non_field_errors }}
+    <div class="score-pair">
+      {% for field in form %}{% if field.name != "justification" %}
+      <fieldset class="score-group{% if field.errors %} has-error{% endif %}">
+        <legend>{{ field.label }}</legend>
+        <div class="segmented" role="radiogroup">
+          {% for radio in field %}<label class="segment" title="{% t 'dma.scale.short.'|add:radio.choice_label %}">{{ radio.tag }}<span>{{ radio.choice_label }}</span></label>{% endfor %}
+        </div>
+        <p class="score-meaning score-none">{% t "dma.item.choose_score" %}</p>
+        {% for n in "12345" %}<p class="score-meaning score-{{ n }}"><strong>{{ n }}</strong> {% if field.name == "impact_score" %}{% t "dma.scale.impact."|add:n %}{% else %}{% t "dma.scale.financial."|add:n %}{% endif %}</p>{% endfor %}
+        <span class="helptext">{{ field.help_text }}</span>
+        {{ field.errors }}
+      </fieldset>
+      {% endif %}{% endfor %}
+    </div>
+    {% with field=form.justification %}
+    <div class="field-row stacked{% if field.errors %} has-error{% endif %}">
+      <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+      <div class="field">{{ field }}<span class="helptext">{{ field.help_text }}</span>{{ field.errors }}</div>
+    </div>
+    {% endwith %}
+    <div class="form-actions flush-left">{% include "patterns/save_buttons.html" %}</div>
+  </form>
+  {% else %}
+  <div class="score-pair read-only">
+    <div class="score-group"><p class="panel-title">{% t "dma.col.impact" %}</p><p class="score-value">{{ item.impact_score|default_if_none:"–" }}</p></div>
+    <div class="score-group"><p class="panel-title">{% t "dma.col.financial" %}</p><p class="score-value">{{ item.financial_score|default_if_none:"–" }}</p></div>
+  </div>
   <p>{{ item.justification|linebreaksbr }}</p>
+  {% endif %}
+  <details class="scale">
+    <summary>{% t "dma.scale.title" %}</summary>
+    <p class="helptext">{% t "dma.scale.how" impact=assessment.impact_threshold financial=assessment.financial_threshold %}</p>
+    <table>
+      <thead><tr><th>{% t "dma.col.score" %}</th><th>{% t "dma.col.impact" %}</th><th>{% t "dma.col.financial" %}</th></tr></thead>
+      <tbody>
+      {% for n in "54321" %}
+      <tr><td><strong>{{ n }}</strong></td><td>{% t "dma.scale.impact."|add:n %}</td><td>{% t "dma.scale.financial."|add:n %}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </details>
 </section>
-{% endif %}
 
 <section class="panel">
 <h2>{% t "dma.iro.title" %}</h2>
 <p class="helptext">{% t "dma.iro.help" %}</p>
-<table>
+<table class="compact">
   <thead><tr><th>{% t "dma.iro.col.description" %}</th><th>{% t "dma.iro.col.type" %}</th><th>{% t "dma.iro.col.details" %}</th><th>{% t "dma.iro.col.where" %}</th><th>{% t "dma.iro.col.when" %}</th><th></th></tr></thead>
   <tbody>
   {% for iro in iros %}
   <tr><td>{{ iro.description|linebreaksbr }}</td><td>{% t "dma.iro_type."|add:iro.iro_type %}</td>
       <td>{% if iro.actuality %}{% t "dma.actuality."|add:iro.actuality %}, {% t "dma.effect."|add:iro.effect %}{% endif %}</td>
       <td>{% t "dma.value_chain."|add:iro.value_chain_location %}</td><td>{% t "dma.time_horizon."|add:iro.time_horizon %}</td>
-      <td>{% if can_edit %}<form novalidate method="post" action="{% url 'materiality:iro_delete' group.id iro.id %}" class="inline-form">{% csrf_token %}<button class="secondary">{% t "roles.remove" %}</button></form>{% endif %}</td></tr>
+      <td>{% if can_edit %}<form novalidate method="post" action="{% url 'materiality:iro_delete' group.id iro.id %}" class="inline-form">{% csrf_token %}<button class="secondary small">{% t "roles.remove" %}</button></form>{% endif %}</td></tr>
   {% empty %}<tr><td colspan="6">{% t "dma.iro.none" %}</td></tr>{% endfor %}
   </tbody>
 </table>
 {% if can_edit %}
-<form novalidate method="post" action="{% url 'materiality:iro_add' group.id item.id %}">{% csrf_token %}
-  {% with form=iro_form %}{% include "form_fields.html" %}{% endwith %}
-  <button type="submit">{% t "dma.iro.add" %}</button>
+<form novalidate method="post" action="{% url 'materiality:iro_add' group.id item.id %}" class="iro-add">{% csrf_token %}
+  <p class="panel-title">{% t "dma.iro.add_title" %}</p>
+  {{ iro_form.non_field_errors }}
+  <div class="iro-grid">
+    {% for field in iro_form %}
+    <div class="iro-field iro-{{ field.name }}{% if field.errors %} has-error{% endif %}">
+      <label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}
+      {% if field.help_text %}<span class="helptext">{{ field.help_text }}</span>{% endif %}{{ field.errors }}
+    </div>
+    {% endfor %}
+    <div class="iro-field iro-submit"><button type="submit">{% t "dma.iro.add" %}</button></div>
+  </div>
 </form>
 {% endif %}
 </section>
@@ -68,16 +113,5 @@
     <p class="helptext">{% t "dma.scope.only_material" %}</p>
   {% endif %}
   <p class="helptext">{% t "dma.scope.help" %}</p>
-</section>
-<section class="panel">
-  <p class="panel-title">{% t "dma.scale.title" %}</p>
-  <table>
-    <thead><tr><th>{% t "dma.col.score" %}</th><th>{% t "dma.col.impact" %}</th><th>{% t "dma.col.financial" %}</th></tr></thead>
-    <tbody>
-    {% for n in "54321" %}
-    <tr><td>{{ n }}</td><td>{% t "dma.scale.impact."|add:n %}</td><td>{% t "dma.scale.financial."|add:n %}</td></tr>
-    {% endfor %}
-    </tbody>
-  </table>
 </section>
 {% endblock %}

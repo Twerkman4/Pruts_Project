@@ -8,7 +8,7 @@
 {% if not period %}
   <div class="panel">{% t "datarequest.no_period" %}</div>
 {% else %}
-{% if not has_data_request %}<div class="panel">{% t "scope3.no_data_request" %}</div>{% endif %}
+{% if not has_data_request %}{% url 'datarequests:overview' group.id as request_url %}{% include "patterns/blocked.html" with reason="blocked.reason.request" first="blocked.first.request" url=request_url button="blocked.go_request" %}{% endif %}
 
 <h2>{% t "scope3.categories_title" %}</h2>
 <p class="helptext">{% t "scope3.categories_help" %}</p>

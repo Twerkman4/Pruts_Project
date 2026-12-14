@@ -145,7 +145,9 @@ def test_only_once_and_only_for_an_empty_period(fx, filled, new_period):
         rollover.start_from_previous(admin, new_period)
     other = ReportingPeriod.objects.create(group=new_period.group, name="FY2028", start_date=date(2028, 1, 1),
                                            end_date=date(2028, 12, 31), esrs_version=VERSION)
-    esrs_services.set_group_column(admin, other, "other_undertakings")
+    from esrs.models import PhaseInColumn
+
+    PhaseInColumn.objects.create(period=other, category="other_undertakings", changed_by=admin)  # any data makes it not empty
     with pytest.raises(rollover.RolloverError, match="not_empty"):
         rollover.start_from_previous(admin, other)
 
