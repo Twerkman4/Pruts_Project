@@ -81,7 +81,9 @@ def test_entity_page_shows_the_bar_with_status(fx, answered, client_for):  # noq
     assert 'class="status"' in page and "Reviewed" in page
 
 
-def test_group_page_shows_the_bar(fx, request_, client_for):  # noqa: F811
+def test_group_bar_shows_inside_a_topic_only(fx, request_, client_for):  # noqa: F811
     group = fx.groups["northwind"]
-    page = client_for(fx.users["admin"]).get(reverse("datarequests:overview", args=[group.id])).content.decode()
+    client = client_for(fx.users["admin"])
+    assert 'class="steps"' not in client.get(reverse("datarequests:overview", args=[group.id])).content.decode()  # step 54
+    page = client.get(reverse("disclosures:overview", args=[group.id, "E1"])).content.decode()
     assert "Disclosures and figures" in page and "Phase-in" in page and "entities submitted" in page

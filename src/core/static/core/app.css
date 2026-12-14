@@ -64,6 +64,25 @@ button.small, .button.small { padding: 3px 10px; font-size: 12px; margin-top: 0;
 .sidenav .nav-toggle button.link { background: none; border: 0; padding: 0; margin: 0; color: var(--nav-ink); text-decoration: underline; font: inherit; text-transform: none; letter-spacing: 0; cursor: pointer; }
 .sidenav a.sub { padding-left: 34px; font-size: 13px; }
 
+.sidenav .phase { display: flex; gap: 8px; align-items: baseline; }
+.sidenav .code { display: inline-block; min-width: 26px; color: var(--nav-muted); font-size: 12px; }
+.sidenav a.sub .code { min-width: 0; }
+.sidenav .tick { color: #7fd99a; }
+.sidenav details.topic > summary { cursor: pointer; padding: 7px 18px 7px 22px; list-style: none; }
+.sidenav details.topic > summary:hover { background: var(--nav-active); }
+.sidenav details.topic[open] > summary { font-weight: 600; }
+.sidenav details.topic.dim { opacity: .6; }
+.sidenav details.topic a { padding-left: 48px; }
+.sidenav .note { display: block; padding: 4px 18px 4px 48px; font-size: 13px; color: var(--nav-muted); }
+.sidenav .nav-collapse { position: absolute; top: 4px; right: 6px; background: none; border: 0; color: var(--nav-muted); cursor: pointer; font-size: 16px; }
+.sidenav .nav-collapse::before { content: "\00ab"; }
+body.nav-collapsed .sidenav .nav-collapse::before { content: "\00bb"; }
+/* Collapsed sidebar: only the codes (1.2, E1, S1) stay visible. */
+body.nav-collapsed { --nav-w: 64px; }
+body.nav-collapsed .sidenav .label, body.nav-collapsed .sidenav .note, body.nav-collapsed .sidenav .nav-toggle { display: none; }
+body.nav-collapsed .sidenav a, body.nav-collapsed .sidenav details.topic > summary { padding-left: 14px; }
+body.nav-collapsed .sidenav details.topic a { padding-left: 14px; }
+
 /* Page frame ----------------------------------------------------------------------------------------------------- */
 .frame { padding-top: var(--topbar-h); }
 .frame.with-nav { padding-left: var(--nav-w); }

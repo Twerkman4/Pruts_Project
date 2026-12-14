@@ -162,49 +162,9 @@ def layout(request):
                 nav.append({"section": f"admin.block.{block}", "links": [_link(link.label, link.url, path) for link in links]})
             return context
     if decide(user, Action.VIEW_DMA, group):
-        links = {key: _link(label, url, path) for key, label, url in _menu_steps(group)}
-        links["scope3"]["sub"] = True  # scope 3 amounts are part of the GHG emissions (E1-8)
-        overview = _link("nav.esrs", reverse("esrs:overview", args=[group.id]), path)
-        overview["active"] = path == overview["url"]
-        esrs2 = _link("nav.disclosures.ESRS2", reverse("disclosures:overview", args=[group.id, "ESRS2"]), path)  # step 43
-        accounts = _link("nav.accounts", reverse("facts:accounts", args=[group.id]), path)  # step 47
-        # Step 52: what uses the outcome of the DMA is marked as locked until the DMA is approved. The pages
-        # themselves explain why and the services refuse the change (server side); the menu only shows it.
-        from esrs.services import dma_approved
-
-        if context["layout_period"] is not None and not dma_approved(context["layout_period"]):
-            for link in (links["e1"], links["request"], links["emissions"], links["scope3"], overview):
-                link["locked"] = True
-        nav.append({"section": "nav.section.esrs2", "links": [links["dma"], esrs2, overview, accounts, _topic_link(group, "ESRS2", path)]})
-        nav.append({"section": "nav.section.e1",
-                    "links": [links[k] for k in ("e1", "request", "emissions", "scope3")]
-                    + [_link("nav.e1_other", reverse("esrs:answers", args=[group.id, "E1"]), path), _topic_link(group, "E1", path)]})
-        # The other topics in ESRS order (SPEC 8). A material topic of E2 to E5 has its group disclosures first
-        # (policies, actions, targets; step 22); every topic shows its datapoints and phase-ins (SPEC 5.6).
-        from disclosures.structure import TOPICS
-        from esrs.catalogue import load
-
-        material = _material_topics(context["layout_period"])
-        for topic in load().topics:
-            if topic["code"] in ("ESRS2", "E1"):
-                continue
-            topic_links = [_topic_link(group, topic["code"], path)]
-            if topic["code"] in material and topic["code"] in TOPICS:
-                topic_links.insert(0, _link(f'nav.disclosures.{topic["code"]}', reverse("disclosures:overview", args=[group.id, topic["code"]]), path))
-                if topic["code"] == "E2":  # pollution metrics of the group (E2-4, step 30a)
-                    topic_links.insert(1, _link("nav.pollution", reverse("calculations:pollution_group", args=[group.id]), path))
-                if topic["code"] == "E3":  # water metrics of the group (E3-4, step 23)
-                    topic_links.insert(1, _link("nav.water", reverse("calculations:water_group", args=[group.id]), path))
-                if topic["code"] == "E5":  # waste metrics of the group (E5-5, step 24)
-                    topic_links.insert(1, _link("nav.waste", reverse("calculations:waste_group", args=[group.id]), path))
-                    topic_links.insert(2, _link("nav.materials", reverse("calculations:materials_group", args=[group.id]), path))
-                if topic["code"] == "S1":  # own workforce metrics of the group (S1-5 to S1-7, step 27)
-                    topic_links.insert(1, _link("nav.workforce", reverse("calculations:workforce_group", args=[group.id]), path))
-                if topic["code"] == "G1":  # business conduct metrics of the group (G1-4 to G1-6, step 28b)
-                    topic_links.insert(1, _link("nav.conduct", reverse("calculations:conduct_group", args=[group.id]), path))
-            nav.append({"section_text": f'{topic["standard"]} {topic["title"]}', "links": topic_links})
-        nav.append({"section": "nav.section.approval", "links": [links["review"]]})
-        context["layout_steps_factory"] = lambda: _group_bar(group, path)
+        nav.clear()  # the start page is item 1.1 of the first phase
+        nav.extend(_stage_plan(group, context["layout_period"], path))
+        context["layout_steps_factory"] = lambda: _topic_bar(group, path)
     if entity is not None:  # on an entity's pages, the step bar shows where that entity stands
         context["layout_steps_factory"] = lambda: _entity_steps(entity, path)
     entities = list(entities_visible_to(user, group))
@@ -240,6 +200,81 @@ def layout(request):
     if "layout_admin_url" in context:  # one link to the administration area (SPEC 8, step 40)
         nav.append({"section": "nav.section.admin", "links": [_link("nav.admin_area", context["layout_admin_url"], path)]})
     return context
+
+
+def _coded(code, link, done=False, locked=False):
+    link.update(code=code, done=done, locked=locked)
+    return link
+
+
+def _stage_plan(group, period, path):
+    """The sidebar of the group as four phases (SPEC 8, step 54). The menu only shows; the server decides who may do
+    what. Phase 1 and the topics wait for the approved DMA (step 52): their links show a lock."""
+    from disclosures.structure import TOPICS
+    from esrs.catalogue import load
+    from esrs.services import dma_approved, group_column
+
+    approved = period is not None and dma_approved(period)
+    waiting = period is not None and not approved
+    steps = {key: _link(label, url, path) for key, label, url in _menu_steps(group)}
+    scoping = _link("nav.scoping", reverse("esrs:overview", args=[group.id]), path)
+    scoping["active"] = path == scoping["url"]
+    accounts = _link("nav.accounts", reverse("facts:accounts", args=[group.id]), path)
+    phase1 = [
+        _coded("1.1", _link("home.title", reverse("core:home"), path)),
+        _coded("1.2", steps["dma"], done=approved),
+        _coded("1.3", scoping, done=bool(period is not None and group_column(period)), locked=waiting),
+        _coded("1.4", steps["request"], locked=waiting),
+        _coded("", accounts),
+    ]
+    phase2 = [_coded("2.1", _link("nav.disclosures.ESRS2", reverse("disclosures:overview", args=[group.id, "ESRS2"]), path))]
+    material = _material_topics(period)
+    topics, skipped = [], []
+    for topic in load().topics:
+        if topic["code"] == "ESRS2":
+            continue
+        code, text = topic["code"], f'{topic["standard"]} {topic["title"]}'
+        if code == "E1":
+            links = [steps["e1"], steps["emissions"], steps["scope3"],
+                     _link("nav.e1_other", reverse("esrs:answers", args=[group.id, "E1"]), path)]
+            steps["scope3"]["sub"] = True
+            for link in links:
+                link["locked"] = waiting
+        elif code in material and code in TOPICS:
+            links = [_link(f"nav.disclosures.{code}", reverse("disclosures:overview", args=[group.id, code]), path)]
+            for key, name, view in _TOPIC_METRICS.get(code, []):
+                links.append(_link(name, reverse(view, args=[group.id]), path))
+        elif approved:
+            skipped.append({"label": "", "text": text, "url": "", "active": False, "sub": False})
+            continue
+        else:
+            links = [{"label": "nav.locked.dma", "url": "", "active": False, "sub": False, "locked": False}]
+        topics.append({"code": code, "text": text, "links": links, "open": any(link["active"] for link in links)})
+    if skipped:
+        topics.append({"code": "", "label": "nav.skipped", "links": skipped, "open": False, "dim": True})
+    review = _coded("4.1", steps["review"])
+    return [
+        {"phase": "nav.phase.1", "number": 1, "links": phase1},
+        {"phase": "nav.phase.2", "number": 2, "links": phase2},
+        {"phase": "nav.phase.3", "number": 3, "links": [], "groups": topics},
+        {"phase": "nav.phase.4", "number": 4, "links": [review]},
+    ]
+
+
+# The extra group pages of a material topic (the metrics of the group), in order.
+_TOPIC_METRICS = {
+    "E2": [("pollution", "nav.pollution", "calculations:pollution_group")],
+    "E3": [("water", "nav.water", "calculations:water_group")],
+    "E5": [("waste", "nav.waste", "calculations:waste_group"), ("materials", "nav.materials", "calculations:materials_group")],
+    "S1": [("workforce", "nav.workforce", "calculations:workforce_group")],
+    "G1": [("conduct", "nav.conduct", "calculations:conduct_group")],
+}
+
+
+def _topic_bar(group, path):
+    """The group step bar shows only inside a topic (step 54). Outside a topic the sidebar is the only navigation."""
+    steps = _group_bar(group, path)
+    return steps if any(s["key"] == "results" and s["current"] for s in steps) else []
 
 
 def _topic_link(group, code, path):

@@ -56,14 +56,20 @@
 
   {% block sidenav %}{% if layout_nav %}
   <nav class="sidenav" aria-label="{% t 'layout.navigation' %}">
+    <button type="button" class="nav-collapse" data-nav-collapse aria-label="{% t 'nav.collapse' %}" data-label-collapse="{% t 'nav.collapse' %}" data-label-expand="{% t 'nav.expand' %}"></button>
     {% for block in layout_nav %}
       {% if block.section_text %}<div class="section">{{ block.section_text }}</div>{% endif %}
+      {% if block.phase %}<div class="section phase"><span class="code">{{ block.number }}</span><span class="label">{% t block.phase %}</span></div>{% endif %}
       {% if block.section %}<div class="section">{% t block.section %}
         {% if block.toggle %}<form novalidate method="post" action="{% url 'accounts:toggle_entities' %}" class="nav-toggle">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
           <button type="submit" class="link" aria-pressed="{% if block.showing %}true{% else %}false{% endif %}">{% if block.showing %}{% t "nav.entities_hide" %}{% else %}{% t "nav.entities_show" %}{% endif %}</button></form>{% endif %}
       </div>{% endif %}
-      {% for link in block.links %}
-        <a href="{{ link.url }}" class="{% if link.active %}active{% endif %}{% if link.sub %} sub{% endif %}{% if link.locked %} locked{% endif %}"{% if link.active %} aria-current="page"{% endif %}{% if link.locked %} title="{% t 'nav.locked.dma' %}"{% endif %}>{% if link.locked %}<span class="visually-hidden">{% t "flow.status.blocked" %}: </span>{% endif %}{% if link.text %}{{ link.text }}{% else %}{% t link.label %}{% endif %}</a>
+      {% include "patterns/nav_links.html" with links=block.links %}
+      {% for g in block.groups %}
+      <details class="topic{% if g.dim %} dim{% endif %}"{% if g.open %} open{% endif %}>
+        <summary><span class="code">{{ g.code }}</span><span class="label">{% if g.label %}{% t g.label %}{% else %}{{ g.text }}{% endif %}</span></summary>
+        {% include "patterns/nav_links.html" with links=g.links %}
+      </details>
       {% endfor %}
     {% endfor %}
   </nav>

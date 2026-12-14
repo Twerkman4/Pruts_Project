@@ -476,3 +476,11 @@ Each decision has a date, the choice, and the reason. The owner approved all dec
 - **L4:** `CSRD_DEBUG` defaults to `false`. Start-up fails when debug is on and `CSRD_ALLOWED_HOSTS` has a non-local host. `make`, CI and pytest (`pytest-env`) set `CSRD_DEBUG=true` for local work.
 - **Not done on purpose:** D1 to D5 (database roles, `tenant_id` everywhere, RLS: own task later), B1 (hosting), B2 and B3 (restore and delete one customer: need hosting and a reviewed procedure; F4 is the first step).
 - **SPEC:** *Log out everywhere* and the customer block are not in `SPEC.md` yet. Proposal for the owner: add both to section 8.
+
+## 2026-12-14 · Sidebar as a four-phase stage plan (step 54)
+
+- The group menu is built by `core.context_processors._stage_plan`: four phases, one accordion per topic. The menu only shows; the server still decides (SPEC 4).
+- Phase-in stays after the DMA (SPEC 5.6, step 52). The owner did not approve phase-in as a draft before the DMA.
+- The group step bar shows only inside a topic. "Accounts and dimensions" stays in the menu without a number until the owner decides where master data lives.
+- Not in this step: "N open" counts, entity menu profile, Company profile, Completeness page.
+- **SPEC:** section 8 should describe the four phases. Proposal for the owner; `SPEC.md` is not changed.

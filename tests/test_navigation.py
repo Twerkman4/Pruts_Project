@@ -19,15 +19,28 @@ def _menu(page):
     return page[start:page.index("</nav>", start)]
 
 
-def test_menu_follows_the_esrs_order(fx, client_for):
+def test_menu_is_four_phases_in_order(fx, client_for):
     menu = _menu(client_for(fx.users["admin"]).get(reverse("core:home")).content.decode())
-    order = ["General disclosures (ESRS 2)", "Double materiality (IRO-1)", "Climate change (E1)", "Disclosures E1-1 to E1-6",
-             "Data request", "Energy and emissions (E1-7, E1-8)", "Scope 3 amounts", "ESRS E2 Pollution", "ESRS E3 Water",
+    order = ["Setup and scoping", "Double materiality (IRO-1)", "Scoping and phase-ins", "Data request",
+             "General disclosures (ESRS 2)", "Disclosures BP-1, GOV and IRO", "Topical standards", "Disclosures E1-1 to E1-6",
+             "Energy and emissions (E1-7, E1-8)", "Scope 3 amounts", "ESRS E2 Pollution", "ESRS E3 Water",
              "ESRS E4 Biodiversity and ecosystems", "ESRS E5 Resource use and circular economy", "ESRS S1 Own workforce",
              "ESRS S2 Workers in the value chain", "ESRS S3 Affected communities", "ESRS S4 Consumers and end-users",
-             "ESRS G1 Business conduct", "Approval", "Review and approval"]
+             "ESRS G1 Business conduct", "Review and approval"]
     positions = [menu.index(text) for text in order]
     assert positions == sorted(positions)
+    assert "data-nav-collapse" in menu  # the sidebar can be collapsed to its codes
+
+
+def test_steps_wait_for_the_dma_and_topics_have_no_repeated_datapoint_links(fx, client_for):
+    client = client_for(fx.users["admin"])
+    group = fx.groups["northwind"]
+    menu = _menu(client.get(reverse("core:home")).content.decode())
+    assert "Datapoints and phase-in" not in menu  # one scoping page instead (1.3)
+    assert 'title="Available after the double materiality assessment is approved"' in menu
+    page = client.get(reverse("esrs:overview", args=[group.id])).content.decode()  # the datapoints of every topic stay reachable
+    for code in ["ESRS2", "E1", "E2", "E3", "E4", "E5", "S1", "S2", "S3", "S4", "G1"]:
+        assert f'href="{reverse("esrs:topic", args=[group.id, code])}"' in page, code
 
 
 @pytest.mark.parametrize("role", ["admin", "reviewer", "auditor"])
@@ -66,13 +79,3 @@ def test_toggle_needs_login_and_post(fx, client):
     assert client.post(reverse("accounts:toggle_entities")).status_code == 302  # to the login page
     fx.users["admin"].refresh_from_db()
     assert fx.users["admin"].show_entities is False
-
-
-def test_each_topic_links_to_its_datapoints(fx, client_for):
-    client = client_for(fx.users["admin"])
-    group = fx.groups["northwind"]
-    menu = _menu(client.get(reverse("core:home")).content.decode())
-    for code in ["ESRS2", "E1", "E2", "E3", "E4", "E5", "S1", "S2", "S3", "S4", "G1"]:
-        assert f'href="{reverse("esrs:topic", args=[group.id, code])}"' in menu, code
-    menu = _menu(client.get(reverse("esrs:topic", args=[group.id, "E2"])).content.decode())
-    assert menu.count('aria-current="page"') == 1
