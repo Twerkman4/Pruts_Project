@@ -23,7 +23,7 @@ from accounts.models import RoleAssignment
 from tests.conftest import totp_token
 from tests.test_security_tenants import _all_patterns
 
-MAX_SESSION = timedelta(hours=12)
+MAX_SESSION = timedelta(hours=8)  # SPEC 8 (14 Dec 2026): 8 hours, within the audit requirement of at most 12
 REAL_NOW = timezone.now
 
 
@@ -59,18 +59,18 @@ def group_page(client, fx):
 
 # 12 hours ------------------------------------------------------------------------------------------------------------
 
-def test_configured_session_age_is_at_most_12_hours():
+def test_configured_session_age_is_at_most_8_hours():
     assert settings.SESSION_COOKIE_AGE <= MAX_SESSION.total_seconds()
 
 
-def test_session_without_activity_is_refused_after_12_hours(fx):
+def test_session_without_activity_is_refused_after_8_hours(fx):
     client = real_login(fx)
     with clock(MAX_SESSION + timedelta(minutes=1)):
         assert not is_logged_in(client)
         assert group_page(client, fx) in (302, 403)
 
 
-def test_session_with_page_views_is_refused_after_12_hours(fx):
+def test_session_with_page_views_is_refused_after_8_hours(fx):
     """Reading pages every hour does not extend the session."""
     client = real_login(fx)
     for hour in range(1, 8):
@@ -80,21 +80,18 @@ def test_session_with_page_views_is_refused_after_12_hours(fx):
         assert not is_logged_in(client)
 
 
-@pytest.mark.xfail(strict=True, reason="S1: every change of the session (the period choice in the top bar) sets a new "
-                                       "expiry of 8 hours from that moment: an active user is never logged out")
-def test_active_session_is_refused_12_hours_after_login(fx):
+def test_active_session_is_refused_8_hours_after_login(fx):
     client = real_login(fx)
     group = fx.groups["northwind"]
     period = fx.periods[("northwind", "fy2026")]
-    for hour in (3, 6, 9, 11):
-        with clock(timedelta(hours=hour)):
+    for minutes in (120, 240, 360, 470):
+        with clock(timedelta(minutes=minutes)):
             response = client.post(reverse("core:select_period"), {"group": group.id, "period": period.id})
             assert response.status_code == 302
     with clock(MAX_SESSION + timedelta(minutes=1)):
         assert not is_logged_in(client)
 
 
-@pytest.mark.xfail(strict=True, reason="S1: the server stores no login time, so it cannot enforce an absolute limit")
 def test_server_stores_the_login_time_in_the_session(fx):
     client = real_login(fx)
     keys = set(client.session.keys())
@@ -124,6 +121,40 @@ def test_there_is_no_token_refresh_or_sso_endpoint():
     assert names == []
     assert not [a for a in settings.INSTALLED_APPS if any(w in a.lower() for w in ("allauth", "oauth", "saml", "jwt",
                                                                                      "rest_framework", "oidc"))]
+
+
+def test_session_end_is_a_fixed_date_in_the_database(fx):
+    """Saving the session later (period choice) keeps the end that was set at login."""
+    from django.contrib.sessions.models import Session
+
+    client = real_login(fx)
+    key = client.cookies[settings.SESSION_COOKIE_NAME].value
+    end = Session.objects.get(session_key=key).expire_date
+    with clock(timedelta(hours=3)):
+        client.post(reverse("core:select_period"), {"group": fx.groups["northwind"].id,
+                                                    "period": fx.periods[("northwind", "fy2026")].id})
+    assert Session.objects.get(session_key=key).expire_date == end
+    assert end <= timezone.now() + MAX_SESSION
+
+
+def test_session_without_login_time_is_ended(fx, client_for):
+    """Sessions from before the rule (or made in another way) have no login time: they are ended."""
+    client = client_for(fx.users["admin"])
+    session = client.session
+    del session["login_at"]
+    session.save()
+    response = client.get(reverse("core:home"))
+    assert response.status_code == 302 and response.url == reverse("accounts:login") + "?ended=1"
+    assert not is_logged_in(client)
+
+
+def test_login_page_explains_why_the_session_ended(fx):
+    """When the middleware ends the session it says why. (When the session store already dropped the expired session,
+    the user is simply not logged in and sees the normal login page.)"""
+    client = Client()
+    response = client.get(reverse("accounts:login") + "?ended=1")
+    assert "Your session has ended" in response.content.decode()
+    assert "Your session has ended" not in client.get(reverse("accounts:login")).content.decode()
 
 
 # Logout, password change, block --------------------------------------------------------------------------------------

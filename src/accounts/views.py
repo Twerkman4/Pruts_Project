@@ -28,7 +28,8 @@ def login_view(request):
     if request.method == "POST" and form.is_valid():
         login(request, form.user)
         return redirect("core:home")
-    return render(request, "accounts/login.html", {"form": form})
+    return render(request, "accounts/login.html", {"form": form, "session_ended": request.GET.get("ended") == "1",
+                                                   "session_hours": services.MAX_SESSION_HOURS})
 
 
 @require_POST

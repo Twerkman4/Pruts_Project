@@ -10,6 +10,24 @@ def log_login(sender, request, user, **kwargs):
     record(AuditAction.LOGIN, actor=user, obj=user)
 
 
+@receiver(user_logged_in)
+def start_session_clock(sender, request, user, **kwargs):
+    """Store the login time and give the session a fixed end (SPEC 8). A fixed end date is not moved by later changes
+    of the session, so activity never extends it. The middleware below refuses the session after that time."""
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    from .services import LOGIN_AT_SESSION_KEY, MAX_SESSION_HOURS
+
+    session = getattr(request, "session", None)
+    if session is None:
+        return
+    now = timezone.now()
+    session[LOGIN_AT_SESSION_KEY] = now.timestamp()
+    session.set_expiry(now + timedelta(hours=MAX_SESSION_HOURS))
+
+
 @receiver(user_logged_out)
 def log_logout(sender, request, user, **kwargs):
     if user is not None:

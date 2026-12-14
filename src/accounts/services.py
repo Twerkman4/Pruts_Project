@@ -14,6 +14,10 @@ from .models import Role, RoleAssignment, User
 
 RECOVERY_CODE_COUNT = 10
 
+# SPEC 8 (14 Dec 2026): every user logs in again at the latest this long after login, also when active.
+MAX_SESSION_HOURS = 8
+LOGIN_AT_SESSION_KEY = "login_at"
+
 
 def generate_temporary_password() -> str:
     alphabet = string.ascii_letters + string.digits

@@ -24,6 +24,7 @@
   "login.submit": "Log in",
   "login.forgot": "Forgot your password? Ask your group admin to give you a new temporary password.",
   "login.error.invalid": "The email or the password is not correct. Please try again.",
+  "login.session_ended": "Your session has ended. For your safety, you must log in again after {hours} hours.",
   "form.login.email.label": "Email",
   "form.login.password.label": "Password",
   "password_change.title": "Choose a new password",

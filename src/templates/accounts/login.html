@@ -1,7 +1,7 @@
 {% extends "patterns/auth.html" %}
 {% block title %}{% t "login.title" %}{% endblock %}
 {% block page_title %}{% t "login.title" %}{% endblock %}
-{% block page_help %}<p class="help">{% t "login.help" %}</p>{% endblock %}
+{% block page_help %}{% if session_ended %}<p class="help" role="status">{% t "login.session_ended" hours=session_hours %}</p>{% endif %}<p class="help">{% t "login.help" %}</p>{% endblock %}
 {% block form %}<form method="post">{% csrf_token %}
   {% include "form_fields.html" %}
   <button type="submit">{% t "login.submit" %}</button>
