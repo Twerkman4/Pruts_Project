@@ -57,7 +57,22 @@ def structure(request, group_id):
             return redirect("tenancy:structure", group_id=group.id)
         except ValidationError as exc:
             _add_validation_errors(form, exc)
-    return render(request, "tenancy/structure.html", {"group": group, "rows": tree_view(tree(group)), "form": form})
+    rows = tree_view(tree(group))
+    targets = [{"key": "g", "label": group.cons_name, "depth": 0}] + [
+        {"key": r["key"], "label": r["unit"].cons_name, "depth": r["depth"] + 1} for r in rows if "unit" in r]
+    return render(request, "tenancy/structure.html", {"group": group, "rows": rows, "form": form, "targets": targets})
+
+
+@require_POST
+def structure_move(request, group_id):
+    """Step 53: move an entity or sub-consolidation in the tree, by drag and drop or with 'Move to'."""
+    group = _group(request, group_id, Action.MANAGE_ENTITIES)
+    try:
+        services.move_in_structure(request.user, group, request.POST.get("node", ""), request.POST.get("target", ""))
+        messages.success(request, t("consolidation.moved"))
+    except ValidationError as exc:
+        messages.error(request, " ".join(m for ms in exc.message_dict.values() for m in ms))
+    return redirect("tenancy:structure", group_id=group.id)
 
 
 def tree_view(rows):

@@ -6,19 +6,30 @@
 {% block commands %}<a class="button" href="#add">{% t "consolidation.add_unit" %}</a><a class="button secondary" href="{% url 'tenancy:entity_list' group.id %}">{% t "nav.entities" %}</a>{% endblock %}
 {% block page_help %}<p class="help">{% t "consolidation.help" %}</p>{% endblock %}
 {% block list %}
+<form novalidate method="post" action="{% url 'tenancy:structure_move' group.id %}" id="drag-move" hidden>{% csrf_token %}<input type="hidden" name="node"><input type="hidden" name="target"></form>
+<p class="helptext">{% t "consolidation.drag_help" %}</p>
 <p class="tree-commands"><button type="button" class="secondary" data-tree-all="open">{% t "consolidation.expand_all" %}</button> <button type="button" class="secondary" data-tree-all="close">{% t "consolidation.collapse_all" %}</button></p>
 <table class="tree entity-tree" data-tree>
   <thead><tr><th>{% t "consolidation.col.name" %}</th><th>{% t "consolidation.col.type" %}</th><th>{% t "consolidation.col.country" %}</th><th>{% t "consolidation.col.currency" %}</th><th>{% t "consolidation.col.active" %}</th><th></th></tr></thead>
   <tbody>
-  <tr class="node" data-key="g"><td><button type="button" class="tree-toggle" data-toggle="g" aria-expanded="true" aria-label="{% t 'consolidation.toggle' %}">▾</button><span class="tree-icon node-icon">▣</span><strong>{{ group.cons_name }}</strong></td><td>{% t "consolidation.type.group" %}</td><td>{{ group.country }}</td><td>{{ group.reporting_currency }}</td><td></td><td></td></tr>
+  <tr class="node" data-key="g" data-drop="g"><td><button type="button" class="tree-toggle" data-toggle="g" aria-expanded="true" aria-label="{% t 'consolidation.toggle' %}">▾</button><span class="tree-icon node-icon">▣</span><strong>{{ group.cons_name }}</strong></td><td>{% t "consolidation.type.group" %}</td><td>{{ group.country }}</td><td>{{ group.reporting_currency }}</td><td></td><td></td></tr>
   {% for row in rows %}
-  <tr class="{% if row.unit %}node{% else %}base{% endif %}" data-key="{{ row.key }}" data-parent="{{ row.parent }}">
+  <tr class="{% if row.unit %}node{% else %}base{% endif %}" data-key="{{ row.key }}" data-parent="{{ row.parent }}" draggable="true" data-node="{{ row.key }}"{% if row.unit %} data-drop="{{ row.key }}"{% endif %}>
     <td><span class="tree-lines">{{ row.lines }}</span>{% if row.unit %}<button type="button" class="tree-toggle" data-toggle="{{ row.key }}" aria-expanded="true" aria-label="{% t 'consolidation.toggle' %}">▾</button><span class="tree-icon node-icon">▣</span><strong>{{ row.unit.cons_name }}</strong>{% else %}<span class="tree-icon base-icon">▪</span>{{ row.entity.name }}{% if row.holding %} <span class="helptext">{% t "consolidation.holding" %}</span>{% endif %}{% endif %}</td>
     <td>{% if row.unit %}{% t "consolidation.type.unit" %}{% else %}{% t "consolidation.type.entity" %}{% endif %}</td>
     <td>{% if row.entity %}{{ row.entity.country }}{% endif %}</td>
     <td>{% if row.entity %}{{ row.entity.local_currency }}{% endif %}</td>
     <td>{% if row.entity %}{% if row.entity.is_active %}{% t "calc.yes" %}{% else %}{% t "calc.no" %}{% endif %}{% endif %}</td>
-    <td>{% if row.unit %}<a href="{% url 'tenancy:unit_edit' group.id row.unit.id %}">{% t "action.edit" %}</a>{% else %}<a href="{% url 'tenancy:entity_edit' group.id row.entity.id %}">{% t "action.edit" %}</a>{% endif %}</td>
+    <td class="row-actions">{% if row.unit %}<a href="{% url 'tenancy:unit_edit' group.id row.unit.id %}">{% t "action.edit" %}</a>{% else %}<a href="{% url 'tenancy:entity_edit' group.id row.entity.id %}">{% t "action.edit" %}</a>{% endif %}
+      <details class="menu move-menu"><summary>{% t "consolidation.move_to" %}</summary>
+        <form novalidate method="post" action="{% url 'tenancy:structure_move' group.id %}" class="menu-panel">{% csrf_token %}
+          <input type="hidden" name="node" value="{{ row.key }}">
+          <label>{% t "consolidation.move_under" %} <select name="target">
+            {% for tg in targets %}{% if tg.key != row.key %}<option value="{{ tg.key }}"{% if tg.key == row.parent %} selected{% endif %}>{% for i in ""|center:tg.depth %}  {% endfor %}{{ tg.label }}</option>{% endif %}{% endfor %}
+          </select></label>
+          <button type="submit" class="small">{% t "consolidation.move" %}</button>
+        </form>
+      </details></td>
   </tr>
   {% endfor %}
   </tbody>
@@ -34,4 +45,4 @@
   </form>
 </section>
 {% endblock %}
-{% block scripts %}<script src="{% static 'core/tree.js' %}"></script>{% endblock %}
+{% block scripts %}<script src="{% static 'core/tree.js' %}"></script><script src="{% static 'core/structure_move.js' %}" defer></script>{% endblock %}
