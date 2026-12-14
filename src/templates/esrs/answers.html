@@ -2,7 +2,7 @@
 {% block title %}{% t "group_answer.title" topic=topic.standard %}{% endblock %}
 {% block breadcrumbs %}<span class="sep">/</span><span>{{ topic.standard }} {{ topic.title }}</span><span class="sep">/</span><span>{% t "group_answer.title" topic=topic.standard %}</span>{% endblock %}
 {% block page_title %}{% t "group_answer.title" topic=topic.standard %}{% endblock %}
-{% block commands %}{% if can_edit %}{% include "patterns/save_buttons.html" with form="answers-form" %}{% endif %}<a class="button secondary" href="{% url 'esrs:topic' group.id code %}">{% t "nav.topic_datapoints" %}</a>{% endblock %}
+{% block commands %}{% if can_edit %}{% include "patterns/save_buttons.html" with form_id="answers-form" %}{% endif %}<a class="button secondary" href="{% url 'esrs:topic' group.id code %}">{% t "nav.topic_datapoints" %}</a>{% endblock %}
 {% block page_help %}<p class="help">{% t "group_answer.help" %}</p>{% endblock %}
 {% block work %}
 {% if problems %}<div class="panel"><span class="badge warn">{% t "group_answer.open" count=problems|length %}</span></div>{% endif %}

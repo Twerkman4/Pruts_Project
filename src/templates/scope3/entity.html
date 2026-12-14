@@ -2,7 +2,7 @@
 {% block title %}{% t "scope3.entity_title" %}{% endblock %}
 {% block breadcrumbs %}<span class="sep">/</span><span>{% t "nav.section.entities" %}</span><span class="sep">/</span><a href="{% url 'submissions:entity_detail' entity.id %}">{{ entity.name }}</a><span class="sep">/</span><span>{% t "scope3.entity_title" %}</span>{% endblock %}
 {% block page_title %}{% t "scope3.entity_title" %}{% endblock %}
-{% block commands %}{% if can_edit %}{% include "patterns/save_buttons.html" with form="grid" %}{% endif %}<a class="button secondary" href="{% url 'submissions:entity_detail' entity.id %}">{% t "nav.back" %}</a>{% endblock %}
+{% block commands %}{% if can_edit %}{% include "patterns/save_buttons.html" with form_id="grid" %}{% endif %}<a class="button secondary" href="{% url 'submissions:entity_detail' entity.id %}">{% t "nav.back" %}</a>{% endblock %}
 {% block page_help %}<p class="help">{{ entity.name }}</p>{% endblock %}
 {% block work %}
 {% if not period %}

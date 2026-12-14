@@ -2,7 +2,7 @@
 {% block title %}{% t "regions.title" %}{% endblock %}
 {% block breadcrumbs %}<span class="sep">/</span><span>{% t "grid.topic.S1" %}</span><span class="sep">/</span><a href="{% url 'disclosures:overview' group.id topic %}?period={{ period.id }}">{% t "disclosures.title.S1" %}</a><span class="sep">/</span><span>{% t "regions.title" %}</span>{% endblock %}
 {% block page_title %}{% t "regions.title" %}{% endblock %}
-{% block commands %}{% if can_edit and rows %}{% include "patterns/save_buttons.html" with form="regions-form" label="disclosures.save" %}{% endif %}<a class="button secondary" href="{% url 'disclosures:overview' group.id topic %}?period={{ period.id }}">{% t "nav.back" %}</a>{% endblock %}
+{% block commands %}{% if can_edit and rows %}{% include "patterns/save_buttons.html" with form_id="regions-form" label="disclosures.save" %}{% endif %}<a class="button secondary" href="{% url 'disclosures:overview' group.id topic %}?period={{ period.id }}">{% t "nav.back" %}</a>{% endblock %}
 {% block page_help %}<p class="help">{% t "regions.help" %}</p>{% endblock %}
 {% block work %}
 {% include "disclosures/paragraphs.html" %}
