@@ -5,7 +5,12 @@
 {% block commands %}{% if period %}
   {% if assessment %}<span class="spacer"></span><a class="button" href="{% url 'materiality:result' group.id period.id %}">{% t "dma.show_result" %}</a>{% endif %}
 {% endif %}{% endblock %}
-{% block page_help %}<p class="help">{% t "dma.help" %}</p>{% endblock %}
+{% block page_help %}<p class="help">{% t "dma.help" %}</p>
+<details class="panel how-it-works"><summary>{% t "dma.how.title" %}</summary>
+  <p>{% t "dma.how.two_sides" %}</p>
+  <ul><li>{% t "dma.how.step1" %}</li><li>{% t "dma.how.step2" %}</li><li>{% t "dma.how.step3" %}</li><li>{% t "dma.how.step4" %}</li></ul>
+  <p><strong>{% t "dma.how.impact_title" %}</strong> {% t "dma.how.impact" %}</p>
+</details>{% endblock %}
 {% block work %}
 {% if not period %}
   <div class="panel">{% t "dma.no_period" %}</div>

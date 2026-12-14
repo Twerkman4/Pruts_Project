@@ -17,3 +17,6 @@
 ## Done-criteria
 - [x] Menu order, locks and the missing repeated links covered by tests; step bar only in a topic.
 - [x] No change in permissions or URLs.
+
+## Added on request of the owner (14 December 2026): clearer DMA
+- Short explanation on the DMA page ("How this assessment works", two sides, what the outcome means) and help text on every IRO field, with the ESRS 1 paragraph numbers (39 to 43, 47 to 50, 79). Texts only, in `locale/en.json`; no change to rules or fields.
