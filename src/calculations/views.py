@@ -82,7 +82,8 @@ def _summary_view(t):
     }
 
 
-MIX_ORDER = ["total", "fossil", "petroleum", "natural_gas", "purchased_fossil", "nuclear", "renewable", "renewable_production"]
+MIX_ORDER = ["total", "fossil", "petroleum", "natural_gas", "purchased_fossil", "nuclear", "renewable", "renewable_production",
+             "non_renewable_production"]
 
 
 def _biogenic_view(s):

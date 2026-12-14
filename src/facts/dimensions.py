@@ -16,7 +16,7 @@ SCENARIO_ACTUAL = "Actual"
 MEMBERS = {
     # Gender (S1) or energy carrier (E1): never both on one fact.
     "ud1": {"male", "female", "other", "not_reported", "electricity", "own_generation", "natural_gas", "heat", "lpg",
-            "diesel", "petrol", "heating_oil", "other_fuel"},
+            "diesel", "petrol", "heating_oil", "other_fuel", "cooling", "own_generation_non_renewable"},
     # Worker type (S1) or pollutant / hazard class (E2, E5): never both on one fact. Members come with the S1/E2 steps;
     # waste hazardousness (E5-5) since step 24.
     "ud2": {"hazardous", "non_hazardous", "permanent", "temporary",  # contract type (S1-5) since step 27

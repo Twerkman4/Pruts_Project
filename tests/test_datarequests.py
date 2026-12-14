@@ -19,6 +19,11 @@ from submissions.services import IncompleteSubmission, submit_entity
 
 DEADLINE = date(2027, 3, 31)
 ALL_KEYS = ["P1", "P2", "E1_1", "E1_2", "E1_3", "E1_4", "E1_5", "E1_6", "E1_7", "E1_8", "E1_9"]
+# Catalogue v12 (step 57): E1_12 (country of the guarantees of origin) and E1_9 follow E1_2; E1_10 (cooling) follows E1_5;
+# E1_11 (non-renewable own production, E1.3 only) follows E1_6.
+V12_E1_1 = ["P1", "P2", "E1_1", "E1_2", "E1_12", "E1_9", "E1_3", "E1_4", "E1_5", "E1_10", "E1_7", "E1_8"]
+V12_E1_3 = ["P1", "P2", "E1_1", "E1_2", "E1_12", "E1_9", "E1_3", "E1_4", "E1_5", "E1_10", "E1_6", "E1_11", "E1_7"]
+V12_BOTH = ["P1", "P2", "E1_1", "E1_2", "E1_12", "E1_9", "E1_3", "E1_4", "E1_5", "E1_10", "E1_6", "E1_11", "E1_7", "E1_8"]
 
 
 @pytest.fixture
@@ -69,7 +74,7 @@ def test_catalogues_load_10_11_and_11_questions(db):
     assert list(v1.questions.values_list("key", flat=True)) == OLD_KEYS[:10]
     assert list(v2.questions.values_list("key", flat=True)) == OLD_KEYS
     assert list(v3.questions.values_list("key", flat=True)) == ALL_KEYS
-    assert len(v1.file_sha256) == 64 and services.current_catalogue().version == "v11"  # v11 substances (30b), v10 pollution (30a), v4 water (step 23), v5 waste (step 24), v6 key materials (24b), v7 own workforce (27), v8 own workforce part 2 (27b), v9 business conduct (28b)
+    assert len(v1.file_sha256) == 64 and services.current_catalogue().version == "v12"  # v12 energy (step 57), v11 substances (30b), v10 pollution (30a), v4 water (step 23), v5 waste (step 24), v6 key materials (24b), v7 own workforce (27), v8 own workforce part 2 (27b), v9 business conduct (28b)
 
 
 def test_v3_keys_follow_the_simplified_esrs(db):
@@ -106,9 +111,9 @@ def test_released_catalogue_is_read_only(db):
         ((), ["P1", "P2"]),
         (("E1.2",), ["P1", "P2"]),
         (("S1.1", "G1.1"), ["P1", "P2", "S1_1", "S1_2", "S1_3", "S1_4", "S1_5", "S1_8", "S1_19", "G1_1", "G1_2"]),  # S1-5 for every S1 sub-topic (step 27); S1.1 (step 27b); G1.1 (step 28b)
-        (("E1.1",), ["P1", "P2", "E1_1", "E1_2", "E1_3", "E1_4", "E1_5", "E1_7", "E1_8", "E1_9"]),
-        (("E1.3",), ["P1", "P2", "E1_1", "E1_2", "E1_3", "E1_4", "E1_5", "E1_6", "E1_7", "E1_9"]),
-        (("E1.1", "E1.3"), ALL_KEYS),
+        (("E1.1",), V12_E1_1),
+        (("E1.3",), V12_E1_3),
+        (("E1.1", "E1.3"), V12_BOTH),
     ],
 )
 def test_required_questions_per_dma_outcome(db, material, expected):
@@ -121,7 +126,7 @@ def test_reasons_are_stored(fx, period):
     assert rq(request, "P1").reason_codes == ["always"]
     assert rq(request, "E1_1").reason_codes == ["E1.1"]
     assert request.material_sub_topics == ["E1.1"]
-    assert keys(request) == ["P1", "P2", "E1_1", "E1_2", "E1_3", "E1_4", "E1_5", "E1_7", "E1_8", "E1_9"]
+    assert keys(request) == V12_E1_1
 
 
 def test_material_codes_come_from_the_approval_record(fx, period):
@@ -178,7 +183,7 @@ def test_update_after_reopened_dma_removes_nothing(fx, period, media):
 
     services.update_request(admin, request)
     request.refresh_from_db()
-    assert keys(request) == ["P1", "P2", "E1_1", "E1_2", "E1_3", "E1_4", "E1_5", "E1_6", "E1_7", "E1_9"]
+    assert keys(request) == V12_E1_3
     assert keys(request, required=False) == ["E1_8"]
     e8 = rq(request, "E1_8")
     assert e8.no_longer_required_at is not None and e8.reason_codes == ["E1.1"]
@@ -322,6 +327,8 @@ def answer_everything(fx, request, entity, user, site, media_ok=True):
         kwargs = {"site": site} if q.level == "site" else {}
         if q.answer_type == "text":
             kwargs["text"] = "25.62"
+            if q.key == "E1_12":  # country of the guarantees of origin (step 57)
+                kwargs["text"] = "NL"
         else:
             kwargs["text"] = "Example Energy" if q.text_required else ""
         # Every kind needs its own answer; 0 for a kind that is not used (empty is never read as 0).
@@ -451,7 +458,7 @@ def test_full_flow_over_http(fx, client_for, period, media):
     admin = client_for(fx.users["admin"])
     assert admin.post(reverse("datarequests:start", args=[group_id]), {"deadline": "2027-03-31"}).status_code == 302
     request = services.current_request(fx.groups["northwind"])
-    assert request.deadline == DEADLINE and keys(request) == ALL_KEYS
+    assert request.deadline == DEADLINE and keys(request) == V12_BOTH
 
     entity = fx.entities["A"]
     user = client_for(fx.users["user_a"])
@@ -503,13 +510,13 @@ def test_update_moves_to_new_catalogue_and_keeps_answers(fx, period, monkeypatch
 
     services.update_request(fx.users["admin"], request)
     request.refresh_from_db()
-    assert request.catalogue.version == "v11" and not services.needs_update(request)
-    assert keys(request) == ["P1", "P2", "E1_1", "E1_2", "E1_3", "E1_4", "E1_5", "E1_7", "E1_8", "E1_9"]
-    assert all(r.question.catalogue.version == "v11" for r in request.requested_questions.select_related("question__catalogue"))
+    assert request.catalogue.version == "v12" and not services.needs_update(request)
+    assert keys(request) == V12_E1_1
+    assert all(r.question.catalogue.version == "v12" for r in request.requested_questions.select_related("question__catalogue"))
     answer.refresh_from_db()
     assert answer.requested_question == rq(request, "E1_1") and answer.value == Decimal("100")
     entry = AuditLogEntry.objects.filter(action=AuditAction.UPDATE, object_type="datarequests.DataRequest").last()
-    assert entry.old_value["catalogue"] == "v1" and entry.new_value["catalogue"] == "v11"
+    assert entry.old_value["catalogue"] == "v1" and entry.new_value["catalogue"] == "v12"
 
 
 def test_migration_moves_a_v2_request_to_v3_with_its_answers(fx, period, monkeypatch):

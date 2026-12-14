@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 from decimal import Decimal
 
 from access.policy import Action, require
-from calculations import energy_mix
+from calculations import engine, energy_mix
 from calculations.models import CalculationRun
 from esrs import catalogue
 
@@ -164,7 +164,8 @@ def _emission_facts(run, entities, group, period):
 
 
 def _energy_facts(run, entities, group, period):
-    for e in run.energy.filter(entity__in=entities, status="ok").select_related("entity__unit", "site").order_by("id"):
+    for e in (run.energy.filter(entity__in=entities, status="ok").exclude(carrier=engine.NON_RENEWABLE_PRODUCTION)
+              .select_related("entity__unit", "site").order_by("id")):  # production is not consumption (step 57)
         yield Fact(entity=e.entity.name, parent=_parent(e.entity, group), period=period.name, datapoint=mapping.ENERGY_DATAPOINT,
                    unit="MWh", origin="calculated", line=f"ENR-{e.id}", amount=e.mwh,
                    site=e.site.name if e.site_id else dim.NONE, ud={"ud1": e.carrier, "ud5": "consolidated_group"},

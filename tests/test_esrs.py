@@ -74,11 +74,11 @@ def test_paragraph_text_equals_the_hand_checked_e1_file(db):
 
 def test_e1_coverage_counts(db):
     e1 = services.overview(None, "E1")[0]
-    # E1-1 to E1-6: all 44; E1-7 and E1-8: 13 calculated (E1-8_06 biogenic CO2 since step 58) and 1 group answer;
-    # E1-9 to E1-11: 26 group answers
-    assert e1["total"] == 87 and e1["in_tool"] == 84
+    # E1-1 to E1-6: all 44; E1-7 and E1-8: 14 calculated (E1-8_06 biogenic CO2, step 58; E1-7_10 non-renewable
+    # production, step 57) and 1 group answer; E1-9 to E1-11: 26 group answers
+    assert e1["total"] == 87 and e1["in_tool"] == 85
     missing = {r["dp"]["id"] for dr in e1["drs"] for r in dr["rows"] if not r["where"]}
-    assert missing == {f"ESRS26_E1-7_{n:02d}" for n in (5, 8, 10)}
+    assert missing == {f"ESRS26_E1-7_{n:02d}" for n in (5, 8)}  # coal and other fossil (E1 par. 27): not yet
 
 
 # Phase-in choices ----------------------------------------------------------------------------------------------------

@@ -56,6 +56,7 @@ class Row:
     none_group: str = ""  # step 56: rows of one question and site that the button "None of these" fills with 0
     none_first: bool = False  # the first row of that group carries the button
     mwh: str = ""  # step 56: the energy of this row in MWh, only in the preview
+    warning: str = ""  # language-file key of a warning that does not block saving (step 57)
 
     @property
     def is_open(self):
@@ -157,6 +158,7 @@ def build(request, entity, topic) -> list[Section]:
                 )
                 if answer:
                     row.value, row.text, row.label, row.reason = _value_text(answer.value), answer.text, answer.label, answer.reason
+                    row.warning = _warning(q, answer)
                 section.rows.append(row)
     for section in sections.values():
         _group_by_site(section)
@@ -164,6 +166,16 @@ def build(request, entity, topic) -> list[Section]:
     if topic != PROFILE_TOPIC:
         out.append(sections[topic])
     return out
+
+
+def _warning(question, answer):
+    """Step 57: guarantees of origin from a country outside the EU or EEA are recorded, with a warning. The Scope 2
+    Guidance asks for certificates from the same market; the tool records the country and does not decide."""
+    from calculations.eea import is_eea
+
+    if question.key in services.COUNTRY_QUESTIONS and answer.text and not is_eea(answer.text):
+        return "grid.warning.go_outside_eea"
+    return ""
 
 
 def _group_by_site(section):

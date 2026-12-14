@@ -15,6 +15,9 @@ QUESTION_DATAPOINT = {
     "E1_7": "ESRS26_E1-7_06",  # fuel for vehicles (see QUESTION_KIND_DATAPOINT)
     "E1_8": "ESRS26_E1-8_01",  # refrigerant added -> scope 1
     "E1_9": "ESRS26_E1-8_04",  # supplier emission factor -> market-based scope 2
+    "E1_10": "ESRS26_E1-7_01",  # cooling bought (step 57)
+    "E1_11": "ESRS26_E1-7_10",  # electricity made on site from non-renewable sources -> non-renewable production
+    "E1_12": "ESRS26_E1-8_04",  # country of the guarantees of origin -> market-based scope 2 (text)
     "E3_1": "ESRS26_E3-4_03",  # water withdrawn (step 23)
     "E3_2": "ESRS26_E3-4_04",  # water discharged
     "E3_3": "ESRS26_E3-4_05",  # water recycled and reused
@@ -87,7 +90,7 @@ QUESTION_KIND_DATAPOINT = {
 }
 # Energy carrier (UD1) of each question; kinds of E1_4 and E1_7 are carriers themselves.
 QUESTION_CARRIER = {"E1_1": "electricity", "E1_2": "electricity", "E1_3": "natural_gas", "E1_5": "heat", "E1_6": "own_generation",
-                    "E1_9": "electricity"}
+                    "E1_9": "electricity", "E1_10": "cooling", "E1_11": "own_generation_non_renewable", "E1_12": "electricity"}
 KIND_CARRIER = {"heating_oil": "heating_oil", "lpg": "lpg", "diesel": "diesel", "petrol": "petrol",
                 "other_fuel": "other_fuel", "ev_electricity": "electricity"}
 

@@ -44,7 +44,8 @@
       <td><button type="button" class="help-toggle secondary" aria-expanded="false" aria-controls="help-{{ row.key }}" title="{% t 'grid.help_button_title' %}">{% t "grid.help_button" %}</button>
         {% t "q."|add:row.question.key|add:".title" %}{% if row.kind %}<br><span class="helptext">{{ row.kind|kind_label }}</span>{% endif %}
         {% if row.none_first and section.editable %}<br><button type="button" class="secondary" data-none="{{ row.none_group }}" title="{% t 'grid.none_help' %}">{% t "grid.none" %}</button>{% endif %}
-        {% if row.error %}<br><span class="badge warn">{% t row.error %}</span>{% endif %}</td>
+        {% if row.error %}<br><span class="badge warn">{% t row.error %}</span>{% endif %}
+        {% if row.warning %}<br><span class="badge warn" role="note">{% t row.warning %}</span>{% endif %}</td>
       <td>{% if row.site %}{{ row.site.name }}{% else %}{% t "entity.whole_entity" %}{% endif %}</td>
       <td>
         {% if row.has_value %}<input name="v-{{ row.key }}" value="{{ row.value }}" inputmode="decimal" size="12" aria-label="{% t 'grid.col.value' %}"{% if not section.editable %} disabled{% endif %}>{% endif %}

@@ -30,6 +30,14 @@ from .models import (
 )
 
 NACE_PATTERN = re.compile(r"^[A-U]?\d{2}(\.\d{1,2})?$")
+# Text questions that ask for a country as an ISO 3166 alpha-2 code (step 57: country of the guarantees of origin).
+COUNTRY_QUESTIONS = {"E1_12"}
+
+
+def is_country_code(text):
+    import pycountry
+
+    return len(text) == 2 and pycountry.countries.get(alpha_2=text) is not None
 MAX_VALUE = Decimal("99999999999999")
 # Units that count people or cases: only whole numbers (step 27).
 WHOLE_NUMBER_UNITS = {"persons", "cases", "days", "invoices"}  # counts (S1, steps 27 and 27b; G1, step 28b)
@@ -322,10 +330,13 @@ def save_answer(actor, entity, requested_question, *, site=None, kind="", value=
                 raise DataRequestError("answer.error.whole_number")  # a count of people (S1, step 27)
             if question.needs_text(kind) and not (text or "").strip():
                 raise DataRequestError("answer.error.text_required")
-        else:  # text answer (NACE code)
+        else:  # text answer: a NACE code, or a country code (step 57)
             number, unit = None, ""
             text = text.upper()
-            if not NACE_PATTERN.fullmatch(text):
+            if question.key in COUNTRY_QUESTIONS:
+                if not is_country_code(text):
+                    raise DataRequestError("answer.error.country")
+            elif not NACE_PATTERN.fullmatch(text):
                 raise DataRequestError("answer.error.nace")
 
     answer = existing.filter(kind=kind).first()

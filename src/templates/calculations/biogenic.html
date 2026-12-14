@@ -1,4 +1,4 @@
 {# Step 58: biogenic CO2 (E1 par. 31) is shown apart from the scopes and is never part of a scope total. #}
-<p class="biogenic"><strong>{% t "calc.biogenic.title" %}:</strong> {% if biogenic.tonnes %}{{ biogenic.tonnes }} t CO2{% else %}–{% endif %}
+<p class="biogenic"><strong>{% t "calc.biogenic.title" %}:</strong> {% if biogenic.tonnes %}{% t "calc.biogenic.tonnes" tonnes=biogenic.tonnes %}{% else %}–{% endif %}
   {% if biogenic.missing %}<span class="badge warn">{% t "calc.biogenic.open" count=biogenic.missing %}</span>{% endif %}
   <br><span class="helptext">{% t "calc.biogenic.help" %}</span></p>

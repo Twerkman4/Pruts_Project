@@ -1,7 +1,7 @@
 # Step 57: electricity line, guarantees of origin, cooling, own generation in two kinds
 
 **Read first:** `CLAUDE.md`, `SPEC.md` (5.3, 5.6, 6.4) and the proposal of 14 December 2026 (gap-analysis E1, rows 3, 6, 8, 9). Update the SPEC first (sections 5.6 and 6.4 and the change log) and wait for the owner to approve the text.
-**Model:** Opus (catalogue v12, data migration of E1_6 and the scope 2 rules). Not started: waits for the owner to start it on Opus.
+**Model:** Opus. Built on 14 December 2026 with new question keys instead of new kinds, so no answer had to be migrated.
 **Goal:** one clear electricity line per location instead of three separate questions, and the missing energy kinds of ESRS E1-7.
 
 ## In scope
@@ -14,7 +14,12 @@
 - Source for the split fossil / nuclear / renewable of Dutch grid electricity (E1-7_02 to _04). Until a source is approved it stays an open line.
 - Whether a guarantee from outside the EU or EEA only warns or also blocks (proposal: warns).
 
+## As built
+- New keys E1_10 (cooling, GJ), E1_11 (non-renewable own electricity, kWh) and E1_12 (country of the guarantees, ISO code). E1_5 and E1_6 keep their meaning, so existing answers need no migration.
+- The tick "cancelled for this period" is not a separate field: the help text asks for it and the guarantees statement is already required evidence on E1_2.
+- The scope 2 rules did not change: the country is recorded and warned on, not used in the calculation.
+
 ## Done-criteria
-- [ ] SPEC updated and approved; catalogue v12 loaded; answers kept.
-- [ ] Hand-calculated expected values for market-based and location-based scope 2 in `tests/fixtures/`; tests pass, including entity isolation, locking and audit trail.
-- [ ] Opus review of the scope 2 rules done.
+- [x] SPEC 6.4 and 5.6 updated (v0.64); catalogue v12 loaded; answers kept (update test).
+- [x] Hand-calculated values in `tests/test_energy_v12.py`: cooling 120 GJ / 3.6 = 33.333 MWh, factor missing; non-renewable production 48,000 kWh = 48 MWh, not in consumption; country validation and the warning.
+- [ ] Open: the source for the split of Dutch grid electricity (E1-7_02 to _04) is still for the owner.

@@ -52,6 +52,8 @@ WELL_TO_TANK = {
     ("E1_5", ""): "wtt.heat",
 }
 SPEND_DATA_QUALITY = "estimated_spend_based"
+# Electricity made on site from non-renewable sources (E1_11): energy production, not consumption (step 57).
+NON_RENEWABLE_PRODUCTION = "own_generation_non_renewable"
 NO_RESIDUAL_MIX = {"NL"}  # AIB: all consumption tracked with guarantees of origin; the tool uses 'untracked' (grey) electricity
 
 
@@ -265,9 +267,17 @@ def calculate(answers, factors) -> Result:
             result.emissions.append(_line(a, 2, "purchased_heat", "location_based", a.value, a.unit, f))
             result.emissions.append(_line(a, 2, "purchased_heat", "market_based", a.value, a.unit, f))
             result.energy.append(EnergyLine(a.id, a.entity_id, a.site_id, "heat", a.value, a.unit, q(a.value / GJ_PER_MWH)))
+        elif a.key == "E1_10":  # cooling bought (step 57): no cooling factor in the factor files, so no value (TODO)
+            f = factors.find("cooling.district", a.country)
+            result.emissions.append(_line(a, 2, "purchased_cooling", "location_based", a.value, a.unit, f))
+            result.emissions.append(_line(a, 2, "purchased_cooling", "market_based", a.value, a.unit, f))
+            result.energy.append(EnergyLine(a.id, a.entity_id, a.site_id, "cooling", a.value, a.unit, q(a.value / GJ_PER_MWH)))
         elif a.key == "E1_6":
             mwh = q(a.value / KWH_PER_MWH)
             result.energy.append(EnergyLine(a.id, a.entity_id, a.site_id, "own_generation", a.value, a.unit, mwh, mwh))
+        elif a.key == "E1_11":  # non-renewable production (E1-7_10, step 57): production only, its fuel is already counted
+            mwh = q(a.value / KWH_PER_MWH)
+            result.energy.append(EnergyLine(a.id, a.entity_id, a.site_id, NON_RENEWABLE_PRODUCTION, a.value, a.unit, mwh))
         elif a.key == "E1_1":
             _electricity(a, by_site, factors, result)
     return result

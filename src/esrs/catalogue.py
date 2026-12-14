@@ -53,6 +53,7 @@ CALCULATED = {  # Energy and emissions (E1-7, E1-8): calculated from the data re
     "ESRS26_E1-7_06": "calc",
     "ESRS26_E1-7_07": "calc",
     "ESRS26_E1-7_09": "calc",
+    "ESRS26_E1-7_10": "calc",  # non-renewable own production from E1_11 (step 57)
     "ESRS26_E1-7_11": "calc",
     "ESRS26_E1-8_01": "calc",
     "ESRS26_E1-8_03": "calc",
