@@ -117,7 +117,7 @@ details.card > summary { cursor: pointer; font-weight: 600; }
 
 /* Tables (list pages) -------------------------------------------------------------------------------------------- */
 table { width: 100%; border-collapse: collapse; background: var(--panel); border: 1px solid var(--line); font-size: 13px; }
-th, td { text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th, td { text-align: left; padding: 6px 10px; border: 1px solid var(--line); vertical-align: top; }
 th { background: #f8f9fb; font-size: 12px; color: var(--muted); font-weight: 600; position: sticky; top: calc(var(--topbar-h)); }
 tr:hover td { background: #fafbfc; }
 /* Input grid per topic: compact cells so a whole topic fits on one screen */
@@ -328,17 +328,16 @@ details.scale summary { cursor: pointer; color: var(--accent); font-size: 13px; 
 details.scale table td:first-child { white-space: nowrap; }
 table.compact td, table.compact th { padding-top: 4px; padding-bottom: 4px; }
 .iro-add { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 8px; }
-.iro-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)) auto; gap: 8px 10px; align-items: start; }
-.iro-grid .iro-submit { padding-top: 20px; }
+.iro-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.3fr) minmax(0, 1fr) auto; gap: 8px 10px; align-items: start; }
+.iro-grid .iro-field { display: flex; flex-direction: column; min-width: 0; }
+.iro-grid .iro-field > label { min-height: 2.6em; display: flex; align-items: flex-end; line-height: 1.3; }
+.iro-grid .iro-description > label { min-height: 0; }
+.iro-grid .iro-submit { justify-content: flex-end; padding-top: calc(2.6em - 5px); }
 .iro-grid .iro-description { grid-column: 1 / -1; }
 .iro-grid label { margin-top: 0; font-size: 12px; }
 .iro-grid select, .iro-grid input { min-width: 0; width: 100%; }
 .iro-grid .iro-field .helptext { min-height: 0; }
 .iro-grid .iro-submit button { margin-top: 0; }
-.iro-grid:has(select[name=iro_type] option[value=risk]:checked) .iro-actuality,
-.iro-grid:has(select[name=iro_type] option[value=risk]:checked) .iro-effect,
-.iro-grid:has(select[name=iro_type] option[value=opportunity]:checked) .iro-actuality,
-.iro-grid:has(select[name=iro_type] option[value=opportunity]:checked) .iro-effect { visibility: hidden; }
 /* Group disclosures (step 52): one panel per datapoint, label next to the field, like the DMA */
 .panel.datapoint h2 { font-size: 15px; margin: 0; }
 .datapoint-head { display: flex; gap: 10px; align-items: center; justify-content: space-between; }
@@ -364,3 +363,8 @@ td.row-actions .move-menu { display: inline-block; margin-left: 10px; }
 td.row-actions .move-menu summary { cursor: pointer; color: var(--accent); list-style: none; }
 td.row-actions .move-menu .menu-panel { padding: 10px; min-width: 280px; right: 0; }
 td.row-actions .move-menu select { max-width: 100%; }
+
+/* Gridlines on every table (step 54). One rule for all tables; a table that must stay light can add class="plain". */
+table.plain th, table.plain td { border-left: 0; border-right: 0; }
+.iro-grid select:disabled { background: var(--bg); color: var(--muted); cursor: not-allowed; }
+.iro-grid .iro-field:has(select:disabled) > label { color: var(--muted); }
