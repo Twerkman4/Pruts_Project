@@ -28,6 +28,23 @@
     }
   });
 
+  // IRO form: "actual or potential" and "positive or negative" only apply to an impact. The server checks this too.
+  document.querySelectorAll("form.iro-add").forEach(function (form) {
+    var type = form.elements.iro_type;
+    var dependent = [form.elements.actuality, form.elements.effect];
+    if (!type) { return; }
+    function update() {
+      var isImpact = type.value === "impact";
+      dependent.forEach(function (select) {
+        if (!select) { return; }
+        select.disabled = !isImpact;
+        if (!isImpact) { select.value = ""; }
+      });
+    }
+    type.addEventListener("change", update);
+    update();
+  });
+
   var dirty = false;
   document.querySelectorAll("form[data-warn-unsaved]").forEach(function (form) {
     form.addEventListener("input", function () { dirty = true; });

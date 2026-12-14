@@ -37,7 +37,7 @@ def _iro_line(iro):
     where = item.sub_topic.code if item.sub_topic_id else item.entity_specific_topic.name
     kind = t(f"dma.iro_type.{iro.iro_type}")
     if iro.iro_type == "impact":
-        kind = f"{kind} ({t(f'dma.actuality.{iro.actuality}')}, {t(f'dma.effect.{iro.effect}')})"
+        kind = f"{kind} ({t(f'dma.actuality_short.{iro.actuality}')}, {t(f'dma.effect_short.{iro.effect}')})"
     return f"{where} · {kind} · {iro.description}"
 
 
