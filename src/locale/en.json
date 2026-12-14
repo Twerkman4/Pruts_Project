@@ -344,7 +344,7 @@
   "form.dma_iro.description.label": "Description",
   "form.dma_iro.iro_type.label": "Type",
   "form.dma_iro.actuality.label": "Actual or potential",
-  "form.dma_iro.actuality.help": "Only for impacts. Actual: it happens now. Potential: it can happen later.",
+  "form.dma_iro.actuality.help": "Only for impacts.",
   "form.dma_iro.effect.label": "Positive or negative",
   "form.dma_iro.value_chain_location.label": "Where in the value chain",
   "form.dma_iro.time_horizon.label": "Time horizon",
@@ -2432,5 +2432,6 @@
   "consolidation.move": "Move",
   "consolidation.moved": "The consolidation tree is changed. The change is in the audit trail.",
   "consolidation.drag_help": "To move an entity or a sub-consolidation, drag its row onto the group or onto a sub-consolidation. You can also use Move to in the row.",
-  "consolidation.error.move_invalid": "This move is not possible. Choose the group or a sub-consolidation of this group."
+  "consolidation.error.move_invalid": "This move is not possible. Choose the group or a sub-consolidation of this group.",
+  "dma.iro.actuality_hint": "Actual: the impact happens now. Potential: it can happen later."
 }

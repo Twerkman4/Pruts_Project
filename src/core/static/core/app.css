@@ -328,8 +328,11 @@ details.scale summary { cursor: pointer; color: var(--accent); font-size: 13px; 
 details.scale table td:first-child { white-space: nowrap; }
 table.compact td, table.compact th { padding-top: 4px; padding-bottom: 4px; }
 .iro-add { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 8px; }
-.iro-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)) auto; gap: 8px 10px; align-items: start; }
-.iro-grid .iro-submit { padding-top: 20px; }
+.iro-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.3fr) minmax(0, 1fr) auto; gap: 8px 10px; align-items: start; }
+.iro-grid .iro-field { display: flex; flex-direction: column; min-width: 0; }
+.iro-grid .iro-field > label { min-height: 2.6em; display: flex; align-items: flex-end; line-height: 1.3; }
+.iro-grid .iro-description > label { min-height: 0; }
+.iro-grid .iro-submit { justify-content: flex-end; padding-top: calc(2.6em - 5px); }
 .iro-grid .iro-description { grid-column: 1 / -1; }
 .iro-grid label { margin-top: 0; font-size: 12px; }
 .iro-grid select, .iro-grid input { min-width: 0; width: 100%; }
