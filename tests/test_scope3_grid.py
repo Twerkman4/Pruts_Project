@@ -86,7 +86,7 @@ def test_grid_of_another_entity_is_refused(fx, client_for, group, amounts, role)
     client = client_for(fx.users[role])
     data = {f"a-{_new(steel)}": "5", f"c-{_new(steel)}": "EUR", f"k-{_new(steel)}": "NLD", f"l-{_new(steel)}": "measured"}
     before = SpendLine.objects.filter(entity=fx.entities["B"]).count()
-    assert client.post(_url(fx, "B"), data).status_code == 403
+    assert client.post(_url(fx, "B"), data).status_code in (403, 404)
     assert SpendLine.objects.filter(entity=fx.entities["B"]).count() == before
 
 
@@ -125,7 +125,7 @@ def test_other_category_needs_a_description(fx, client_for, group, short_list):
 @pytest.mark.parametrize("role", ["user_a", "manager_a", "reviewer", "auditor", "other_admin"])
 def test_only_the_group_admin_marks_an_other_category(fx, client_for, group, short_list, role):
     steel = _category(group, "steel_iron")
-    assert client_for(fx.users[role]).post(reverse("scope3:spend_category_description", args=[steel.id])).status_code == 403
+    assert client_for(fx.users[role]).post(reverse("scope3:spend_category_description", args=[steel.id])).status_code in (403, 404)
     steel.refresh_from_db()
     assert not steel.requires_description
 

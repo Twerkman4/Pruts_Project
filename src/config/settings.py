@@ -16,7 +16,8 @@ def env(name, default=None, required=False):
     return value
 
 
-DEBUG = env("CSRD_DEBUG", "true").lower() == "true"
+# Security audit L4: debug is off unless it is switched on on purpose (make run, tests and CI do this).
+DEBUG = env("CSRD_DEBUG", "false").lower() == "true"
 
 SECRET_KEY = env("CSRD_SECRET_KEY")
 if not SECRET_KEY:
@@ -25,6 +26,10 @@ if not SECRET_KEY:
     SECRET_KEY = "local-development-only-not-secret"
 
 ALLOWED_HOSTS = [h for h in env("CSRD_ALLOWED_HOSTS", "localhost,127.0.0.1,testserver").split(",") if h]
+_LOCAL_HOSTS = {"localhost", "127.0.0.1", "testserver", "[::1]"}
+if DEBUG and not set(ALLOWED_HOSTS) <= _LOCAL_HOSTS:
+    # Debug pages show settings, SQL and data. Never allow them on a host that is reachable from outside.
+    raise ImproperlyConfigured("CSRD_DEBUG=true is only allowed with local hosts in CSRD_ALLOWED_HOSTS.")
 
 INSTALLED_APPS = [
     "django.contrib.contenttypes",

@@ -140,4 +140,4 @@ def test_page_menu_and_access(fx, client_for, group, period, dma):
     for user in ("reviewer", "auditor"):
         assert client_for(fx.users[user]).get(narrative).status_code == 200
     for user in ("user_a", "other_admin"):
-        assert client_for(fx.users[user]).get(narrative).status_code == 403
+        assert client_for(fx.users[user]).get(narrative).status_code in (403, 404)

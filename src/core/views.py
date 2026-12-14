@@ -31,6 +31,11 @@ def home(request):
 
 def permission_denied(request, exception=None):
     decision = getattr(exception, "decision", None)
+    if decision is not None and decision.reason == "access.other_tenant":
+        # Same answer as for an id that does not exist, so ids of other customers cannot be found (security audit F3).
+        from django.views.defaults import page_not_found
+
+        return page_not_found(request, exception)
     reason = t(decision.reason) if decision is not None else t("access.denied_generic")
     return render(request, "403.html", {"reason": reason}, status=403)
 

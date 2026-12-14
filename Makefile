@@ -1,4 +1,5 @@
 PY ?= python
+export CSRD_DEBUG ?= true
 MANAGE = $(PY) src/manage.py
 
 .PHONY: install db migrate fixture run test

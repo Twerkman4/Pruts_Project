@@ -28,12 +28,21 @@ def login_view(request):
     if request.method == "POST" and form.is_valid():
         login(request, form.user)
         return redirect("core:home")
-    return render(request, "accounts/login.html", {"form": form, "session_ended": request.GET.get("ended") == "1",
+    return render(request, "accounts/login.html", {"form": form, "session_ended": request.GET.get("ended") == "1", "blocked": request.GET.get("blocked") == "1",
                                                    "session_hours": services.MAX_SESSION_HOURS})
 
 
 @require_POST
 def logout_view(request):
+    logout(request)
+    return redirect("accounts:login")
+
+
+@require_POST
+def logout_all_view(request):
+    """Log out everywhere: ends every session of the own user, also this one (security audit S3)."""
+    user = request.user
+    services.end_sessions(user)
     logout(request)
     return redirect("accounts:login")
 

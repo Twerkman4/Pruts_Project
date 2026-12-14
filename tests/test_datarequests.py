@@ -409,7 +409,7 @@ def entity_b_endpoints(fx, request, data_b):
 def test_entity_a_refused_on_entity_b(fx, client_for, request_a, data_b, role, index):
     method, url, data = entity_b_endpoints(fx, request_a, data_b)[index]
     response = getattr(client_for(fx.users[role]), method)(url, data)
-    assert response.status_code == 403
+    assert response.status_code in (403, 404)
     site, answer, attachment = data_b
     answer.refresh_from_db()
     assert answer.value == Decimal("5") and Site.objects.filter(entity=fx.entities["B"]).count() == 1
@@ -432,7 +432,7 @@ def test_entity_roles_refused_on_group_screens(fx, client_for, period, role, ind
     approved_dma(fx, period, ("E1.1",))
     method, name, data = GROUP_ENDPOINTS[index]
     response = getattr(client_for(fx.users[role]), method)(reverse(name, args=[fx.groups["northwind"].id]), data)
-    assert response.status_code == 403
+    assert response.status_code in (403, 404)
 
 
 @pytest.mark.parametrize("role", ["reviewer", "auditor"])

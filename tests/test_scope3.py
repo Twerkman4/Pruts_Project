@@ -307,9 +307,9 @@ def test_group_screens_refuse_changes(fx, client_for, group, short_list, role):
         reverse("scope3:spend_category_toggle", args=[sc.id]),
     ]
     for url in posts:
-        assert client.post(url, {"name": "x", "status": "not_relevant", "reason": "x"}).status_code == 403, url
-    expected = 200 if role in ("reviewer", "auditor") else 403
-    assert client.get(reverse("scope3:overview", args=[group.id])).status_code == expected
+        assert client.post(url, {"name": "x", "status": "not_relevant", "reason": "x"}).status_code in (403, 404), url
+    expected = (200,) if role in ("reviewer", "auditor") else (403, 404)  # 404: another customer (security audit F3)
+    assert client.get(reverse("scope3:overview", args=[group.id])).status_code in expected
 
 
 @pytest.mark.parametrize("role", ["user_a", "manager_a", "other_admin"])
@@ -319,12 +319,12 @@ def test_entity_a_cannot_see_or_change_amounts_of_b(fx, client_for, group, amoun
     line_b = SpendLine.objects.filter(entity=b).first()
     steel = _category(group, "steel_iron")
     data = {"spend_category": steel.id, "amount": "5", "currency": "EUR", "supplier_country": "DEU", "label": "measured"}
-    assert client.get(reverse("scope3:entity", args=[b.id])).status_code == 403
-    assert client.post(reverse("scope3:line_add", args=[b.id]), data).status_code == 403
-    assert client.post(reverse("scope3:line_edit", args=[b.id, line_b.id]), data).status_code == 403
-    assert client.post(reverse("scope3:line_delete", args=[line_b.id])).status_code == 403
-    assert client.post(reverse("scope3:submit", args=[b.id]), {"third_party_confirmed": "on"}).status_code == 403
-    assert client.post(reverse("scope3:reopen", args=[b.id]), {"reason": "x"}).status_code == 403
+    assert client.get(reverse("scope3:entity", args=[b.id])).status_code in (403, 404)
+    assert client.post(reverse("scope3:line_add", args=[b.id]), data).status_code in (403, 404)
+    assert client.post(reverse("scope3:line_edit", args=[b.id, line_b.id]), data).status_code in (403, 404)
+    assert client.post(reverse("scope3:line_delete", args=[line_b.id])).status_code in (403, 404)
+    assert client.post(reverse("scope3:submit", args=[b.id]), {"third_party_confirmed": "on"}).status_code in (403, 404)
+    assert client.post(reverse("scope3:reopen", args=[b.id]), {"reason": "x"}).status_code in (403, 404)
     line_b.refresh_from_db()
     assert line_b.amount != Decimal("5") and not Scope3Submission.objects.filter(entity=b).exists()
 

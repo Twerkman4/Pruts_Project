@@ -11,7 +11,8 @@ document.
 Fixed, and their tests no longer xfail: **F1** (login on every page and the check comes first in every export), **F2**
 (no names of another tenant in the audit log), **F7** (user management only inside the own group) and **S1** (fixed
 end 8 hours after login; SPEC 8 v0.60). Details in `docs/decisions.md`. Line numbers below are those of 13 December.
-Still open: D1 to D3, F3, F4, F5, F8, S2, S3, B1 to B3, L4.
+Second round, also 14 December: **F3, F4, F5, F8, S2, S3, L4** are fixed (see `docs/decisions.md`).
+Still open: D1 to D3 (database roles and RLS, separate task), B1 to B3 (depend on hosting).
 
 ## 1. What the tool looks like today
 
@@ -131,5 +132,5 @@ environment), then D1, D2 and F4 together.
 python -m pytest tests/test_security_tenants.py tests/test_security_sessions.py -rxX
 ```
 
-Expected on 13 December: 23 passed, 12 xfailed. After the fixes of 14 December: 6 xfailed (F3, F4, F5, F8, S2, S3). Each xfail is one finding above. After a fix the test passes, pytest reports
+Expected on 13 December: 23 passed, 12 xfailed. After all fixes of 14 December: no xfail left. Each xfail is one finding above. After a fix the test passes, pytest reports
 XPASS(strict) as a failure, and the `xfail` marker must be removed in the same commit.

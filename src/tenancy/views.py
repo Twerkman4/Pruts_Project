@@ -10,6 +10,8 @@ from django.urls import reverse
 from django.views.decorators.http import require_POST
 
 from access.policy import Action, require
+from audit.models import AuditAction
+from audit.services import record
 from accounts import services as account_services
 from accounts.models import RoleAssignment, User
 from core.saving import after_save
@@ -213,6 +215,19 @@ def user_reset_two_factor(request, group_id, user_id):
         raise Http404  # only users whose roles are all in this group (security audit F7)
     account_services.reset_two_factor(request.user, group, target)
     messages.success(request, t("users.two_factor_reset"))
+    return redirect("tenancy:user_detail", group_id=group.id, user_id=target.id)
+
+
+@require_POST
+def user_end_sessions(request, group_id, user_id):
+    """The group admin logs a user out everywhere (security audit S3). Same rule as the other login resets (F7)."""
+    group = _group(request, group_id, Action.MANAGE_USERS)
+    target = get_object_or_404(User, pk=user_id, tenant=group.tenant)
+    if not account_services.can_reset_login_of(target, group):
+        raise Http404
+    account_services.end_sessions(target)
+    record(AuditAction.LOGOUT, actor=request.user, obj=target, new={"ended_by_admin": True})
+    messages.success(request, t("users.sessions_ended"))
     return redirect("tenancy:user_detail", group_id=group.id, user_id=target.id)
 
 

@@ -211,7 +211,7 @@ def test_entity_users_see_only_their_own_key_materials(fx, client_for, group, pe
 
 def test_other_tenant_cannot_see_key_materials(fx, client_for, group, period, answers):
     client = client_for(fx.users["other_admin"])
-    assert client.get(reverse("calculations:materials_group", args=[group.id])).status_code == 403
+    assert client.get(reverse("calculations:materials_group", args=[group.id])).status_code in (403, 404)
     assert client.get(reverse("disclosures:key_materials", args=[group.id, "E5", period.id])).status_code in (403, 404)
 
 

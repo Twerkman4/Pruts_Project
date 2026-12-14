@@ -103,7 +103,7 @@ def test_group_roles_only_and_logged(fx, client_for, group, period, filled):
         assert response.status_code == 200
         assert response["Content-Type"].startswith("application/vnd.openxmlformats-officedocument.wordprocessingml")
     for user in ("user_a", "manager_a", "other_admin"):
-        assert client_for(fx.users[user]).get(url).status_code == 403
+        assert client_for(fx.users[user]).get(url).status_code in (403, 404)
         with pytest.raises(AccessDenied):
             statement.build(fx.users[user], group, period)
     logged = AuditLogEntry.objects.filter(action=AuditAction.EXPORT, new_value__export="statement_docx")

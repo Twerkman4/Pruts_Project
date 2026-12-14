@@ -101,14 +101,14 @@ def test_audit_log_refused_for_entity_roles_and_reviewer(fx, client_for, role):
 def test_other_tenant_admin_refused_on_all_group_screens(fx, client_for, index):
     method, url, data = _group_cases(fx)[index]
     response = getattr(client_for(fx.users["other_admin"]), method)(url, data)
-    assert response.status_code == 403
+    assert response.status_code in (403, 404)
 
 
 @pytest.mark.parametrize("index", range(4))
 def test_other_tenant_admin_refused_on_entity(fx, client_for, index):
     method, url, data = entity_requests(fx.entities["A"].id)[index]
     response = getattr(client_for(fx.users["other_admin"]), method)(url, data)
-    assert response.status_code == 403
+    assert response.status_code in (403, 404)
 
 
 def test_group_admin_of_other_tenant_cannot_manage_northwind_user(fx, client_for):

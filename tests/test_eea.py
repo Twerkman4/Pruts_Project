@@ -128,7 +128,7 @@ def test_page_shows_the_split(fx, client_for, group, answers):  # noqa: F811
 
 @pytest.mark.parametrize("user", ["user_b", "other_admin"])
 def test_others_cannot_see_the_group_split(fx, client_for, group, answers, user):  # noqa: F811
-    assert client_for(fx.users[user]).get(reverse("calculations:workforce_group", args=[group.id])).status_code == 403
+    assert client_for(fx.users[user]).get(reverse("calculations:workforce_group", args=[group.id])).status_code in (403, 404)
 
 
 # Regions chosen by the group admin -----------------------------------------------------------------------------------

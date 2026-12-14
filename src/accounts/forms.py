@@ -23,6 +23,9 @@ class LoginForm(TextLabelsMixin, forms.Form):
             self.user = authenticate(self.request, username=email.lower(), password=password)
             if self.user is None:
                 raise forms.ValidationError(t("login.error.invalid"))
+            if not self.user.tenant.is_active:
+                self.user = None
+                raise forms.ValidationError(t("login.error.tenant_blocked"))
         return cleaned
 
 

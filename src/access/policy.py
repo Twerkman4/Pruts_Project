@@ -201,6 +201,9 @@ def decide(user, action: Action, target, period: ReportingPeriod | None = None, 
 
     group, entity = _resolve(target)
 
+    if not user.tenant.is_active:
+        return deny("access.tenant_blocked")
+
     if group.tenant_id != user.tenant_id:
         return deny("access.other_tenant")
 

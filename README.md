@@ -30,4 +30,4 @@ See [`docs/load-test.md`](docs/load-test.md): fictional data for 25 entities (`m
 
 All settings come from environment variables: `CSRD_DEBUG`, `CSRD_SECRET_KEY`, `CSRD_ALLOWED_HOSTS`,
 `CSRD_DB_NAME`, `CSRD_DB_USER`, `CSRD_DB_PASSWORD`, `CSRD_DB_HOST`, `CSRD_DB_PORT`, `CSRD_MEDIA_ROOT`.
-With `CSRD_DEBUG=false`, a secret key and a database password are required.
+`CSRD_DEBUG` is `false` unless you set it to `true` (`make` does this for local work). With debug off, a secret key and a database password are required. Debug on is refused when `CSRD_ALLOWED_HOSTS` has a host that is not local.

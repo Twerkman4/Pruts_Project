@@ -117,7 +117,7 @@ def test_only_the_manager_sees_submit_and_only_the_admin_reopen(fx, client_for, 
 
 @pytest.mark.parametrize("role", ["user_a", "manager_a", "other_admin"])
 def test_start_page_of_another_entity_is_refused(fx, client_for, answered, role):
-    assert _page(client_for(fx.users[role]), fx, "B").status_code == 403
+    assert _page(client_for(fx.users[role]), fx, "B").status_code in (403, 404)
 
 
 # Help and evidence in the grid ---------------------------------------------------------------------------------------

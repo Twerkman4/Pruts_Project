@@ -87,8 +87,8 @@ def test_entity_export_has_only_own_data(fx, client_for, run):
 @pytest.mark.parametrize("role", ["user_a", "manager_a", "other_admin"])
 def test_entity_users_cannot_download_the_group_or_another_entity(fx, client_for, run, role):
     client = client_for(fx.users[role])
-    assert client.get(_group_url(fx)).status_code == 403
-    assert client.get(reverse("facts:entity_export_xlsx", args=[fx.entities["B"].id])).status_code == 403
+    assert client.get(_group_url(fx)).status_code in (403, 404)
+    assert client.get(reverse("facts:entity_export_xlsx", args=[fx.entities["B"].id])).status_code in (403, 404)
 
 
 @pytest.mark.parametrize("name, args", [

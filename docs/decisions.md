@@ -465,3 +465,14 @@ Each decision has a date, the choice, and the reason. The owner approved all dec
 - **Refused access to another tenant:** the audit entry, which goes to the user's own tenant, stores only the type and id of the other tenant's object, not its name.
 - **Still open from the audit:** see `docs/security-audit-2026-12-13.md` (database roles and RLS, F3, F4, F5, F8, S2, S3).
 
+
+## 2026-12-14 · Security fixes, second round (F3, F4, F5, F8, S2, S3, L4)
+
+- **F3:** `core.views.permission_denied` answers 404 (the normal not-found page) when the reason is `access.other_tenant`. An existing id of another customer now looks the same as a free id. The refused attempt is still logged.
+- **F4:** one audit hash chain per tenant. `record()` links to the previous entry of the same tenant; `verify_chain(tenant)` checks one chain, `verify_chain()` checks all. The audit page counts only the own chain. Existing development databases have the old single chain: reload the fixture (no production data exists).
+- **F8:** `AuditLogEntry.group` (nullable, filled from the object: group, entity or period). The audit page and CSV show entries of the own group, plus account events (login, password, role) of users who have a role in the group (`audit.services.entries_for_group`). The group is not part of the hash, so the hash format is unchanged.
+- **F5:** `Tenant.is_active=False` blocks the customer: `decide()` refuses, the login form refuses, and `SessionLifetimeMiddleware` ends open sessions at once.
+- **S2, S3:** `accounts.services.end_sessions(user)` deletes the server sessions of a user (the session store has no user column, so it matches on the user id; fine for tens of users). Used after a password reset and a two-step reset. New: *Log out everywhere* in My settings, and for the group admin on the user page (same rule as the other resets, F7). A list of sessions per user was not built.
+- **L4:** `CSRD_DEBUG` defaults to `false`. Start-up fails when debug is on and `CSRD_ALLOWED_HOSTS` has a non-local host. `make`, CI and pytest (`pytest-env`) set `CSRD_DEBUG=true` for local work.
+- **Not done on purpose:** D1 to D5 (database roles, `tenant_id` everywhere, RLS: own task later), B1 (hosting), B2 and B3 (restore and delete one customer: need hosting and a reviewed procedure; F4 is the first step).
+- **SPEC:** *Log out everywhere* and the customer block are not in `SPEC.md` yet. Proposal for the owner: add both to section 8.

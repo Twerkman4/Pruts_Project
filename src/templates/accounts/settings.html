@@ -56,6 +56,12 @@
     <div class="field">{% if device %}<p class="inline-value">{% t "settings.two_factor_on" %}</p>{% endif %}
       <span class="helptext">{% t "settings.two_factor_help" %}</span></div>
   </div>
+  <div class="field-row">
+    <span class="label">{% t "settings.sessions" %}</span>
+    <form novalidate method="post" action="{% url 'accounts:logout_all' %}" class="field">{% csrf_token %}
+      <button type="submit" class="secondary small">{% t "settings.sessions_end" %}</button>
+      <span class="helptext">{% t "settings.sessions_help" %}</span></form>
+  </div>
   {% if device %}
   <form novalidate method="post" action="{% url 'accounts:recovery_codes' %}">{% csrf_token %}
     <div class="field-row">

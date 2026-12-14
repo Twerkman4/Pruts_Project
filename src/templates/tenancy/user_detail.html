@@ -32,6 +32,7 @@
   {% if can_reset %}
   <form novalidate method="post" action="{% url 'tenancy:user_reset_password' group.id target.id %}">{% csrf_token %}<button class="secondary">{% t "users.reset_password" %}</button></form>
   <form novalidate method="post" action="{% url 'tenancy:user_reset_two_factor' group.id target.id %}">{% csrf_token %}<button class="secondary">{% t "users.reset_two_factor" %}</button></form>
+  <form novalidate method="post" action="{% url 'tenancy:user_end_sessions' group.id target.id %}">{% csrf_token %}<button class="secondary">{% t "users.end_sessions" %}</button></form>
   {% else %}<p>{% t "access.user_other_group" %}</p>{% endif %}
   <p class="helptext">{% t "users.security_help" %}</p>
 </section>

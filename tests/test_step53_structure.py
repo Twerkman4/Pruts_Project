@@ -75,7 +75,7 @@ def test_a_node_of_another_group_or_a_bad_key_is_refused(fx, client_for, group, 
 def test_only_the_group_admin_moves(fx, client_for, group, units, role):
     holding, _ = units
     a = fx.entities["A"]
-    assert _move(client_for(fx.users[role]), group, f"e{a.id}", f"u{holding.id}").status_code == 403
+    assert _move(client_for(fx.users[role]), group, f"e{a.id}", f"u{holding.id}").status_code in (403, 404)
     with pytest.raises(AccessDenied):
         services.move_in_structure(fx.users[role], group, f"e{a.id}", f"u{holding.id}")
     a.refresh_from_db()
