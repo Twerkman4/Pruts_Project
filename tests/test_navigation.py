@@ -6,6 +6,14 @@ from django.urls import reverse
 from audit.models import AuditLogEntry
 
 
+
+def _tour_done(user):
+    """The start page sends a new entity user to the tour first (step 50); these tests look at the start page itself."""
+    from django.utils import timezone
+
+    user.tour_done_at = timezone.now()
+    user.save(update_fields=["tour_done_at"])
+
 def _menu(page):
     start = page.index('class="sidenav"')
     return page[start:page.index("</nav>", start)]
@@ -37,6 +45,7 @@ def test_group_roles_do_not_see_entities_until_they_choose(fx, client_for, role)
 
 
 def test_entity_users_always_see_only_their_own_entity(fx, client_for):
+    _tour_done(fx.users["user_a"])
     menu = _menu(client_for(fx.users["user_a"]).get(reverse("core:home")).content.decode())
     assert fx.entities["A"].name in menu and fx.entities["B"].name not in menu
     assert "Show" not in menu

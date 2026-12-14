@@ -26,6 +26,7 @@
     {% if user.is_authenticated %}
     <div class="user">
       {% if layout_admin_url %}{% if layout_in_admin %}<a class="button secondary" href="{% url 'core:home' %}">{% t "admin.leave" %}</a>{% else %}<a class="button secondary" href="{{ layout_admin_url }}">{% t "nav.section.admin" %}</a>{% endif %}{% endif %}
+      <a class="button secondary" href="{% url 'accounts:tour' %}">{% t "nav.tour" %}</a>
       <span>{{ user.email }}</span>
       <form method="post" action="{% url 'accounts:number_format' %}" class="number-format">{% csrf_token %}
         <input type="hidden" name="next" value="{{ request.get_full_path }}">

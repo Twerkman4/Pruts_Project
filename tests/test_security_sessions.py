@@ -44,13 +44,14 @@ def real_login(fx, email="admin@northwind.example"):
     device = User.objects.get(email=email).totpdevice_set.get(confirmed=True)
     response = client.post(reverse("accounts:two_factor_verify"), {"code": totp_token(device)})
     assert response.status_code == 302 and response.url == reverse("core:home")
-    assert client.get(reverse("core:home")).status_code == 200
+    assert is_logged_in(client)
     return client
 
 
 def is_logged_in(client):
+    """Logged in: the start page opens, or sends the user on to the first-login tour (step 50), not to the login."""
     response = client.get(reverse("core:home"))
-    return response.status_code == 200
+    return response.status_code == 200 or (response.status_code == 302 and response.url == reverse("accounts:tour"))
 
 
 def group_page(client, fx):

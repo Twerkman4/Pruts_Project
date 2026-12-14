@@ -10,7 +10,7 @@ document.
 
 Fixed, and their tests no longer xfail: **F1** (login on every page and the check comes first in every export), **F2**
 (no names of another tenant in the audit log), **F7** (user management only inside the own group) and **S1** (fixed
-end 8 hours after login; SPEC 8 v0.56). Details in `docs/decisions.md`. Line numbers below are those of 13 December.
+end 8 hours after login; SPEC 8 v0.57). Details in `docs/decisions.md`. Line numbers below are those of 13 December.
 Still open: D1 to D3, F3, F4, F5, F8, S2, S3, B1 to B3, L4.
 
 ## 1. What the tool looks like today
