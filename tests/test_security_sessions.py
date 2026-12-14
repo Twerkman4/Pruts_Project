@@ -21,7 +21,7 @@ from django.utils import timezone
 from accounts import services as account_services
 from accounts.models import RoleAssignment
 from tests.conftest import totp_token
-from tests.test_security_tenants import _all_patterns
+from tests.test_security_tenants import _all_patterns, second_group  # noqa: F401 (pytest fixture)
 
 MAX_SESSION = timedelta(hours=8)  # SPEC 8 (14 Dec 2026): 8 hours, within the audit requirement of at most 12
 REAL_NOW = timezone.now
@@ -203,8 +203,6 @@ def test_removed_role_takes_effect_at_once(fx):
     assert client.get(url).status_code == 403
 
 
-@pytest.mark.xfail(strict=True, reason="S2: after the group admin resets the 2FA, an existing session stays alive and "
-                                       "can set up a new authenticator app without the password")
 def test_two_factor_reset_ends_existing_sessions(fx):
     client = real_login(fx, "user.a@northwind.example")
     account_services.reset_two_factor(fx.users["admin"], fx.groups["northwind"], fx.users["user_a"])
@@ -212,8 +210,48 @@ def test_two_factor_reset_ends_existing_sessions(fx):
     assert response.status_code == 302 and reverse("accounts:login") in response.url
 
 
-@pytest.mark.xfail(strict=True, reason="S3: there is no 'log out everywhere' and no list of sessions per user, so a "
-                                       "group admin cannot end the sessions of a user without changing the password")
 def test_a_user_can_end_all_own_sessions():
     names = [name for name, _ in _all_patterns()]
     assert any("logout_all" in n or "sessions" in n for n in names)
+
+
+# Fixes of 14 December 2026 (S2, S3, F5) -----------------------------------------------------------------------------
+
+def test_password_reset_by_group_admin_deletes_the_sessions_of_the_user(fx):
+    client = real_login(fx, "user.a@northwind.example")
+    account_services.reset_password(fx.users["admin"], fx.groups["northwind"], fx.users["user_a"])
+    assert not is_logged_in(client)
+
+
+def test_log_out_everywhere_ends_all_sessions_of_the_user_only(fx):
+    first = real_login(fx, "user.a@northwind.example")
+    from tests.conftest import logged_in_client
+
+    second = logged_in_client(fx.users["user_a"])
+    other = logged_in_client(fx.users["admin"])
+    assert first.post(reverse("accounts:logout_all")).status_code == 302
+    assert not is_logged_in(first) and not is_logged_in(second)
+    assert is_logged_in(other)
+
+
+def test_group_admin_ends_sessions_of_a_user_but_not_of_another_group(fx, second_group):
+    user_client = real_login(fx, "user.a@northwind.example")
+    from tests.conftest import logged_in_client
+
+    admin = logged_in_client(fx.users["admin"])
+    url = reverse("tenancy:user_end_sessions", args=[fx.groups["northwind"].id, fx.users["user_a"].id])
+    assert admin.post(url).status_code == 302
+    assert not is_logged_in(user_client)
+    group2, admin2 = second_group
+    other = logged_in_client(admin2)
+    assert other.post(reverse("tenancy:user_end_sessions", args=[group2.id, fx.users["user_a"].id])).status_code == 404
+
+
+def test_blocked_customer_cannot_log_in_and_open_sessions_end(fx):
+    from tenancy.models import Tenant
+
+    client = real_login(fx, "admin@northwind.example")
+    Tenant.objects.filter(pk=fx.users["admin"].tenant_id).update(is_active=False)
+    assert not is_logged_in(client)
+    response = Client().post(reverse("accounts:login"), {"email": "admin@northwind.example", "password": fx.password})
+    assert response.status_code == 200  # form shown again with an error, no login

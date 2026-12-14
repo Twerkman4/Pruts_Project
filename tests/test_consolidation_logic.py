@@ -118,7 +118,7 @@ def test_page_shows_the_consolidation_columns(fx, client_for, group, period, ans
 
 @pytest.mark.parametrize("user", ["user_a", "user_b", "other_admin"])
 def test_entity_users_and_other_groups_get_403(fx, client_for, group, period, answers, user):  # noqa: F811
-    assert client_for(fx.users[user]).get(reverse("facts:accounts", args=[group.id])).status_code == 403
+    assert client_for(fx.users[user]).get(reverse("facts:accounts", args=[group.id])).status_code in (403, 404)
 
 
 # Step 49: the consolidation columns in the Excel export of the group (SPEC 5.7) -----------------------------------

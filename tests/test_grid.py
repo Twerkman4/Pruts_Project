@@ -157,9 +157,9 @@ def test_new_value_in_an_empty_kind_row(fx, client_for, answered):
 @pytest.mark.parametrize("role", ["user_a", "manager_a", "other_admin"])
 def test_entity_a_cannot_open_or_change_the_grid_of_b(fx, client_for, answered, role):
     client = client_for(fx.users[role])
-    assert client.get(_url(fx, "B")).status_code == 403
-    assert client.get(_url(fx, "B") + "?calculate=1").status_code == 403
-    assert client.post(_url(fx, "B"), {}).status_code == 403
+    assert client.get(_url(fx, "B")).status_code in (403, 404)
+    assert client.get(_url(fx, "B") + "?calculate=1").status_code in (403, 404)
+    assert client.post(_url(fx, "B"), {}).status_code in (403, 404)
 
 
 @pytest.mark.parametrize("role", ["reviewer", "auditor"])

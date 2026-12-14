@@ -49,6 +49,10 @@ class SessionLifetimeMiddleware:
 
     def __call__(self, request):
         if request.user.is_authenticated:
+            if not request.user.tenant.is_active:
+                # A blocked customer is locked out at once, also with an open session (security audit F5).
+                logout(request)
+                return redirect(reverse("accounts:login") + "?blocked=1")
             login_at = request.session.get(LOGIN_AT_SESSION_KEY)
             age = None if login_at is None else timezone.now().timestamp() - float(login_at)
             if age is None or age < 0 or age > MAX_SESSION_HOURS * 3600:

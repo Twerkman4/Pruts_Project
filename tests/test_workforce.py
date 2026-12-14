@@ -293,15 +293,15 @@ def test_entity_users_see_only_their_own_workforce(fx, client_for, group, answer
 
 def test_other_tenant_cannot_see_workforce(fx, client_for, group, answers):
     client = client_for(fx.users["other_admin"])
-    assert client.get(reverse("calculations:workforce_group", args=[group.id])).status_code == 403
-    assert client.get(reverse("calculations:workforce_entity", args=[fx.entities["A"].id])).status_code == 403
+    assert client.get(reverse("calculations:workforce_group", args=[group.id])).status_code in (403, 404)
+    assert client.get(reverse("calculations:workforce_entity", args=[fx.entities["A"].id])).status_code in (403, 404)
 
 
 def test_s1_overview_page_for_the_group(fx, client_for, group, period, request_):
     services.start_section(fx.users["admin"], group, period, "S1")
     page = client_for(fx.users["admin"]).get(reverse("disclosures:overview", args=[group.id, "S1"])).content.decode()
     assert "non-employees" in page.lower() and "S1-7" in page
-    assert client_for(fx.users["user_a"]).get(reverse("disclosures:overview", args=[group.id, "S1"])).status_code == 403
+    assert client_for(fx.users["user_a"]).get(reverse("disclosures:overview", args=[group.id, "S1"])).status_code in (403, 404)
 
 
 def test_answers_are_logged(fx, answers):

@@ -219,8 +219,8 @@ def test_entity_users_see_only_their_own_waste(fx, client_for, group, answers):
 
 def test_other_tenant_cannot_see_waste(fx, client_for, group, answers):
     client = client_for(fx.users["other_admin"])
-    assert client.get(reverse("calculations:waste_group", args=[group.id])).status_code == 403
-    assert client.get(reverse("calculations:waste_entity", args=[fx.entities["A"].id])).status_code == 403
+    assert client.get(reverse("calculations:waste_group", args=[group.id])).status_code in (403, 404)
+    assert client.get(reverse("calculations:waste_entity", args=[fx.entities["A"].id])).status_code in (403, 404)
 
 
 def test_answers_are_logged(fx, answers):

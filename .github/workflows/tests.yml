@@ -23,6 +23,7 @@ jobs:
           --health-retries 10
     env:
       CSRD_DB_PASSWORD: csrd-ci
+      CSRD_DEBUG: "true"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

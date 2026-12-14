@@ -147,7 +147,7 @@ def customer_a_ids(fx):
 # Endpoints that carry no id of a customer: the attacker's own login, menu and preferences.
 OWN_ACCOUNT_URLS = {"core:home", "core:select_period", "accounts:login", "accounts:logout", "accounts:toggle_entities",
                     "accounts:number_format", "accounts:password_change", "accounts:settings", "accounts:recovery_codes", "accounts:tour",
-                    "accounts:tour_done",
+                    "accounts:tour_done", "accounts:logout_all",
                     "accounts:two_factor_setup",
                     "accounts:two_factor_verify"}
 
@@ -303,8 +303,6 @@ def test_audit_log_of_customer_a_never_shows_names_of_customer_b(fx, client_for,
         ("tenancy.ReportingGroup", str(fx.groups["northwind"].id)), ("tenancy.Entity", str(fx.entities["A"].id))]
 
 
-@pytest.mark.xfail(strict=True, reason="F3: 403 for an existing id of another customer, 404 for a free id: the ids and "
-                                       "the number of other customers' objects can be counted")
 def test_other_customer_ids_cannot_be_told_apart_from_free_ids(fx, client_for, customer_b):
     attacker = client_for(fx.users["other_admin"])
     existing = attacker.get(reverse("submissions:entity_detail", args=[fx.entities["A"].id])).status_code
@@ -312,7 +310,6 @@ def test_other_customer_ids_cannot_be_told_apart_from_free_ids(fx, client_for, c
     assert existing == free
 
 
-@pytest.mark.xfail(strict=True, reason="F4: the audit page checks and counts the hash chain of all customers")
 def test_audit_page_counts_only_own_entries(fx, client_for, customer_b):
     own = fx.groups["othergroup"]
     own_count = AuditLogEntry.objects.filter(tenant=fx.tenants["other"]).count()
@@ -325,7 +322,6 @@ def test_audit_page_counts_only_own_entries(fx, client_for, customer_b):
     assert shown <= AuditLogEntry.objects.filter(tenant=fx.tenants["other"]).count()
 
 
-@pytest.mark.xfail(strict=True, reason="F5: a deactivated tenant can still log in and work")
 def test_deactivated_customer_is_locked_out(fx, client_for):
     client = client_for(fx.users["other_admin"])
     Tenant.objects.filter(pk=fx.tenants["other"].pk).update(is_active=False)
@@ -435,8 +431,6 @@ def test_group_admin_still_resets_own_users_and_new_users(fx, second_group):
         account_services.assign_role(fx.users["admin"], new_user, "group_reviewer", fx.groups["northwind"])
 
 
-@pytest.mark.xfail(strict=True, reason="F8: the audit log is filtered by tenant, not by group: every group admin and "
-                                       "auditor sees the log of every group of the customer")
 def test_audit_log_shows_only_the_own_group(fx, client_for, customer_b, second_group):
     group2, admin2 = second_group
     page = client_for(admin2).get(reverse("audit:audit_log", args=[group2.id])).content.decode()
@@ -469,3 +463,38 @@ def test_evidence_files_are_stored_per_tenant_and_have_no_public_link(fx, custom
     assert attachment.storage_key.startswith(f"tenant-{fx.tenants['main'].id}/")
     assert not [n for n, _ in _all_patterns() if "download" in n or "attachment" in n and "delete" not in n]
     assert ContentType.objects.get_for_id(attachment.linked_type_id).model == "answer"
+
+
+def test_debug_is_off_by_default_in_settings():
+    import subprocess, sys, os
+
+    env = {k: v for k, v in os.environ.items() if k != "CSRD_DEBUG"}
+    env.update(CSRD_SECRET_KEY="x", CSRD_DB_PASSWORD="x")
+    code = "import django.conf; from config import settings; print(settings.DEBUG)"
+    out = subprocess.run([sys.executable, "-c", code], cwd="src", env={**env, "PYTHONPATH": "src"}, capture_output=True, text=True)
+    assert out.stdout.strip() == "False", out.stderr
+
+
+def test_debug_is_refused_on_a_public_host():
+    import subprocess, sys, os
+
+    env = {**os.environ, "CSRD_DEBUG": "true", "CSRD_ALLOWED_HOSTS": "tool.example.com", "PYTHONPATH": "src"}
+    out = subprocess.run([sys.executable, "-c", "from config import settings"], env=env, capture_output=True, text=True)
+    assert out.returncode != 0 and "only allowed with local hosts" in out.stderr
+
+
+def test_each_tenant_has_its_own_hash_chain(fx, customer_b):
+    from audit.services import verify_chain
+
+    assert verify_chain().ok
+    for tenant in fx.tenants.values():
+        assert verify_chain(tenant).ok
+    first_other = AuditLogEntry.objects.filter(tenant=fx.tenants["other"]).order_by("id").first()
+    assert first_other is None or first_other.previous_hash == "0" * 64
+
+
+def test_audit_entries_store_the_group(fx):
+    from audit import services
+
+    entry = services.record("update", actor=fx.users["admin"], obj=fx.entities["A"])
+    assert entry.group_id == fx.entities["A"].group_id

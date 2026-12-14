@@ -106,7 +106,7 @@ def test_others_cannot_change_group_settings(fx, client_for, role):
     group = fx.groups["northwind"]
     r = client_for(fx.users[role]).post(_url("group_settings", group), {
         "name": "Changed", "country": "DE", "reporting_currency": "USD", "consolidation_approach": "equity_share"})
-    assert r.status_code == 403
+    assert r.status_code in (403, 404)
     assert ReportingGroup.objects.get(pk=group.pk).name == group.name
 
 

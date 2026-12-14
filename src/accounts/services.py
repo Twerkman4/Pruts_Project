@@ -91,6 +91,7 @@ def reset_password(actor, group, user):
     user.set_password(temporary_password)
     user.must_change_password = True
     user.save(update_fields=["password", "must_change_password"])
+    end_sessions(user)
     record(AuditAction.PASSWORD_RESET, actor=actor, obj=user)
     return temporary_password
 
@@ -101,6 +102,7 @@ def reset_two_factor(actor, group, user):
     _require_user_in_group(user, group)
     TOTPDevice.objects.filter(user=user).delete()
     StaticDevice.objects.filter(user=user).delete()
+    end_sessions(user)
     record(AuditAction.TWO_FACTOR_RESET, actor=actor, obj=user)
 
 
@@ -182,6 +184,23 @@ def can_reset_login_of(user, group) -> bool:
     if user.tenant_id != group.tenant_id:
         return False
     return not RoleAssignment.objects.filter(user=user).exclude(group=group).exists()
+
+
+def end_sessions(user, *, keep_key=None) -> int:
+    """Delete every server session of the user (security audit S2, S3). Needed after a reset of the password or the
+    two-step login. The session store has no user column, so the sessions are read and matched on the user id."""
+    from django.contrib.auth import SESSION_KEY
+    from django.contrib.sessions.models import Session
+    from django.utils import timezone
+
+    ended = 0
+    for session in Session.objects.filter(expire_date__gt=timezone.now()).iterator():
+        if session.session_key == keep_key:
+            continue
+        if session.get_decoded().get(SESSION_KEY) == str(user.pk):
+            session.delete()
+            ended += 1
+    return ended
 
 
 def _require_user_in_group(user, group):

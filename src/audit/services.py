@@ -58,15 +58,35 @@ def lock_chain():
         cursor.execute("SELECT pg_advisory_xact_lock(%s)", [_ADVISORY_LOCK_KEY])
 
 
-def record(action, *, actor=None, tenant=None, obj=None, old=None, new=None, reason="", actor_label=None):
+def group_id_of(obj):
+    """The reporting group an audited object belongs to, or None (security audit F8). A group is its own group; an
+    entity, period or other object reaches it through `group`, `entity` or `period`. Users have no single group."""
+    if obj is None:
+        return None
+    from tenancy.models import ReportingGroup
+
+    if isinstance(obj, ReportingGroup):
+        return obj.pk
+    if getattr(obj, "group_id", None):
+        return obj.group_id
+    for name in ("entity", "period"):
+        related = getattr(obj, name, None) if hasattr(obj, f"{name}_id") else None
+        if related is not None and getattr(related, "group_id", None):
+            return related.group_id
+    return None
+
+
+def record(action, *, actor=None, tenant=None, obj=None, old=None, new=None, reason="", actor_label=None, group=None):
     with transaction.atomic():
         lock_chain()
-        last = AuditLogEntry.objects.order_by("-id").only("entry_hash").first()
         if tenant is None and actor is not None and getattr(actor, "is_authenticated", False):
             tenant = actor.tenant
+        # One chain per tenant (security audit F4): the previous entry of the same tenant.
+        last = AuditLogEntry.objects.filter(tenant=tenant).order_by("-id").only("entry_hash").first()
         entry = AuditLogEntry(
             timestamp=timezone.now(),
             tenant=tenant,
+            group_id=group.pk if group is not None else group_id_of(obj),
             actor=actor if actor is not None and getattr(actor, "is_authenticated", False) else None,
             actor_label=actor_label or (actor.email if actor is not None and getattr(actor, "is_authenticated", False) else "system"),
             action=action,
@@ -90,16 +110,39 @@ class ChainCheck:
     first_broken_id: int | None = None
 
 
-def verify_chain() -> ChainCheck:
-    """Recompute every hash. Detects changed entries and removed entries."""
-    previous = GENESIS_HASH
+_ALL = object()
+
+
+def verify_chain(tenant=_ALL) -> ChainCheck:
+    """Recompute every hash. Detects changed entries and removed entries. There is one chain per tenant (entries
+    without a tenant form their own chain). Without argument, all chains are checked (operator use); the audit page
+    passes the own tenant."""
+    entries = AuditLogEntry.objects.order_by("id")
+    if tenant is not _ALL:
+        entries = entries.filter(tenant=tenant)
+    previous = {}
     count = 0
-    for entry in AuditLogEntry.objects.order_by("id").iterator():
+    for entry in entries.iterator():
         count += 1
-        if entry.previous_hash != previous or compute_hash(entry) != entry.entry_hash:
+        if entry.previous_hash != previous.get(entry.tenant_id, GENESIS_HASH) or compute_hash(entry) != entry.entry_hash:
             return ChainCheck(ok=False, checked=count, first_broken_id=entry.id)
-        previous = entry.entry_hash
+        previous[entry.tenant_id] = entry.entry_hash
     return ChainCheck(ok=True, checked=count)
+
+
+def entries_for_group(group):
+    """The audit entries a group admin or auditor of this group may read (security audit F8): entries about this
+    group's data, plus account events (login, password, roles) of users who have a role in this group."""
+    from django.db.models import Q
+
+    from accounts.models import RoleAssignment, User
+
+    members = RoleAssignment.objects.filter(group=group).values("user_id")
+    return AuditLogEntry.objects.filter(tenant=group.tenant).filter(
+        Q(group=group)
+        | Q(group__isnull=True, actor_id__in=members)
+        | Q(group__isnull=True, object_type=User._meta.label, object_id__in=[str(u["user_id"]) for u in members])
+    )
 
 
 def snapshot(obj, fields):

@@ -85,4 +85,4 @@ def test_page_rights_and_nodes(fx, client_for, group, period, answers):  # noqa:
     for user in ("reviewer", "auditor"):
         assert client_for(fx.users[user]).get(url).status_code == 200
     for user in ("user_a", "other_admin"):
-        assert client_for(fx.users[user]).get(url).status_code == 403
+        assert client_for(fx.users[user]).get(url).status_code in (403, 404)

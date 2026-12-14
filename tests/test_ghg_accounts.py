@@ -79,7 +79,7 @@ def test_page_per_node_and_rights(fx, client_for, group, run):  # noqa: F811
     for user in ("reviewer", "auditor"):
         assert client_for(fx.users[user]).get(url).status_code == 200
     for user in ("user_a", "other_admin"):
-        assert client_for(fx.users[user]).get(url).status_code == 403
+        assert client_for(fx.users[user]).get(url).status_code in (403, 404)
 
 
 def test_excel_sheet_has_a_column_per_node(fx, client_for, group, run):  # noqa: F811

@@ -219,10 +219,10 @@ def test_entity_users_and_other_tenants_get_nothing(fx, client_for, group, perio
     client = client_for(fx.users[role])
     urls = _urls(group, period, section, objs)
     for url in urls["get"]:
-        assert client.get(url).status_code == 403, url
+        assert client.get(url).status_code in (403, 404), url
     before = (Policy.objects.count(), TargetValue.objects.count(), AuditLogEntry.objects.exclude(action=AuditAction.ACCESS_DENIED).count())
     for url in urls["post"]:
-        assert client.post(url, {"reason": "x", "switch": "has_transition_plan", "value": "yes"}).status_code == 403, url
+        assert client.post(url, {"reason": "x", "switch": "has_transition_plan", "value": "yes"}).status_code in (403, 404), url
     after = (Policy.objects.count(), TargetValue.objects.count(), AuditLogEntry.objects.exclude(action=AuditAction.ACCESS_DENIED).count())
     assert before == after
 

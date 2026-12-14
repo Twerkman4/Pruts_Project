@@ -30,6 +30,7 @@ class AuditLogEntry(models.Model):
 
     timestamp = models.DateTimeField()
     tenant = models.ForeignKey("tenancy.Tenant", null=True, on_delete=models.PROTECT, related_name="+")
+    group = models.ForeignKey("tenancy.ReportingGroup", null=True, on_delete=models.PROTECT, related_name="+")
     actor = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.PROTECT, related_name="+")
     actor_label = models.CharField(max_length=254, help_text="Email at the time of the action")
     action = models.CharField(max_length=32, choices=AuditAction.choices)
@@ -44,4 +45,4 @@ class AuditLogEntry(models.Model):
 
     class Meta:
         ordering = ["id"]
-        indexes = [models.Index(fields=["tenant", "timestamp"])]
+        indexes = [models.Index(fields=["tenant", "timestamp"]), models.Index(fields=["group", "timestamp"])]

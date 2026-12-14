@@ -135,7 +135,7 @@ def test_group_page_and_access(fx, client_for, group, period, material, topic):
     assert admin.get(url).status_code == 200
     assert admin.get(reverse("disclosures:overview", args=[group.id, topic])).status_code == 200
     assert client_for(fx.users["user_a"]).get(url).status_code == 403
-    assert client_for(fx.users["other_admin"]).get(url).status_code == 403
+    assert client_for(fx.users["other_admin"]).get(url).status_code in (403, 404)
     ask = structure.narrative_for(topic)[code].asks[0]
     field = f"{ask.datapoint_id}__{ask.parts[0] if ask.parts else ''}__value"
     assert admin.post(url, {field: "yes" if ask.kind == structure.YES_NO else "Our policy covers all workers."}).status_code == 302

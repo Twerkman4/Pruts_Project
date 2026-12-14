@@ -116,7 +116,7 @@ def test_structure_screens_are_for_the_group_admin_only(fx, group, units, client
     url = reverse(name, args=[group.id] + [units["germany"].id for _ in args])
     assert client_for(fx.users["admin"]).get(url).status_code == 200
     for user in ["reviewer", "auditor", "manager_a", "user_b", "other_admin"]:
-        assert client_for(fx.users[user]).get(url).status_code == 403
+        assert client_for(fx.users[user]).get(url).status_code in (403, 404)
 
 
 def test_admin_adds_a_unit_and_moves_an_entity_on_screen(fx, group, client_for):
@@ -264,5 +264,5 @@ def test_new_form_labels_exist():
 def test_other_tenant_cannot_set_scope_on_screen(fx, period, client_for):  # noqa: F811
     item = items(draft_dma(fx, period))[0]
     url = reverse("materiality:item_scope", args=[fx.groups["northwind"].id, item.id])
-    assert client_for(fx.users["other_admin"]).post(url, {"applies_to": "all"}).status_code == 403
+    assert client_for(fx.users["other_admin"]).post(url, {"applies_to": "all"}).status_code in (403, 404)
     assert client_for(fx.users["manager_a"]).post(url, {"applies_to": "all"}).status_code == 403

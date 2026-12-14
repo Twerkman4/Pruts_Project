@@ -51,4 +51,4 @@ def test_filter_by_sub_consolidation(fx, client_for, answered):
 
 @pytest.mark.parametrize("role", ["user_a", "manager_a", "other_admin"])
 def test_entity_users_do_not_see_the_matrix(fx, client_for, answered, role):
-    assert client_for(fx.users[role]).get(_url(fx)).status_code == 403
+    assert client_for(fx.users[role]).get(_url(fx)).status_code in (403, 404)

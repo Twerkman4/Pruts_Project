@@ -57,7 +57,7 @@ def test_audit_log_export_is_refused_without_the_right(fx, client_for, user_key)
 
 def test_audit_log_export_of_another_group_is_refused(fx, client_for):
     response = client_for(fx.users["admin"]).get(reverse("audit:audit_export", args=[fx.groups["othergroup"].id]))
-    assert response.status_code == 403
+    assert response.status_code in (403, 404)
 
 
 def test_no_inline_styles_in_templates():

@@ -250,11 +250,11 @@ def test_entity_a_cannot_see_or_answer_comments_of_b(fx, client_for, submitted, 
     b = fx.entities["B"]
     comment = services.add_comment(fx.users["reviewer"], b, "Secret remark about B.")
     client = client_for(fx.users[role])
-    assert client.get(reverse("review:entity", args=[b.id])).status_code == 403
-    assert client.post(reverse("review:reply_add", args=[comment.id]), {"text": "x"}).status_code == 403
-    assert client.post(reverse("review:comment_status", args=[comment.id, "closed"])).status_code == 403
-    assert client.post(reverse("review:comment_add", args=[b.id]), {"target": "entity", "text": "x"}).status_code == 403
-    assert client.post(reverse("review:mark", args=[b.id])).status_code == 403
+    assert client.get(reverse("review:entity", args=[b.id])).status_code in (403, 404)
+    assert client.post(reverse("review:reply_add", args=[comment.id]), {"text": "x"}).status_code in (403, 404)
+    assert client.post(reverse("review:comment_status", args=[comment.id, "closed"])).status_code in (403, 404)
+    assert client.post(reverse("review:comment_add", args=[b.id]), {"target": "entity", "text": "x"}).status_code in (403, 404)
+    assert client.post(reverse("review:mark", args=[b.id])).status_code in (403, 404)
     if role != "other_admin":
         page = client.get(reverse("review:entity", args=[fx.entities["A"].id])).content.decode()
         assert "Secret remark about B." not in page
@@ -265,10 +265,10 @@ def test_entity_a_cannot_see_or_answer_comments_of_b(fx, client_for, submitted, 
 def test_group_approval_screens_refuse_non_admins(fx, client_for, reviewed, role):
     client = client_for(fx.users[role])
     nw = fx.groups["northwind"]
-    assert client.post(reverse("review:approve", args=[nw.id])).status_code == 403
-    assert client.post(reverse("review:withdraw", args=[nw.id]), {"reason": "x"}).status_code == 403
-    expected = 200 if role in ("reviewer", "auditor") else 403
-    assert client.get(reverse("review:group", args=[nw.id])).status_code == expected
+    assert client.post(reverse("review:approve", args=[nw.id])).status_code in (403, 404)
+    assert client.post(reverse("review:withdraw", args=[nw.id]), {"reason": "x"}).status_code in (403, 404)
+    expected = (200,) if role in ("reviewer", "auditor") else (403, 404)  # 404: another customer (security audit F3)
+    assert client.get(reverse("review:group", args=[nw.id])).status_code in expected
 
 
 def test_review_flow_on_screen(fx, client_for, submitted):

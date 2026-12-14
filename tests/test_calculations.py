@@ -252,14 +252,14 @@ def test_no_run_without_data_request(fx, period):
 def test_entity_roles_refused_on_group_screens(fx, client_for, run, role):
     client = client_for(fx.users[role])
     group_id = fx.groups["northwind"].id
-    assert client.get(reverse("calculations:overview", args=[group_id])).status_code == 403
-    assert client.post(reverse("calculations:start", args=[group_id])).status_code == 403
+    assert client.get(reverse("calculations:overview", args=[group_id])).status_code in (403, 404)
+    assert client.post(reverse("calculations:start", args=[group_id])).status_code in (403, 404)
 
 
 @pytest.mark.parametrize("role", ["user_a", "manager_a", "other_admin"])
 def test_entity_a_cannot_see_results_of_b(fx, client_for, run, role):
     response = client_for(fx.users[role]).get(reverse("calculations:entity", args=[fx.entities["B"].id]))
-    assert response.status_code == 403
+    assert response.status_code in (403, 404)
 
 
 def test_entity_sees_own_results_with_origin(fx, client_for, run):

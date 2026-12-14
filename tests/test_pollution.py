@@ -232,7 +232,7 @@ def test_entity_users_see_only_their_own_pollution(fx, client_for, group, period
 
 def test_other_tenant_cannot_see_pollution(fx, client_for, group, period, answers):
     client = client_for(fx.users["other_admin"])
-    assert client.get(reverse("calculations:pollution_group", args=[group.id])).status_code == 403
+    assert client.get(reverse("calculations:pollution_group", args=[group.id])).status_code in (403, 404)
     assert client.get(reverse("disclosures:pollutants", args=[group.id, "E2", period.id])).status_code in (403, 404)
 
 

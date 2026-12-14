@@ -7,6 +7,7 @@ app_name = "accounts"
 urlpatterns = [
     path("login/", views.login_view, name="login"),
     path("logout/", views.logout_view, name="logout"),
+    path("logout-all/", views.logout_all_view, name="logout_all"),
     path("menu/entities/", views.toggle_entities_view, name="toggle_entities"),
     path("number-format/", views.number_format_view, name="number_format"),
     path("password/change/", views.password_change_view, name="password_change"),

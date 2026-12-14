@@ -117,7 +117,7 @@ def test_export_urls_follow_the_rights(fx, client_for, run):  # noqa: F811
     assert user_a.get(reverse("facts:entity_export", args=[a])).status_code == 200
     assert user_a.get(reverse("facts:entity_export", args=[b])).status_code == 403
     assert user_a.get(reverse("facts:group_export", args=[g])).status_code == 403
-    assert client_for(fx.users["other_admin"]).get(reverse("facts:group_export", args=[g])).status_code == 403
+    assert client_for(fx.users["other_admin"]).get(reverse("facts:group_export", args=[g])).status_code in (403, 404)
     for role in ["admin", "reviewer", "auditor"]:
         assert client_for(fx.users[role]).get(reverse("facts:group_export", args=[g])).status_code == 200
 

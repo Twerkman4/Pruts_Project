@@ -309,7 +309,7 @@ def endpoints(fx, dma):
 def test_entity_roles_and_other_tenant_refused(fx, dma, client_for, role, index):
     method, url, data = endpoints(fx, dma)[index]
     response = getattr(client_for(fx.users[role]), method)(url, data)
-    assert response.status_code == 403
+    assert response.status_code in (403, 404)
     assert item(dma, "E1.1").impact_score is None
 
 
