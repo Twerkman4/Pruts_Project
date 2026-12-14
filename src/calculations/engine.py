@@ -78,6 +78,7 @@ class FactorIn:
     source: str
     basis: str
     mj_per_unit: Decimal | None = None
+    biogenic: Decimal | None = None  # kg biogenic CO2 per unit, from the same source row (step 58); None: not given
 
 
 @dataclass(frozen=True)
@@ -129,9 +130,29 @@ class EnergyLine:
 
 
 @dataclass
+class BiogenicLine:
+    """Direct biogenic CO2 of burning a fuel (E1 par. 31, ESRS26_E1-8_06). Reported apart from scope 1 and never added
+    to any scope (step 58)."""
+    answer_id: int
+    entity_id: int
+    site_id: int | None
+    fuel: str
+    quantity: Decimal
+    unit: str
+    factor_id: int | None = None
+    factor_value: Decimal | None = None
+    factor_unit: str = ""
+    factor_source: str = ""
+    kg_co2: Decimal | None = None
+    status: str = "ok"
+    data_quality: str = ""
+
+
+@dataclass
 class Result:
     emissions: list = field(default_factory=list)
     energy: list = field(default_factory=list)
+    biogenic: list = field(default_factory=list)
 
 
 DATA_QUALITY = {"measured": "calculated_from_quantity", "estimated": "estimated_quantity"}
@@ -189,6 +210,24 @@ def _fuel_energy(answer, carrier, factor):
     return EnergyLine(answer.id, answer.entity_id, answer.site_id, carrier, answer.value, answer.unit, mwh, Decimal("0"), status)
 
 
+def _biogenic(answer, fuel, factor):
+    """quantity x biogenic factor of the same source row. No factor, or a row without a biogenic value: factor missing."""
+    line = BiogenicLine(answer.id, answer.entity_id, answer.site_id, fuel, answer.value, answer.unit,
+                        data_quality=DATA_QUALITY[answer.label])
+    if factor is None or factor.biogenic is None:
+        line.status = "factor_missing"
+        return line
+    if factor.unit != answer.unit:
+        line.status = "unit_mismatch"
+        return line
+    line.factor_id = factor.id
+    line.factor_value = factor.biogenic
+    line.factor_unit = f"kg CO2/{factor.unit}"
+    line.factor_source = factor.source
+    line.kg_co2 = q(answer.value * factor.biogenic)
+    return line
+
+
 def calculate(answers, factors) -> Result:
     factors = Factors(factors)
     result = Result()
@@ -202,14 +241,17 @@ def calculate(answers, factors) -> Result:
             f = factors.find(STATIONARY_FUELS["natural_gas"], a.country)
             result.emissions.append(_line(a, 1, "stationary_combustion", "direct", a.value, a.unit, f))
             result.energy.append(_fuel_energy(a, "natural_gas", f))
+            result.biogenic.append(_biogenic(a, "natural_gas", f))
         elif a.key == "E1_4":
             f = factors.find(STATIONARY_FUELS.get(a.kind), a.country)
             result.emissions.append(_line(a, 1, "stationary_combustion", "direct", a.value, a.unit, f))
             result.energy.append(_fuel_energy(a, a.kind, f))
+            result.biogenic.append(_biogenic(a, a.kind, f))
         elif a.key == "E1_7" and a.kind in MOBILE_FUELS:
             f = factors.find(MOBILE_FUELS[a.kind], a.country)
             result.emissions.append(_line(a, 1, "mobile_combustion", "direct", a.value, a.unit, f))
             result.energy.append(_fuel_energy(a, a.kind, f))
+            result.biogenic.append(_biogenic(a, a.kind, f))
         elif a.key == "E1_7" and a.kind == "ev_electricity":
             loc = factors.find("electricity.location", a.country)
             result.emissions.append(_line(a, 2, "purchased_electricity", "location_based", a.value, a.unit, loc))

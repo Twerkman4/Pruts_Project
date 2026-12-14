@@ -2462,5 +2462,8 @@
   "grid.none_help": "Use this when you did not have any of these. Every empty cell below gets an explicit 0. Cells that you filled in stay as they are.",
   "grid.none_done": "The empty cells are set to 0, but not saved yet. Check them and click Save.",
   "grid.preview_mwh": "Energy: {mwh} MWh",
-  "grid.preview_formula": "{quantity} {unit} × {factor} {factor_unit} = {tonnes} t CO2e"
+  "grid.preview_formula": "{quantity} {unit} × {factor} {factor_unit} = {tonnes} t CO2e",
+  "calc.biogenic.title": "Biogenic CO2 (outside the scopes)",
+  "calc.biogenic.open": "Open lines: {count}",
+  "calc.biogenic.help": "CO2 from burning the bio part of fuels, for example the biodiesel in diesel B7 and the bio-ethanol in petrol E10. ESRS E1 asks for it apart from scope 1 (paragraph 31). It is not part of any scope total. Factor: the column 'biogenic emissions' of the same factor list."
 }

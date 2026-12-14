@@ -58,6 +58,7 @@ CALCULATED = {  # Energy and emissions (E1-7, E1-8): calculated from the data re
     "ESRS26_E1-8_03": "calc",
     "ESRS26_E1-8_04": "calc",
     "ESRS26_E1-8_05": "calc",
+    "ESRS26_E1-8_06": "calc",  # biogenic CO2 from the fuel answers x biogenic factor (step 58)
     # Own workforce (step 27): counts from the entities (S1_1 to S1_7), totals and percentages by calculations/workforce.py
     **{f"ESRS26_S1-5_{n:02d}": "calc" for n in range(1, 7)},
     "ESRS26_S1-6_01": "calc",

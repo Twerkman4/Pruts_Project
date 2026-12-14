@@ -171,6 +171,18 @@ def _energy_facts(run, entities, group, period):
                    entered_at=run.started_at)
 
 
+def _biogenic_facts(run, entities, group, period):
+    """E1-8_06 per fuel line in tonnes (step 58). Its own datapoint, so it never adds to scope 1."""
+    for b in (run.biogenic.filter(entity__in=entities, status="ok")
+              .select_related("entity__unit", "site", "factor__library_version", "answer__entered_by").order_by("id")):
+        version = f" ({b.factor.library_version.name} {b.factor.library_version.version})" if b.factor_id else ""
+        yield Fact(entity=b.entity.name, parent=_parent(b.entity, group), period=period.name, datapoint=mapping.BIOGENIC_DATAPOINT,
+                   unit="tCO2e", origin=_origin(b.data_quality), line=f"BIO-{b.id}", amount=b.kg_co2 / KG_PER_TONNE,
+                   site=b.site.name if b.site_id else dim.NONE, ud={"ud1": b.fuel, "ud5": "consolidated_group"},
+                   method="direct", factor=f"{b.factor_value.normalize():f} {b.factor_unit}{version}",
+                   entered_by=b.answer.entered_by.full_name, entered_at=b.answer.entered_at)
+
+
 def _mix_facts(run, entities, group, period):
     """The E1-7 split per entity. The total (E1-7_01) comes from the energy lines, so it is not repeated here."""
     for entity in entities:
@@ -506,6 +518,7 @@ def facts(actor, group, period, entity=None) -> list[Fact]:
     run = _run(group, period)
     if run is not None:
         out += list(_emission_facts(run, entities, group, period)) + list(_energy_facts(run, entities, group, period))
+        out += list(_biogenic_facts(run, entities, group, period))
         out += list(_mix_facts(run, entities, group, period))
     if entity is None:
         out += list(_group_facts(period, group))

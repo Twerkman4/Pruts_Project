@@ -368,7 +368,10 @@ def _preview_cells(user, entity, sections):
             row.preview = by_answer.get(row.answer.id, []) if row.answer else []
             row.mwh = fmt(mwh[row.answer.id]) if row.answer and row.answer.id in mwh else ""
     s = preview["summary"]
+    from calculations.views import _biogenic_view
+
     return {
+        "biogenic": _biogenic_view(preview["biogenic_summary"]),
         **{k: fmt(s["tonnes"][k]) if s["lines"][k] else NOT_DELIVERED for k in ("scope1", "scope2_location", "scope2_market")},
         "missing": s["missing"],
         "libraries": preview["libraries"],

@@ -103,6 +103,7 @@ EMISSION_DATAPOINT = {
     (3, "spend_based"): ("ESRS26_E1-8_05", "scope3"),
 }
 ENERGY_DATAPOINT = "ESRS26_E1-7_01"
+BIOGENIC_DATAPOINT = "ESRS26_E1-8_06"  # E1 par. 31, apart from scope 1 (step 58)
 
 
 def question_datapoint(key, kind=""):

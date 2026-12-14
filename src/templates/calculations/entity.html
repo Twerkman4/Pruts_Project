@@ -11,6 +11,7 @@
 <div class="panel">
   <p>{% t "calc.run_info" number=run.id %} {{ run.started_at|date:"j M Y H:i" }}{% if run.id == approved_run_id %} <span class="badge ok">{% t "review.approved_badge" %}</span>{% endif %}</p>
   {% with s=summary %}{% include "calculations/summary.html" %}{% endwith %}
+  {% include "calculations/biogenic.html" %}
 </div>
 <h2 id="lines">{% t "calc.lines_title" %}</h2>
 <p class="helptext">{% t "calc.lines_help" %}</p>

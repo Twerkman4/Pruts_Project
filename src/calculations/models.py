@@ -98,3 +98,26 @@ class EnergyResult(models.Model):
 
     class Meta:
         ordering = ["entity__name", "carrier", "id"]
+
+
+class BiogenicResult(models.Model):
+    """Direct biogenic CO2 from burning fuels (E1 par. 31, ESRS26_E1-8_06), one row per fuel answer (step 58). Kept in
+    its own table so that it can never be added to a scope total. Rows cannot be changed or deleted, like the run."""
+
+    run = models.ForeignKey(CalculationRun, on_delete=models.PROTECT, related_name="biogenic")
+    entity = models.ForeignKey(Entity, on_delete=models.PROTECT, related_name="+")
+    site = models.ForeignKey("datarequests.Site", null=True, blank=True, on_delete=models.PROTECT, related_name="+")
+    answer = models.ForeignKey("datarequests.Answer", on_delete=models.PROTECT, related_name="+")
+    fuel = models.CharField(max_length=30)
+    quantity = models.DecimalField(max_digits=30, decimal_places=12)
+    unit = models.CharField(max_length=20)
+    factor = models.ForeignKey("factors.EmissionFactor", null=True, blank=True, on_delete=models.PROTECT, related_name="+")
+    factor_value = models.DecimalField(max_digits=30, decimal_places=12, null=True, blank=True)
+    factor_unit = models.CharField(max_length=30, blank=True)
+    factor_source = models.CharField(max_length=200, blank=True)
+    kg_co2 = models.DecimalField(max_digits=30, decimal_places=12, null=True, blank=True)
+    status = models.CharField(max_length=20, choices=Status.choices)
+    data_quality = models.CharField(max_length=30)
+
+    class Meta:
+        ordering = ["entity__name", "fuel", "id"]

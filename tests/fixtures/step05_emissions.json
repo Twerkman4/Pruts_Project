@@ -66,5 +66,14 @@
     {"entity": "A", "carrier": "diesel", "mwh": "142.602777777778", "calc": "14300 l x 35.9 MJ / 3600"},
     {"entity": "A", "carrier": "petrol", "mwh": "8.697222222222", "calc": "1000 l x 31.31 MJ / 3600"},
     {"entity": "A", "carrier": "electricity", "q": "E1_7", "mwh": "8.2", "calc": "8200 / 1000"}
-  ]
+  ],
+  "expected_biogenic_kg": [
+    {"entity": "A", "q": "E1_3", "fuel": "natural_gas", "kg": "0", "calc": "18240 m3 x 0 (column 'Biogene emissies')"},
+    {"entity": "A", "q": "E1_4", "fuel": "lpg", "kg": "0", "calc": "1200 l x 0"},
+    {"entity": "A", "q": "E1_4", "fuel": "heating_oil", "status": "factor_missing"},
+    {"entity": "A", "q": "E1_7", "fuel": "diesel", "kg": "2516.8", "calc": "14300 l x 0.176"},
+    {"entity": "A", "q": "E1_7", "fuel": "petrol", "kg": "149", "calc": "1000 l x 0.149"},
+    {"entity": "B", "q": "E1_3", "fuel": "natural_gas", "status": "factor_missing"}
+  ],
+  "expected_biogenic_tonnes": {"A": "2.6658", "B": null, "_calc": "A: (2516.8 + 149) / 1000; B: no line with a factor, so not delivered"}
 }

@@ -86,6 +86,7 @@
     <tr><td>{{ preview.scope1 }}</td><td>{{ preview.scope2_location }}</td><td>{{ preview.scope2_market }}</td>
       <td>{% if preview.missing %}<span class="badge warn">{{ preview.missing }}</span>{% else %}0{% endif %}</td></tr>
   </table>
+  {% with biogenic=preview.biogenic %}{% include "calculations/biogenic.html" %}{% endwith %}
   <p class="helptext">{% t "calc.units_help" %} {% t "grid.preview_factors" %} {{ preview.libraries|join:"; " }}</p>
 </section>
 {% endif %}

@@ -1,6 +1,6 @@
 # SPEC: CSRD-rapportagetool
 
-**Status:** concept v0.62 · **Eigenaar:** Thimo · **Laatst bijgewerkt:** 14 december 2026
+**Status:** concept v0.63 · **Eigenaar:** Thimo · **Laatst bijgewerkt:** 14 december 2026
 **Taal van dit document:** Nederlands (werkdocument). **Taal van de tool:** Engels (zie sectie 2 en 8).
 
 > Dit document is de enige bron van waarheid voor de tool. Wat hier niet staat, bouwen we niet.
@@ -384,6 +384,7 @@ Onderwerpen volgens de ESRS-structuur: ESRS 2 (algemeen), E1 klimaat, E2 vervuil
 - **Energie:** de tool rekent het energieverbruik uit in MWh per energiedrager, met vaste omrekeningen uit dezelfde bron (MJ per eenheid). Hernieuwbaar: stroom met garanties van oorsprong en eigen opwek.
 - **Rekenrun:** de groepsadmin start een run. Een run bewaart de gebruikte factorversies en alle regels; runs en regels zijn niet te wijzigen of te verwijderen. Uitkomsten worden opgeslagen met 12 decimalen (half naar boven afgerond) en pas bij het tonen afgerond.
 - **Vragencatalogus v2:** nieuwe vraag E9 (vanaf v3: E1_9; emissiefactor van de stroomleverancier, per locatie, met bewijs). Een lopende uitvraag gaat bij bijwerken over naar v2; antwoorden blijven staan.
+- **Biogene CO₂ (E1 par. 31, ESRS26_E1-8_06; voorstel akkoord opdrachtgever 14 december 2026, step 58):** per brandstofantwoord (aardgas E1_3, brandstof op de locatie E1_4, brandstof voertuigen E1_7) hoeveelheid × de kolom *Biogene emissies* van dezelfde regel in de CO2emissiefactoren.nl-lijst (diesel B7 en benzine E10 hebben een waarde; aardgas en LPG 0). Geen factor of geen biogene waarde: geen resultaat, melding "factor missing" (stookolie, overige brandstof). Het resultaat staat in een eigen tabel van de rekenrun (niet te wijzigen of te verwijderen), wordt apart van scope 1 getoond (groep, entiteit en Calculate) en telt nooit mee in een scope-totaal. Export als feit op E1-8_06 per brandstof (UD1). Een totaal zonder regel met factor toont een streepje.
 - **Andere landen (China, Turkije, VS en Europese netfactoren):** **[OPEN]** (TODO). Tot er een goedgekeurde bron is, toont de tool "factor missing".
 
 ### 6.5 Wat de tool uitdrukkelijk niet doet
@@ -604,3 +605,4 @@ Alle AI-voorstellen zijn herkenbaar als voorstel en worden gelogd.
 | 2026-12-14 | 0.60 | Sectie 8: harde sessiegrens van 8 uur na inloggen, login verplicht voor elke pagina, gebruikersbeheer alleen binnen de eigen groep (na de beveiligingsaudit van 13 december 2026). Akkoord 14 december 2026 | Claude + Thimo |
 | 2026-12-14 | 0.61 | Sectie 8: uitloggen overal en blokkeren van een klant, audit trail per klant (hashketen) en per groep, 404 voor objecten van een andere klant, debug standaard uit (tweede ronde beveiligingsaudit). Akkoord 14 december 2026 | Claude + Thimo |
 | 2026-12-14 | 0.62 | Sectie 5.3 (step 56): rijen per locatie met kopregel, knop *None of these*, formule en MWh per rij bij Calculate, schatten van ontbrekende maanden op basis van het jaarverbruik (één regel per energiedrager, label *estimated* met toelichting). Verdere wijzigingen van E1 en E5 uit het voorstel van 14 december 2026 volgen per stap: tasks/step-57 (elektriciteitsregel, GO-land, koeling, eigen opwek), step-58 (biogene CO₂, par. 27) en step-59 (afvalregels, radioactief afval); elke stap past de SPEC aan vóór de bouw. Akkoord 14 december 2026 | Claude + Thimo |
+| 2026-12-14 | 0.63 | Sectie 6.4 (step 58): biogene CO₂ (E1-8_06) uit de brandstofantwoorden × de biogene kolom van CO2emissiefactoren.nl, apart van scope 1, in een eigen tabel van de rekenrun en als feit E1-8_06. Akkoord 14 december 2026 | Claude + Thimo |
