@@ -39,6 +39,7 @@ class DisclosureSection(models.Model):
     has_transition_plan = models.BooleanField(null=True, blank=True)
     has_fossil_capex = models.BooleanField(null=True, blank=True)
     uses_scenario_analysis = models.BooleanField(null=True, blank=True)
+    high_climate_impact = models.BooleanField(null=True, blank=True)  # E1 par. 27: operations in high climate impact sectors (step 58)
     applies_circular_principles = models.BooleanField(null=True, blank=True)  # E5-1 start question (step 24c)
     # E2-5 start questions (step 30b): manufacturer, formulator or importer of substances (paragraph 18), user of
     # substances (paragraph 19), procures or places on the market articles with SVHC (paragraph 20).

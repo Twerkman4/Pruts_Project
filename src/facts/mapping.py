@@ -83,6 +83,7 @@ QUESTION_KIND_DATAPOINT = {
     **{("E2_5", f"{h}.{a}"): d for h in HAZARD_CLASSES for a, d in SVHC_USED_DATAPOINT.items()},
     ("E2_2", "microplastics_used"): "ESRS26_E2-4_04", ("E2_2", "microplastics_released"): "ESRS26_E2-4_05",
     ("E1_4", "heating_oil"): "ESRS26_E1-7_06", ("E1_4", "lpg"): "ESRS26_E1-7_06", ("E1_4", "diesel"): "ESRS26_E1-7_06",
+    ("E1_4", "coal"): "ESRS26_E1-7_05", ("E1_4", "other_fossil_fuel"): "ESRS26_E1-7_08",
     ("E1_7", "ev_electricity"): "ESRS26_E1-7_01",
     # Employees by gender and contract (S1_1, step 27): permanent -> S1-5_03, temporary -> S1-5_04.
     **{("S1_1", f"{g}.{c}"): d for g in ("male", "female", "other", "not_reported")
@@ -92,7 +93,7 @@ QUESTION_KIND_DATAPOINT = {
 QUESTION_CARRIER = {"E1_1": "electricity", "E1_2": "electricity", "E1_3": "natural_gas", "E1_5": "heat", "E1_6": "own_generation",
                     "E1_9": "electricity", "E1_10": "cooling", "E1_11": "own_generation_non_renewable", "E1_12": "electricity"}
 KIND_CARRIER = {"heating_oil": "heating_oil", "lpg": "lpg", "diesel": "diesel", "petrol": "petrol",
-                "other_fuel": "other_fuel", "ev_electricity": "electricity"}
+                "other_fuel": "other_fuel", "ev_electricity": "electricity", "coal": "coal", "other_fossil_fuel": "other_fossil_fuel"}
 
 # Scope 3 amounts (entity input) feed the scope 3 total.
 SPEND_DATAPOINT = "ESRS26_E1-8_05"

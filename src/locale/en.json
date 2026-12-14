@@ -557,7 +557,7 @@
   "q.E1_3.where": "The gas invoices or the annual statement of your energy supplier.",
   "q.E1_3.example": "The annual statement says 18,240 m³. Enter 18240.",
   "q.E1_4.title": "Other fuels at the site",
-  "q.E1_4.what": "Give other fuels used at this site, such as heating oil, LPG or diesel for machines, in litres. Add one line per fuel.",
+  "q.E1_4.what": "Give other fuels used at this site, such as heating oil, LPG or diesel for machines, in litres. Add one line per fuel. If the lines coal and other fossil fuels are shown, give coal in kilograms (kg). Give other fossil fuels in gigajoules (GJ). Enter 0 for a line that you do not use. Biomass is not a fossil fuel: do not enter it here as a fossil fuel.",
   "q.E1_4.why": "Burning fuel causes direct greenhouse gas emissions (scope 1).",
   "q.E1_4.where": "The fuel delivery invoices or the tank logbook.",
   "q.E1_4.example": "Heating oil: 2,500 litres. LPG for forklifts: 1,200 litres.",
@@ -2488,5 +2488,12 @@
   "mix.row.non_renewable_production": "Non-renewable energy production",
   "dim.member.cooling": "Cooling",
   "dim.member.own_generation_non_renewable": "Own production, non-renewable",
-  "calc.biogenic.tonnes": "{tonnes} t CO2"
+  "calc.biogenic.tonnes": "{tonnes} t CO2",
+  "disclosures.switch.high_climate_impact": "Does the group have operations in high climate impact sectors (ESRS E1 paragraph 27)? If yes, the entities also report coal and other fossil fuels. A manufacturing company can answer yes.",
+  "kind.coal": "Coal and coal products",
+  "kind.other_fossil_fuel": "Other fossil fuels",
+  "dim.member.coal": "Coal and coal products",
+  "dim.member.other_fossil_fuel": "Other fossil fuels",
+  "mix.row.coal": "Fuel consumption from coal and coal products",
+  "mix.row.other_fossil": "Fuel consumption from other fossil sources"
 }

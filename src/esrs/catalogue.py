@@ -47,6 +47,8 @@ def load() -> Catalogue:
 # is "not yet in the tool". Only datapoints that the tool really fills are listed.
 CALCULATED = {  # Energy and emissions (E1-7, E1-8): calculated from the data request
     "ESRS26_E1-7_01": "calc",
+    "ESRS26_E1-7_05": "calc",  # coal, only when the group is in a high climate impact sector (step 58)
+    "ESRS26_E1-7_08": "calc",  # other fossil fuel, the same
     "ESRS26_E1-7_02": "calc",  # E1-7 split: calculations/energy_mix.py (AIB residual mix, owner decision 10 Dec 2026)
     "ESRS26_E1-7_03": "calc",
     "ESRS26_E1-7_04": "calc",

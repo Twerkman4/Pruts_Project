@@ -10,7 +10,8 @@ COUNT = "count"  # a whole number of people, stored in the amount (S1-8, step 27
 PERCENT = "percent"  # 0 to 100, exact decimal, stored in the amount (GOV-1, GOV-2; step 43)
 
 PLAN, CAPEX, SCENARIO = "has_transition_plan", "has_fossil_capex", "uses_scenario_analysis"
-SWITCHES = [PLAN, CAPEX, SCENARIO]
+HIGH_IMPACT = "high_climate_impact"  # E1 par. 27 (step 58): switches the coal and other fossil fuel kinds of E1_4 on
+SWITCHES = [PLAN, CAPEX, SCENARIO, HIGH_IMPACT]
 
 
 @dataclass(frozen=True)
@@ -63,6 +64,7 @@ NARRATIVE = {
             Ask("ESRS26_E1-2_10", kind=YEAR, when=((SCENARIO, True),)),
         ),
     ),
+    "E1-7": NarrativeRequirement(code="E1-7", switches=(HIGH_IMPACT,)),  # only the start question; the numbers are calculated
     "E1-3": NarrativeRequirement(
         code="E1-3",
         asks=(

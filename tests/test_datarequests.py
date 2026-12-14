@@ -74,7 +74,7 @@ def test_catalogues_load_10_11_and_11_questions(db):
     assert list(v1.questions.values_list("key", flat=True)) == OLD_KEYS[:10]
     assert list(v2.questions.values_list("key", flat=True)) == OLD_KEYS
     assert list(v3.questions.values_list("key", flat=True)) == ALL_KEYS
-    assert len(v1.file_sha256) == 64 and services.current_catalogue().version == "v12"  # v12 energy (step 57), v11 substances (30b), v10 pollution (30a), v4 water (step 23), v5 waste (step 24), v6 key materials (24b), v7 own workforce (27), v8 own workforce part 2 (27b), v9 business conduct (28b)
+    assert len(v1.file_sha256) == 64 and services.current_catalogue().version == "v13"  # v13 coal (step 58), v12 energy (step 57), v11 substances (30b), v10 pollution (30a), v4 water (step 23), v5 waste (step 24), v6 key materials (24b), v7 own workforce (27), v8 own workforce part 2 (27b), v9 business conduct (28b)
 
 
 def test_v3_keys_follow_the_simplified_esrs(db):
@@ -332,7 +332,7 @@ def answer_everything(fx, request, entity, user, site, media_ok=True):
         else:
             kwargs["text"] = "Example Energy" if q.text_required else ""
         # Every kind needs its own answer; 0 for a kind that is not used (empty is never read as 0).
-        for i, kind in enumerate(q.kind_keys if q.answer_type != "text" and q.kinds else [""]):
+        for i, kind in enumerate(services.kind_keys_of(q, request) if q.answer_type != "text" and q.kinds else [""]):
             if q.answer_type != "text":
                 kwargs.update(value="10" if i == 0 else "0", kind=kind)
             answer = services.save_answer(user, entity, status.requested_question, **kwargs)
@@ -510,13 +510,13 @@ def test_update_moves_to_new_catalogue_and_keeps_answers(fx, period, monkeypatch
 
     services.update_request(fx.users["admin"], request)
     request.refresh_from_db()
-    assert request.catalogue.version == "v12" and not services.needs_update(request)
+    assert request.catalogue.version == "v13" and not services.needs_update(request)
     assert keys(request) == V12_E1_1
-    assert all(r.question.catalogue.version == "v12" for r in request.requested_questions.select_related("question__catalogue"))
+    assert all(r.question.catalogue.version == "v13" for r in request.requested_questions.select_related("question__catalogue"))
     answer.refresh_from_db()
     assert answer.requested_question == rq(request, "E1_1") and answer.value == Decimal("100")
     entry = AuditLogEntry.objects.filter(action=AuditAction.UPDATE, object_type="datarequests.DataRequest").last()
-    assert entry.old_value["catalogue"] == "v1" and entry.new_value["catalogue"] == "v12"
+    assert entry.old_value["catalogue"] == "v1" and entry.new_value["catalogue"] == "v13"
 
 
 def test_migration_moves_a_v2_request_to_v3_with_its_answers(fx, period, monkeypatch):

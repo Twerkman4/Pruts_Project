@@ -103,6 +103,7 @@ def _complete(fx, section, dma):
     admin = fx.users["admin"]
     services.set_switch(admin, section, "has_transition_plan", False)
     services.set_switch(admin, section, "uses_scenario_analysis", False)
+    services.set_switch(admin, section, "high_climate_impact", False)  # E1 par. 27 (step 58)
     for ask_id in ["ESRS26_E1-1_06", "ESRS26_E1-2_02", "ESRS26_E1-2_03", "ESRS26_E1-3_01", "ESRS26_E1-3_02"]:
         services.save_answer(admin, section, ask_id, text="Answer in plain words.")
     for part in ["short", "medium", "long"]:

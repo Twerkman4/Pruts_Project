@@ -26,6 +26,8 @@ STATIONARY_FUELS = {  # E1_4 kinds and E1_3
     "diesel": "fuel.diesel",
     "heating_oil": None,  # not in the CO2emissiefactoren.nl list: TODO, owner decides on a source
     "other_fuel": None,
+    "coal": None,  # in the file (kg), but not in the loaded library version: TODO, owner decides (step 58)
+    "other_fossil_fuel": None,  # no uniform factor: TODO
 }
 MOBILE_FUELS = {"diesel": "fuel.diesel", "petrol": "fuel.petrol"}
 REFRIGERANTS = {
@@ -188,6 +190,9 @@ def _line(answer, scope, category, method, quantity, unit, factor, **extra):
         data_quality=DATA_QUALITY[answer.label],
         **extra,
     )
+    if factor is None and quantity == 0:  # 0 x any factor = 0: an explicit 0 needs no factor (step 58)
+        line.kg_co2e = q(Decimal("0"))
+        return line
     if factor is None:
         line.status = "factor_missing"
         return line
@@ -206,7 +211,11 @@ def _line(answer, scope, category, method, quantity, unit, factor, **extra):
 def _fuel_energy(answer, carrier, factor):
     mwh = None
     status = "factor_missing"
-    if factor is not None and factor.mj_per_unit is not None and factor.unit == answer.unit:
+    if factor is None and answer.value == 0:  # an explicit 0 is 0 MWh, whatever the energy content (step 58)
+        mwh, status = q(Decimal("0")), "ok"
+    elif carrier == "other_fossil_fuel" and answer.unit == "GJ":  # entered as energy: GJ / 3.6 = MWh
+        mwh, status = q(answer.value / GJ_PER_MWH), "ok"
+    elif factor is not None and factor.mj_per_unit is not None and factor.unit == answer.unit:
         mwh = q(answer.value * factor.mj_per_unit / MJ_PER_MWH)
         status = "ok"
     return EnergyLine(answer.id, answer.entity_id, answer.site_id, carrier, answer.value, answer.unit, mwh, Decimal("0"), status)
@@ -216,6 +225,9 @@ def _biogenic(answer, fuel, factor):
     """quantity x biogenic factor of the same source row. No factor, or a row without a biogenic value: factor missing."""
     line = BiogenicLine(answer.id, answer.entity_id, answer.site_id, fuel, answer.value, answer.unit,
                         data_quality=DATA_QUALITY[answer.label])
+    if factor is None and answer.value == 0:  # an explicit 0 has no biogenic CO2 either (step 58)
+        line.kg_co2 = q(Decimal("0"))
+        return line
     if factor is None or factor.biogenic is None:
         line.status = "factor_missing"
         return line
