@@ -386,8 +386,6 @@ def second_group(fx):
     return group2, admin2
 
 
-@pytest.mark.xfail(strict=True, reason="F7: a group admin can reset the password and 2FA of users of another group of "
-                                       "the same customer (only the tenant is checked)")
 def test_group_admin_cannot_take_over_a_user_of_another_group(fx, client_for, second_group):
     group2, admin2 = second_group
     client = client_for(admin2)
@@ -400,6 +398,38 @@ def test_group_admin_cannot_take_over_a_user_of_another_group(fx, client_for, se
     victim.refresh_from_db()
     assert not victim.must_change_password
     assert responses == [404, 404, 404]
+
+
+def test_consultant_with_roles_in_two_groups_is_reset_by_neither_group_admin(fx, client_for, second_group):
+    group2, admin2 = second_group
+    consultant = fx.users["reviewer"]
+    RoleAssignment.objects.create(user=consultant, role="group_admin", group=group2, valid_from=date(2026, 1, 1))
+    from accounts import services as account_services
+    from access.policy import AccessDenied
+
+    for admin, group in ((fx.users["admin"], fx.groups["northwind"]), (admin2, group2)):
+        with pytest.raises(AccessDenied):
+            account_services.reset_password(admin, group, consultant)
+        with pytest.raises(AccessDenied):
+            account_services.reset_two_factor(admin, group, consultant)
+        page = client_for(admin).get(reverse("tenancy:user_detail", args=[group.id, consultant.id]))
+        assert page.status_code == 200 and "Only support can change the login" in page.content.decode()
+    consultant.refresh_from_db()
+    assert not consultant.must_change_password
+
+
+def test_group_admin_still_resets_own_users_and_new_users(fx, second_group):
+    from accounts import services as account_services
+
+    account_services.reset_password(fx.users["admin"], fx.groups["northwind"], fx.users["user_a"])
+    group2, admin2 = second_group
+    new_user, _ = account_services.create_user(admin2, group2, "new@second.example", "New")
+    account_services.reset_two_factor(admin2, group2, new_user)  # no role yet: the admin may still help
+    account_services.assign_role(admin2, new_user, "group_reviewer", group2)
+    from access.policy import AccessDenied
+
+    with pytest.raises(AccessDenied):  # now in group 2: the admin of Northwind may not add a role
+        account_services.assign_role(fx.users["admin"], new_user, "group_reviewer", fx.groups["northwind"])
 
 
 @pytest.mark.xfail(strict=True, reason="F8: the audit log is filtered by tenant, not by group: every group admin and "

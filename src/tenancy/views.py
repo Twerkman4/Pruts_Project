@@ -4,6 +4,7 @@ from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError
 from django.db.models import Q
+from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
@@ -144,6 +145,8 @@ def user_list(request, group_id):
 def user_detail(request, group_id, user_id):
     group = _group(request, group_id, Action.MANAGE_USERS)
     target = get_object_or_404(User, pk=user_id, tenant=group.tenant)
+    if not account_services.can_manage_roles_of(target, group):
+        raise Http404  # a user of another group of the tenant (security audit F7)
     form = RoleAssignForm(group, data=request.POST or None)
     if request.method == "POST" and form.is_valid():
         try:
@@ -161,7 +164,8 @@ def user_detail(request, group_id, user_id):
             form.add_error(None, t("roles.error.invalid"))
             del exc
     assignments = target.role_assignments.filter(group=group).select_related("entity").order_by("role")
-    return render(request, "tenancy/user_detail.html", {"group": group, "target": target, "assignments": assignments, "form": form})
+    return render(request, "tenancy/user_detail.html", {"group": group, "target": target, "assignments": assignments, "form": form,
+                                                        "can_reset": account_services.can_reset_login_of(target, group)})
 
 
 @require_POST
@@ -178,6 +182,8 @@ def role_remove(request, group_id, assignment_id):
 def user_reset_password(request, group_id, user_id):
     group = _group(request, group_id, Action.MANAGE_USERS)
     target = get_object_or_404(User, pk=user_id, tenant=group.tenant)
+    if not account_services.can_reset_login_of(target, group):
+        raise Http404  # only users whose roles are all in this group (security audit F7)
     temporary_password = account_services.reset_password(request.user, group, target)
     return render(request, "tenancy/temporary_password.html", {"group": group, "target": target, "temporary_password": temporary_password})
 
@@ -186,6 +192,8 @@ def user_reset_password(request, group_id, user_id):
 def user_reset_two_factor(request, group_id, user_id):
     group = _group(request, group_id, Action.MANAGE_USERS)
     target = get_object_or_404(User, pk=user_id, tenant=group.tenant)
+    if not account_services.can_reset_login_of(target, group):
+        raise Http404  # only users whose roles are all in this group (security audit F7)
     account_services.reset_two_factor(request.user, group, target)
     messages.success(request, t("users.two_factor_reset"))
     return redirect("tenancy:user_detail", group_id=group.id, user_id=target.id)

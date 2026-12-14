@@ -29,8 +29,10 @@
 {% block side %}
 <section class="panel">
   <p class="panel-title">{% t "users.security" %}</p>
+  {% if can_reset %}
   <form method="post" action="{% url 'tenancy:user_reset_password' group.id target.id %}">{% csrf_token %}<button class="secondary">{% t "users.reset_password" %}</button></form>
   <form method="post" action="{% url 'tenancy:user_reset_two_factor' group.id target.id %}">{% csrf_token %}<button class="secondary">{% t "users.reset_two_factor" %}</button></form>
+  {% else %}<p>{% t "access.user_other_group" %}</p>{% endif %}
   <p class="helptext">{% t "users.security_help" %}</p>
 </section>
 {% endblock %}

@@ -215,6 +215,7 @@
   "access.denied_generic": "You do not have access to this page.",
   "access.not_logged_in": "Please log in first.",
   "access.other_tenant": "This information belongs to another organisation.",
+  "access.user_other_group": "This user also has a role in another group. Only support can change the login of this user.",
   "access.period_other_group": "This reporting period belongs to another group.",
   "access.no_role_in_group": "You have no role in this group.",
   "access.group_role_required": "Only group roles can see the whole group.",
