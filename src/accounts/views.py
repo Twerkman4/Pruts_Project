@@ -5,7 +5,7 @@ import qrcode
 import qrcode.image.svg
 from django.contrib import messages
 from django.contrib.auth import login, logout
-from django.contrib.auth.decorators import login_required
+from django.contrib.auth.decorators import login_not_required, login_required
 from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
@@ -20,6 +20,7 @@ from . import services
 from .forms import CodeForm, LoginForm, PasswordChangeForm
 
 
+@login_not_required
 def login_view(request):
     if request.user.is_authenticated:
         return redirect("core:home")

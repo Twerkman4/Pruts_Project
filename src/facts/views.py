@@ -5,7 +5,7 @@ from django.utils.text import slugify
 from core.numbers import format_number
 from core.texts import t
 
-from access.policy import current_period
+from access.policy import Action, current_period, require
 from audit.models import AuditAction
 from audit.services import record
 from tenancy.models import Entity, ReportingGroup
@@ -22,6 +22,7 @@ def _response(request, facts, name, obj):
 
 def group_export(request, group_id):
     group = get_object_or_404(ReportingGroup, pk=group_id)
+    require(request.user, Action.VIEW_GROUP, group)  # first, also when no period is open (security audit F1)
     period = current_period(group)
     facts = services.facts(request.user, group, period) if period else []
     return _response(request, facts, f"{group.name} {period.name if period else ''}", group)
@@ -29,6 +30,7 @@ def group_export(request, group_id):
 
 def entity_export(request, entity_id):
     entity = get_object_or_404(Entity.objects.select_related("group"), pk=entity_id)
+    require(request.user, Action.VIEW_ENTITY_DATA, entity)  # first, also when no period is open (security audit F1)
     period = current_period(entity.group)
     facts = services.facts(request.user, entity.group, period, entity=entity) if period else []
     return _response(request, facts, f"{entity.name} {period.name if period else ''}", entity)
@@ -57,8 +59,9 @@ def group_export_xlsx(request, group_id):
     from . import xlsx
 
     group = get_object_or_404(ReportingGroup, pk=group_id)
+    require(request.user, Action.VIEW_GROUP, group)  # first, also when no period is open (security audit F1)
     period = current_period(group)
-    facts = services.facts(request.user, group, period) if period else []  # checks the rights
+    facts = services.facts(request.user, group, period) if period else []
     entities = list(group.entities.filter(is_active=True).select_related("unit").order_by("name"))
     unit = request.GET.get("unit", "")
     if unit.isdigit():
@@ -89,8 +92,9 @@ def entity_export_xlsx(request, entity_id):
     from . import xlsx
 
     entity = get_object_or_404(Entity.objects.select_related("group"), pk=entity_id)
+    require(request.user, Action.VIEW_ENTITY_DATA, entity)  # first, also when no period is open (security audit F1)
     period = current_period(entity.group)
-    facts = services.facts(request.user, entity.group, period, entity=entity) if period else []  # checks the rights
+    facts = services.facts(request.user, entity.group, period, entity=entity) if period else []
     content = xlsx.build(facts, [(entity.name, 0, None, entity.name)], theme=request.GET.get("theme") or None)
     return _xlsx_response(request, content, f"{entity.name} {period.name if period else ''}", entity, len(facts))
 

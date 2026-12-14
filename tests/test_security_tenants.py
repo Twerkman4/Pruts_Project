@@ -211,6 +211,20 @@ def test_without_login_nothing_of_customer_b_is_shown(fx, customer_b):
     assert _diff(before, _snapshot()) == []
 
 
+def test_every_page_except_login_needs_a_logged_in_user(fx, customer_b):
+    """F1 fix: Django's LoginRequiredMiddleware. A view that forgets its own check is still closed without login."""
+    client, open_pages = Client(), []
+    for name, pattern in _all_patterns():
+        params = list(pattern.pattern.regex.groupindex)
+        url = reverse(name, kwargs={p: customer_b["ids"][p] for p in params})
+        for method in ("get", "post"):
+            response = getattr(client, method)(url)
+            redirected = response.status_code == 302 and response["Location"].startswith(reverse("accounts:login"))
+            if not redirected:
+                open_pages.append(f"{method.upper()} {name} -> {response.status_code}")
+    assert open_pages == ["GET accounts:login -> 200", "POST accounts:login -> 200"]
+
+
 def test_the_tenant_is_never_taken_from_the_browser(fx, client_for, customer_b):
     """A form field 'tenant' or 'group' in the request does not move the user to another customer."""
     client = client_for(fx.users["other_admin"])
@@ -254,7 +268,6 @@ def _close_all_periods(group):
     group.periods.update(status=PeriodStatus.CLOSED)
 
 
-@pytest.mark.xfail(strict=True, reason="F1: exports skip the access check when the group has no open period")
 @pytest.mark.parametrize("who", ["other_customer", "anonymous"])
 def test_exports_refuse_other_customer_when_no_period_is_open(fx, client_for, customer_b, who):
     northwind = fx.groups["northwind"]
