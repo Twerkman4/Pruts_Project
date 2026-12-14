@@ -359,12 +359,13 @@ def require(user, action: Action, target, period: ReportingPeriod | None = None,
         from audit.services import record
 
         if getattr(user, "is_authenticated", False):
-            record(
-                AuditAction.ACCESS_DENIED,
-                actor=user,
-                obj=target,
-                new={"action": str(action), "reason": decision.reason},
-            )
+            new = {"action": str(action), "reason": decision.reason}
+            if decision.reason == "access.other_tenant":
+                # The entry goes to the log of the user's own tenant: keep only type and id of the other tenant's
+                # object, never its name (security audit F2).
+                new.update(object_type=target._meta.label, object_id=str(target.pk))
+                target = None
+            record(AuditAction.ACCESS_DENIED, actor=user, obj=target, new=new)
         raise AccessDenied(decision)
     return decision
 

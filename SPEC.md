@@ -1,6 +1,6 @@
 # SPEC: CSRD-rapportagetool
 
-**Status:** concept v0.59 · **Eigenaar:** Thimo · **Laatst bijgewerkt:** 14 december 2026
+**Status:** concept v0.60 · **Eigenaar:** Thimo · **Laatst bijgewerkt:** 14 december 2026
 **Taal van dit document:** Nederlands (werkdocument). **Taal van de tool:** Engels (zie sectie 2 en 8).
 
 > Dit document is de enige bron van waarheid voor de tool. Wat hier niet staat, bouwen we niet.
@@ -416,6 +416,8 @@ Alle AI-voorstellen zijn herkenbaar als voorstel en worden gelogd.
 
 - **Techniek:** Python/Django met PostgreSQL (akkoord opdrachtgever, 9 december 2026).
 - **Klanten:** het datamodel heeft een tenant-laag, zodat de tool later aan andere bedrijven kan worden aangeboden zonder herbouw.
+- **Sessies (besluit opdrachtgever 14 december 2026, na de beveiligingsaudit):** elke gebruiker logt uiterlijk 8 uur na het inloggen opnieuw in, ook als die actief is geweest; de server dwingt dit af, niet alleen de browser. Elke pagina vraagt een ingelogde gebruiker, behalve het inlogscherm.
+- **Gebruikersbeheer per groep (besluit opdrachtgever 14 december 2026):** een groepsadmin reset het wachtwoord of de tweestapsverificatie alleen van gebruikers van wie alle rollen in de eigen groep liggen, en kent alleen rollen toe aan gebruikers zonder rol of met een rol in de eigen groep. Een gebruiker met rollen in meer groepen (bijvoorbeeld de consultant) wordt via support gereset.
 - **Bewijs:** bij elk datapunt kunnen bestanden worden opgeslagen (met hash); na indiening niet meer te verwijderen.
 - **Factorversies:** elke berekening bewaart de gebruikte factor en de versie van de factorbibliotheek; een vrijgegeven versie is niet te wijzigen.
 - **Hosting:** uitsluitend in de EU (bevestigd door opdrachtgever, 9 december 2026). **[OPEN]** aanbieder; pas nodig vóór de eerste testomgeving. Dit geldt ook voor back-ups en voor eventuele AI-diensten die data verwerken.
@@ -596,3 +598,4 @@ Alle AI-voorstellen zijn herkenbaar als voorstel en worden gelogd.
 | 2026-12-14 | 0.57 | Sectie 8 (step 51): rustige topbar met contextblok, Help-menu en gebruikersmenu; pagina *My settings*; *Save* en *Save and close* op elk bewerkscherm; label naast veld en keuzelijsten voor land en valuta; geen browservalidatie (meldingen in het Engels); open punten pas na een klik op *Approve* of *Submit*; één rij per DR-code op de topicpagina. Plan akkoord 14 december 2026 | Claude + Thimo |
 | 2026-12-14 | 0.58 | Sectie 8 en 5.6 (step 52): eerst de DMA (phase-in, uitzetten, datauitvraag en groepsdisclosures wachten op de goedgekeurde DMA; uitzetten alleen voor materiële topics); stappenbalk van de groep in vijf stappen met *Phase-in*; pad per topic en matrix op BP-2; compact DMA-scherm met scores naast elkaar; disclosures in dezelfde opbouw. Plan akkoord 14 december 2026 | Claude + Thimo |
 | 2026-12-14 | 0.59 | Sectie 4, 5.3, 5.1 en 8 (step 53): groepsadmin mag entiteitsdata invullen onder dezelfde vergrendeling (indienen blijft bij de entiteitsmanager, reden in de audit trail); kolom *Explanation* in raster, resultaten en export; uitleg location-based en market-based en drilldown op de emissiepagina; entiteiten en sub-consolidaties verslepen in de consolidatieboom. Plan akkoord 14 december 2026 | Claude + Thimo |
+| 2026-12-14 | 0.60 | Sectie 8: harde sessiegrens van 8 uur na inloggen, login verplicht voor elke pagina, gebruikersbeheer alleen binnen de eigen groep (na de beveiligingsaudit van 13 december 2026). Akkoord 14 december 2026 | Claude + Thimo |

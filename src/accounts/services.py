@@ -14,6 +14,10 @@ from .models import Role, RoleAssignment, User
 
 RECOVERY_CODE_COUNT = 10
 
+# SPEC 8 (14 Dec 2026): every user logs in again at the latest this long after login, also when active.
+MAX_SESSION_HOURS = 8
+LOGIN_AT_SESSION_KEY = "login_at"
+
 
 def generate_temporary_password() -> str:
     alphabet = string.ascii_letters + string.digits
@@ -38,6 +42,10 @@ def create_user(actor, group, email, full_name):
 @transaction.atomic
 def assign_role(actor, user, role, group, entity=None, valid_from=None, valid_until=None):
     require(actor, Action.MANAGE_USERS, group)
+    if not can_manage_roles_of(user, group):
+        from access.policy import AccessDenied, deny
+
+        raise AccessDenied(deny("access.user_other_group"))
     assignment = RoleAssignment(user=user, role=role, group=group, entity=entity, valid_until=valid_until)
     if valid_from:
         assignment.valid_from = valid_from
@@ -158,11 +166,31 @@ def has_confirmed_two_factor(user) -> bool:
     return TOTPDevice.objects.filter(user=user, confirmed=True).exists()
 
 
-def _require_user_in_group(user, group):
+def can_manage_roles_of(user, group) -> bool:
+    """A group admin gives roles only to users of the own tenant who have no role yet or a role in this group (SPEC 8,
+    14 Dec 2026). Roles that ended count too."""
     if user.tenant_id != group.tenant_id:
-        from access.policy import AccessDenied, deny
+        return False
+    groups = set(RoleAssignment.objects.filter(user=user).values_list("group_id", flat=True))
+    return not groups or group.id in groups
 
+
+def can_reset_login_of(user, group) -> bool:
+    """A group admin resets the password or two-step login only of users whose roles are all in this group. A user
+    with roles in more groups (for example the consultant) is reset by support; otherwise the admin of one group
+    could take over the account and so enter another group (security audit F7)."""
+    if user.tenant_id != group.tenant_id:
+        return False
+    return not RoleAssignment.objects.filter(user=user).exclude(group=group).exists()
+
+
+def _require_user_in_group(user, group):
+    from access.policy import AccessDenied, deny
+
+    if user.tenant_id != group.tenant_id:
         raise AccessDenied(deny("access.other_tenant"))
+    if not can_reset_login_of(user, group):
+        raise AccessDenied(deny("access.user_other_group"))
 
 
 __all__ = ["Role"]

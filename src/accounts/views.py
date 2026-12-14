@@ -5,7 +5,7 @@ import qrcode
 import qrcode.image.svg
 from django.contrib import messages
 from django.contrib.auth import login, logout
-from django.contrib.auth.decorators import login_required
+from django.contrib.auth.decorators import login_not_required, login_required
 from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
@@ -20,6 +20,7 @@ from . import services
 from .forms import CodeForm, ConfirmPasswordForm, LoginForm, PasswordChangeForm
 
 
+@login_not_required
 def login_view(request):
     if request.user.is_authenticated:
         return redirect("core:home")
@@ -27,7 +28,8 @@ def login_view(request):
     if request.method == "POST" and form.is_valid():
         login(request, form.user)
         return redirect("core:home")
-    return render(request, "accounts/login.html", {"form": form})
+    return render(request, "accounts/login.html", {"form": form, "session_ended": request.GET.get("ended") == "1",
+                                                   "session_hours": services.MAX_SESSION_HOURS})
 
 
 @require_POST

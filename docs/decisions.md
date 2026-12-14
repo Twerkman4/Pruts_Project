@@ -456,3 +456,12 @@ Each decision has a date, the choice, and the reason. The owner approved all dec
 ## Open · Hosting
 
 - EU only. Not needed for step 02 (everything runs locally and in CI). Proposal: Scaleway (Amsterdam or Paris), with managed PostgreSQL and S3-compatible object storage for evidence files. Decide before the first test environment.
+
+## 2026-12-14 · Security fixes after the audit of 13 December (F1, F2, F7, S1)
+
+- **Login on every page:** Django's `LoginRequiredMiddleware`; only the login page is marked `@login_not_required`. Every export view also calls `require(...)` as its first step, before it looks up the period.
+- **Session limit (SPEC 8, v0.60):** 8 hours after login, also when the user is active. At login the session stores `login_at` and gets a fixed end date (`set_expiry(datetime)`), which later saves do not move. `accounts.middleware.SessionLifetimeMiddleware` ends older sessions and sessions without `login_at`, and sends the user to the login page with an explanation. After the deploy every user logs in once more.
+- **User management per group:** a group admin resets the password or two-step login only of users whose roles are all in the own group, and gives roles only to users with no role or a role in the own group (`accounts.services.can_reset_login_of`, `can_manage_roles_of`). A user with roles in more groups (for example the consultant) is reset by support. Other users give 404 on the user screens.
+- **Refused access to another tenant:** the audit entry, which goes to the user's own tenant, stores only the type and id of the other tenant's object, not its name.
+- **Still open from the audit:** see `docs/security-audit-2026-12-13.md` (database roles and RLS, F3, F4, F5, F8, S2, S3).
+

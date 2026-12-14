@@ -59,6 +59,9 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "accounts.middleware.SessionLifetimeMiddleware",
+    # Every page needs a logged-in user, except views marked @login_not_required (only the login page).
+    "django.contrib.auth.middleware.LoginRequiredMiddleware",
     "django_otp.middleware.OTPMiddleware",
     "accounts.middleware.EnforceAccountSecurityMiddleware",
     "core.middleware.NumberFormatMiddleware",
@@ -119,7 +122,7 @@ LOGIN_REDIRECT_URL = "core:home"
 OTP_TOTP_ISSUER = "CSRD Reporting Tool"
 
 SESSION_COOKIE_HTTPONLY = True
-SESSION_COOKIE_AGE = 8 * 60 * 60
+SESSION_COOKIE_AGE = 8 * 60 * 60  # also the hard limit after login: accounts.services.MAX_SESSION_HOURS
 SESSION_COOKIE_SECURE = not DEBUG
 CSRF_COOKIE_SECURE = not DEBUG
 SECURE_CONTENT_TYPE_NOSNIFF = True
