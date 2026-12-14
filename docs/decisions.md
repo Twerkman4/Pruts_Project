@@ -446,6 +446,13 @@ Each decision has a date, the choice, and the reason. The owner approved all dec
 - **Path per topic is computed, not stored** (`core/flow.py`): each step reads existing data (DMA status, phase-in column, disclosure section, submissions per theme, calculation runs). `period_facts` reads what all topics share once, so the BP-2 matrix stays fast with many topics.
 - **Compact DMA scores without script:** radio buttons styled as segments; the meaning of the chosen score is shown with CSS `:has()`. Without `:has()` the full scale below still explains every score.
 
+## 2026-12-14 · Admin input, Explanation, drilldown, moving in the tree (step 53)
+
+- **Admin input in the policy, not in the views:** `access.policy.decide` allows `EDIT_ENTITY_DATA` and `EDIT_SCOPE3` for the group admin after the same lock checks; `SUBMIT_*` still needs the entity manager. Every service that changes entity data adds the audit reason from `entered_for_entity_note`.
+- **Explanation reuses `Answer.reason` and `SpendLine.reason`:** same meaning, no migration. The export puts it in Text after any text answer.
+- **Drilldown is links and a filter:** the group table links to the entity page with `?scope=`; each line links to `#row-<key>` in the grid or `#line-<id>` in the scope 3 grid. No new queries on stored results.
+- **Moving nodes is one service** (`tenancy.services.move_in_structure`) behind both drag and drop (a small script that posts a hidden form) and *Move to* (a plain form). The model `clean` methods keep refusing cycles and other groups.
+
 ## Open · Hosting
 
 - EU only. Not needed for step 02 (everything runs locally and in CI). Proposal: Scaleway (Amsterdam or Paris), with managed PostgreSQL and S3-compatible object storage for evidence files. Decide before the first test environment.
