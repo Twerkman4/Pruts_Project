@@ -21,6 +21,17 @@
   {% with s=summary %}{% include "calculations/summary.html" %}{% endwith %}
 </div>
 
+<details class="panel explain" id="how-to-read">
+  <summary>{% t "calc.explain.title" %}</summary>
+  <dl class="explain-list">
+    <dt>{% t "calc.col.scope2_location" %}</dt><dd>{% t "calc.explain.location" %}</dd>
+    <dt>{% t "calc.col.scope2_market" %}</dt><dd>{% t "calc.explain.market" %}</dd>
+    <dt>{% t "calc.explain.both_title" %}</dt><dd>{% t "calc.explain.both" %}</dd>
+    <dt>{% t "calc.explain.explanations_title" %}</dt><dd>{% t "calc.explain.explanations" %}</dd>
+    <dt>{% t "calc.explain.drill_title" %}</dt><dd>{% t "calc.explain.drill" %}</dd>
+  </dl>
+</details>
+
 <h2>{% t "calc.per_entity" %}</h2>
 <table class="tree">
   <thead><tr><th>{% t "home.col.entity" %}</th><th>{% t "calc.col.scope1" %}</th><th>{% t "calc.col.scope2_location" %}</th><th>{% t "calc.col.scope2_market" %}</th><th>{% t "calc.col.scope3" %}</th><th>{% t "calc.col.energy" %}</th><th>{% t "calc.col.submitted" %}</th></tr></thead>
@@ -29,8 +40,12 @@
   <tr class="subtotal"><td class="depth-{{ row.depth }}"><strong>{{ row.unit.cons_name }}</strong></td>
     <td>{{ row.summary.scope1 }}</td><td>{{ row.summary.scope2_location }}</td><td>{{ row.summary.scope2_market }}</td><td>{{ row.summary.scope3 }}</td><td>{{ row.summary.energy_total }}</td><td></td></tr>
   {% else %}
-  <tr><td class="depth-{{ row.depth }}"><a href="{% url 'calculations:entity' row.entity.id %}">{{ row.entity.name }}</a></td>
-    <td>{{ row.summary.scope1 }}</td><td>{{ row.summary.scope2_location }}</td><td>{{ row.summary.scope2_market }}</td><td>{{ row.summary.scope3 }}</td><td>{{ row.summary.energy_total }}</td>
+  {% url 'calculations:entity' row.entity.id as entity_url %}
+  <tr><td class="depth-{{ row.depth }}"><a href="{{ entity_url }}">{{ row.entity.name }}</a></td>
+    <td><a class="drill" href="{{ entity_url }}?scope=1#lines" title="{% t 'calc.drill_help' %}">{{ row.summary.scope1 }}</a></td>
+    <td><a class="drill" href="{{ entity_url }}?scope=2#lines" title="{% t 'calc.drill_help' %}">{{ row.summary.scope2_location }}</a></td>
+    <td><a class="drill" href="{{ entity_url }}?scope=2#lines" title="{% t 'calc.drill_help' %}">{{ row.summary.scope2_market }}</a></td>
+    <td><a class="drill" href="{{ entity_url }}?scope=3#lines" title="{% t 'calc.drill_help' %}">{{ row.summary.scope3 }}</a></td><td>{{ row.summary.energy_total }}</td>
     <td>{% if row.submitted %}<span class="badge ok">{% t "calc.yes" %}</span>{% else %}<span class="badge">{% t "calc.no" %}</span>{% endif %}</td></tr>
   {% endif %}
   {% empty %}<tr><td colspan="7">{% t "calc.no_results" %}</td></tr>{% endfor %}

@@ -5,7 +5,7 @@ from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
-from access.policy import Action, current_period, decide, require
+from access.policy import Action, current_period, decide, entered_for_entity_note, require
 from core.forms import ReasonForm
 from core.saving import wants_close
 from core.texts import t
@@ -197,6 +197,7 @@ def entity(request, entity_id):
                 "labels": LineLabel.values,
                 "totals": sorted(totals.items()),
                 "can_edit": can_edit,
+                "filling_in_for_entity": can_edit and bool(entered_for_entity_note(user, entity)),  # step 53
                 "can_comment": bool(decide(user, Action.COMMENT, entity, period)),
                 "can_submit": bool(decide(user, Action.SUBMIT_SCOPE3, entity, period)),
                 "can_reopen": bool(decide(user, Action.REOPEN_SCOPE3, entity, period)),

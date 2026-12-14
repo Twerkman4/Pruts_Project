@@ -115,6 +115,15 @@ def active_roles(user, group: ReportingGroup):
     return list(RoleAssignment.objects.active().filter(user=user, group=group))
 
 
+def entered_for_entity_note(user, entity: Entity) -> str:
+    """Step 53 (SPEC 4): the reason text of an audit entry when a group admin changes entity data without being one of
+    the entity's own people. Empty for the entity's own people."""
+    from core.texts import t
+
+    own = RoleAssignment.objects.active().filter(user=user, group=entity.group, entity=entity, role__in=ENTITY_ROLES)
+    return "" if own.exists() else t("audit.entered_by_group_admin")
+
+
 # The period the user chose in the top bar, per group, for the current request (SPEC 8: one context for all
 # modules). Set by core.middleware.ContextMiddleware from the session; empty outside a request.
 _selected_periods: ContextVar[dict] = ContextVar("selected_periods", default={})
@@ -250,8 +259,10 @@ def decide(user, action: Action, target, period: ReportingPeriod | None = None, 
             return deny("access.period_approved")
         return ALLOW
 
-    # EDIT and SUBMIT (energy questions or scope 3 amounts): only people of this entity, only while the period is open and not locked.
-    if not entity_roles:
+    # EDIT and SUBMIT (energy questions or scope 3 amounts): people of this entity, only while the period is open and
+    # not locked. Step 53: the group admin may also fill in (not submit) under the same lock (SPEC 4).
+    admin_fills_in = Role.GROUP_ADMIN in group_roles and action in {Action.EDIT_ENTITY_DATA, Action.EDIT_SCOPE3}
+    if not entity_roles and not admin_fills_in:
         if group_roles & {Role.GROUP_REVIEWER, Role.AUDITOR} and not group_roles & {Role.GROUP_ADMIN}:
             return deny("access.read_only_role")
         return deny("access.other_entity")

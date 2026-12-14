@@ -7,7 +7,7 @@ from decimal import Decimal, InvalidOperation
 from django.db import transaction
 from django.utils import timezone
 
-from access.policy import Action, current_period, require
+from access.policy import Action, current_period, entered_for_entity_note, require
 from audit.models import AuditAction
 from audit.services import lock_chain, record
 from core import numbers
@@ -335,7 +335,8 @@ def save_answer(actor, entity, requested_question, *, site=None, kind="", value=
     answer.value, answer.unit, answer.text, answer.label, answer.reason = number, unit, text, label, reason
     answer.entered_by = actor
     answer.save()
-    record(AuditAction.UPDATE if old else AuditAction.CREATE, actor=actor, obj=answer, old=old, new=_answer_snapshot(answer))
+    record(AuditAction.UPDATE if old else AuditAction.CREATE, actor=actor, obj=answer, old=old, new=_answer_snapshot(answer),
+           reason=entered_for_entity_note(actor, entity))
     return answer
 
 
@@ -347,7 +348,7 @@ def delete_answer(actor, answer):
 
     if attachments_for(answer).exists():
         raise DataRequestError("answer.error.remove_evidence_first")
-    record(AuditAction.DELETE, actor=actor, obj=answer, old=_answer_snapshot(answer))
+    record(AuditAction.DELETE, actor=actor, obj=answer, old=_answer_snapshot(answer), reason=entered_for_entity_note(actor, answer.entity))
     answer.delete()
 
 

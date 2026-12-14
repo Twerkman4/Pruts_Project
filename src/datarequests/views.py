@@ -7,7 +7,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
-from access.policy import Action, current_period, decide, require
+from access.policy import Action, current_period, decide, entered_for_entity_note, require
 from attachments import services as attachment_services
 from attachments.models import Attachment
 from core.status import entity_lifecycle
@@ -404,6 +404,7 @@ def topic_grid(request, entity_id, topic):
         "previous_period": previous_period,
         "colspan": 7 + (1 if preview else 0) + (1 if previous_period else 0),
         "error_count": sum(1 for sec in sections for r in sec.rows if r.error),
+        "filling_in_for_entity": can_edit and bool(entered_for_entity_note(request.user, entity)),  # step 53
     }
     return render(request, "datarequests/grid.html", context)
 

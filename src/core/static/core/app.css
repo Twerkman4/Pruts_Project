@@ -328,7 +328,8 @@ details.scale summary { cursor: pointer; color: var(--accent); font-size: 13px; 
 details.scale table td:first-child { white-space: nowrap; }
 table.compact td, table.compact th { padding-top: 4px; padding-bottom: 4px; }
 .iro-add { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 8px; }
-.iro-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)) auto; gap: 8px 10px; align-items: end; }
+.iro-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)) auto; gap: 8px 10px; align-items: start; }
+.iro-grid .iro-submit { padding-top: 20px; }
 .iro-grid .iro-description { grid-column: 1 / -1; }
 .iro-grid label { margin-top: 0; font-size: 12px; }
 .iro-grid select, .iro-grid input { min-width: 0; width: 100%; }
@@ -344,3 +345,22 @@ table.compact td, table.compact th { padding-top: 4px; padding-bottom: 4px; }
 .panel.datapoint > .helptext { margin: 2px 0 8px; }
 .panel.datapoint .field-row { margin-top: 6px; }
 .panel.datapoint .read-value { margin: 6px 0 0; white-space: pre-wrap; }
+.help.warn { background: var(--status-warn-bg, #fdf3e1); border-left-color: var(--status-warn, #8a5a00); }
+/* Energy and emissions (step 53): how to read the figures, drilldown links */
+details.explain summary { cursor: pointer; font-weight: 600; }
+dl.explain-list { display: grid; grid-template-columns: 220px 1fr; gap: 6px 16px; margin: 10px 0 0; }
+dl.explain-list dt { font-weight: 600; }
+dl.explain-list dd { margin: 0; }
+a.drill { color: inherit; text-decoration: underline dotted; }
+a.drill:hover { color: var(--accent); }
+.filter-links a[aria-current] { font-weight: 600; text-decoration: none; color: var(--ink); }
+a.small-link { font-size: 12px; }
+/* Consolidation tree (step 53): drag and drop, Move to */
+table.entity-tree tr[draggable="true"] { cursor: grab; }
+table.entity-tree tr.dragging { opacity: .5; }
+table.entity-tree tr.drop-target td { background: var(--accent-soft); box-shadow: inset 0 2px 0 var(--accent), inset 0 -2px 0 var(--accent); }
+td.row-actions { white-space: nowrap; }
+td.row-actions .move-menu { display: inline-block; margin-left: 10px; }
+td.row-actions .move-menu summary { cursor: pointer; color: var(--accent); list-style: none; }
+td.row-actions .move-menu .menu-panel { padding: 10px; min-width: 280px; right: 0; }
+td.row-actions .move-menu select { max-width: 100%; }

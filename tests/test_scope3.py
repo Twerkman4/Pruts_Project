@@ -337,7 +337,7 @@ def test_line_of_another_entity_cannot_be_edited_through_own_entity(fx, client_f
     assert response.status_code == 404
 
 
-@pytest.mark.parametrize("role", ["reviewer", "auditor", "admin"])
+@pytest.mark.parametrize("role", ["reviewer", "auditor"])
 def test_group_roles_read_but_do_not_enter_amounts(fx, role, amounts):
     user, a = fx.users[role], fx.entities["A"]
     assert decide(user, Action.VIEW_ENTITY_DATA, a)

@@ -10,6 +10,7 @@ from audit.models import AuditAction, AuditLogEntry
 from calculations import services as calc
 from calculations.models import CalculationRun, EmissionResult
 from core import numbers
+from core.texts import t
 from datarequests import grid
 from datarequests.models import Answer
 from submissions.models import EntitySubmission, SubmissionStatus
@@ -133,7 +134,7 @@ def test_one_wrong_cell_saves_nothing(fx, client_for, answered):
 def test_estimated_needs_a_reason(fx, client_for, answered):
     answer = _e1_answer(fx)
     response = client_for(fx.users["user_a"]).post(_url(fx), {f"l-{_row_key(answer)}": "estimated"})
-    assert response.status_code == 200 and "Give a reason" in response.content.decode()
+    assert response.status_code == 200 and t("answer.error.reason_required") in response.content.decode()
 
 
 def test_emptied_row_removes_the_answer(fx, client_for, answered):
@@ -161,7 +162,7 @@ def test_entity_a_cannot_open_or_change_the_grid_of_b(fx, client_for, answered, 
     assert client.post(_url(fx, "B"), {}).status_code == 403
 
 
-@pytest.mark.parametrize("role", ["admin", "reviewer", "auditor"])
+@pytest.mark.parametrize("role", ["reviewer", "auditor"])
 def test_group_roles_read_but_cannot_save(fx, client_for, answered, role):
     client = client_for(fx.users[role])
     page = client.get(_url(fx)).content.decode()

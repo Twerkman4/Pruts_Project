@@ -123,9 +123,17 @@ def _answer_facts(period, entities, group):
             ud["ud2"] = pollutant.name
         unit = a.entity.local_currency if a.unit == LOCAL_CURRENCY else a.unit
         yield Fact(entity=a.entity.name, parent=_parent(a.entity, group), period=period.name, datapoint=datapoint,
-                   unit=unit, origin=_origin(a.label), line=f"ANS-{a.id}", amount=a.value, text=a.text,
+                   unit=unit, origin=_origin(a.label), line=f"ANS-{a.id}", amount=a.value, text=_with_explanation(a.text, a.reason),
                    site=a.site.name if a.site_id else dim.NONE, ud=ud, method=f"{key}{':' + a.kind if a.kind else ''}",
                    entered_by=a.entered_by.full_name, entered_at=a.entered_at)
+
+
+def _with_explanation(text, explanation):
+    """Step 53 (SPEC 5.3): the explanation of the entity goes to the Text column of the export, after any text answer."""
+    explanation = (explanation or "").strip()
+    if not explanation:
+        return text
+    return f"{text} | {explanation}"[:TEXT_LIMIT] if text else explanation[:TEXT_LIMIT]
 
 
 def _spend_facts(period, entities, group):
@@ -134,7 +142,7 @@ def _spend_facts(period, entities, group):
     for s in (SpendLine.objects.filter(period=period, entity__in=entities)
               .select_related("entity__unit", "spend_category", "entered_by").order_by("id")):
         yield Fact(entity=s.entity.name, parent=_parent(s.entity, group), period=period.name, datapoint=mapping.SPEND_DATAPOINT,
-                   unit=s.currency, origin=_origin(s.label), line=f"SPL-{s.id}", amount=s.amount, text=s.spend_category.name,
+                   unit=s.currency, origin=_origin(s.label), line=f"SPL-{s.id}", amount=s.amount, text=_with_explanation(s.spend_category.name, s.reason),
                    ud={"ud4": f"scope3_cat{s.spend_category.scope3_number}", "ud5": "consolidated_group"},
                    entered_by=s.entered_by.full_name, entered_at=s.entered_at)
 

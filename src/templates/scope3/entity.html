@@ -3,7 +3,7 @@
 {% block breadcrumbs %}<span class="sep">/</span><span>{% t "nav.section.entities" %}</span><span class="sep">/</span><a href="{% url 'submissions:entity_detail' entity.id %}">{{ entity.name }}</a><span class="sep">/</span><span>{% t "scope3.entity_title" %}</span>{% endblock %}
 {% block page_title %}{% t "scope3.entity_title" %}{% endblock %}
 {% block commands %}{% if can_edit %}{% include "patterns/save_buttons.html" with form_id="grid" %}{% endif %}<a class="button secondary" href="{% url 'submissions:entity_detail' entity.id %}">{% t "nav.back" %}</a>{% endblock %}
-{% block page_help %}<p class="help">{{ entity.name }}</p>{% endblock %}
+{% block page_help %}<p class="help">{{ entity.name }}</p>{% if filling_in_for_entity %}<p class="help warn">{% t "grid.admin_fills_in" %}</p>{% endif %}{% endblock %}
 {% block work %}
 {% if not period %}
   <div class="panel">{% t "entity.no_open_period" %}</div>
@@ -19,10 +19,10 @@
 <p class="paste-message" role="status" hidden></p>
 {% if error_count %}<p class="grid-error-summary" role="alert"><span class="badge warn">{% t "grid.error_summary" count=error_count %}</span></p>{% endif %}
 <table class="input-grid">
-  <thead><tr><th>{% t "scope3.col.spend_category" %}</th><th>{% t "scope3.col.amount" %}</th><th>{% t "scope3.col.currency" %}</th><th>{% t "scope3.col.country" %}</th><th>{% t "scope3.col.description" %}</th><th>{% t "calc.col.quality" %}</th><th>{% t "grid.col.reason" %}</th><th>{% t "review.col.comments" %}</th></tr></thead>
+  <thead><tr><th>{% t "scope3.col.spend_category" %}</th><th>{% t "scope3.col.amount" %}</th><th>{% t "scope3.col.currency" %}</th><th>{% t "scope3.col.country" %}</th><th>{% t "scope3.col.description" %}</th><th>{% t "calc.col.quality" %}</th><th title="{% t 'grid.col.explanation_help' %}">{% t "grid.col.explanation" %}</th><th>{% t "review.col.comments" %}</th></tr></thead>
   <tbody>
   {% for g in groups %}{% for row in g.rows %}
-  <tr data-row{% if row.error %} class="error"{% endif %}{% if forloop.first %} data-first{% endif %}>
+  <tr{% if row.line %} id="line-{{ row.line.id }}"{% endif %} data-row{% if row.error %} class="error"{% endif %}{% if forloop.first %} data-first{% endif %}>
     <td>{% if forloop.first %}<strong>{{ g.spend_category.name }}</strong><br><span class="helptext">{% t "scope3.category_short" number=g.spend_category.scope3_number %}{% if g.spend_category.requires_description %} · {% t "scope3.requires_description" %}{% endif %}</span>{% if previous_period %}<br><span class="helptext previous">{% t "scope3.previous" period=previous_period.name %} {% for currency, amount in g.previous %}{{ amount }} {{ currency }}{% if not forloop.last %}; {% endif %}{% empty %}–{% endfor %}</span>{% endif %}{% elif row.is_new %}<span class="helptext">{% t "scope3.extra_line" %}</span>{% endif %}
       {% if row.error %}<br><span class="badge warn">{% t row.error %}</span>{% endif %}</td>
     <td><input name="a-{{ row.key }}" value="{{ row.amount }}" inputmode="decimal" size="15" aria-label="{% t 'scope3.col.amount' %}"{% if not can_edit %} disabled{% endif %}></td>
@@ -31,7 +31,7 @@
     <td><input name="d-{{ row.key }}" value="{{ row.description }}" size="22" aria-label="{% t 'scope3.col.description' %}"{% if not can_edit %} disabled{% endif %}></td>
     <td><select name="l-{{ row.key }}" aria-label="{% t 'calc.col.quality' %}"{% if not can_edit %} disabled{% endif %}>
       {% for l in labels %}<option value="{{ l }}"{% if row.label == l %} selected{% endif %}>{% t "scope3.label."|add:l %}</option>{% endfor %}</select></td>
-    <td><input name="r-{{ row.key }}" value="{{ row.reason }}" size="18" aria-label="{% t 'grid.col.reason' %}"{% if not can_edit %} disabled{% endif %}></td>
+    <td><input name="r-{{ row.key }}" value="{{ row.reason }}" size="18" aria-label="{% t 'grid.col.explanation' %}" title="{% t 'grid.col.explanation_help' %}"{% if not can_edit %} disabled{% endif %}></td>
     <td>{% if row.line %}{% with n=row.open_comments target=row.review_target %}{% include "review/badge.html" %}{% endwith %}{% endif %}</td>
   </tr>
   {% endfor %}{% empty %}<tr><td colspan="8">{% t "scope3.no_spend_categories_entity" %}</td></tr>{% endfor %}
