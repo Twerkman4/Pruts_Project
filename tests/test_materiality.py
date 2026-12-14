@@ -339,3 +339,16 @@ def test_admin_full_flow_over_http(fx, period, client_for, media):
     assert "S1.3" in result
     home = client.get(reverse("core:home")).content.decode()
     assert "Double materiality" in home
+
+
+def test_dma_explains_the_outcome_and_the_iro_fields(fx, dma, client_for):
+    """The DMA page explains the steps and what the outcome means; each IRO field says what to choose (ESRS 1)."""
+    g = fx.groups["northwind"]
+    client = client_for(fx.users["admin"])
+    page = client.get(reverse("materiality:overview", args=[g.id])).content.decode()
+    assert "How this assessment works" in page and "What the outcome means" in page
+    item = dma.items.first()
+    page = client.get(reverse("materiality:item_detail", args=[g.id, item.id])).content.decode()
+    for text in ["ESRS 1 par. 39", "Short term: the period of the financial statements", "more than 5 years",
+                 "Upstream: suppliers", "irremediable character"]:
+        assert text in page, text

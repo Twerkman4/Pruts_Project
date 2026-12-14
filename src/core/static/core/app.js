@@ -54,4 +54,20 @@
   window.addEventListener("beforeunload", function (event) {
     if (dirty) { event.preventDefault(); event.returnValue = ""; }
   });
+
+  // Collapsible sidebar (step 54): the choice is kept in this browser.
+  var collapse = document.querySelector("[data-nav-collapse]");
+  if (collapse) {
+    var setCollapsed = function (on) {
+      document.body.classList.toggle("nav-collapsed", on);
+      var label = on ? collapse.dataset.labelExpand : collapse.dataset.labelCollapse;
+      collapse.setAttribute("aria-label", label);
+    };
+    try { setCollapsed(localStorage.getItem("navCollapsed") === "1"); } catch (e) { /* storage not available */ }
+    collapse.addEventListener("click", function () {
+      var on = !document.body.classList.contains("nav-collapsed");
+      setCollapsed(on);
+      try { localStorage.setItem("navCollapsed", on ? "1" : "0"); } catch (e) { /* ignore */ }
+    });
+  }
 })();
