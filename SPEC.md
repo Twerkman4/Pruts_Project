@@ -1,6 +1,6 @@
 # SPEC: CSRD-rapportagetool
 
-**Status:** concept v0.79 · **Eigenaar:** Thimo · **Laatst bijgewerkt:** 15 december 2026
+**Status:** concept v0.80 · **Eigenaar:** Thimo · **Laatst bijgewerkt:** 15 december 2026
 **Taal van dit document:** Nederlands (werkdocument). **Taal van de tool:** Engels (zie sectie 2 en 8).
 
 > Dit document is de enige bron van waarheid voor de tool. Wat hier niet staat, bouwen we niet.
@@ -339,7 +339,7 @@ Onderwerpen volgens de ESRS-structuur: ESRS 2 (algemeen), E1 klimaat, E2 vervuil
 | 4 | Spend-based: uitgave × EEIO-factor (Cornerstone) | Scope 3 waar geen fysieke data is: categorie 1, 2, 4, 5, 6, 7 en 8 (zie 6.2) |
 
 - De tool kiest automatisch het hoogst haalbare niveau per regel.
-- Bij elke regel staat welk niveau is gebruikt, met een **datakwaliteitslabel**: *gemeten* · *berekend uit hoeveelheid* · *geschatte hoeveelheid* · *geschat (spend-based)*. *Geschatte hoeveelheid* geldt als de entiteit een hoeveelheid als *estimated* heeft ingevuld (besloten 9 december 2026).
+- Bij elke regel staat welk niveau is gebruikt, met een **datakwaliteitslabel**: *gemeten* · *berekend uit hoeveelheid* · *geschatte hoeveelheid* · *geschat (spend-based)* · *opgegeven door een derde* (*reported by third party*, scope 3 categorie 10, 14 en 15; besloten 15 december 2026). *Geschatte hoeveelheid* geldt als de entiteit een hoeveelheid als *estimated* heeft ingevuld (besloten 9 december 2026).
 - **Geen dubbeltelling:** een inkoopregel krijgt precies één methode. Heeft een regel al een fysieke hoeveelheid (niveau 1), dan telt de uitgave niet ook nog spend-based mee.
 
 ### 6.2 Scope 3
@@ -353,10 +353,14 @@ Onderwerpen volgens de ESRS-structuur: ESRS 2 (algemeen), E1 klimaat, E2 vervuil
 |---|---|---|
 | 1 gekochte goederen en diensten, 2 kapitaalgoederen, 4 inkomend transport (ook uitgaand transport dat de entiteit zelf betaalt), 5 afval, 6 zakenreizen, 7 woon-werkverkeer (vergoede reiskosten), 8 gehuurde bedrijfsmiddelen | Spend-based met Cornerstone (6.3) | relevant |
 | 3 brandstof- en energiegerelateerde activiteiten | Uit de energieantwoorden (vragen E1_1, E1_3, E1_4, E1_5, E1_7) × ketenfactor (well-to-tank) van CO2emissiefactoren.nl 2026. Voorlopig alleen Nederland; andere landen "factor missing" | relevant |
-| 9, 10, 11, 12 (transport dat de klant betaalt, verwerking, gebruik en afvalfase van verkochte producten) en 13 (verhuurde bedrijfsmiddelen) | Geen berekening in deze fase, alleen een status. Een methode volgt later | nog niet berekend |
-| 14 franchises, 15 investeringen | Buiten de tool; alleen een status | nog niet berekend |
+| 9 transport dat de klant betaalt | Afstandsmethode: ton × km × factor per tonkilometer (6.7) | nog niet berekend |
+| 10 verwerking van verkochte producten | Emissies opgegeven door de klant; gemiddelde methode zonder factor ("factor missing") (6.7) | nog niet berekend |
+| 11 gebruik van verkochte producten | Aantal × levensduur × verbruik × stroom- of brandstoffactor (6.7) | nog niet berekend |
+| 12 afvalfase van verkochte producten | Ton per materiaal en route × factor *GHG protocol (inzameling en verwerking)*; geen vermeden emissies (6.7) | nog niet berekend |
+| 13 verhuurde bedrijfsmiddelen, 14 franchises | Energie per drager × de factoren van 6.4; bij 14 ook opgegeven scope 1 en 2 (6.7) | nog niet berekend |
+| 15 investeringen | Aandeel × opgegeven scope 1 + 2 van de deelneming, invoer door de groepsadmin (6.7) | nog niet berekend |
 
-- Categorieën 9–15 kunnen niet op *relevant* staan, omdat de tool ze niet berekent; kies *niet relevant* (met reden) of *nog niet berekend*.
+- Alle categorieën kunnen op *relevant* staan (besluit opdrachtgever 15 december 2026; vervangt de regel dat 9–15 niet op *relevant* konden). Een categorie op *relevant* zonder regels toont – en telt als open.
 - Staat categorie 3 niet op *relevant*, dan rekent de tool die niet uit.
 - De tool maakt zichtbaar welk deel van scope 3 is berekend, per categorie, met het aantal regels zonder resultaat.
 
@@ -402,6 +406,32 @@ Onderwerpen volgens de ESRS-structuur: ESRS 2 (algemeen), E1 klimaat, E2 vervuil
 - Geen schatting van data die de gebruiker niet heeft ingevoerd, zonder label.
 - Geen AI-berekening van cijfers.
 - Geen automatische oordelen over materialiteit; de tool geeft hulp, de gebruiker besluit.
+
+### 6.7 Scope 3 categorie 9 tot en met 15
+
+*Plan akkoord opdrachtgever 15 december 2026 (step 74), met alle voorstellen. De invoer en berekening per categorie volgen in steps 75–80; step 74 legt de spec, de factoren en de status vast.*
+
+| Cat. | Invoer per regel | Berekening | Factor | Zonder factor |
+|---|---|---|---|---|
+| 9 vervoer van verkochte producten dat de klant (of een ander) betaalt | Vervoerswijze, ton, gemiddelde afstand in km, omschrijving (bestemming), label | Ton × km × factor per tonkilometer | CO2emissiefactoren.nl 2026, *Goederenvervoer*, kolom *Totaal (WTW)* | Niet nodig: de factor hoort bij het voertuig, niet bij het land |
+| 10 verwerking van verkochte tussenproducten | **A:** emissies die de klant opgeeft (kg CO₂e, omschrijving, bewijs). **B:** ton verkocht tussenproduct en soort verwerking | A: som van de opgegeven kg. B: ton × verwerkingsfactor | A: geen factor nodig. B: geen bron | B: "factor missing" (TODO) |
+| 11 gebruik van verkochte producten (directe gebruiksfase) | Producttype, aantal verkocht, levensduur in jaren, verbruik per stuk per jaar (kWh, of liter of m³ per brandstof), land van gebruik, label | Aantal × levensduur × verbruik × factor; de hele levensduur telt in het jaar van verkoop | Stroom: netfactor van het land (6.4). Brandstof: verbrandingsfactor (TTW) | Stroom buiten Nederland: "factor missing" tot het open punt in 6.4 is besloten |
+| 12 afvalfase van verkochte producten en verpakking | Materiaal, ton, verwerkingsroute (recycling, verbranding met of zonder energieterugwinning), land van verwerking, label | Ton × factor kolom *GHG protocol (inzameling en verwerking)*; vermeden emissies tellen niet mee | CO2emissiefactoren.nl 2026, *Afval* | Buiten Nederland en storten: "factor missing" |
+| 13 bedrijfsmiddelen die de entiteit verhuurt | Omschrijving van het object, land, energie per drager (kWh stroom, m³ gas, liter brandstof), label | Zoals scope 1 en scope 2 location-based | Factoren van 6.4 | Stroom buiten Nederland: "factor missing" |
+| 14 franchises | **A:** opgegeven scope 1 en scope 2 (kg CO₂e) met bewijs, of **B:** energie per drager zoals 13 | A: som. B: zoals 13 | Zoals 13 | Zoals 13 |
+| 15 investeringen (deelnemingen die niet in de entiteitsboom staan) | Per deelneming (groepsadmin): naam, aandeel in %, opgegeven scope 1 en scope 2 van de deelneming (kg CO₂e), jaar, bewijs | Aandeel × (scope 1 + scope 2) | Geen factor nodig | Geen opgave: geen resultaat, "data missing" |
+
+- **Grondslag (GHG Protocol):** minimumgrens bij 9 is scope 1 en 2 van de vervoerder; de tool gebruikt *Totaal (WTW)*, zodat ook ketenemissies meetellen en elektrisch spoor niet 0 is. Bij 12 telt de kolom *GHG protocol (inzameling en verwerking)* bij recycling en bij verbranding met energieterugwinning alleen inzameling en transport (Technical Guidance, categorie 5: de verbranding hoort bij wie de energie gebruikt; vermeden emissies horen niet in de inventaris); bij verbranding zonder energieterugwinning telt de verbranding mee. Bij 11 de directe gebruiksfase; bij 13, 14 en 15 scope 1 en 2 van de huurder, franchisenemer of deelneming (bij 15 naar rato van het aandeel).
+- **Invoer:** per categorie een raster zoals 6.3: plakken vanuit Excel, alles-of-niets opslaan, exacte decimalen, groter dan nul (een opgegeven 0 is 0). Vervoerswijze, materiaal, route en brandstof komen uit vaste lijsten uit het factorbestand. Categorie 9 tot en met 14 vult de entiteit in, in de scope 3-stap van het stage plan; categorie 15 vult de groepsadmin in.
+- **Alleen als de groep de categorie op *relevant* zet.** Anders is het raster verborgen en weigert de server invoer.
+- **Geen dubbeltelling:** vervoer dat de entiteit zelf betaalt blijft in categorie 4; categorie 9 is alleen vervoer dat de klant of een ander betaalt. Bij 13 en 14 alleen energie die niet al in de eigen energievragen (E1) staat. Bij 15 alleen deelnemingen die niet in de entiteitsboom (5.1) staan. Het scherm zegt dat per categorie in één zin.
+- **Factor ontbreekt:** de invoer wordt opgeslagen, het resultaat is "factor missing" en telt niet in het totaal. Geen terugval op een andere factor of een ander land. Komt de factor later, dan rekent de tool zonder nieuwe invoer.
+- **Indiening en vergrendeling:** samen met de scope 3-bedragen (6.3): dezelfde bevestiging, vergrendeling, heropening door de groepsadmin met reden, audit trail. Categorie 15 volgt de rechten van de groepsadmin.
+- **Berekening:** in de rekenrun, 12 decimalen half naar boven, pas bij tonen afgerond.
+- **Datakwaliteit:** *berekend uit hoeveelheid* of *geschatte hoeveelheid*; emissies die een derde opgeeft (10, 14, 15) krijgen het label *reported by third party*.
+- **Herkomst per regel:** invoer, factor met regel en kolom, bibliotheek en versie, eenheid, kg CO₂e, ingevoerd door en wanneer, label, bewijs.
+- **Accountboom (6.6):** onder elke categorie een account per vervoerswijze, materiaal en route, producttype, drager of deelneming.
+- **Factoren:** `reference/factors/co2emissiefactoren-2026-downstream.map.json` met extract: 30 vervoersregels (weg, water, spoor, lucht; bulk en containers; kolom *Totaal (WTW)*, eenheid tonkilometer, zonder land) en 26 afvalregels (recycling, verbranding met en zonder energieterugwinning; eenheid ton, Nederland). Elke regel wordt gevonden op sectie en naam, omdat namen als *Vrachtwagen LZV* in meer secties staan; de kolomkop wordt gecontroleerd.
 
 ### 6.6 Accountboom broeikasgassen
 
@@ -474,7 +504,7 @@ Alle AI-voorstellen zijn herkenbaar als voorstel en worden gelogd.
 - Alle onderwerpen behalve E1 klimaat, E2 tot en met E5 (5.8), S1 tot en met S4 (5.9), G1 (5.10) en een basis ESRS 2 (ESRS 2 en de overige topics komen er uiteindelijk wel bij, in latere stappen; besluit opdrachtgever 10 december 2026)
 - Waardeketen en contextanalyse (ESRS 2 SBM-1 tot SBM-3); kan later (besluit opdrachtgever 10 december 2026)
 - Vaste plausibiliteitscontroles (jaar-op-jaar, per FTE, per euro omzet) en een export van het auditdossier; voorlopig volstaat dat alles in de tool herleidbaar is (besluit opdrachtgever 10 december 2026)
-- Scope 3-methodes anders dan spend-based (categorie 1, 2, 4–8) en well-to-tank (categorie 3); categorie 9–15 krijgen alleen een status (zie 6.2)
+- Scope 3-methodes anders dan spend-based (categorie 1, 2, 4–8), well-to-tank (categorie 3) en de methodes van 6.7 (categorie 9–15)
 - Optimalisatie voor mobiel (en tablet)
 - Andere tool-talen dan Engels (de techniek ondersteunt het later, maar we leveren het niet in fase 1)
 
@@ -536,7 +566,7 @@ Alle AI-voorstellen zijn herkenbaar als voorstel en worden gelogd.
 | Well-to-tank | The emissions from producing and transporting a fuel or energy before you use it (scope 3, category 3) |
 | Purchaser price | The price the buyer pays, including trade and transport margins |
 | Emission factor | A number that converts an amount or a cost into kilograms of CO2 equivalent (CO2e) |
-| Data quality label | A tag that shows how reliable a number is: measured, calculated from quantity, estimated quantity, or estimated (spend-based) |
+| Data quality label | A tag that shows how reliable a number is: measured, calculated from quantity, estimated quantity, estimated (spend-based), or reported by third party (emissions given by a customer, franchisee or investee, scope 3 category 10, 14 and 15) |
 | Audit trail | A log that shows who changed what, and when |
 | Transition plan | The plan that shows how the company will change its strategy and business to limit global warming to 1.5 °C |
 | Decarbonisation lever | A type of measure that lowers GHG emissions, such as energy efficiency or electrification |
@@ -623,6 +653,7 @@ Alle AI-voorstellen zijn herkenbaar als voorstel en worden gelogd.
 | 2026-12-15 | 0.67 | Sectie 5.2 en 5.12 (step 61): managementtabel bij de DMA-resultaten met export naar Excel en Word; IRO-uitleg in een informatie-icoon met vette labels; Word-tabellen in de concept-duurzaamheidsverklaring (cijfers, policies, actions, targets, DMA, IRO's). Plan akkoord 15 december 2026 | Claude + Thimo |
 | 2026-12-15 | 0.68 | Sectie 5.12 en 8 (step 62): officiële tekst met punten op eigen regels; status per disclosure requirement op de topicpagina; leesweergave na goedkeuring; startvraag GOV-2 incentive schemes; open punten met datapuntnaam vóór de klik en *Approve* uit zolang er iets ontbreekt. Plan akkoord 15 december 2026 | Claude + Thimo |
 | 2026-12-15 | 0.69 | Sectie 8 (step 63): rondleiding als spotlight op de echte schermen (vijf stappen, *Step x of 5*, overslaan, opnieuw via *Help*); *Sites of this entity* als formulier met tabel en ISO-landenlijst met code; kopregel van het invulraster zonder dubbele knoppen. Plan akkoord 15 december 2026 | Claude + Thimo |
+| 2026-12-15 | 0.80 | Sectie 6.2, 6.7, 9 en glossary (step 74): alle scope 3-categorieën 9–15 in de tool met eigen invoer en methode (6.7) en op *relevant* te zetten; factoren voor vervoer per tonkilometer (WTW) en afvalverwerking per ton uit CO2emissiefactoren.nl 2026; zonder factor "factor missing"; label *reported by third party*. Plan akkoord 15 december 2026, met alle voorstellen | Claude + Thimo |
 | 2026-12-15 | 0.79 | Sectie 5.3 (step 73): kolomkoppen en tabeltitels in alle tabellen navy met witte tekst. Keuze opdrachtgever 15 december 2026 | Claude + Thimo |
 | 2026-12-15 | 0.78 | Sectie 5.3 (step 72): rustiger E1-tabel: tekst bij een getal op een eigen regel, MWh en t CO2e met twee decimalen, None of these in de kopregel, totalen en groepsvelden op de kolommen. Alleen weergave. Vraag opdrachtgever 15 december 2026 | Claude + Thimo |
 | 2026-12-15 | 0.77 | Sectie 5.3 (step 71): bron, bewijs en toelichting één keer onderaan elke groep; kolommen Source en Evidence vervallen; één bestand of source dekt de hele groep; data quality blijft per regel. Keuze opdrachtgever 15 december 2026 | Claude + Thimo |
