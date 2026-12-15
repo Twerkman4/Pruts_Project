@@ -486,12 +486,14 @@ def topic_grid(request, entity_id, topic):
         "preview": preview,
         "calculated": calculated,
         "previous_period": previous_period,
-        "colspan": 5 + (2 if preview else 0) + (1 if previous_period else 0),
+        "colspan": 6 + (2 if preview else 0) + (1 if previous_period else 0),
         # Step 72: empty cells after the Value column of a line without inputs there (text line, subtotal, question
         # heading), so every column line runs through; and the span of the group fields (Value up to Data quality).
-        "tail_cells": range(2 + (2 if preview else 0) + (1 if previous_period else 0)),
+        # Step 75: the Unit column after Value counts as a tail cell of such a line.
+        "tail_cells": range(3 + (2 if preview else 0) + (1 if previous_period else 0)),
+        "tail_cells_after_unit": range(2 + (2 if preview else 0) + (1 if previous_period else 0)),
         "after_check": range(2 if preview else 0),
-        "foot_span": 2 + (1 if previous_period else 0),
+        "foot_span": 3 + (1 if previous_period else 0),
         "profile_topic": grid.PROFILE_TOPIC,
         "profile_open": topic != grid.PROFILE_TOPIC and _profile_open(data_request, entity, period),
         "error_count": sum(1 for sec in sections for r in sec.rows if r.error),

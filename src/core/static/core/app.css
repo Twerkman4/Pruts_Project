@@ -640,3 +640,57 @@ table.input-grid tr.group-foot.last > *, table.input-grid tr.group-foot > td[row
 table.input-grid tr.group-foot td.evidence-cell { padding: 4px 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* A total row has one style over the whole row, not only on the cell with the value. */
 table.input-grid tr.total > td, table.input-grid tr.total > th { background: var(--cell-calc); }
+
+/* Step 75: one consistent layout (owner's request, 15 December 2026).
+   a. Column headers are centred everywhere; cells keep their own alignment (text left, numbers right). Section and
+      group rows are not column headers and stay left. */
+thead th, thead th.num, table.figures thead th:not(:first-child),
+tr:not(:has(> td)):not(.section):not(.group-row):not(.group-head) > th:not([scope="row"]) { text-align: center; }
+/* b. A separate Unit column: the unit is never inside the value cell. */
+table.input-grid col.c-id { width: 10%; }
+table.input-grid col.c-question { width: 36%; }
+table.input-grid col.c-value { width: 18%; }
+table.input-grid col.c-unit { width: 10%; }
+table.input-grid.has-extra col.c-question { width: 28%; }
+table.input-grid.has-extra col.c-value { width: 14%; }
+table.input-grid.has-extra col.c-unit { width: 8%; }
+table.input-grid.has-extra.has-previous col.c-question { width: 20%; }
+table.input-grid td.value-cell > input[name^="v-"] { padding-right: 6px; }
+table.input-grid td.unit-cell { color: var(--muted); font-size: 12px; white-space: normal; line-height: 1.25; }
+table.input-grid td.subtotal-cell .subtotal-value, table.input-grid td.unit-cell .subtotal-unit { display: block; height: 28px; line-height: 28px; padding-right: 0; }
+table.input-grid td.subtotal-cell { padding: 0 8px; }
+/* c. A matrix is part of the sheet, not a table inside a table: no frame, no indent, the same Data ID column. */
+table.input-grid td.matrix-holder { padding: 0; background: var(--panel); }
+table.input-grid .matrix-title { margin: 0; border-radius: 0; padding: 6px 10px; background: var(--cell-section); color: var(--ink); }
+table.input-grid .matrix-title .helptext { color: var(--muted); }
+table.input-grid table.matrix-block { width: 100%; border: 0; border-radius: 0; table-layout: fixed; }
+table.input-grid table.matrix-block > * > tr > * { border-radius: 0 !important; }
+table.input-grid table.matrix-block thead th { background: #4a6078; }
+table.input-grid table.matrix-block tr > :first-child { width: 10%; }
+table.input-grid table.matrix-block tr > :nth-child(2) { width: 18%; }
+table.input-grid table.matrix-block td.value-cell { width: auto; }
+table.input-grid table.matrix-block td.unit-cell { text-align: left; }
+table.input-grid table.matrix-block tr.matrix-text-line td { height: 28px; }
+table.input-grid table.matrix-block tr.matrix-text-line td.detail-label { color: var(--muted); font-size: 12px; padding-left: 28px; }
+table.input-grid table.matrix-block tr.matrix-text-line td.text-cell input { font-size: 12px; height: 24px; width: 100%; }
+table.input-grid .block-details { margin: 0; padding: 8px 10px; border-top: 1px solid var(--cell-line); }
+/* d. The help of a row opens as a side panel on the right; the grid gets narrower and does not move. Two headings,
+      in the font and line of a pop-up: a navy heading, the example under a dashed line. */
+body.help-open main.content { padding-right: 404px; }
+table.input-grid tr.help-row > td.help-panel, table.input-grid .help-row.help-panel, .help-panel {
+  position: fixed; right: 0; top: var(--topbar-h); bottom: 0; width: 380px; height: auto; z-index: 40; overflow-y: auto;
+  background: #fff !important; border: 0; border-left: 1px solid var(--line-strong); box-shadow: -6px 0 18px rgba(20, 30, 50, .12);
+  padding: 16px 20px; margin: 0; border-radius: 0; font-size: 13px; line-height: 1.45; }
+table.input-grid tr.help-row { height: 0; }
+.help-panel .grid-help { display: block; position: relative; }
+.help-panel .help-close { position: absolute; right: -6px; top: -6px; background: none; border: 0; font-size: 22px; line-height: 1; color: var(--muted); cursor: pointer; padding: 4px 8px; }
+.help-panel .help-panel-title { font-size: 15px; font-weight: 600; margin: 0 28px 2px 0; }
+.help-panel .help-panel-meta { color: var(--muted); font-size: 12px; margin: 0 0 12px; }
+.help-panel h4 { margin: 0 0 6px; font-size: 13px; color: var(--cell-head); }
+.help-panel p { margin: 0 0 8px; }
+.help-panel .help-example { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--cell-line); }
+.help-panel .help-panel-section { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--cell-line); }
+.help-panel .explanation-field { display: block; font-weight: 600; margin: 6px 0; }
+.help-panel .explanation-field input { display: block; width: 100%; max-width: none; margin-top: 2px; background: var(--cell-input); border: 1px solid var(--cell-line); height: 28px; padding: 3px 6px; font-weight: 400; }
+.help-panel .help-panel-more { margin-top: 14px; font-size: 12px; }
+table.input-grid tr.help-active > td.data-id, table.input-grid tr.help-active > td.question-cell { background: var(--accent-soft); }

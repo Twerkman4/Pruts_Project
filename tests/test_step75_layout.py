@@ -1,0 +1,95 @@
+"""Step 75: one consistent layout (tasks/step-75-consistent-layout.md). Display only: the answers, rights and checks
+do not change."""
+
+import pytest
+from django.urls import reverse
+
+from datarequests import grid, services as dr
+from tests.test_datarequests import DEADLINE, approved_dma
+
+S1_ALL = ("S1.1", "S1.2", "S1.3", "S1.4", "S1.5", "S1.6")
+
+
+@pytest.fixture
+def request_(fx):
+    period = fx.periods[("northwind", "fy2026")]
+    approved_dma(fx, period, ("E1.1",) + S1_ALL)
+    return dr.start_request(fx.users["admin"], fx.groups["northwind"], period, DEADLINE)
+
+
+def _url(fx, topic="S1", key="A"):
+    return reverse("datarequests:topic", args=[fx.entities[key].id, topic])
+
+
+def _matrix(request, fx, key):
+    section = grid.build(request, fx.entities["A"], "S1")[0]
+    return next(i for tab in section.tabs for g in tab.groups for i in g.items
+                if getattr(i, "is_matrix", False) and i.question.key == key)
+
+
+# 75b: a separate Unit column ------------------------------------------------------------------------------------
+
+def test_unit_has_its_own_column_and_is_not_inside_the_value_cell(fx, client_for, request_):
+    page = client_for(fx.users["user_a"]).get(_url(fx)).content.decode()
+    head = page.split("<thead>")[1].split("</thead>")[0]
+    assert head.index(">Value<") < head.index(">Unit<") < head.index(">Data quality<")
+    assert "unit-suffix" not in page
+    assert '<td class="unit-cell">people</td>' in page
+
+
+# 75c: no mixed-unit totals in a matrix ------------------------------------------------------------------------
+
+def test_a_matrix_with_different_units_has_no_total(fx, client_for, request_):
+    rq = request_.requested_questions.get(question__key="S1_20")
+    for kind, value in {"male.gross_pay": "1000", "female.gross_pay": "900", "male.paid_hours": "10", "female.paid_hours": "9"}.items():
+        dr.save_answer(fx.users["user_a"], fx.entities["A"], rq, kind=kind, value=value)
+    m = _matrix(request_, fx, "S1_20")
+    assert m.mixed_units
+    assert m.column_totals == [] and m.total is None  # never 1000 + 10 (euro plus hours)
+    assert [line.total for line in m.lines] == ["1900", "19"]  # a line has one unit: 1000+900 and 10+9
+    page = client_for(fx.users["user_a"]).get(_url(fx)).content.decode()
+    block = page.split('data-matrix="' + m.key + '"')[1].split("</table>")[0]
+    assert 'class="total"' not in block
+    assert ">Measure<" in block and ">Unit<" in block
+
+
+def test_a_matrix_with_one_unit_keeps_its_total_and_names_its_rows(fx, client_for, request_):
+    m = _matrix(request_, fx, "S1_1")
+    assert not m.mixed_units
+    page = client_for(fx.users["user_a"]).get(_url(fx)).content.decode()
+    block = page.split('data-matrix="' + m.key + '"')[1].split("</table>")[0]
+    assert ">Contract<" in block and 'class="total"' in block
+    assert "<th></th>" not in block  # step 75: no empty column header
+
+
+# 75d: help as a side panel with two headings ------------------------------------------------------------------
+
+def test_help_panel_has_two_headings_and_the_own_fields(fx, client_for, request_):
+    page = client_for(fx.users["user_a"]).get(_url(fx)).content.decode()
+    panel = page.split('class="help-panel"')[1].split("</td></tr>")[0]
+    assert "What are we asking?" in panel and "Example:" in panel
+    assert "Why do we ask this?" not in panel and "Where can you find it?" not in panel
+    assert 'name="r-' in panel and 'name="s-' in panel and "data-help-close" in panel
+
+
+def test_detail_screen_keeps_the_four_headings(fx, client_for, request_):
+    rq = request_.requested_questions.get(question__key="S1_3")
+    page = client_for(fx.users["user_a"]).get(reverse("datarequests:question", args=[fx.entities["A"].id, rq.id])).content.decode()
+    for heading in ("What are we asking?", "Why do we ask this?", "Where can you find it?", "Example"):
+        assert heading in page
+
+
+# 75a: headers are centred -----------------------------------------------------------------------------------------
+
+def test_column_headers_are_centred_in_the_stylesheet():
+    from pathlib import Path
+
+    css = (Path(__file__).resolve().parents[1] / "src/core/static/core/app.css").read_text()
+    step75 = css.split("/* Step 75")[1]
+    assert "thead th" in step75.split("{")[0] and "text-align: center" in step75.split("}")[0]
+
+
+# Isolation stays ------------------------------------------------------------------------------------------------
+
+def test_entity_b_cannot_open_the_grid_of_entity_a(fx, client_for, request_):
+    assert client_for(fx.users["user_b"]).get(_url(fx)).status_code in (403, 404)

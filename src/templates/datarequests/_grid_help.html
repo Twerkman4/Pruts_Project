@@ -1,12 +1,13 @@
+{# Step 75: the help of a row opens as a side panel. Two headings only (What are we asking? and Example); the full four headings stay on the question detail screen. #}
 <div class="grid-help">
-  <div class="grid-help-texts">
-    <p class="panel-title">{% t "question.what" %}</p><p>{% t "q."|add:row.question.key|add:".what" %}</p>
-    <p class="panel-title">{% t "question.why" %}</p><p>{% t "q."|add:row.question.key|add:".why" %}</p>
-    <p class="panel-title">{% t "question.where" %}</p><p>{% t "q."|add:row.question.key|add:".where" %}</p>
-    <p class="panel-title">{% t "question.example" %}</p><p>{% t "q."|add:row.question.key|add:".example" %}</p>
-  </div>
-  <div class="grid-help-evidence">
-    <p class="panel-title">{% t "answer.col.evidence" %}</p>
+  <button type="button" class="help-close" data-help-close aria-label="{% t 'grid.help_panel.close' %}" title="{% t 'grid.help_panel.close' %}">&times;</button>
+  <p class="help-panel-title">{% t "q."|add:row.question.key|add:".title" %}{% if row.kind and not matrix %} · {{ row.kind|kind_label }}{% endif %}</p>
+  <p class="help-panel-meta">{% if matrix %}{% t "grid.help_panel.block" %}{% else %}{{ row.data_id|default:"–" }}{% if row.has_value and row.unit %} · {% t "unit."|add:row.unit %}{% endif %}{% endif %}</p>
+  <h4>{% t "question.what" %}</h4>
+  <p>{% t "q."|add:row.question.key|add:".what" %}</p>
+  <p class="help-example"><strong>{% t "question.example" %}:</strong> {% t "q."|add:row.question.key|add:".example" %}</p>
+  <div class="help-panel-section">
+    <h4>{% t "answer.col.evidence" %}</h4>
     {% if row.question.evidence_required %}<p class="helptext">{% t "question.evidence_required" %}</p>{% endif %}
     {% for f in row.evidence %}<div>{{ f.original_name }} <span class="helptext">{{ f.uploaded_at|date:"j M Y" }}</span></div>
     {% empty %}<p>{% t "grid.help_panel.no_evidence" %}</p>{% endfor %}
@@ -19,6 +20,14 @@
     {% elif section.editable and not row.answer %}
       <p class="helptext">{% t "grid.help_panel.answer_first" %}</p>
     {% endif %}
-    <p><a href="{% if row.site %}{% url 'datarequests:question_site' entity.id row.requested_question.id row.site.id %}{% else %}{% url 'datarequests:question' entity.id row.requested_question.id %}{% endif %}">{% t "grid.details" %}</a></p>
   </div>
+  {% if not matrix %}
+  <div class="help-panel-section">
+    <h4>{% t "grid.help_panel.own" %}</h4>
+    <p class="helptext">{% t "grid.row_own_help" %}</p>
+    {% if row.has_value or row.has_text %}<label class="explanation-field">{% t "grid.row_source" %} <input name="s-{{ row.key }}" value="{{ row.source }}" maxlength="300" class="source-input" aria-label="{% t 'grid.evidence.source' %}" title="{% t 'grid.evidence.source_help' %}"{% if not section.editable %} disabled{% endif %}></label>{% endif %}
+    <label class="explanation-field">{% t "grid.col.explanation" %} <input name="r-{{ row.key }}" value="{{ row.reason }}" aria-label="{% t 'grid.col.explanation' %}" title="{% t 'grid.col.explanation_help' %}"{% if not section.editable %} disabled{% endif %}></label>
+  </div>
+  {% endif %}
+  <p class="help-panel-more"><a href="{% if row.site %}{% url 'datarequests:question_site' entity.id row.requested_question.id row.site.id %}{% else %}{% url 'datarequests:question' entity.id row.requested_question.id %}{% endif %}">{% t "grid.details" %}</a></p>
 </div>

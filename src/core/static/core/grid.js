@@ -259,16 +259,35 @@
       return form.dataset.unsaved;
     });
 
-    // Help panel per row.
+    // Help panel per row. Step 75: it opens as a side panel on the right; one panel at a time.
     function toggleHelp(button, open) {
       var panel = document.getElementById(button.getAttribute("aria-controls"));
       if (!panel) return;
       var show = open === undefined ? panel.hidden : open;
+      if (show) {
+        form.querySelectorAll(".help-toggle[aria-expanded='true']").forEach(function (other) {
+          if (other !== button) toggleHelp(other, false);
+        });
+      }
       panel.hidden = !show;
       button.setAttribute("aria-expanded", show ? "true" : "false");
+      var row = button.closest("tr");
+      if (row) row.classList.toggle("help-active", show);
+      document.body.classList.toggle("help-open", !!form.querySelector(".help-toggle[aria-expanded='true']"));
     }
     form.querySelectorAll(".help-toggle").forEach(function (button) {
       button.addEventListener("click", function () { toggleHelp(button); });
+    });
+    form.querySelectorAll("[data-help-close]").forEach(function (close) {
+      close.addEventListener("click", function () {
+        var panel = close.closest(".help-row");
+        var opener = panel && form.querySelector(".help-toggle[aria-controls='" + panel.id + "']");
+        if (opener) { toggleHelp(opener, false); opener.focus(); }
+      });
+    });
+    document.addEventListener("keydown", function (event) {
+      if (event.key !== "Escape") return;
+      form.querySelectorAll(".help-toggle[aria-expanded='true']").forEach(function (b) { toggleHelp(b, false); });
     });
     if (location.hash.indexOf("#help-") === 0) {  // back from adding a file: open that panel again
       var opener = form.querySelector(".help-toggle[aria-controls='" + location.hash.slice(1) + "']");
