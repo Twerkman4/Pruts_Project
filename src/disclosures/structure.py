@@ -25,6 +25,8 @@ class Ask:
     per_country: bool = False  # one part per country of the group's entities (S1-10, step 27b)
     amount_parts: tuple = ()  # parts asked as an amount in EUR in a text ask (E4-3 offsets financing, step 31)
     unless_material: str = ""  # only asked when this topic is not material (IRO-2_03 for E1, step 43)
+    when_phase_in: bool = False  # only asked when the group left out a datapoint by a phase-in in the period (BP-2, step 60)
+    if_any_material: tuple = ()  # only asked when one of these topics is material (GDR-P_05 and _06 for S1 to S4, step 60)
 
 
 @dataclass(frozen=True)
@@ -83,6 +85,7 @@ POLICY_FIELDS = {
     "key_contents": "ESRS26_GDR-P_01",
     "scope": "ESRS26_GDR-P_02",
     "third_party_standards": "ESRS26_GDR-P_03",
+    "stakeholder_interests": "ESRS26_GDR-P_04",  # social topics only (S1 to S4), step 60
 }
 ACTION_FIELDS = {
     "description": "ESRS26_GDR-A_01",
@@ -163,8 +166,18 @@ def _not_material(topic, section):
     return not topic_status(section.period, topic).material
 
 
+def _phase_in_used(section) -> bool:
+    from esrs.services import omitted_ids
+
+    return bool(omitted_ids(section.period))
+
+
 def applies(ask, section):
     if ask.unless_material and not _not_material(ask.unless_material, section):
+        return False
+    if ask.when_phase_in and not _phase_in_used(section):
+        return False
+    if ask.if_any_material and all(_not_material(topic, section) for topic in ask.if_any_material):
         return False
     return all(getattr(section, switch) is value for switch, value in ask.when) and _sub_topics_hold(ask.sub_topics, section)
 
@@ -319,22 +332,47 @@ G1_SUB_TOPICS = {
 G1_NARRATIVE = from_catalogue("G1", kinds={"ESRS26_G1-1_01": YES_NO, "ESRS26_G1-1_02": YES_NO, "ESRS26_G1-2_03": YES_NO},
                               sub_topics=G1_SUB_TOPICS, exclude=G1_ENTITY_DATAPOINTS + G1_SUPPLIER_CATEGORY_DATAPOINTS)
 # ESRS 2 basis (step 43, SPEC 5.12): BP-1, GOV-1 to GOV-4, IRO-1 and IRO-2. Always applies, no policies, actions or
-# targets. The tool derives seven datapoints from what it already holds (esrs2.derived); the group answers the rest.
+# targets. The tool derives datapoints from what it already holds (esrs2.derived); the group answers the rest.
+# Step 60: BP-2 (paragraphs 8 to 10, the use of phase-ins) is asked only when the group left out a datapoint by a
+# phase-in in the period; BP-2_02 and BP-2_09 are derived from the left-out datapoints. GDR-P_05 and GDR-P_06
+# (paragraph 43, an overarching human rights policy) are asked when a social topic (S1 to S4) is material.
 GENERAL = "ESRS2"
-ESRS2_DRS = ("BP-1", "GOV-1", "GOV-2", "GOV-3", "GOV-4", "IRO-1", "IRO-2")
-ESRS2_DERIVED = ("ESRS26_BP-1_01", "ESRS26_BP-1_04", "ESRS26_BP-1_05", "ESRS26_IRO-1_06", "ESRS26_IRO-2_01",
-                 "ESRS26_IRO-2_02", "ESRS26_IRO-2_05")
+ESRS2_DRS = ("BP-1", "BP-2", "GOV-1", "GOV-2", "GOV-3", "GOV-4", "IRO-1", "IRO-2")
+ESRS2_DERIVED = ("ESRS26_BP-1_01", "ESRS26_BP-1_04", "ESRS26_BP-1_05", "ESRS26_BP-2_02", "ESRS26_BP-2_09",
+                 "ESRS26_IRO-1_06", "ESRS26_IRO-2_01", "ESRS26_IRO-2_02", "ESRS26_IRO-2_05")
 ESRS2_PERCENT = ("ESRS26_GOV-1_01", "ESRS26_GOV-1_03", "ESRS26_GOV-2_04")
+SOCIAL_TOPICS = ("S1", "S2", "S3", "S4")
+# Step 62: ESRS 2 paragraph 14 (GOV-2_01 to GOV-2_04) applies when sustainability performance is part of the incentive
+# schemes. A start question decides it; with "yes" the four datapoints are required (not applicable with a reason is
+# allowed), with "no" they are not asked. An open start question blocks approval.
+INCENTIVES = "has_sustainability_incentives"
+INCENTIVE_DATAPOINTS = ("ESRS26_GOV-2_01", "ESRS26_GOV-2_02", "ESRS26_GOV-2_03", "ESRS26_GOV-2_04")
+
+
+def _esrs2_ask(ask):
+    if ask.datapoint_id in INCENTIVE_DATAPOINTS:
+        return replace(ask, when=((INCENTIVES, True),), optional=False)
+    if ask.datapoint_id == "ESRS26_IRO-2_03":
+        return replace(ask, unless_material="E1", optional=False)
+    if ask.datapoint_id.startswith("ESRS26_BP-2_"):
+        return replace(ask, when_phase_in=True)
+    return ask
+
+
 ESRS2_NARRATIVE = {
-    code: NarrativeRequirement(code=code, asks=tuple(
-        replace(a, unless_material="E1", optional=False) if a.datapoint_id == "ESRS26_IRO-2_03" else a for a in requirement.asks))
+    code: NarrativeRequirement(code=code, asks=tuple(_esrs2_ask(a) for a in requirement.asks),
+                               switches=(INCENTIVES,) if code == "GOV-2" else ())
     for code, requirement in from_catalogue(GENERAL, kinds={i: PERCENT for i in ESRS2_PERCENT}, drs=ESRS2_DRS,
                                             exclude=ESRS2_DERIVED).items()
 }
+ESRS2_NARRATIVE["GDR-P"] = NarrativeRequirement(code="GDR-P", asks=(
+    Ask("ESRS26_GDR-P_05", kind=YES_NO, if_any_material=SOCIAL_TOPICS),
+    Ask("ESRS26_GDR-P_06", optional=True, if_any_material=SOCIAL_TOPICS),
+))
 TOPIC_NARRATIVE = {"E1": NARRATIVE, "ESRS2": ESRS2_NARRATIVE, "E2": E2_NARRATIVE, "E3": E3_NARRATIVE, "E4": E4_NARRATIVE, "E5": E5_NARRATIVE, "S1": S1_NARRATIVE, "S2": S2_NARRATIVE,
                    "S3": S3_NARRATIVE, "S4": S4_NARRATIVE, "G1": G1_NARRATIVE}
 SECTION_TOPICS = (GENERAL,) + TOPICS  # every topic with a group disclosures section
-TOPIC_SWITCHES = {"E1": SWITCHES, "E2": E2_SWITCHES, "E4": [BIODIVERSITY_PLAN, BIODIVERSITY_OFFSETS], "E5": [CIRCULAR_PRINCIPLES], "S1": [NON_EMPLOYEES, ADEQUATE_WAGE]}
+TOPIC_SWITCHES = {"ESRS2": [INCENTIVES], "E1": SWITCHES, "E2": E2_SWITCHES, "E4": [BIODIVERSITY_PLAN, BIODIVERSITY_OFFSETS], "E5": [CIRCULAR_PRINCIPLES], "S1": [NON_EMPLOYEES, ADEQUATE_WAGE]}
 # Start questions that are themselves the answer to a datapoint (step 27b)
 SWITCH_DATAPOINTS = {ADEQUATE_WAGE: "ESRS26_S1-9_01"}
 # Start questions that are only asked when one of these sub-topics is material (step 27b)

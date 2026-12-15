@@ -160,6 +160,7 @@ def item_detail(request, group_id, item_id):
             "scope_form": _scope_form(group, item),
             "scope_entities": _scope_names(group, item),
             "iros": item.iros.all(),
+            "iro_help_fields": ("description", "iro_type", "actuality", "effect", "value_chain_location", "time_horizon"),
             "scale": services.scale_descriptions(),
             **rights,
         },
@@ -238,12 +239,18 @@ def evidence_delete(request, group_id, attachment_id):
     return _back(group, period)
 
 
-def result(request, group_id, period_id):
+def _result_assessment(request, group_id, period_id):
     group = get_object_or_404(ReportingGroup, pk=group_id)
     require(request.user, Action.VIEW_DMA, group)
     period = get_object_or_404(ReportingPeriod, pk=period_id, group=group)
-    assessment = get_object_or_404(MaterialityAssessment, period=period)
-    topic_results = services.results(assessment)
+    return group, period, get_object_or_404(MaterialityAssessment, period=period)
+
+
+def result(request, group_id, period_id):
+    from . import report
+
+    group, period, assessment = _result_assessment(request, group_id, period_id)
+    topics = report.topics(assessment)
     return render(
         request,
         "materiality/result.html",
@@ -251,10 +258,41 @@ def result(request, group_id, period_id):
             "group": group,
             "period": period,
             "assessment": assessment,
-            "material_topics": [topic for topic in topic_results if topic.is_material],
+            "topics": topics,
+            "material_count": sum(1 for tp in topics for r in tp["rows"] if r.material),
             "matrix": services.matrix(assessment),
         },
     )
+
+
+XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+
+
+def _download(request, group_id, period_id, kind):
+    """Excel or Word of the results (step 61). Group roles that may read the DMA; every download is in the audit trail."""
+    from django.http import HttpResponse
+    from django.utils.text import slugify
+
+    from audit.models import AuditAction
+    from audit.services import record
+
+    from . import report
+
+    group, period, assessment = _result_assessment(request, group_id, period_id)
+    content = report.xlsx(assessment) if kind == "xlsx" else report.docx(assessment)
+    record(AuditAction.EXPORT, actor=request.user, obj=assessment, new={"export": f"dma_result_{kind}", "period": period.name})
+    response = HttpResponse(content, content_type=XLSX if kind == "xlsx" else DOCX)
+    response["Content-Disposition"] = f'attachment; filename="{slugify(f"{group.name} {period.name}")}-double-materiality.{kind}"'
+    return response
+
+
+def result_xlsx(request, group_id, period_id):
+    return _download(request, group_id, period_id, "xlsx")
+
+
+def result_docx(request, group_id, period_id):
+    return _download(request, group_id, period_id, "docx")
 
 
 @require_POST

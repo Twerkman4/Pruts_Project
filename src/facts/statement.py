@@ -10,6 +10,8 @@ from io import BytesIO
 
 from docx import Document
 
+from core.docx_tables import add_fields, add_table
+
 from access.policy import Action, require
 from core.numbers import format_number
 from core.texts import t
@@ -127,6 +129,8 @@ class Statement:
                 if not datapoints:
                     continue
                 doc.add_heading(f'{dr["code"]} {dr["title"]}', level=2)
+                if code == structure.GENERAL and dr["code"] == "IRO-1":
+                    self._dma_table(doc)
                 for d in datapoints:
                     self._datapoint(doc, code, d)
         out = BytesIO()
@@ -144,20 +148,18 @@ class Statement:
         heading.add_run(f"  ({datapoint_id} · {services.reference(datapoint_id)})")
         if datapoint_id in self.omitted:
             doc.add_paragraph(t("statement.omitted"))
+        elif datapoint_id == "ESRS26_IRO-2_01" and self._iro_table(doc):
+            pass
         elif datapoint_id in self.derived:
             for line in self.derived[datapoint_id].split("\n"):
                 doc.add_paragraph(line)
         elif datapoint_id in self.answers:
             for line in self._answer_lines(datapoint_id) or [t("statement.not_provided")]:
                 doc.add_paragraph(line)
-        elif datapoint_id in self.numbers:
-            table = doc.add_table(rows=1, cols=3)
-            table.style = "Table Grid"
-            for cell, key in zip(table.rows[0].cells, ("statement.col.breakdown", "statement.col.unit", "statement.col.value")):
-                cell.text = t(key)
-            for dims, unit, amount in self.numbers[datapoint_id]:
-                row = table.add_row().cells
-                row[0].text, row[1].text, row[2].text = " · ".join(dims) or t("statement.total"), unit, format_number(amount)
+        elif datapoint_id in self.numbers:  # a Word table with a header row, a unit column and figures aligned right (step 61)
+            add_table(doc, [t(k) for k in ("statement.col.breakdown", "statement.col.unit", "statement.col.value")],
+                      [[" · ".join(dims) or t("statement.total"), unit, format_number(amount)]
+                       for dims, unit, amount in self.numbers[datapoint_id]], numeric=(2,))
         else:
             doc.add_paragraph(t("statement.not_provided"))
 
@@ -171,19 +173,55 @@ class Statement:
         if not items:
             doc.add_paragraph(reason.strip() or t("statement.not_provided"))
             return
-        for item in items:
+        for item in items:  # each item as a table of label and value; target values as a table (step 61)
             doc.add_heading(item.name, level=3)
+            pairs = []
             for field, field_dp in ITEM_FIELDS[kind].items():
                 value = getattr(item, field, None)
                 if value in (None, "") or (field == "related_to_water_stress" and topic != "E3"):
                     continue
-                p = doc.add_paragraph()
-                p.add_run(f"{self.catalogue.datapoint(field_dp)['name']}: ").bold = True
-                p.add_run(_value_text(value))
+                pairs.append((self.catalogue.datapoint(field_dp)["name"], _value_text(value)))
+            if pairs:
+                add_fields(doc, pairs)
             if kind == "targets":
-                for v in item.values.order_by("kind", "year"):
-                    doc.add_paragraph(t("statement.target_value", kind=t(f"disclosures.value_kind.{v.kind}"), year=v.year,
-                                        value=format_number(v.value), unit=item.unit))
+                values = list(item.values.order_by("kind", "year"))
+                if values:
+                    add_table(doc, [t(k) for k in ("statement.col.value_kind", "statement.col.year", "statement.col.value", "statement.col.unit")],
+                              [[t(f"disclosures.value_kind.{v.kind}"), str(v.year), format_number(v.value), item.unit] for v in values],
+                              numeric=(1, 2))
+
+    def _assessment(self):
+        from materiality.models import AssessmentStatus, MaterialityAssessment
+
+        assessment = MaterialityAssessment.objects.filter(period=self.period).first()
+        return assessment if assessment is not None and assessment.status == AssessmentStatus.APPROVED else None
+
+    def _dma_table(self, doc):
+        """IRO-1: the results of the approved double materiality assessment as a table (step 61)."""
+        from materiality import report
+
+        assessment = self._assessment()
+        if assessment is None:
+            return
+        p = doc.add_paragraph()
+        p.add_run(t("dma.report.table_title")).bold = True
+        doc.add_paragraph(t("dma.thresholds_now", impact=assessment.impact_threshold, financial=assessment.financial_threshold))
+        report.add_results_table(doc, assessment)
+
+    def _iro_table(self, doc) -> bool:
+        """IRO-2_01: the IROs of the material sub-topics as a table instead of lines (step 61)."""
+        from materiality import report
+
+        assessment = self._assessment()
+        if assessment is None:
+            return False
+        rows = [r for r in report.rows(assessment) if r.material and r.iros]
+        if not rows:
+            return False
+        add_table(doc, [t(k) for k in ("dma.col.code", "dma.iro.col.type", "dma.iro.col.description", "dma.iro.col.where", "dma.iro.col.when")],
+                  [[r.code, report.iro_label(i), i.description, t(f"dma.value_chain.{i.value_chain_location}"), t(f"dma.time_horizon.{i.time_horizon}")]
+                   for r in rows for i in r.iros])
+        return True
 
 
 def build(actor, group, period) -> bytes:

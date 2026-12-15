@@ -64,8 +64,22 @@ def reported_requirements(period):
     return out
 
 
+def _omitted_topics(period, omitted):
+    """BP-2_02 (step 60): the topics with datapoints left out by a phase-in, with the number of datapoints."""
+    counts = {}
+    for datapoint_id in omitted:
+        try:
+            topic = catalogue.load().datapoint(datapoint_id)["topic"]
+        except KeyError:
+            continue
+        counts[topic] = counts.get(topic, 0) + 1
+    order = list(structure.SECTION_TOPICS)
+    return "\n".join(t("esrs2.derived.omitted_topic", topic=topic, count=counts[topic])
+                     for topic in sorted(counts, key=lambda c: order.index(c) if c in order else len(order)))
+
+
 def derived(period):
-    """The seven derived datapoints of the period, in catalogue order. Empty values say why (no approved DMA)."""
+    """The derived datapoints of the period, in catalogue order. Empty values say why (no approved DMA)."""
     from esrs.services import omitted_ids
 
     assessment = _approved_assessment(period)
@@ -78,6 +92,8 @@ def derived(period):
         "ESRS26_BP-1_01": t("esrs2.derived.consolidated"),
         "ESRS26_BP-1_04": t("esrs2.derived.version", version=period.esrs_version),
         "ESRS26_BP-1_05": "\n".join(f"{i} {dp(i)['name']}" for i in omitted) or t("esrs2.derived.no_phase_in"),
+        "ESRS26_BP-2_02": _omitted_topics(period, omitted) or t("esrs2.derived.no_phase_in"),
+        "ESRS26_BP-2_09": t("esrs2.derived.phase_in_used", count=len(omitted)) if omitted else t("esrs2.derived.phase_in_not_used"),
         "ESRS26_IRO-1_06": assessment.approved_at.date().isoformat() if assessment and assessment.approved_at else t("esrs2.derived.dma_open"),
         "ESRS26_IRO-2_01": "\n".join(_iro_line(i) for i in iros) or t("esrs2.derived.no_iros"),
         "ESRS26_IRO-2_02": ", ".join(topics) or t("esrs2.derived.no_iros"),

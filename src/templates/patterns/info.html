@@ -1,0 +1,7 @@
+{% comment %}Information icon with a popover (step 61). No JavaScript needed: a details element. Parameters: label (text key
+of the accessible name), and the content in the including template's block via "with body=...". Use
+{% include "patterns/info.html" with label="..." body_template="..." %}: body_template is a template with the content.{% endcomment %}
+<details class="info-tip">
+  <summary aria-label="{% t label %}" title="{% t label %}"><span aria-hidden="true">i</span></summary>
+  <div class="info-panel" role="note">{% include body_template %}</div>
+</details>

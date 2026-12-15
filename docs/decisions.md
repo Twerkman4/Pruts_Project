@@ -484,3 +484,33 @@ Each decision has a date, the choice, and the reason. The owner approved all dec
 - The group step bar shows only inside a topic. "Accounts and dimensions" stays in the menu without a number until the owner decides where master data lives.
 - Not in this step: "N open" counts, entity menu profile, Company profile, Completeness page.
 - **SPEC:** section 8 should describe the four phases. Proposal for the owner; `SPEC.md` is not changed.
+
+## 2026-12-15 · Scoping status and phase-in until a year (step 60, review cluster A)
+
+- The scoping status of a datapoint is derived, not stored (`esrs.scoping`): entity level when the facts layer gets it from entity answers, group level when only the group fills it in, excluded when a phase-in choice leaves it out. A stored status would be a second truth next to `PhaseInChoice` and the question catalogue.
+- `catalogue.where_in_tool` also reads `facts.mapping.all_datapoints()`, so the overview cannot drift from what the tool really reports.
+- An excluded datapoint switches its entity questions off in `datarequests.conditions.condition_met`, the same hook as the start questions of step 27b. So the grid, completeness, submission, facts and exports all follow without new code paths. The left-out datapoints are read once per web request (request cache, cleared on a change of `PhaseInChoice`).
+- `PhaseInColumn.first_reporting_year`: the relative phase-ins ("first two FY of reporting") need it. The tool reads only "prior to FY yyyy" and "first N FY of reporting". It does not judge a phase-in that covers part of a datapoint.
+- Not done: central entry at group level of entity data (owner decision 15 December 2026), GDR-M.
+
+## 2026-12-15 · Texts, status, read view and Approve check (step 62, review cluster C)
+
+- The official text is laid out by a small parser (`core.legal_text`), not by hand-made HTML in `reference/`. A point starts only after ":" or ";" (or after "." when it is the next expected letter), so a reference such as "paragraph 3 (b)" stays in the sentence. A test checks on every ESRS 2 and E1 paragraph that no word is lost.
+- The status per disclosure requirement is derived from `services.problems()` and the saved answers. A stored status would be a second truth.
+- The bug "Approve with an empty incentive scheme description" came from the catalogue: GOV-2 datapoints are *conditional*, so they were optional (step 43 rule). The fix is a start question (paragraph 14) instead of making every conditional datapoint required.
+- The step 51 rule "no list before the click" now applies only to the DMA, the period and entity submission. On a topic page the list shows before the click and Approve is off; the server still refuses an incomplete approval.
+
+## 2026-12-15 · Spotlight tour, sites page and grid header (step 63, review cluster D)
+
+- The tour is a small script without a library. The server stores the five steps (texts and URLs of the user's own pages) in the session when the tour starts; a page opened with `?tour=<n>` gets them through a context processor. The steps point at `data-tour` attributes, so a changed screen does not break the tour: a missing element shows the text in the middle.
+- The cards page stays as a fallback without JavaScript, and for users without an entity or a data request.
+- The country list uses pycountry, the same as the entity and group forms (step 51). The service also checks the code, so the rule holds outside the form.
+- The bottom save bar of the grid was removed: the top command bar is sticky, so one set of buttons is always in view.
+
+## 2026-12-15 · Sheet-like grid, evidence per row, own generation (step 64, review cluster E)
+
+- Own generation is split with a new question E1_13 (fed into the grid) instead of two kinds on E1_6. A new key leaves every E1_6 answer valid: without E1_13 all of it is own use, as before.
+- When E1_13 is more than E1_6 the engine flags both lines (`exported_exceeds`) and counts neither, the same pattern as `goo_exceeds`. It never caps a value.
+- The source reference is a field on the answer, not an attachment: it is part of the answer and its audit trail. It does not satisfy "evidence required" (SPEC 5.3): an auditor still needs the file.
+- Opening an evidence file is logged as an export. The file is served only through the view, which checks the read right on the entity and the period.
+- The supplier factor keeps its source and version in the answer text; the calculation line points to that answer (`factor_basis`).

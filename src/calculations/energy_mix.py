@@ -13,7 +13,7 @@ from functools import lru_cache
 
 from factors.extract import AIB_COMPOSITION_MAP, extract_path
 
-from .engine import NON_RENEWABLE_PRODUCTION, q
+from .engine import EXPORTED_PRODUCTION, NON_RENEWABLE_PRODUCTION, q
 
 PETROLEUM = {"heating_oil", "lpg", "diesel", "petrol"}  # crude oil and petroleum products
 COAL = "coal"  # E1-7_05 (only for groups in high climate impact sectors, step 58)
@@ -69,6 +69,9 @@ def calculate(lines, mixes=None) -> Mix:
             continue
         if line.carrier == NON_RENEWABLE_PRODUCTION:  # production only: the fuel is already in the total (step 57)
             t["non_renewable_production"] += line.mwh
+            continue
+        if line.carrier == EXPORTED_PRODUCTION:  # sold or fed into the grid: production only, not consumption (step 64)
+            t["renewable_production"] += line.mwh
             continue
         t["total"] += line.mwh
         if line.carrier == "natural_gas":

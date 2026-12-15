@@ -143,7 +143,8 @@ def test_group_roles_see_the_overview(fx, client_for, period, role):
     assert "ESRS E2 Pollution" in page and "ESRS G1 Business conduct" in page
     _column(fx, period)
     page = client.get(reverse("esrs:topic", args=[group.id, "E1"])).content.decode()
-    assert "E1-11" in page and "Calculated" in page and "Not yet in the tool" not in page  # every E1 datapoint is in the tool (step 58)
+    assert "E1-11" in page and "Calculated" in page
+    assert page.count("badge scope-none") == 1  # only in the legend: every E1 datapoint is in the tool (step 58, step 60)
     assert ("Leave out" in page) == (role == "admin")
 
 
@@ -267,8 +268,9 @@ def test_column_is_logged_and_only_for_the_group_admin(fx, period):
     _column(fx, period)
     _column(fx, period, "other_undertakings")
     entries = list(AuditLogEntry.objects.filter(object_type="esrs.PhaseInColumn").order_by("id"))
-    assert [(e.old_value, e.new_value) for e in entries] == [
-        ({"category": ""}, {"category": "wave_one_other"}), ({"category": "wave_one_other"}, {"category": "other_undertakings"})]
+    assert [(e.old_value, e.new_value) for e in entries] == [  # step 60: the first reporting year is stored with the column
+        ({"category": ""}, {"category": "wave_one_other", "first_reporting_year": None}),
+        ({"category": "wave_one_other", "first_reporting_year": None}, {"category": "other_undertakings", "first_reporting_year": None})]
     assert services.group_column(period) == "other_undertakings"
     with pytest.raises(services.PhaseInError, match="unknown_column"):
         services.set_group_column(fx.users["admin"], period, "wave_two")

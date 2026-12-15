@@ -8,8 +8,8 @@
   <h2 id="tour-card-title">{% t card.title %}</h2>
   <p>{% t card.body %}</p>
   <div class="tour-actions">
-    {% if previous %}<a class="button secondary" href="{% url 'accounts:tour' %}?card={{ previous }}">{% t "tour.back" %}</a>{% endif %}
-    {% if next %}<a class="button" href="{% url 'accounts:tour' %}?card={{ next }}">{% t "tour.next" %}</a>
+    {% if previous %}<a class="button secondary" href="{% url 'accounts:tour' %}?cards=1&amp;card={{ previous }}">{% t "tour.back" %}</a>{% endif %}
+    {% if next %}<a class="button" href="{% url 'accounts:tour' %}?cards=1&amp;card={{ next }}">{% t "tour.next" %}</a>
     {% else %}<form novalidate method="post" action="{% url 'accounts:tour_done' %}">{% csrf_token %}<input type="hidden" name="outcome" value="finished"><button type="submit">{% t "tour.finish" %}</button></form>{% endif %}
     {% if next %}<form novalidate method="post" action="{% url 'accounts:tour_done' %}">{% csrf_token %}<input type="hidden" name="outcome" value="skipped"><button type="submit" class="secondary">{% t "tour.skip" %}</button></form>{% endif %}
   </div>

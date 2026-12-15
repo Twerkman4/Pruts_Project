@@ -37,6 +37,7 @@ class Status(models.TextChoices):
     UNIT_MISMATCH = "unit_mismatch", "Unit mismatch"
     GOO_EXCEEDS = "goo_exceeds", "Guarantees of origin exceed purchase"
     RATE_MISSING = "rate_missing", "Exchange rate missing"
+    EXPORTED_EXCEEDS = "exported_exceeds", "Electricity fed into the grid exceeds the electricity made"
 
 
 class EmissionResult(models.Model):

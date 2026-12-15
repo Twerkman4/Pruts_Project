@@ -9,7 +9,7 @@ from audit.models import AuditAction
 from audit.services import record
 from core import numbers
 
-from . import catalogue
+from . import catalogue, phase_in, scoping
 from .models import DatapointAnswer, PhaseInChoice, PhaseInColumn
 
 
@@ -37,31 +37,56 @@ def group_column(period) -> str:
     return PhaseInColumn.objects.filter(period=period).values_list("category", flat=True).first() or ""
 
 
+def first_reporting_year(period):
+    """The first financial year that the group reports under the ESRS, as given with the phase-in column (step 60)."""
+    if period is None:
+        return None
+    return PhaseInColumn.objects.filter(period=period).values_list("first_reporting_year", flat=True).first()
+
+
+FIRST_YEAR_MIN, FIRST_YEAR_MAX = 2024, 2040
+
+
+def _year(value):
+    """The first reporting year from a form: empty is None, else a whole year in a plausible range."""
+    if value is None or str(value).strip() == "":
+        return None
+    text = str(value).strip()
+    if not text.isdigit() or not FIRST_YEAR_MIN <= int(text) <= FIRST_YEAR_MAX:
+        raise PhaseInError("phase_in.error.first_year")
+    return int(text)
+
+
 def in_column(datapoint, column) -> bool:
     """True when the datapoint has a phase-in in the given column."""
     return bool(column and datapoint.get("phase_in", {}).get(column))
 
 
 @transaction.atomic
-def set_group_column(actor, period, category):
-    """The group admin chooses the phase-in column of the group for a period (owner decision, 11 December 2026).
-    Choices already made stay; those outside the new column are shown and block approval (mismatched_omissions)."""
+def set_group_column(actor, period, category, first_year=""):
+    """The group admin chooses the phase-in column of the group for a period (owner decision, 11 December 2026), and
+    the first financial year that the group reports under the ESRS (step 60). Choices already made stay; those outside
+    the new column, or with a phase-in that has ended, are shown and block approval (mismatched_omissions)."""
     require(actor, Action.MANAGE_PHASE_IN, period.group, period)
     if category not in COLUMNS:
         raise PhaseInError("phase_in.error.unknown_column")
+    year = _year(first_year)
+    if year is not None and year > phase_in.period_year(period):
+        raise PhaseInError("phase_in.error.first_year_after_period")
     if is_period_approved(period):
         raise PhaseInError("phase_in.error.period_approved")
     if not dma_approved(period):  # the DMA comes first, then the phase-in (step 52)
         raise PhaseInError("phase_in.error.dma_not_approved")
     row = PhaseInColumn.objects.select_for_update().filter(period=period).first()
-    old = {"category": row.category if row else ""}
+    old = {"category": row.category, "first_reporting_year": row.first_reporting_year} if row else None
     if row is None:
         row = PhaseInColumn(period=period)
-    if old["category"] == category:
+    new = {"category": category, "first_reporting_year": year}
+    if old == new:
         return row
-    row.category, row.changed_by = category, actor
+    row.category, row.first_reporting_year, row.changed_by = category, year, actor
     row.save()
-    record(AuditAction.UPDATE if old["category"] else AuditAction.CREATE, actor=actor, obj=row, old=old, new={"category": category})
+    record(AuditAction.UPDATE if old else AuditAction.CREATE, actor=actor, obj=row, old=old or {"category": ""}, new=new)
     return row
 
 
@@ -79,10 +104,19 @@ def topic_is_material(period, topic_code) -> bool:
     return topic_code == GENERAL or topic_status(period, topic_code).material
 
 
+def phase_in_expired(datapoint, column, first_year, period) -> bool:
+    """True when the tool can tell that the datapoint's phase-in in the column has ended in this period (step 60).
+    A phase-in that covers only a part of the datapoint is not judged: the group admin reads the text."""
+    text = datapoint.get("phase_in", {}).get(column, "") if column else ""
+    return bool(text) and not phase_in.until(text, first_year).partial and phase_in.has_expired(text, first_year, period)
+
+
 def mismatched_omissions(period, topic_code=None) -> list[str]:
-    """Datapoints left out for this period that have no phase-in in the group's column (or no column is chosen).
-    They block the approval of their topic until they are reported again (step 29)."""
+    """Datapoints left out for this period that have no phase-in in the group's column (or no column is chosen), or
+    whose phase-in has ended in this period (step 60). They block the approval of their topic until they are reported
+    again (step 29)."""
     column = group_column(period)
+    first_year = first_reporting_year(period)
     cat = catalogue.load()
     out = []
     for datapoint_id in sorted(omitted_ids(period)):
@@ -90,7 +124,9 @@ def mismatched_omissions(period, topic_code=None) -> list[str]:
             d = cat.datapoint(datapoint_id)
         except KeyError:
             continue
-        if (topic_code is None or d["topic"] == topic_code) and not in_column(d, column):
+        if topic_code is not None and d["topic"] != topic_code:
+            continue
+        if not in_column(d, column) or phase_in_expired(d, column, first_year, period):
             out.append(datapoint_id)
     return out
 
@@ -127,6 +163,8 @@ def set_omitted(actor, period, datapoint_id, omitted, reason=""):
             raise PhaseInError("phase_in.error.no_column")
         if not in_column(datapoint, column):
             raise PhaseInError("phase_in.error.not_in_column")
+        if phase_in_expired(datapoint, column, first_reporting_year(period), period):
+            raise PhaseInError("phase_in.error.expired")
     choice = PhaseInChoice.objects.select_for_update().filter(period=period, datapoint_id=datapoint_id).first()
     old = {"omitted": choice.omitted, "reason": choice.reason} if choice else {"omitted": False, "reason": ""}
     if choice is None:
@@ -152,7 +190,9 @@ def set_topic_omitted(actor, period, topic_code, omitted, reason=""):
         column = group_column(period)
         if not column:
             raise PhaseInError("phase_in.error.no_column")
-        ids = [d["id"] for d in catalogue.load().datapoints if d["topic"] == topic_code and in_column(d, column)]
+        first_year = first_reporting_year(period)
+        ids = [d["id"] for d in catalogue.load().datapoints if d["topic"] == topic_code and in_column(d, column)
+               and not phase_in_expired(d, column, first_year, period)]
     else:  # report again every datapoint of the topic that is left out
         ids = [d["id"] for d in catalogue.load().datapoints if d["topic"] == topic_code and d["phase_in"]]
     return [set_omitted(actor, period, datapoint_id, omitted, reason) for datapoint_id in ids]
@@ -169,6 +209,7 @@ def overview(period, topic_code=None):
     cat = catalogue.load()
     choices = {c.datapoint_id: c for c in PhaseInChoice.objects.filter(period=period)} if period else {}
     column = group_column(period)
+    first_year = first_reporting_year(period)
     topics = []
     for topic in cat.topics:
         if topic_code and topic["code"] != topic_code:
@@ -181,9 +222,14 @@ def overview(period, topic_code=None):
                     continue
                 choice = choices.get(d["id"])
                 omitted = bool(choice and choice.omitted)
+                expired = period is not None and phase_in_expired(d, column, first_year, period)
+                text = d["phase_in"].get(column, "") if column else ""
                 rows.append({"dp": d, "where": catalogue.where_in_tool(d["id"]), "choice": choice, "omitted": omitted,
+                             "scope": scoping.status(d, omitted),
                              "phase_in": {column: d["phase_in"][column]} if in_column(d, column) else ({} if column else d["phase_in"]),
-                             "can_omit": in_column(d, column), "mismatched": omitted and not in_column(d, column)})
+                             "until": phase_in.until(text, first_year) if text else None, "expired": expired,
+                             "can_omit": in_column(d, column) and not expired,
+                             "mismatched": omitted and (not in_column(d, column) or expired)})
             drs.append({**dr, "rows": rows})
         rows = [r for dr in drs for r in dr["rows"]]
         topics.append({
@@ -194,6 +240,7 @@ def overview(period, topic_code=None):
             "with_phase_in": sum(1 for r in rows if r["phase_in"]),
             "mismatched": sum(1 for r in rows if r["mismatched"]),
             "omitted": sum(1 for r in rows if r["omitted"]),
+            **{f"scope_{key}": sum(1 for r in rows if r["scope"] == key) for key in scoping.STATUSES},
         })
     return topics
 

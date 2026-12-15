@@ -47,7 +47,9 @@ def _doc(content):
 
 
 def _text(doc):
-    return "\n".join(p.text for p in doc.paragraphs) + "\n".join(p.text for p in doc.sections[0].header.paragraphs)
+    """Paragraphs, header and table cells: policies, actions and targets are label and value tables since step 61."""
+    cells = "\n".join(c.text for table in doc.tables for row in table.rows for c in row.cells)
+    return "\n".join(p.text for p in doc.paragraphs) + "\n".join(p.text for p in doc.sections[0].header.paragraphs) + "\n" + cells
 
 
 def test_order_answers_items_and_not_provided(fx, group, period, filled):
@@ -61,7 +63,7 @@ def test_order_answers_items_and_not_provided(fx, group, period, filled):
     assert "Fictional energy policy" in text and "Use less gas." in text
     assert "Not provided." in text
     assert "Consolidated: one sustainability statement" in text  # derived BP-1_01
-    assert "BP-2" not in [p.text.split(" ")[0] for p in doc.paragraphs if p.style.name == "Heading 2"]  # not in the tool
+    assert "SBM-1" not in [p.text.split(" ")[0] for p in doc.paragraphs if p.style.name == "Heading 2"]  # not in the tool (SPEC 9)
 
 
 def test_scope_1_total_matches_the_hand_calculation(fx, group, period, filled):

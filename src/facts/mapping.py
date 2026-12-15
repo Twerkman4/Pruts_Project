@@ -110,6 +110,12 @@ ENERGY_DATAPOINT = "ESRS26_E1-7_01"
 BIOGENIC_DATAPOINT = "ESRS26_E1-8_06"  # E1 par. 31, apart from scope 1 (step 58)
 
 
+# Questions with a value that give no input fact of their own (step 64). E1_13 is the part of E1_6 fed into the grid:
+# E1_6 already gives renewable production (E1-7_11), and the energy mix uses E1_13 for own use (E1_6 - E1_13). An own
+# fact would count the same kWh twice.
+NO_OWN_FACT = {"E1_13"}
+
+
 def question_datapoint(key, kind=""):
     if key == "E5_3" and kind:
         return MATERIAL_PART_DATAPOINT[kind.split(".")[-1]]

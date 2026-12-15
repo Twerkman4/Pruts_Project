@@ -56,13 +56,14 @@
 
 <h2>{% t "disclosures.parts" %}</h2>
 <table class="parts">
-  <thead><tr><th>{% t "disclosures.col.code" %}</th><th>{% t "disclosures.col.title" %}</th><th>{% t "disclosures.col.content" %}</th></tr></thead>
+  <thead><tr><th>{% t "disclosures.col.code" %}</th><th>{% t "disclosures.col.title" %}</th><th>{% t "disclosures.col.content" %}</th><th>{% t "disclosures.col.status" %}</th></tr></thead>
   {% for r in parts %}
   <tr><td>{{ r.code }}</td>
     <td>{% if r.parts|length == 1 %}<a href="{{ r.parts.0.url }}">{{ r.link_text }}</a>{% else %}{{ r.title }}
       <ul class="part-links">{% for p in r.parts %}<li><a href="{{ p.url }}">{% t p.label %}</a></li>{% endfor %}</ul>{% endif %}</td>
     <td>{% if r.parts|length == 1 %}{% t r.parts.0.content count=r.parts.0.count %}{% else %}
-      <ul class="part-links">{% for p in r.parts %}<li>{% t p.content count=p.count %}</li>{% endfor %}</ul>{% endif %}</td></tr>
+      <ul class="part-links">{% for p in r.parts %}<li>{% t p.content count=p.count %}</li>{% endfor %}</ul>{% endif %}</td>
+    <td><span class="badge dr-status dr-{{ r.status }}">{% t "disclosures.dr_status."|add:r.status %}</span></td></tr>
   {% endfor %}
 </table>
 
@@ -79,12 +80,13 @@
 <div class="panel">
   {% if section.is_approved %}{% elif problem_groups %}
     {% include "patterns/approval_problems.html" with groups=problem_groups title_key="disclosures.problems_title" %}
-  {% else %}
-    <p class="helptext">{% t "approval.check_on_click" %}</p>
+  {% elif can_approve %}
+    <p class="helptext">{% t "approval.ready" %}</p>
   {% endif %}
   {% if can_approve %}
   <form novalidate method="post" action="{% url 'disclosures:approve' group.id topic period.id %}">{% csrf_token %}
-    <button type="submit">{% t "disclosures.approve" %}</button>
+    <button type="submit"{% if problem_groups %} disabled aria-describedby="approval-blocked"{% endif %}>{% t "disclosures.approve" %}</button>
+    {% if problem_groups %}<p class="helptext" id="approval-blocked">{% t "approval.blocked" %}</p>{% endif %}
   </form>
   {% endif %}
   {% if can_reopen %}

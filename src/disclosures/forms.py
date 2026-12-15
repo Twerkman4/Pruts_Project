@@ -1,3 +1,5 @@
+from decimal import Decimal
+
 from django import forms
 
 from core.forms import NotationDecimalField, TextLabelsMixin
@@ -95,6 +97,25 @@ class NarrativeForm(forms.Form):
         for row in self.rows:
             yield {**row, "parts": [{**p, "bound": [self[name] for name in p["fields"]]} for p in row["parts"]]}
 
+    def read_rows(self):
+        """The saved answers as values to read, for the document-like view of an approved section (step 62): choice
+        labels instead of codes, numbers in the user's notation, and 'not applicable' with its reason."""
+        for row in self.rows:
+            entries = []
+            for part in row["parts"]:
+                if row["kind"] == structure.CLASSIFICATION:
+                    entries += [{"label": self.fields[n].label, "value": _read(self.fields[n], self.initial.get(n), row["kind"])}
+                                for n in part["fields"]]
+                    continue
+                value, na, reason = part["fields"]
+                field = self.fields[value]
+                entries.append({"label": field.label if len(row["parts"]) > 1 or part["part"] else "",
+                                "value": _read(field, self.initial.get(value), structure.part_kind(row["ask"], part["part"])),
+                                "unit": _unit(structure.part_kind(row["ask"], part["part"])),
+                                "na": bool(self.initial.get(na)), "reason": self.initial.get(reason) or "",
+                                "long": isinstance(field.widget, forms.Textarea)})
+            yield {**row, "entries": entries}
+
 
 class _LinkedForm(TextLabelsMixin, forms.ModelForm):
     link_fields = ()
@@ -141,10 +162,15 @@ class PolicyForm(_LinkedForm):
 
     class Meta:
         model = Policy
-        fields = ["name", "key_contents", "scope", "third_party_standards", "sub_topics", "iros"]
-        widgets = {f: forms.Textarea(attrs={"rows": 4}) for f in ["key_contents", "scope", "third_party_standards"]} | {
+        fields = ["name", "key_contents", "scope", "third_party_standards", "stakeholder_interests", "sub_topics", "iros"]
+        widgets = {f: forms.Textarea(attrs={"rows": 4}) for f in ["key_contents", "scope", "third_party_standards", "stakeholder_interests"]} | {
             f: forms.CheckboxSelectMultiple for f in ["sub_topics", "iros"]
         }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if self.topic not in structure.SOCIAL_TOPICS:  # GDR-P paragraph 42 (d): social topics only (step 60)
+            self.fields.pop("stakeholder_interests", None)
 
     def datapoints(self):
         return structure.POLICY_FIELDS
@@ -236,3 +262,22 @@ class TargetValueForm(TextLabelsMixin, forms.Form):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["kind"].choices = _enum(ValueKind, "disclosures.value_kind")
+
+
+def _read(field, value, kind):
+    """One saved value as text to read. An empty value is ''."""
+    if value in (None, ""):
+        return ""
+    if isinstance(field, forms.ChoiceField):
+        return str(dict(field.choices).get(value, value))
+    if kind == structure.YEAR:
+        return str(value)
+    if kind in (structure.AMOUNT, structure.PERCENT, structure.COUNT):
+        from core.numbers import format_number
+
+        return format_number(Decimal(str(value)), 0 if kind == structure.COUNT else None)
+    return str(value)
+
+
+def _unit(kind):
+    return {structure.PERCENT: "%", structure.AMOUNT: t("disclosures.unit.eur"), structure.COUNT: t("unit.persons")}.get(kind, "")

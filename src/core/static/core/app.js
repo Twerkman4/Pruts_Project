@@ -55,6 +55,37 @@
     if (dirty) { event.preventDefault(); event.returnValue = ""; }
   });
 
+  // Searchable drop-down (step 63): a search box filters the options of a long list, such as the ISO countries.
+  // Without JavaScript the plain list stays and works. data-show-code shows the saved code next to the list.
+  document.querySelectorAll("select[data-searchable]").forEach(function (select) {
+    var search = document.createElement("input");
+    search.type = "search";
+    search.className = "select-search";
+    search.placeholder = select.dataset.searchable;
+    search.setAttribute("aria-label", select.dataset.searchable);
+    select.parentNode.insertBefore(search, select);
+    var options = Array.prototype.slice.call(select.options);
+    search.addEventListener("input", function () {
+      var q = search.value.trim().toLowerCase();
+      var first = null;
+      options.forEach(function (o) {
+        var hit = !o.value || !q || o.text.toLowerCase().indexOf(q) !== -1 || o.value.toLowerCase() === q;
+        o.hidden = !hit;
+        if (hit && o.value && !first) { first = o; }
+      });
+      if (first && q) { select.value = first.value; select.dispatchEvent(new Event("change")); }
+    });
+    if (select.hasAttribute("data-show-code")) {
+      var code = document.createElement("span");
+      code.className = "code-chip";
+      code.setAttribute("aria-live", "polite");
+      select.parentNode.insertBefore(code, select.nextSibling);
+      var show = function () { code.textContent = select.value; code.hidden = !select.value; };
+      select.addEventListener("change", show);
+      show();
+    }
+  });
+
   // Collapsible sidebar (step 54): the choice is kept in this browser.
   var collapse = document.querySelector("[data-nav-collapse]");
   if (collapse) {

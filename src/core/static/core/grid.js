@@ -8,7 +8,7 @@
   // The editable columns in screen order, by the first letter of their input names. Input grid: value, text, label,
   // reason. A page can give its own (data-columns), such as the scope 3 grid (step 34). One grid per page.
   var gridForm = document.querySelector("form[data-paste]");
-  var COLUMNS = (gridForm && gridForm.dataset.columns ? gridForm.dataset.columns : "v,x,l,r").split(",");
+  var COLUMNS = (gridForm && gridForm.dataset.columns ? gridForm.dataset.columns : "v,x,l,r,s").split(",");
 
   function controlsOf(row) {
     var found = {};
@@ -168,12 +168,25 @@
     if (dirty) return;
     dirty = true;
     document.querySelectorAll("button[form^='ev-']").forEach(function (b) { b.disabled = true; });
+    document.querySelectorAll("[data-evidence-file]").forEach(function (input) {
+      input.disabled = true;
+      input.closest("label").classList.add("disabled");
+    });
     document.querySelectorAll(".evidence-dirty").forEach(function (el) { el.hidden = false; });
   }
 
+  // Step 64: a file chosen in the evidence column of a row is sent at once (upload or replace).
+  document.querySelectorAll("[data-evidence-file]").forEach(function (input) {
+    input.addEventListener("change", function () {
+      if (dirty || !input.files.length) { input.value = ""; return; }
+      var target = document.getElementById(input.getAttribute("form"));
+      if (target) target.submit();
+    });
+  });
+
   document.querySelectorAll("form[data-paste]").forEach(function (form) {
-    form.addEventListener("input", function () { markDirty(form); });
-    form.addEventListener("change", function (event) { if (event.target.name) markDirty(form); });
+    form.addEventListener("input", function (event) { if (event.target.type !== "file") markDirty(form); });
+    form.addEventListener("change", function (event) { if (event.target.name && event.target.type !== "file") markDirty(form); });
     form.addEventListener("submit", function () { dirty = false; });
     window.addEventListener("beforeunload", function (event) {
       if (!dirty) return undefined;

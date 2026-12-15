@@ -13,7 +13,11 @@ of the tool.
   climate impact sectors (E1 paragraph 27, E1-7_05 and E1-7_08). Step 58.
 
 Until the group gives the answer that switches a question or kind on, entities do not see it, and it does not count for
-completeness."""
+completeness.
+
+Step 60 (scoping): a question is also not asked when the group admin has left out every datapoint that the question
+feeds because of a phase-in (esrs.scoping.question_excluded). Reporting the datapoints again shows the question again;
+answers already given are kept, as with a start question."""
 
 NON_EMPLOYEES = ("S1", "non_employees_material", True)
 NOT_ALL_ADEQUATE = ("S1", "all_paid_adequate_wage", False)
@@ -40,7 +44,18 @@ def _holds(condition, request) -> bool:
     return section is not None and getattr(section, switch) is value
 
 
+def _excluded(question, request) -> bool:
+    from core.request_cache import get_or_set
+    from esrs.scoping import question_excluded
+    from esrs.services import omitted_ids
+
+    omitted = get_or_set(("omitted_ids", request.period_id), lambda: omitted_ids(request.period))
+    return question_excluded(question.key, omitted)
+
+
 def condition_met(question, request) -> bool:
+    if _excluded(question, request):
+        return False
     found = CONDITIONS.get(question.key)
     return found is None or _holds(found, request)
 

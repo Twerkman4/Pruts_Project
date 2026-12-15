@@ -107,7 +107,7 @@ The ESRS datapoints are not stored in the database. They are read from `referenc
 | BiodiversityMetric | A metric of the group for its material impacts on biodiversity (E4 paragraph 20, GDR-M). Made by the group admin; locked with the E4 approval | section, name, unit, value (exact decimal), method, updated by/at |
 | SupplierCategory | A main category of suppliers in the G1 section of a period (G1 paragraph 18 (a); UD8). Made by the group admin; locked with the G1 approval | section, name (unique per section), standard payment terms in days (0–365), SME payment terms in days (empty: same as standard), updated by/at |
 | RiskClassification | Physical or transition risk for one material E1 risk | section, IRO, risk type |
-| Policy | E1-4 / GDR-P | section, name, key contents, scope, third-party standards, linked sub-topics and IROs |
+| Policy | E1-4 / GDR-P | section, name, key contents, scope, third-party standards, stakeholder interests (GDR-P_04, S1 to S4 only, step 60), linked sub-topics and IROs |
 | Action | E1-5 / GDR-A and E1 par. 22 | section, name, kind (mitigation / adaptation), description, timeframe, scope, expected outcomes, decarbonisation lever, achieved and expected reduction (t CO2e, estimate), resources (type, preconditions, amount, line item, future range), linked policies and IROs |
 | Target | E1-6 / GDR-T and E1 par. 24 | section, name, relation, absolute / intensity, unit, denominator, scope, methodology, required by law, scenarios, science based, GHG target, scopes 1/2/3, scope 2 method, shares, diverging coverage and gases, three par. 24 c statements, linked policies, actions and IROs |
 | TargetValue | Baseline (one), milestones and target values | target, kind, year, value, source (or the approved run it came from) |

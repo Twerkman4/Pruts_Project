@@ -2,13 +2,22 @@
 {% block title %}{% t "dma.result.title" %}{% endblock %}
 {% block breadcrumbs %}<span class="sep">/</span><span>{% t "nav.section.esrs2" %}</span><span class="sep">/</span><a href="{% url 'materiality:overview' group.id %}?period={{ period.id }}">{% t "dma.title" %}</a><span class="sep">/</span><span>{% t "dma.result.title" %}</span>{% endblock %}
 {% block page_title %}{% t "dma.result.title" %} · {{ period.name }}{% endblock %}
-{% block commands %}<a class="button secondary" href="{% url 'materiality:overview' group.id %}?period={{ period.id }}">{% t "nav.back" %}</a>{% endblock %}
+{% block commands %}
+<a class="button secondary" href="{% url 'materiality:result_xlsx' group.id period.id %}">{% t "dma.export.download_xlsx" %}</a>
+<a class="button secondary" href="{% url 'materiality:result_docx' group.id period.id %}">{% t "dma.export.download_docx" %}</a>
+<span class="spacer"></span>
+<a class="button secondary" href="{% url 'materiality:overview' group.id %}?period={{ period.id }}">{% t "nav.back" %}</a>
+{% endblock %}
 {% block page_help %}<p class="help">{% t "dma.result.help" %}</p>{% endblock %}
 {% block work %}
-<p>{% t "dma.thresholds_now" impact=assessment.impact_threshold financial=assessment.financial_threshold %}
-  {% if assessment.is_approved %}<span class="badge locked">{% t "dma.status_approved" %}</span>{% else %}<span class="badge">{% t "dma.status_draft" %}</span>{% endif %}</p>
-<div class="detail">
-<div class="main">
+<section class="panel kpi-row">
+  <div class="kpi"><span class="kpi-label">{% t "dma.status" %}</span>{% if assessment.is_approved %}<span class="badge locked">{% t "dma.status_approved" %}</span>{% else %}<span class="badge">{% t "dma.status_draft" %}</span>{% endif %}</div>
+  <div class="kpi"><span class="kpi-label">{% t "dma.export.impact_threshold" %}</span><span class="kpi-value">{{ assessment.impact_threshold }}</span></div>
+  <div class="kpi"><span class="kpi-label">{% t "dma.export.financial_threshold" %}</span><span class="kpi-value">{{ assessment.financial_threshold }}</span></div>
+  <div class="kpi"><span class="kpi-label">{% t "dma.report.material_count" %}</span><span class="kpi-value">{{ material_count }}</span></div>
+  <p class="helptext kpi-note">{% t "dma.export.rule_text" %}</p>
+</section>
+
 <section class="panel">
 <h2>{% t "dma.result.matrix" %}</h2>
 <p class="helptext">{% t "dma.result.matrix_help" %}</p>
@@ -22,15 +31,35 @@
   <tr><th></th><th colspan="5">{% t "dma.result.axis_financial" %}</th></tr>
 </table>
 </section>
-</div>
-<aside class="side">
+
 <section class="panel">
-<p class="panel-title">{% t "dma.result.material_topics" %}</p>
-{% for topic in material_topics %}
-  <strong>{{ topic.code }} {{ topic.name }}</strong>
-  <ul>{% for r in topic.items %}{% if r.material %}<li>{{ r.code }} {{ r.name }} ({% t "dma.col.impact" %} {{ r.impact }}, {% t "dma.col.financial" %} {{ r.financial }})</li>{% endif %}{% endfor %}</ul>
-{% empty %}<p>{% t "dma.result.none_material" %}</p>{% endfor %}
+<h2>{% t "dma.report.table_title" %}</h2>
+<p class="helptext">{% t "dma.report.table_help" %}</p>
+<table class="report-table">
+  <thead><tr>
+    <th>{% t "dma.col.code" %}</th><th>{% t "dma.col.sub_topic" %}</th>
+    <th class="num">{% t "dma.col.impact" %}</th><th class="num">{% t "dma.col.financial" %}</th>
+    <th>{% t "dma.report.col.reached" %}</th><th>{% t "dma.report.col.conclusion" %}</th>
+    <th class="num">{% t "dma.report.col.impacts" %}</th><th class="num">{% t "dma.report.col.risks" %}</th><th class="num">{% t "dma.report.col.opportunities" %}</th>
+    <th>{% t "dma.report.col.applies" %}</th>
+  </tr></thead>
+  {% for topic in topics %}
+  <tbody>
+  <tr class="group-head"><th colspan="10">{{ topic.code }} {{ topic.name }} {% if topic.material %}<span class="badge ok">{% t "dma.material" %}</span>{% else %}<span class="badge">{% t "dma.not_material" %}</span>{% endif %}</th></tr>
+  {% for r in topic.rows %}
+  <tr{% if r.material %} class="is-material"{% endif %}>
+    <td>{{ r.code }}</td>
+    <td><a href="{% url 'materiality:item_detail' group.id r.item.id %}">{{ r.name }}</a></td>
+    <td class="num">{{ r.impact|default_if_none:"–" }}</td>
+    <td class="num">{{ r.financial|default_if_none:"–" }}</td>
+    <td>{% if r.side %}{% t "dma.report.side."|add:r.side %}{% else %}–{% endif %}</td>
+    <td>{% if r.conclusion == "material" %}<span class="badge ok">{% t "dma.report.conclusion.material" %}</span>{% elif r.conclusion == "not_material" %}{% t "dma.report.conclusion.not_material" %}{% else %}<span class="badge">{% t "dma.report.conclusion.not_assessed" %}</span>{% endif %}</td>
+    <td class="num">{{ r.count_impact }}</td><td class="num">{{ r.count_risk }}</td><td class="num">{{ r.count_opportunity }}</td>
+    <td>{% if r.material %}{% if r.applies_to_all %}{% t "dma.scope.all" %}{% else %}{% t "dma.report.applies_selected" %}{% endif %}{% else %}–{% endif %}</td>
+  </tr>
+  {% endfor %}
+  </tbody>
+  {% endfor %}
+</table>
 </section>
-</aside>
-</div>
 {% endblock %}

@@ -29,7 +29,7 @@
       <details class="menu">
         <summary aria-label="{% t 'nav.help_menu' %}">{% t "nav.help" %}</summary>
         <div class="menu-panel">
-          <a href="{% url 'accounts:tour' %}">{% t "nav.tour" %}</a>
+          <a href="{% url 'accounts:tour' %}" data-tour-restart>{% t "nav.tour" %}</a>
         </div>
       </details>
       <details class="menu">
@@ -90,5 +90,9 @@
   </div>
 <script src="{% static 'core/app.js' %}" defer></script>
 {% block scripts %}{% endblock %}
+{% if layout_tour %}{{ layout_tour|json_script:"tour-data" }}
+<form novalidate method="post" action="{% url 'accounts:tour_done' %}" id="tour-done" hidden data-step-of="{% t 'tour.card_of' number='{number}' count='{count}' %}" data-back="{% t 'tour.back' %}" data-next="{% t 'tour.next' %}" data-skip="{% t 'tour.skip' %}" data-finish="{% t 'tour.finish' %}" data-dialog="{% t 'tour.dialog' %}">{% csrf_token %}<input type="hidden" name="outcome" value="skipped"></form>
+<noscript><p class="tour-noscript"><a href="{% url 'accounts:tour' %}?cards=1">{% t "tour.noscript" %}</a></p></noscript>
+<script src="{% static 'core/tour.js' %}" defer></script>{% endif %}
 </body>
 </html>

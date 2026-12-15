@@ -43,9 +43,10 @@ def _ids():
 
 def test_every_datapoint_of_the_six_requirements_is_asked_or_derived(db):
     asked = {a.datapoint_id for r in structure.narrative_for(GENERAL).values() for a in r.asks}
-    assert asked | set(structure.ESRS2_DERIVED) == _ids()
+    # Step 60: BP-2 (9 datapoints) joins the basis, and GDR-P_05 and _06 (human rights policy) are asked on this page
+    assert asked | set(structure.ESRS2_DERIVED) == _ids() | {"ESRS26_GDR-P_05", "ESRS26_GDR-P_06"}
     assert not asked & set(structure.ESRS2_DERIVED)
-    assert len(_ids()) == 34
+    assert len(_ids()) == 43
     assert all(where_in_tool(i) == "disclosures" for i in _ids())
     kinds = {a.datapoint_id: a.kind for r in structure.narrative_for(GENERAL).values() for a in r.asks}
     assert {i for i, k in kinds.items() if k == structure.PERCENT} == set(structure.ESRS2_PERCENT)
@@ -88,6 +89,8 @@ def test_climate_not_material_explanation_only_when_e1_is_not_material(fx, group
 def test_approval_needs_the_required_datapoints_and_stores_the_derived_values(fx, group, period, dma):
     section = _section(fx, group, period)
     admin = fx.users["admin"]
+    services.set_switch(admin, section, structure.INCENTIVES, False)  # step 62: no incentive schemes, GOV-2 not asked
+    section.refresh_from_db()
     open_ids = {label for key, label in services.problems(section) if key == "disclosures.problem.datapoint_open"}
     required = {a.datapoint_id for r in structure.narrative_for(GENERAL).values() for a in r.asks
                 if not a.optional and structure.applies(a, section)}
@@ -96,9 +99,13 @@ def test_approval_needs_the_required_datapoints_and_stores_the_derived_values(fx
     assert not any(k.startswith("disclosures.problem.no_") for k, _ in services.problems(section))  # no GDR lists
     with pytest.raises(services.DisclosureError, match="disclosures.error.incomplete"):
         services.approve(admin, section)
+    kinds = {a.datapoint_id: a.kind for r in structure.narrative_for(GENERAL).values() for a in r.asks}
+    assert "ESRS26_GDR-P_05" in required  # S1 is material: the human rights policy is asked (step 60)
     for datapoint_id in required:
         if datapoint_id in structure.ESRS2_PERCENT:
             services.save_answer(admin, section, datapoint_id, amount=Decimal("40"))
+        elif kinds[datapoint_id] == structure.YES_NO:
+            services.save_answer(admin, section, datapoint_id, text="yes")
         else:
             services.save_answer(admin, section, datapoint_id, text="Fictional text of the group.")
     approved = services.approve(admin, section)
@@ -122,8 +129,10 @@ def test_derived_values_by_hand(fx, group, period, dma):
     assert values["ESRS26_IRO-2_01"] == "E1.1 · Impact (Actual, Negative) · Emissions from own boilers."
     assert values["ESRS26_IRO-2_02"] == "E1"
     assert values["ESRS26_BP-1_05"].startswith("ESRS26_S1-14_01 ")
+    assert values["ESRS26_BP-2_02"] == "S1: 1 datapoints left out"  # step 60
+    assert values["ESRS26_BP-2_09"].startswith("Yes.")
     reported = values["ESRS26_IRO-2_05"].split(", ")
-    assert reported[:7] == list(structure.ESRS2_DRS)
+    assert reported[:8] == list(structure.ESRS2_DRS)
     assert "E1-1" in reported and "S1-5" in reported and "E2-1" not in reported
 
 
