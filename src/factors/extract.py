@@ -15,6 +15,7 @@ REFERENCE = Path(__file__).resolve().parents[2] / "reference" / "factors"
 CO2EF_MAP = REFERENCE / "co2emissiefactoren-2026.map.json"
 AIB_MAP = REFERENCE / "aib-residual-mix-2025.map.json"
 CO2EF_WTT_MAP = REFERENCE / "co2emissiefactoren-2026-wtt.map.json"
+CO2EF_DOWNSTREAM_MAP = REFERENCE / "co2emissiefactoren-2026-downstream.map.json"
 CORNERSTONE_MAP = REFERENCE / "cornerstone-eeio-v1-2026.map.json"
 AIB_COMPOSITION_MAP = REFERENCE / "aib-residual-mix-2025-composition.map.json"
 
@@ -66,6 +67,63 @@ def extract_co2emissiefactoren(map_path: Path = CO2EF_MAP) -> dict:
         if "biogenic_column" in item:
             factor["biogenic"] = str(_decimal(row[item["biogenic_column"]]))
         factors.append(factor)
+    return _library(spec, source, factors)
+
+
+SECTION_MARK = "Kg CO₂-eq / eenheid"
+
+
+def extract_co2emissiefactoren_by_section(map_path: Path = CO2EF_DOWNSTREAM_MAP) -> dict:
+    """Like extract_co2emissiefactoren, but each row is found by section and label.
+
+    A section starts with a row whose second cell is the unit mark, followed by a row with the column headers.
+    The column header in the map must match the file, so a moved column is caught.
+    """
+    import openpyxl
+
+    spec = json.loads(map_path.read_text(encoding="utf-8"))
+    source = map_path.parent / spec["file"]
+    workbook = openpyxl.load_workbook(source, read_only=True, data_only=True)
+    rows, headers, section, expect_header = {}, {}, None, False
+    for row in workbook.worksheets[0].iter_rows(values_only=True):
+        if not row:
+            continue
+        if isinstance(row[0], str) and len(row) > 1 and row[1] == SECTION_MARK:
+            section, expect_header = row[0].strip(), True
+            continue
+        if expect_header:
+            headers[section] = row
+            expect_header = False
+            continue
+        if section and isinstance(row[0], str):
+            key = (section, row[0].strip())
+            rows[key] = None if key in rows else row  # the same label twice in one section: refuse to guess
+    factors = []
+    for item in spec["factors"]:
+        key = (item["section"], item["label"])
+        row = rows.get(key)
+        if row is None:
+            raise ValueError(f"Row '{item['label']}' not found once in section '{item['section']}' of {source.name}")
+        header = headers[item["section"]][item["column"]]
+        if header != item["column_header"]:
+            raise ValueError(f"Column {item['column']} of '{item['section']}' is '{header}', expected '{item['column_header']}'")
+        unit_in_file = next(c for c in row[1:] if isinstance(c, str) and c != "Link")
+        if unit_in_file != item["file_unit"]:
+            raise ValueError(f"Unit of '{item['label']}' is {unit_in_file}, expected {item['file_unit']}")
+        factors.append(
+            {
+                "code": item["code"],
+                "name": f"{item['section']}: {item['label']}",
+                "location": item["location"],
+                "unit": item["unit"],
+                "value": str(_decimal(row[item["column"]])),
+                "basis": item["basis"],
+                "gwp_set": item["gwp_set"],
+            }
+        )
+    codes = [f["code"] for f in factors]
+    if len(codes) != len(set(codes)):
+        raise ValueError("A code appears twice in the map")
     return _library(spec, source, factors)
 
 
@@ -212,6 +270,7 @@ def write_extracts():
         (CO2EF_MAP, extract_co2emissiefactoren),
         (AIB_MAP, extract_aib_residual_mix),
         (CO2EF_WTT_MAP, extract_co2emissiefactoren),
+        (CO2EF_DOWNSTREAM_MAP, extract_co2emissiefactoren_by_section),
         (CORNERSTONE_MAP, extract_cornerstone),
         (AIB_COMPOSITION_MAP, extract_aib_composition),
     ]:

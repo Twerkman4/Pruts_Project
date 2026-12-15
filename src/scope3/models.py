@@ -10,11 +10,19 @@ from django.db import models
 
 from tenancy.models import Entity, ReportingGroup, ReportingPeriod
 
-# GHG Protocol scope 3 categories and how the tool handles them (owner decision, 9 December 2026).
+# GHG Protocol scope 3 categories and how the tool handles them (owner decisions, 9 and 15 December 2026, SPEC 6.2 and 6.7).
 SPEND_BASED = {1, 2, 4, 5, 6, 7, 8}
 ENERGY_BASED = {3}
-STATUS_ONLY = {9, 10, 11, 12, 13}
-EXCLUDED = {14, 15}
+# Categories 9 to 15: each has its own input and method (SPEC 6.7). Without a factor the result is "factor missing".
+DOWNSTREAM_METHODS = {
+    9: "distance_based",
+    10: "reported_or_average",
+    11: "use_phase",
+    12: "end_of_life",
+    13: "leased_energy",
+    14: "franchise",
+    15: "investment",
+}
 NUMBERS = range(1, 16)
 
 
@@ -23,9 +31,7 @@ def method_for(number):
         return "spend_based"
     if number in ENERGY_BASED:
         return "average_data"
-    if number in EXCLUDED:
-        return "excluded"
-    return "none"
+    return DOWNSTREAM_METHODS.get(number, "none")
 
 
 class CategoryStatus(models.TextChoices):
