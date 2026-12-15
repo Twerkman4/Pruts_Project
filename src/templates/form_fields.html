@@ -5,7 +5,7 @@
   <label for="{{ field.id_for_label }}">{{ field.label }}</label>
   <div class="field">
     {{ field }}
-    {% if field.help_text %}<span class="helptext">{{ field.help_text }}</span>{% endif %}
+    {% if field.help_text or field.field.datapoint_id %}<span class="helptext">{{ field.help_text }}{% if field.field.datapoint_id %} <span class="dp-tag">{{ field.field.datapoint_id }}</span>{% endif %}</span>{% endif %}
     {{ field.errors }}
   </div>
 </div>

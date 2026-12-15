@@ -4,8 +4,24 @@
 {% block page_title %}{{ code }} {% if item %}{{ item.name }}{% else %}{% t "disclosures.add."|add:kind %}{% endif %}{% endblock %}
 {% block commands %}{% if can_edit %}{% include "patterns/save_buttons.html" with form_id="item-form" %}{% endif %}{% if item and kind == "targets" %}<a class="button secondary" href="{% url 'disclosures:target' group.id topic period.id item.id %}">{% t "disclosures.progress.values" %}</a>{% endif %}<a class="button secondary" href="{% url 'disclosures:items' group.id topic period.id kind %}">{% t "nav.back" %}</a>{% endblock %}
 {% block work %}
-<form novalidate method="post" class="panel" id="item-form" data-warn-unsaved>{% csrf_token %}
-  {% include "form_fields.html" %}
+<form novalidate method="post" id="item-form" class="item-form" data-warn-unsaved>{% csrf_token %}
+  {{ form.non_field_errors }}
+  {% for field in form.hidden_fields %}{{ field }}{% endfor %}
+  {% for block in form.field_blocks %}
+  <section class="panel form-block">
+    <h2 class="form-block-title">{% t block.title %}</h2>
+    {% for field in block.fields %}
+    <div class="field-row{% if field.errors %} has-error{% endif %}">
+      <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+      <div class="field">
+        {% if field.field.queryset is not None and not field.field.queryset.exists %}<p class="helptext links-none">{% t "disclosures.links_none" %}</p>{% else %}{{ field }}{% endif %}
+        {% if field.help_text or field.field.datapoint_id %}<span class="helptext">{{ field.help_text }}{% if field.field.datapoint_id %} <span class="dp-tag">{{ field.field.datapoint_id }}</span>{% endif %}</span>{% endif %}
+        {{ field.errors }}
+      </div>
+    </div>
+    {% endfor %}
+  </section>
+  {% endfor %}
   {% if can_edit %}<div class="form-actions">{% include "patterns/save_buttons.html" %}</div>{% endif %}
 </form>
 {% endblock %}

@@ -1,6 +1,6 @@
-{# Step 75: the help of a row opens as a side panel. Two headings only (What are we asking? and Example); the full four headings stay on the question detail screen. #}
+{% comment %}Step 75: the help of a row opens as a side panel. Two headings only (What are we asking? and Example); the full four headings stay on the question detail screen.{% endcomment %}
 <div class="grid-help">
-  <button type="button" class="help-close" data-help-close aria-label="{% t 'grid.help_panel.close' %}" title="{% t 'grid.help_panel.close' %}">&times;</button>
+  <button type="button" class="help-close" data-help-close aria-label="{% t 'grid.help_panel.close' %}" title="{% t 'grid.help_panel.close' %}">×</button>
   <p class="help-panel-title">{% t "q."|add:row.question.key|add:".title" %}{% if row.kind and not matrix %} · {{ row.kind|kind_label }}{% endif %}</p>
   <p class="help-panel-meta">{% if matrix %}{% t "grid.help_panel.block" %}{% else %}{{ row.data_id|default:"–" }}{% if row.has_value and row.unit %} · {% t "unit."|add:row.unit %}{% endif %}{% endif %}</p>
   <h4>{% t "question.what" %}</h4>

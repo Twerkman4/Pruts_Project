@@ -694,3 +694,11 @@ table.input-grid tr.help-row { height: 0; }
 .help-panel .explanation-field input { display: block; width: 100%; max-width: none; margin-top: 2px; background: var(--cell-input); border: 1px solid var(--cell-line); height: 28px; padding: 3px 6px; font-weight: 400; }
 .help-panel .help-panel-more { margin-top: 14px; font-size: 12px; }
 table.input-grid tr.help-active > td.data-id, table.input-grid tr.help-active > td.question-cell { background: var(--accent-soft); }
+/* e. Policies, actions and targets: the form in titled blocks; a datapoint code is a small grey tag. */
+.dp-tag { display: inline-block; font-size: 11px; color: var(--muted); background: var(--cell-calc); border: 1px solid var(--cell-line); border-radius: 3px; padding: 0 4px; margin-left: 4px; white-space: nowrap; }
+.item-form .form-block { margin-bottom: 16px; }
+.item-form .form-block-title, .panel > h2:first-child { margin: -4px 0 12px; }
+.item-form .form-actions { margin: 0 0 24px; }
+td.row-actions { white-space: nowrap; width: 1%; }
+td.row-actions .inline-form { display: inline; margin-left: 8px; }
+td.empty-row { color: var(--muted); }

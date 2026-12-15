@@ -93,3 +93,40 @@ def test_column_headers_are_centred_in_the_stylesheet():
 
 def test_entity_b_cannot_open_the_grid_of_entity_a(fx, client_for, request_):
     assert client_for(fx.users["user_b"]).get(_url(fx)).status_code in (403, 404)
+
+
+# 75e: policies, actions and targets -------------------------------------------------------------------------------
+
+from tests.test_disclosures import dma, group, period, section  # noqa: E402,F401  (fixtures)
+
+
+@pytest.mark.parametrize("kind", ["policies", "actions", "targets"])
+def test_list_page_has_add_in_the_command_bar_and_save_and_close(fx, client_for, group, period, section, kind):  # noqa: F811
+    url = reverse("disclosures:items", args=[group.id, period.id, kind])
+    page = client_for(fx.users["admin"]).get(url).content.decode()
+    commands = page.split('class="commandbar"')[1].split("</div>")[0]
+    assert f"/{kind}/new/" in commands
+    no_items = page.split('id="no-items"')[1]
+    assert 'value="stay"' in no_items and 'value="close"' in no_items  # Save and Save and close
+
+
+def test_no_items_save_and_close_goes_back_to_the_topic(fx, client_for, group, period, section):  # noqa: F811
+    url = reverse("disclosures:no_items", args=[group.id, period.id, "actions"])
+    client = client_for(fx.users["admin"])
+    stay = client.post(url, {"reason": "No actions yet; planned for 2028.", "_after": "stay"})
+    assert stay.status_code == 302 and "/actions/" in stay["Location"]
+    close = client.post(url, {"reason": "No actions yet; planned for 2028.", "_after": "close"})
+    assert close.status_code == 302 and "/actions/" not in close["Location"]
+
+
+def test_action_form_is_split_in_titled_blocks_with_code_tags(fx, client_for, group, period, section):  # noqa: F811
+    page = client_for(fx.users["admin"]).get(reverse("disclosures:item_new", args=[group.id, period.id, "actions"])).content.decode()
+    for title in ("About the action", "Climate effect", "Money and resources", "Links"):
+        assert title in page
+    assert '<span class="dp-tag">ESRS26_GDR-A_01</span>' in page
+    assert "[ESRS26_GDR-A_01]" not in page
+
+
+def test_entity_user_cannot_open_the_list(fx, client_for, group, period, section):  # noqa: F811
+    url = reverse("disclosures:items", args=[group.id, period.id, "policies"])
+    assert client_for(fx.users["user_a"]).get(url).status_code in (403, 404)

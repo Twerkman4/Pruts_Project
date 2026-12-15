@@ -415,6 +415,15 @@ def item_list(request, group_id, period_id, kind, topic="E1"):
         items = [{"obj": x, "progress": services.progress(x, period)} for x in items]
     else:
         items = [{"obj": x} for x in items]
+    for i in items:  # step 75: what each item is linked to, in one short line
+        obj, links = i["obj"], []
+        if hasattr(obj, "sub_topics"):
+            links += [s.code for s in obj.sub_topics.all()]
+        if hasattr(obj, "policies") and obj.policies.exists():
+            links.append(t("disclosures.linked_policies", count=obj.policies.count()))
+        if obj.iros.exists():
+            links.append(t("disclosures.linked_iros", count=obj.iros.count()))
+        i["links"] = links
     paragraph_keys = structure.ITEM_PARAGRAPHS[topic][kind]
     return render(
         request,
@@ -439,6 +448,9 @@ def no_items(request, group_id, period_id, kind, topic="E1"):
         try:
             services.set_no_items_reason(request.user, section, kind, form.cleaned_data["reason"])
             messages.success(request, t("disclosures.saved"))
+            # Step 75: Save and Save and close, as on every edit screen (SPEC 8).
+            return after_save(request, reverse("disclosures:items", args=[group.id, topic, period.id, kind]) + "#no-items",
+                              reverse("disclosures:overview", args=[group.id, topic]) + f"?period={period.id}")
         except services.DisclosureError as exc:
             _error(request, exc)
     return redirect("disclosures:items", group_id=group.id, period_id=period.id, topic=topic, kind=kind)

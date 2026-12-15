@@ -1,28 +1,38 @@
-{% extends "patterns/list.html" %}
+{% extends "patterns/workbench.html" %}
 {% block title %}{{ code }}{% endblock %}
 {% block breadcrumbs %}<span class="sep">/</span><span>{% t "grid.topic."|add:topic %}</span><span class="sep">/</span><a href="{% url 'disclosures:overview' group.id topic %}?period={{ period.id }}">{% t "disclosures.title."|add:topic %}</a><span class="sep">/</span><span>{{ code }}</span>{% endblock %}
 {% block page_title %}{{ code }} {{ title }}{% endblock %}
-{% block commands %}<a class="button secondary" href="{% url 'disclosures:overview' group.id topic %}?period={{ period.id }}">{% t "nav.back" %}</a>{% endblock %}
+{% block commands %}
+  {% if can_edit %}<a class="button" href="{% url 'disclosures:item_new' group.id topic period.id kind %}">{% t "disclosures.add."|add:kind %}</a>{% endif %}
+  <a class="button secondary" href="{% url 'disclosures:overview' group.id topic %}?period={{ period.id }}">{% t "nav.back" %}</a>
+{% endblock %}
 {% block page_help %}<p class="help">{% t "disclosures.items_help."|add:kind %}</p>{% endblock %}
-{% block list %}
+{% block work %}
 {% include "disclosures/paragraphs.html" %}
 
-<table>
-  <thead><tr><th>{% t "disclosures.col.name" %}</th>{% if kind == "targets" %}<th>{% t "disclosures.col.progress" %}</th>{% endif %}<th></th></tr></thead>
-  {% for i in items %}
-  <tr><td><a href="{% url 'disclosures:item_edit' group.id topic period.id kind i.obj.id %}">{{ i.obj.name }}</a></td>
-    {% if kind == "targets" %}<td><a href="{% url 'disclosures:target' group.id topic period.id i.obj.id %}">{% if i.progress.progress_pct is not None %}{% t "disclosures.progress.short" pct=i.progress.progress_pct %}{% else %}{% t "disclosures.progress.values" %}{% endif %}</a></td>{% endif %}
-    <td>{% if can_edit %}<form novalidate method="post" action="{% url 'disclosures:item_delete' group.id topic period.id kind i.obj.id %}" class="inline-form">{% csrf_token %}<button class="secondary">{% t "disclosures.delete" %}</button></form>{% endif %}</td></tr>
-  {% empty %}<tr><td colspan="3">{% t "disclosures.items_none" %}</td></tr>{% endfor %}
-</table>
-{% if can_edit %}<a class="button" href="{% url 'disclosures:item_new' group.id topic period.id kind %}">{% t "disclosures.add."|add:kind %}</a>{% endif %}
+<section class="panel">
+  <h2>{% t "disclosures.items_list."|add:kind %}</h2>
+  <table>
+    <thead><tr><th>{% t "disclosures.col.name" %}</th><th>{% t "disclosures.col.linked_to" %}</th>{% if kind == "targets" %}<th>{% t "disclosures.col.progress" %}</th>{% endif %}{% if can_edit %}<th>{% t "disclosures.col.actions" %}</th>{% endif %}</tr></thead>
+    <tbody>
+    {% for i in items %}
+    <tr><td><a href="{% url 'disclosures:item_edit' group.id topic period.id kind i.obj.id %}">{{ i.obj.name }}</a></td>
+      <td>{% for l in i.links %}{{ l }}{% if not forloop.last %} · {% endif %}{% empty %}<span class="muted">–</span>{% endfor %}</td>
+      {% if kind == "targets" %}<td><a href="{% url 'disclosures:target' group.id topic period.id i.obj.id %}">{% if i.progress.progress_pct is not None %}{% t "disclosures.progress.short" pct=i.progress.progress_pct %}{% else %}{% t "disclosures.progress.values" %}{% endif %}</a></td>{% endif %}
+      {% if can_edit %}<td class="row-actions"><a href="{% url 'disclosures:item_edit' group.id topic period.id kind i.obj.id %}">{% t "disclosures.edit" %}</a> <form novalidate method="post" action="{% url 'disclosures:item_delete' group.id topic period.id kind i.obj.id %}" class="inline-form">{% csrf_token %}<button class="secondary small">{% t "disclosures.delete" %}</button></form></td>{% endif %}</tr>
+    {% empty %}<tr><td colspan="4" class="empty-row">{% t "disclosures.items_none_add."|add:kind %}</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</section>
 
-<h2>{% t "disclosures.no_items.title."|add:kind %}</h2>
-<p class="helptext">{% t "disclosures.no_items.help."|add:kind %} [{{ no_items_datapoint }}]</p>
-{% if can_edit %}
-<form novalidate method="post" action="{% url 'disclosures:no_items' group.id topic period.id kind %}" class="panel">{% csrf_token %}
-  {% with form=no_items_form %}{% include "form_fields.html" %}{% endwith %}
-  <button type="submit">{% t "action.save" %}</button>
-</form>
-{% else %}<div class="panel">{{ no_items_form.reason.value|default_if_none:""|linebreaksbr }}</div>{% endif %}
+<section class="panel" id="no-items">
+  <h2>{% t "disclosures.no_items.title."|add:kind %}</h2>
+  <p class="helptext">{% t "disclosures.no_items.help."|add:kind %} <span class="dp-tag">{{ no_items_datapoint }}</span></p>
+  {% if can_edit %}
+  <form novalidate method="post" action="{% url 'disclosures:no_items' group.id topic period.id kind %}" id="no-items-form" data-warn-unsaved>{% csrf_token %}
+    {% with form=no_items_form %}{% include "form_fields.html" %}{% endwith %}
+    <div class="form-actions">{% include "patterns/save_buttons.html" %}</div>
+  </form>
+  {% else %}<p>{{ no_items_form.reason.value|default_if_none:""|linebreaksbr }}</p>{% endif %}
+</section>
 {% endblock %}

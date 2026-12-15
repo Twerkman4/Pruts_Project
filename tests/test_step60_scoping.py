@@ -155,7 +155,7 @@ def test_stakeholder_interests_only_on_social_policies(fx, group, period):
     s1 = disclosure_services.start_section(admin, group, period, topic="S1")
     assert "stakeholder_interests" not in PolicyForm(section=e1, status=disclosure_services.topic_status(period, "E1")).fields
     form = PolicyForm(section=s1, status=disclosure_services.topic_status(period, "S1"))
-    assert "stakeholder_interests" in form.fields and "[ESRS26_GDR-P_04]" in form.fields["stakeholder_interests"].help_text
+    assert "stakeholder_interests" in form.fields and form.datapoint_ids["stakeholder_interests"] == "ESRS26_GDR-P_04"
 
 
 # Screens -----------------------------------------------------------------------------------------------------------------
