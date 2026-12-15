@@ -74,11 +74,13 @@ def test_entity_bar_is_empty_without_a_data_request(fx):
     assert _entity_steps(fx.entities["A"], "/") == []
 
 
-def test_entity_page_shows_the_bar_with_status(fx, answered, client_for):  # noqa: F811
+def test_entity_page_has_no_step_bar_but_a_stage_plan_in_the_sidebar(fx, answered, client_for):  # noqa: F811
     entity = fx.entities["A"]
     page = client_for(fx.users["user_a"]).get(reverse("submissions:entity_detail", args=[entity.id])).content.decode()
-    assert 'class="steps"' in page and "Profile (ESRS 2)" in page and "Climate change (E1)" in page
-    assert 'class="status"' in page and "Reviewed" in page
+    assert 'class="steps"' not in page  # step 65: the sidebar is the only navigation of an entity
+    nav = page.split('class="sidenav"')[1].split("</nav>")[0]
+    for label in ["Overview", "Profile and sites", "Energy and direct emissions", "Scope 3 amounts", "Emissions", "Review"]:
+        assert label in nav, label
 
 
 def test_group_bar_shows_inside_a_topic_only(fx, request_, client_for):  # noqa: F811

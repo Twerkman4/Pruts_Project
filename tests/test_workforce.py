@@ -104,7 +104,7 @@ def test_collective_bargaining_only_when_social_dialogue_is_material(fx, period,
 
 def test_s1_has_its_own_grid_without_non_employees(fx, request_):
     assert grid.topics_for(request_, fx.entities["A"]) == [grid.PROFILE_TOPIC, "E1", "S1"]
-    _, section = grid.build(request_, fx.entities["A"], "S1")
+    (section,) = grid.build(request_, fx.entities["A"], "S1")
     keys = [r.question.key for r in section.rows]
     assert keys.count("S1_1") == 8 and "S1_5" not in keys
     assert {"S1_2", "S1_3", "S1_4", "S1_6", "S1_7"} <= set(keys)

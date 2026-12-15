@@ -151,14 +151,14 @@ def test_e2_needs_pollutants_for_each_material_medium(fx, section):
 
 def test_the_question_waits_until_the_group_lists_pollutants(fx, request_, section):
     dr.add_site(fx.users["user_a"], fx.entities["A"], "Plant A1", "production", "NL")
-    _, sec = grid.build(request_, fx.entities["A"], "E2")
+    (sec,) = grid.build(request_, fx.entities["A"], "E2")
     assert [s.question.key for s in sec.waiting] == ["E2_1"]
 
 
 def test_one_row_per_site_and_pollutant(fx, request_, listed):
     dr.add_site(fx.users["user_a"], fx.entities["A"], "Plant A1", "production", "NL")
     dr.add_site(fx.users["user_a"], fx.entities["A"], "Office A2", "office", "NL")
-    _, sec = grid.build(request_, fx.entities["A"], "E2")
+    (sec,) = grid.build(request_, fx.entities["A"], "E2")
     rows = [r for r in sec.rows if r.question.key == "E2_1"]
     assert len(rows) == 8 and len(keys_of(rows[0].question, request_)) == 4
     assert label(pollutant_part(listed["fume"].id)) == "Welding fume (Air)"

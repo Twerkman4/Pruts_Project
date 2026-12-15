@@ -81,7 +81,7 @@ def test_question_list_has_the_grid_rows_in_the_same_order(fx, client_for, answe
     header = [c.value for c in sheet[1]]
     assert header[-4:] == ["Value", "Text", "Data quality", "Reason"]  # the paste order of the grid
     rows = list(sheet.iter_rows(min_row=2, values_only=True))
-    expected = [r for r in grid.build(answered, fx.entities["A"], "E1")[1].rows]
+    expected = [r for r in grid.build(answered, fx.entities["A"], "E1")[0].rows]
     assert len(rows) == len(expected)
     assert [r[0] for r in rows] == [t(f"q.{e.question.key}.title") for e in expected]
     first = rows[[i for i, e in enumerate(expected) if e.requested_question == rq and e.site and e.site.name == "Plant A1"][0]]

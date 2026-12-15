@@ -14,7 +14,7 @@ from access.policy import Action, decide, require
 from core import numbers
 from core.texts import t
 
-from . import services
+from . import groups, services
 from .models import Answer, AnswerLabel, AnswerType, Level
 
 PROFILE_TOPIC = "ESRS2"
@@ -64,6 +64,7 @@ class Row:
     repeat: bool = False
     subtotals: list = field(default_factory=list)
     subtotal_label: str = ""
+    group: str = ""  # step 65: accordion group of the question (datarequests/groups.py)
 
     @property
     def is_open(self):
@@ -92,6 +93,37 @@ class Row:
 
 
 @dataclass
+class Group:
+    """One accordion group of questions inside a tab (step 65)."""
+    name: str
+    rows: list = field(default_factory=list)
+
+    @property
+    def open_count(self):
+        return sum(1 for r in self.rows if r.is_open)
+
+    @property
+    def done_count(self):
+        return len(self.rows) - self.open_count
+
+
+@dataclass
+class Tab:
+    """The rows of one location (or the whole entity), shown as one tab (step 65)."""
+    id: int  # site id, 0 for the questions of the whole entity
+    site: object
+    groups: list = field(default_factory=list)
+
+    @property
+    def open_count(self):
+        return sum(g.open_count for g in self.groups)
+
+    @property
+    def has_error(self):
+        return any(r.error for g in self.groups for r in g.rows)
+
+
+@dataclass
 class Section:
     topic: str
     rows: list = field(default_factory=list)
@@ -103,6 +135,21 @@ class Section:
     @property
     def open_count(self):
         return sum(1 for r in self.rows if r.is_open)
+
+    @property
+    def tabs(self):
+        """The rows as tabs per location, each with accordion groups. The rows are already sorted that way."""
+        out = []
+        for row in self.rows:
+            tab_id = row.site.id if row.site else 0
+            if not out or out[-1].id != tab_id:
+                out.append(Tab(id=tab_id, site=row.site))
+            tab = out[-1]
+            if not tab.groups or tab.groups[-1].name != row.group:
+                tab.groups.append(Group(name=row.group))
+            tab.groups[-1].rows.append(row)
+        return out
+
     editable: bool = True  # False while the section's theme is submitted (step 32); the view sets it per user
 
 
@@ -132,7 +179,7 @@ def build(request, entity, topic) -> list[Section]:
                                                 linked_id__in=answer_ids).order_by("uploaded_at", "id"):
         files.setdefault(attachment.linked_id, []).append(attachment)
     with_evidence = set(files)
-    sections = {PROFILE_TOPIC: Section(PROFILE_TOPIC), topic: Section(topic)}
+    sections = {topic: Section(topic)}
     for status in statuses:
         section = sections.get(topic_of(status.question))
         if section is None:
@@ -167,13 +214,12 @@ def build(request, entity, topic) -> list[Section]:
                     row.value, row.text, row.label, row.reason = _value_text(answer.value), answer.text, answer.label, answer.reason
                     row.source = answer.source
                     row.warning = _warning(q, answer)
+                row.group = groups.group_of(topic_of(q), q.key)
                 section.rows.append(row)
     for section in sections.values():
         _group_by_site(section)
-    out = [sections[PROFILE_TOPIC]]
-    if topic != PROFILE_TOPIC:
-        out.append(sections[topic])
-    return out
+    # Step 65: a theme screen holds only the questions of that theme. The profile has its own screen (step 1).
+    return [sections[topic]]
 
 
 def _warning(question, answer):
@@ -189,7 +235,8 @@ def _warning(question, answer):
 def _group_by_site(section):
     """Step 56: one block per location, the questions of the whole entity last. The sort is stable, so the questions keep
     their catalogue order inside a block. A question with several kinds gets a group for the button 'None of these'."""
-    section.rows.sort(key=lambda r: (r.site is None, r.site.name if r.site else ""))
+    section.rows.sort(key=lambda r: (r.site is None, r.site.name if r.site else "",
+                                     groups.group_order(section.topic, r.group)))
     section.grouped = section.topic != PROFILE_TOPIC and any(r.site for r in section.rows)
     counts = {}
     for row in section.rows:

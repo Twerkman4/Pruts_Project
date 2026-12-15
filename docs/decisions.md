@@ -514,3 +514,11 @@ Each decision has a date, the choice, and the reason. The owner approved all dec
 - The source reference is a field on the answer, not an attachment: it is part of the answer and its audit trail. It does not satisfy "evidence required" (SPEC 5.3): an auditor still needs the file.
 - Opening an evidence file is logged as an export. The file is served only through the view, which checks the read right on the entity and the period.
 - The supplier factor keeps its source and version in the answer text; the calculation line points to that answer (`factor_basis`).
+
+## 2026-12-15 · Entity stage plan and compact grid (step 65)
+
+- The accordion groups of a theme are a choice of the tool (`datarequests/groups.py`), not ESRS text. A question that is not listed falls into "Other questions" of its theme, so a new question is never hidden.
+- Tabs per location live in one table with one `tbody` per tab. Paste and arrow keys work inside the active tab; a tab or group that is hidden is skipped. Without JavaScript every row is visible.
+- The profile section is no longer part of a theme grid. `grid.build` returns the section of the requested theme only; the profile has its own screen (step 1).
+- The entity step bar was removed instead of the sidebar numbering, because the sidebar now shows the same status ("n open", tick). `_entity_steps` stays for the tests and the tour.
+

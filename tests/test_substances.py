@@ -67,7 +67,7 @@ def answers(fx, request_, switched_on):
 
 
 def _keys(request, entity):
-    _, sec = grid.build(request, entity, "E2")
+    (sec,) = grid.build(request, entity, "E2")
     return sorted({r.question.key for r in sec.rows})
 
 

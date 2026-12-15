@@ -473,11 +473,22 @@ def topic_grid(request, entity_id, topic):
         "labels": AnswerLabel.values,
         "preview": preview,
         "previous_period": previous_period,
-        "colspan": 7 + (1 if preview else 0) + (1 if previous_period else 0),
+        "colspan": 5 + (1 if preview else 0) + (1 if previous_period else 0),
+        "profile_topic": grid.PROFILE_TOPIC,
+        "profile_open": topic != grid.PROFILE_TOPIC and _profile_open(data_request, entity, period),
         "error_count": sum(1 for sec in sections for r in sec.rows if r.error),
         "filling_in_for_entity": can_edit and bool(entered_for_entity_note(request.user, entity)),  # step 53
     }
     return render(request, "datarequests/grid.html", context)
+
+
+def _profile_open(data_request, entity, period):
+    """Step 65: the profile (sites, NACE codes) is step 1 and has its own screen; a theme screen only says when it is open."""
+    from submissions.services import progress
+
+    profile = next((p for p in progress(data_request, entity, period, services.entity_status(data_request, entity))
+                    if p.theme == grid.PROFILE_TOPIC), None)
+    return bool(profile and not profile.complete)
 
 
 # Responsible names and the question list (step 35) -------------------------------------------------

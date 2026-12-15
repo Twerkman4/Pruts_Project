@@ -90,7 +90,7 @@ def test_water_questions_come_in_their_own_grid(fx, request_, sites):
     from datarequests import grid
 
     assert grid.topics_for(request_, fx.entities["A"]) == [grid.PROFILE_TOPIC, "E1", "E3"]
-    profile, section = grid.build(request_, fx.entities["A"], "E3")
+    (section,) = grid.build(request_, fx.entities["A"], "E3")
     rows = section.rows
     assert {r.question.key for r in rows} == set(KEYS) and len(rows) == 8  # 2 sites x 4 questions
 

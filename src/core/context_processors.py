@@ -166,7 +166,7 @@ def layout(request):
         nav.extend(_stage_plan(group, context["layout_period"], path))
         context["layout_steps_factory"] = lambda: _topic_bar(group, path)
     if entity is not None:  # on an entity's pages, the step bar shows where that entity stands
-        context["layout_steps_factory"] = lambda: _entity_steps(entity, path)
+        context["layout_steps_factory"] = lambda: []  # the sidebar is the only navigation of an entity (step 65)
     entities = list(entities_visible_to(user, group))
     has_group_role = bool(decide(user, Action.VIEW_GROUP, group))
     if has_group_role and not user.show_entities:  # group roles choose whether the menu lists the entities (SPEC 8)
@@ -177,29 +177,64 @@ def layout(request):
             base = reverse("submissions:entity_detail", args=[e.id])
             links.append(_link_entity(e, base, path))
             if entity is not None and entity.id == e.id:
-                grids = _grid_urls(e)
-                links += [_link(f"nav.entity_grid.{t}", url, path, sub=True) for t, url in grids] or [
-                    _link("nav.entity_grid", _grid_url(e), path, sub=True)]
-                links += [
-                    _link("nav.entity_scope3", reverse("scope3:entity", args=[e.id]), path, sub=True),
-                    _link("nav.entity_emissions", reverse("calculations:entity", args=[e.id]), path, sub=True),
-                    _link("nav.entity_review", reverse("review:entity", args=[e.id]), path, sub=True),
-                ]
-                if any(t == "E3" for t, _ in grids):
-                    links.append(_link("nav.entity_water", reverse("calculations:water_entity", args=[e.id]), path, sub=True))
-                if any(t == "E2" for t, _ in grids):
-                    links.append(_link("nav.entity_pollution", reverse("calculations:pollution_entity", args=[e.id]), path, sub=True))
-                if any(t == "E5" for t, _ in grids):
-                    links.append(_link("nav.entity_waste", reverse("calculations:waste_entity", args=[e.id]), path, sub=True))
-                    links.append(_link("nav.entity_materials", reverse("calculations:materials_entity", args=[e.id]), path, sub=True))
-                if any(t == "S1" for t, _ in grids):
-                    links.append(_link("nav.entity_workforce", reverse("calculations:workforce_entity", args=[e.id]), path, sub=True))
-                if any(t == "G1" for t, _ in grids):
-                    links.append(_link("nav.entity_conduct", reverse("calculations:conduct_entity", args=[e.id]), path, sub=True))
+                links += _entity_stage_plan(e, path)
         nav.append({"section": "nav.section.entities", "links": links, "toggle": has_group_role, "showing": user.show_entities})
     if "layout_admin_url" in context:  # one link to the administration area (SPEC 8, step 40)
         nav.append({"section": "nav.section.admin", "links": [_link("nav.admin_area", context["layout_admin_url"], path)]})
     return context
+
+
+# Result pages of the entity per topic (the group menu has the same, _TOPIC_METRICS). Step 65.
+_ENTITY_RESULTS = {
+    "E2": [("nav.entity_pollution", "calculations:pollution_entity")],
+    "E3": [("nav.entity_water", "calculations:water_entity")],
+    "E5": [("nav.entity_waste", "calculations:waste_entity"), ("nav.entity_materials", "calculations:materials_entity")],
+    "S1": [("nav.entity_workforce", "calculations:workforce_entity")],
+    "G1": [("nav.entity_conduct", "calculations:conduct_entity")],
+}
+
+
+def _entity_stage_plan(entity, path):
+    """The sidebar of one entity as a stage plan (SPEC 8, step 65): Overview, 1 Profile and sites, one numbered stage per
+    theme in ESRS order (the input grid first, then scope 3 and the results of that theme), then Review and submit.
+    Read only; every page keeps its own rights."""
+    from datarequests.grid import PROFILE_TOPIC
+    from datarequests.services import entity_status, request_for
+    from submissions.services import progress
+
+    period = current_period(entity.group)
+    data_request = request_for(period) if period is not None else None
+    links = [_link("nav.entity_overview", reverse("submissions:entity_detail", args=[entity.id]), path, sub=True)]
+    links[0]["active"] = path == links[0]["url"]
+    if data_request is not None:
+        from core.texts import t
+
+        themes = progress(data_request, entity, period, entity_status(data_request, entity))
+        number = 0
+        for p in themes:
+            number += 1
+            url = reverse("datarequests:topic", args=[entity.id, p.theme])
+            if p.theme == PROFILE_TOPIC:
+                link = _link("nav.entity_profile", url, path, sub=True)
+                link["note"] = "" if p.complete else "nav.entity_start_here"
+            else:
+                link = _link(f"nav.entity_stage.{p.theme}", url, path, sub=True)
+                link["note"] = ""
+            link["active"] = path == url
+            link["status"] = "" if p.complete else t("nav.entity_open", count=p.open)
+            links.append(_coded(str(number), link, done=p.complete or p.submitted))
+            if p.theme == "E1":
+                for label, name in (("nav.entity_scope3", "scope3:entity"), ("nav.entity_emissions", "calculations:entity")):
+                    child = _link(label, reverse(name, args=[entity.id]), path, sub=True)
+                    child["indent"] = True
+                    links.append(child)
+            for label, name in _ENTITY_RESULTS.get(p.theme, []):
+                child = _link(label, reverse(name, args=[entity.id]), path, sub=True)
+                child["indent"] = True
+                links.append(child)
+        review = _coded(str(number + 1), _link("nav.entity_review", reverse("review:entity", args=[entity.id]), path, sub=True))
+        links.append(review)
+    return links
 
 
 def _coded(code, link, done=False, locked=False):
