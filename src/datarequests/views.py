@@ -4,12 +4,14 @@ from django.contrib import messages
 from django.contrib.contenttypes.models import ContentType
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
 from access.policy import Action, current_period, decide, entered_for_entity_note, require
 from attachments import services as attachment_services
 from attachments.models import Attachment
+from core.saving import after_save
 from core.status import entity_lifecycle
 from core.texts import t
 from tenancy.models import Entity, ReportingGroup
@@ -209,7 +211,7 @@ def question(request, entity_id, rq_id, site_id=None):
                     reason=data.get("reason", ""),
                 )
                 messages.success(request, t("answer.saved"))
-                return redirect(request.path)
+                return after_save(request, request.path, reverse("submissions:entity_detail", args=[entity.id]))
             except services.DataRequestError as exc:
                 form.add_error(None, t(str(exc)))
     answers = Answer.objects.filter(requested_question=rq, entity=entity, site=site).order_by("kind", "id")

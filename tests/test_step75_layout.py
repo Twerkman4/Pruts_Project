@@ -182,3 +182,51 @@ def test_scope3_group_page_has_no_save_per_row(fx, client_for, request_):
     page = client_for(fx.users["admin"]).get(reverse("scope3:overview", args=[fx.groups["northwind"].id])).content.decode()
     assert "/category/" not in page  # no form per category any more
     assert page.count('value="stay"') == 2  # Save in the command bar and under the form
+
+
+# 75h: the questions of a topic (E1-4 and others) have one Save and Save and close -------------------------------
+
+def _switch_url(group, period):
+    return reverse("disclosures:switch", args=[group.id, period.id])
+
+
+def test_topic_questions_are_saved_with_one_save(fx, client_for, group, period, section):  # noqa: F811
+    from disclosures import structure
+    names = structure.switches_for("E1")
+    data = {f"value-{n}": "yes" for n in names}
+    response = client_for(fx.users["admin"]).post(_switch_url(group, period), {**data, "_after": "close"})
+    assert response.status_code == 302
+    assert response.url == reverse("administration:home", args=[group.id])
+    section.refresh_from_db()
+    assert all(getattr(section, n) is True for n in names)
+
+
+def test_a_wrong_topic_answer_saves_nothing(fx, client_for, group, period, section):  # noqa: F811
+    from disclosures import structure
+    names = list(structure.switches_for("E1"))
+    assert len(names) >= 2
+    first, second = names[:2]
+    client_for(fx.users["admin"]).post(_switch_url(group, period), {f"value-{first}": "yes", f"value-{second}": "maybe"})
+    section.refresh_from_db()
+    assert getattr(section, first) is None
+
+
+def test_overview_has_one_save_for_the_questions(fx, client_for, group, period, section):  # noqa: F811
+    html = client_for(fx.users["admin"]).get(reverse("disclosures:overview", args=[group.id]) + f"?period={period.id}").content.decode()
+    assert 'form="switch-form" name="_after" value="close"' in html
+    assert 'name="switch"' not in html
+
+
+@pytest.mark.parametrize("role", ["reviewer", "manager_a", "user_a"])
+def test_only_the_group_admin_saves_topic_questions(fx, client_for, group, period, section, role):  # noqa: F811
+    from disclosures import structure
+    first = structure.switches_for("E1")[0]
+    response = client_for(fx.users[role]).post(_switch_url(group, period), {f"value-{first}": "yes"})
+    assert response.status_code in (403, 404)
+    section.refresh_from_db()
+    assert getattr(section, first) is None
+
+
+def test_phase_in_column_has_save_and_close(fx, client_for, group, period, dma):  # noqa: F811
+    html = client_for(fx.users["admin"]).get(reverse("esrs:overview", args=[group.id])).content.decode()
+    assert 'name="_after" value="close"' in html

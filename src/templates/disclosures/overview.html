@@ -40,17 +40,20 @@
 
 <h2 id="questions">{% t "disclosures.questions" %}</h2>
 <p class="helptext">{% t "disclosures.questions_help" %}</p>
-<table>
+{% if can_edit %}<form novalidate method="post" id="switch-form" action="{% url 'disclosures:switch' group.id topic period.id %}">{% csrf_token %}</form>{% endif %}
+<table class="input-sheet switch-sheet">
+  <colgroup><col><col class="w20"></colgroup>
+  <thead><tr><th>{% t "disclosures.col.question" %}</th><th>{% t "disclosures.answer.label" %}</th></tr></thead>
   {% for s in switches %}
   <tr><td>{% t "disclosures.switch."|add:s.name %}</td>
-    <td>{% if can_edit %}
-      <form novalidate method="post" action="{% url 'disclosures:switch' group.id topic period.id %}" class="inline-form">{% csrf_token %}
-        {{ s.form.switch }}{{ s.form.value }}
-        <button type="submit" class="secondary">{% t "action.save" %}</button>
-      </form>
-    {% else %}{% if s.value is None %}{% t "disclosures.answer.open" %}{% elif s.value %}{% t "disclosures.answer.yes" %}{% else %}{% t "disclosures.answer.no" %}{% endif %}{% endif %}</td></tr>
+    {% if can_edit %}<td class="in"><select name="value-{{ s.name }}" form="switch-form" aria-label="{% t "disclosures.answer.label" %}">
+        <option value=""{% if s.value is None %} selected{% endif %}>{% t "disclosures.answer.open" %}</option>
+        <option value="yes"{% if s.value is True %} selected{% endif %}>{% t "disclosures.answer.yes" %}</option>
+        <option value="no"{% if s.value is False %} selected{% endif %}>{% t "disclosures.answer.no" %}</option></select></td>
+    {% else %}<td>{% if s.value is None %}{% t "disclosures.answer.open" %}{% elif s.value %}{% t "disclosures.answer.yes" %}{% else %}{% t "disclosures.answer.no" %}{% endif %}</td>{% endif %}</tr>
   {% endfor %}
 </table>
+{% if can_edit and switches %}<div class="form-actions">{% include "patterns/save_buttons.html" with form_id="switch-form" %}</div>{% endif %}
 
 <p class="helptext">{% t "disclosures.phase_in_title" %}: {% if phase_in_column %}{% t "disclosures.phase_in_category."|add:phase_in_column %}{% else %}{% t "disclosures.phase_in_all" %}{% endif %}. {% t "disclosures.phase_in_help" %} <a href="{% url 'esrs:overview' group.id %}">{% t "esrs.title" %}</a></p>
 

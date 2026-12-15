@@ -101,3 +101,14 @@ def test_period_page_has_one_save_and_no_save_per_row(fx, client_for):
     html = client_for(fx.users["admin"]).get(reverse("tenancy:period_list", args=[fx.groups["northwind"].id])).content.decode()
     assert 'form="period-status-form" name="_after" value="close"' in html
     assert 'name="status"' not in html
+
+
+# Edit pages with one form: Save and Save and close ---------------------------------------------------------------
+
+@pytest.mark.parametrize("template", ["datarequests/question.html", "materiality/overview.html", "materiality/item_detail.html",
+                                      "disclosures/overview.html", "esrs/overview.html", "tenancy/period_list.html",
+                                      "disclosures/water_stress.html", "scope3/overview.html"])
+def test_edit_pages_offer_save_and_close(template):
+    from pathlib import Path
+    text = (Path(__file__).parents[1] / "src" / "templates" / template).read_text(encoding="utf-8")
+    assert "patterns/save_buttons.html" in text

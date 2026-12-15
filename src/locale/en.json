@@ -955,6 +955,7 @@
   "disclosures.switch.uses_scenario_analysis": "Does the group use climate-related scenario analysis?",
   "disclosures.parts": "Parts of the reporting",
   "disclosures.col.code": "Code",
+  "disclosures.col.question": "Question",
   "disclosures.col.title": "Disclosure requirement",
   "disclosures.col.content": "Content",
   "disclosures.col.name": "Name",

@@ -39,7 +39,7 @@
   <h2>{% t "answer.form_title" %}</h2>
   <p class="helptext">{% t "answer.form_help" %}</p>
   {% include "form_fields.html" %}
-  <button type="submit">{% t "action.save" %}</button>
+  <div class="form-actions">{% include "patterns/save_buttons.html" %}</div>
 </form>
 {% endif %}
 {% endblock %}

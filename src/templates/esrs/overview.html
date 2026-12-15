@@ -20,7 +20,7 @@
     <div class="field-row"><label for="phase-in-first-year">{% t "phase_in.first_year_label" %}</label>
       <div class="field"><input id="phase-in-first-year" name="first_year" inputmode="numeric" maxlength="4" class="input-year" value="{{ first_year|default_if_none:'' }}">
         <span class="helptext">{% t "phase_in.first_year_help" %}</span></div></div>
-    <div class="form-actions"><button type="submit" class="secondary">{% t "action.save" %}</button></div>
+    <div class="form-actions">{% include "patterns/save_buttons.html" %}</div>
   </form>
   {% else %}
   <p>{% if column %}{% t "disclosures.phase_in_category."|add:column %}{% else %}{% t "disclosures.phase_in_all" %}{% endif %}</p>

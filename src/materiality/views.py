@@ -9,7 +9,7 @@ from access.policy import Action, current_period, decide, require
 from attachments import services as attachment_services
 from attachments.models import Attachment
 from core.forms import ReasonForm
-from core.saving import after_save
+from core.saving import after_save, wants_close
 from core.texts import t
 from tenancy.models import PeriodStatus, ReportingGroup, ReportingPeriod
 
@@ -113,6 +113,8 @@ def thresholds(request, group_id, period_id):
         try:
             services.set_thresholds(request.user, assessment, form.cleaned_data["impact_threshold"], form.cleaned_data["financial_threshold"])
             messages.success(request, t("dma.thresholds_saved"))
+            if wants_close(request):
+                return redirect("administration:home", group_id=group.id)
         except services.DMARuleError as exc:
             messages.error(request, t(str(exc)))
     else:
@@ -348,6 +350,8 @@ def item_scope(request, group_id, item_id):
                 request.user, item, form.cleaned_data["applies_to"] == "all", form.cleaned_data["units"], form.cleaned_data["entities"]
             )
             messages.success(request, t("dma.scope.saved"))
+            return after_save(request, reverse("materiality:item_detail", args=[group.id, item.id]),
+                              f"{_overview_url(group)}?period={item.assessment.period_id}")
         except services.DMARuleError as exc:
             messages.error(request, t(str(exc)))
     else:

@@ -140,6 +140,29 @@ def start(request, group_id, period_id, topic="E1"):
 @require_POST
 def switch(request, group_id, period_id, topic="E1"):
     group, period, section = _section_or_404(request, group_id, period_id, Do.EDIT_DISCLOSURE, topic=topic)
+    if "switch" not in request.POST:
+        # Step 75h: one Save for every question of the topic; only changed answers are saved, all or nothing.
+        from django.db import transaction
+
+        try:
+            with transaction.atomic():
+                for name in structure.switches_for(topic):
+                    key = f"value-{name}"
+                    if key not in request.POST:
+                        continue
+                    raw = request.POST.get(key)
+                    if raw not in ("", "yes", "no"):
+                        raise services.DisclosureError("disclosures.error.invalid")
+                    value = {"yes": True, "no": False}.get(raw)
+                    if value != getattr(section, name):
+                        services.set_switch(request.user, section, name, value)
+                        section.refresh_from_db()
+        except services.DisclosureError as exc:
+            _error(request, exc)
+            return redirect(_overview_url(group, period, topic))
+        messages.success(request, t("disclosures.saved"))
+        return after_save(request, _overview_url(group, period, topic) + "#questions",
+                          reverse("administration:home", args=[group.id]))
     form = SwitchForm(data=request.POST)
     if form.is_valid():
         value = {"yes": True, "no": False}.get(form.cleaned_data["value"])
