@@ -12,24 +12,34 @@
 {% if not m.material %}
   <p class="helptext">{% t "pollutants.medium_not_material" %}</p>
 {% else %}
-<table>
-  <thead><tr><th>{% t "pollution.col.pollutant" %}</th><th>{% t "pollution.col.cas" %}</th><th>{% t "pollutants.col.source" %}</th>{% if can_edit %}<th></th>{% endif %}</tr></thead>
+<table class="sheet input-sheet list-sheet">
+  <colgroup><col class="w40"><col class="w20"><col class="w26">{% if can_edit %}<col class="w14">{% endif %}</colgroup>
+  <thead><tr><th>{% t "pollution.col.pollutant" %}</th><th>{% t "pollution.col.cas" %}</th><th>{% t "pollutants.col.source" %}</th>{% if can_edit %}<th>{% t "disclosures.col.actions" %}</th>{% endif %}</tr></thead>
+  <tbody>
   {% for p in m.listed %}
   <tr><td>{{ p.name }}</td><td>{{ p.cas|default:"–" }}</td><td>{% if p.annex_row %}{% t "pollutants.annex_row" row=p.annex_row %}{% else %}{% t "pollution.own" %}{% endif %}</td>
-    {% if can_edit %}<td><form novalidate method="post" class="inline-form">{% csrf_token %}<input type="hidden" name="delete" value="{{ p.id }}"><button type="submit" class="secondary">{% t "materials.delete" %}</button></form></td>{% endif %}</tr>
+    {% if can_edit %}<td class="row-actions"><button type="submit" form="pollutant-delete-{{ p.id }}" class="secondary small">{% t "materials.delete" %}</button></td>{% endif %}</tr>
   {% empty %}
-  <tr><td colspan="4">{% t "pollutants.none" %}</td></tr>
+  <tr><td colspan="4" class="empty-row">{% t "pollutants.none" %}</td></tr>
   {% endfor %}
+  {% if can_edit %}
+  <tr class="add-row">
+    <td class="in" colspan="2"><select name="annex_row" form="pollutant-annex-{{ m.key }}" aria-label="{% t 'pollutants.choose' %}"><option value="">{% t "pollutants.choose" %}</option>{% for a in m.annex %}<option value="{{ a.row }}">{{ a.row }}. {{ a.name }}{% if a.cas %} ({{ a.cas }}){% endif %}</option>{% endfor %}</select></td>
+    <td>{% t "pollutants.source_annex" %}</td>
+    <td class="row-actions"><button type="submit" form="pollutant-annex-{{ m.key }}" class="small">{% t "pollutants.add_annex" %}</button></td>
+  </tr>
+  <tr class="add-row-second">
+    <td class="in" colspan="2"><input type="text" name="name" form="pollutant-own-{{ m.key }}" maxlength="200" aria-label="{% t 'pollutants.own_name' %}" placeholder="{% t 'pollutants.own_name' %}"></td>
+    <td>{% t "pollution.own" %}</td>
+    <td class="row-actions"><button type="submit" form="pollutant-own-{{ m.key }}" class="small">{% t "pollutants.add_own" %}</button></td>
+  </tr>
+  {% endif %}
+  </tbody>
 </table>
 {% if can_edit %}
-<form novalidate method="post" class="inline-form">{% csrf_token %}<input type="hidden" name="medium" value="{{ m.key }}">
-  <select name="annex_row" aria-label="{% t 'pollutants.choose' %}"><option value="">{% t "pollutants.choose" %}</option>{% for a in m.annex %}<option value="{{ a.row }}">{{ a.row }}. {{ a.name }}{% if a.cas %} ({{ a.cas }}){% endif %}</option>{% endfor %}</select>
-  <button type="submit" class="secondary">{% t "pollutants.add_annex" %}</button>
-</form>
-<form novalidate method="post" class="inline-form">{% csrf_token %}<input type="hidden" name="medium" value="{{ m.key }}">
-  <input type="text" name="name" maxlength="200" aria-label="{% t 'pollutants.own_name' %}" placeholder="{% t 'pollutants.own_name' %}">
-  <button type="submit" class="secondary">{% t "pollutants.add_own" %}</button>
-</form>
+{% for p in m.listed %}<form novalidate method="post" id="pollutant-delete-{{ p.id }}" hidden>{% csrf_token %}<input type="hidden" name="delete" value="{{ p.id }}"></form>{% endfor %}
+<form novalidate method="post" id="pollutant-annex-{{ m.key }}" hidden>{% csrf_token %}<input type="hidden" name="medium" value="{{ m.key }}"></form>
+<form novalidate method="post" id="pollutant-own-{{ m.key }}" hidden>{% csrf_token %}<input type="hidden" name="medium" value="{{ m.key }}"></form>
 {% endif %}
 {% endif %}
 {% endfor %}

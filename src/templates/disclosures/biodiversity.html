@@ -8,45 +8,56 @@
 {% include "disclosures/paragraphs.html" %}
 <h2>{% t "biodiversity.locations" %}</h2>
 {% if not iros %}<p>{% t "biodiversity.no_iros" %}</p>{% endif %}
-<table>
-  <thead><tr><th>{% t "biodiversity.col.site" %}</th><th>{% t "biodiversity.col.iro" %}</th><th>{% t "biodiversity.col.sensitive_area" %}</th><th>{% t "biodiversity.col.area_type" %}</th><th>{% t "biodiversity.col.activity" %}</th>{% if can_edit %}<th></th>{% endif %}</tr></thead>
+<table class="sheet input-sheet list-sheet">
+  <colgroup><col class="w18"><col class="w24"><col class="w16"><col class="w14"><col class="w18">{% if can_edit %}<col class="w10">{% endif %}</colgroup>
+  <thead><tr><th>{% t "biodiversity.col.site" %}</th><th>{% t "biodiversity.col.iro" %}</th><th>{% t "biodiversity.col.sensitive_area" %}</th><th>{% t "biodiversity.col.area_type" %}</th><th>{% t "biodiversity.col.activity" %}</th>{% if can_edit %}<th>{% t "disclosures.col.actions" %}</th>{% endif %}</tr></thead>
+  <tbody>
   {% for l in locations %}
   <tr><td>{{ l.site.entity.name }} · {{ l.site.name }}</td><td>{{ l.iro.item.sub_topic.code }}: {{ l.iro.description|truncatechars:120 }}</td>
     <td>{{ l.sensitive_area|default:"–" }}</td><td>{{ l.area_type|default:"–" }}</td><td>{{ l.activity|default:"–" }}</td>
-    {% if can_edit %}<td><form novalidate method="post" class="inline-form">{% csrf_token %}<input type="hidden" name="list" value="location"><input type="hidden" name="location" value="{{ l.id }}"><input type="hidden" name="delete" value="1"><button type="submit" class="secondary">{% t "biodiversity.delete" %}</button></form></td>{% endif %}</tr>
+    {% if can_edit %}<td class="row-actions"><button type="submit" form="location-delete-{{ l.id }}" class="secondary small">{% t "biodiversity.delete" %}</button></td>{% endif %}</tr>
   {% empty %}
-  <tr><td colspan="6">{% t "biodiversity.no_locations" %}</td></tr>
+  <tr><td colspan="6" class="empty-row">{% t "biodiversity.no_locations" %}</td></tr>
   {% endfor %}
+  {% if can_edit and iros %}
+  <tr class="add-row">
+    <td class="in"><select name="site" form="location-add" aria-label="{% t 'biodiversity.col.site' %}">{% for s in sites %}<option value="{{ s.id }}">{{ s.entity.name }} · {{ s.name }}</option>{% endfor %}</select></td>
+    <td class="in"><select name="iro" form="location-add" aria-label="{% t 'biodiversity.col.iro' %}">{% for i in iros %}<option value="{{ i.id }}">{{ i.item.sub_topic.code }}: {{ i.description|truncatechars:100 }}</option>{% endfor %}</select></td>
+    <td class="in"><input type="text" name="sensitive_area" form="location-add" maxlength="200" aria-label="{% t 'biodiversity.col.sensitive_area' %}"></td>
+    <td class="in"><input type="text" name="area_type" form="location-add" maxlength="200" placeholder="{% t 'biodiversity.area_type_placeholder' %}" aria-label="{% t 'biodiversity.col.area_type' %}"></td>
+    <td class="in"><textarea name="activity" form="location-add" rows="1" aria-label="{% t 'biodiversity.col.activity' %}"></textarea></td>
+    <td class="row-actions"><button type="submit" form="location-add" class="small">{% t "biodiversity.add" %}</button></td>
+  </tr>
+  {% endif %}
+  </tbody>
 </table>
-{% if can_edit and iros %}
-<h3>{% t "biodiversity.add_location" %}</h3>
-<form novalidate method="post">{% csrf_token %}<input type="hidden" name="list" value="location">
-  <p><label>{% t "biodiversity.col.site" %} <select name="site">{% for s in sites %}<option value="{{ s.id }}">{{ s.entity.name }} · {{ s.name }}</option>{% endfor %}</select></label></p>
-  <p><label>{% t "biodiversity.col.iro" %} <select name="iro">{% for i in iros %}<option value="{{ i.id }}">{{ i.item.sub_topic.code }}: {{ i.description|truncatechars:100 }}</option>{% endfor %}</select></label></p>
-  <p><label>{% t "biodiversity.col.sensitive_area" %} <input type="text" name="sensitive_area" maxlength="200"></label></p>
-  <p><label>{% t "biodiversity.col.area_type" %} <input type="text" name="area_type" maxlength="200" placeholder="{% t 'biodiversity.area_type_placeholder' %}"></label></p>
-  <p><label>{% t "biodiversity.col.activity" %} <textarea name="activity" rows="2"></textarea></label></p>
-  <p class="helptext">{% t "biodiversity.area_help" %}</p>
-  <button type="submit">{% t "biodiversity.add_location" %}</button>
-</form>
-{% endif %}
+{% if can_edit and iros %}<p class="helptext">{% t "biodiversity.area_help" %}</p>{% endif %}
 <h2>{% t "biodiversity.metrics" %}</h2>
-<table>
-  <thead><tr><th>{% t "biodiversity.col.metric" %}</th><th>{% t "biodiversity.col.value" %}</th><th>{% t "biodiversity.col.unit" %}</th><th>{% t "biodiversity.col.method" %}</th>{% if can_edit %}<th></th>{% endif %}</tr></thead>
+<table class="sheet input-sheet list-sheet">
+  <colgroup><col class="w30"><col class="w14"><col class="w12"><col class="w34">{% if can_edit %}<col class="w10">{% endif %}</colgroup>
+  <thead><tr><th>{% t "biodiversity.col.metric" %}</th><th>{% t "biodiversity.col.value" %}</th><th>{% t "biodiversity.col.unit" %}</th><th>{% t "biodiversity.col.method" %}</th>{% if can_edit %}<th>{% t "disclosures.col.actions" %}</th>{% endif %}</tr></thead>
+  <tbody>
   {% for m in metrics %}
-  <tr><td>{{ m.name }}</td><td>{{ m.value|num:4 }}</td><td>{{ m.unit }}</td><td>{{ m.method }}</td>
-    {% if can_edit %}<td><form novalidate method="post" class="inline-form">{% csrf_token %}<input type="hidden" name="list" value="metric"><input type="hidden" name="metric" value="{{ m.id }}"><input type="hidden" name="delete" value="1"><button type="submit" class="secondary">{% t "biodiversity.delete" %}</button></form></td>{% endif %}</tr>
+  <tr><td>{{ m.name }}</td><td class="num">{{ m.value|num:4 }}</td><td>{{ m.unit }}</td><td>{{ m.method }}</td>
+    {% if can_edit %}<td class="row-actions"><button type="submit" form="metric-delete-{{ m.id }}" class="secondary small">{% t "biodiversity.delete" %}</button></td>{% endif %}</tr>
   {% empty %}
-  <tr><td colspan="5">{% t "biodiversity.no_metrics" %}</td></tr>
+  <tr><td colspan="5" class="empty-row">{% t "biodiversity.no_metrics" %}</td></tr>
   {% endfor %}
+  {% if can_edit %}
+  <tr class="add-row">
+    <td class="in"><input type="text" name="name" form="metric-add" maxlength="200" aria-label="{% t 'biodiversity.col.metric' %}"></td>
+    <td class="in"><input type="text" name="value" form="metric-add" class="num" aria-label="{% t 'biodiversity.col.value' %}"></td>
+    <td class="in"><input type="text" name="unit" form="metric-add" maxlength="40" placeholder="{% t 'biodiversity.unit_placeholder' %}" aria-label="{% t 'biodiversity.col.unit' %}"></td>
+    <td class="in"><textarea name="method" form="metric-add" rows="1" aria-label="{% t 'biodiversity.col.method' %}"></textarea></td>
+    <td class="row-actions"><button type="submit" form="metric-add" class="small">{% t "biodiversity.add" %}</button></td>
+  </tr>
+  {% endif %}
+  </tbody>
 </table>
 {% if can_edit %}
-<h3>{% t "biodiversity.add_metric" %}</h3>
-<form novalidate method="post">{% csrf_token %}<input type="hidden" name="list" value="metric">
-  <p><label>{% t "biodiversity.col.metric" %} <input type="text" name="name" maxlength="200"></label></p>
-  <p><label>{% t "biodiversity.col.value" %} <input type="text" name="value"></label> <label>{% t "biodiversity.col.unit" %} <input type="text" name="unit" maxlength="40" placeholder="{% t 'biodiversity.unit_placeholder' %}"></label></p>
-  <p><label>{% t "biodiversity.col.method" %} <textarea name="method" rows="2"></textarea></label></p>
-  <button type="submit">{% t "biodiversity.add_metric" %}</button>
-</form>
+{% for l in locations %}<form novalidate method="post" id="location-delete-{{ l.id }}" hidden>{% csrf_token %}<input type="hidden" name="list" value="location"><input type="hidden" name="location" value="{{ l.id }}"><input type="hidden" name="delete" value="1"></form>{% endfor %}
+{% for m in metrics %}<form novalidate method="post" id="metric-delete-{{ m.id }}" hidden>{% csrf_token %}<input type="hidden" name="list" value="metric"><input type="hidden" name="metric" value="{{ m.id }}"><input type="hidden" name="delete" value="1"></form>{% endfor %}
+<form novalidate method="post" id="location-add" hidden>{% csrf_token %}<input type="hidden" name="list" value="location"></form>
+<form novalidate method="post" id="metric-add" hidden>{% csrf_token %}<input type="hidden" name="list" value="metric"></form>
 {% endif %}
 {% endblock %}

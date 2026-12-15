@@ -7,29 +7,29 @@
 {% block work %}
 {% include "disclosures/paragraphs.html" %}
 {% for r in rows %}
-<div class="panel">
+<section class="panel">
   <h2>{{ r.p.name }}</h2>
   <p>{% t "products.col.product_rate" %}: <strong>{% if r.rates.product_rate is None %}–{% else %}{{ r.rates.product_rate|num:1 }} %{% endif %}</strong> · {% t "products.col.packaging_rate" %}: <strong>{% if r.rates.packaging_rate is None %}{% t "products.no_packaging" %}{% else %}{{ r.rates.packaging_rate|num:1 }} %{% endif %}</strong></p>
   {% if can_edit %}
-  <form novalidate method="post">{% csrf_token %}<input type="hidden" name="product" value="{{ r.p.id }}">
-    {% include "disclosures/_key_product_fields.html" with p=r.p %}
-    <button type="submit" class="secondary">{% t "disclosures.save" %}</button>
-  </form>
-  <form novalidate method="post" class="inline-form">{% csrf_token %}<input type="hidden" name="product" value="{{ r.p.id }}"><input type="hidden" name="delete" value="1"><button type="submit" class="secondary">{% t "products.delete" %}</button></form>
+  {% with pid=r.p.id|stringformat:"s" %}{% include "disclosures/_key_product_fields.html" with p=r.p form_id="product-"|add:pid %}{% endwith %}
+  <p class="row-actions"><button type="submit" form="product-{{ r.p.id }}" class="secondary small">{% t "disclosures.save" %}</button> <button type="submit" form="product-delete-{{ r.p.id }}" class="secondary small">{% t "products.delete" %}</button></p>
+  <form novalidate method="post" id="product-{{ r.p.id }}" hidden>{% csrf_token %}<input type="hidden" name="product" value="{{ r.p.id }}"></form>
+  <form novalidate method="post" id="product-delete-{{ r.p.id }}" hidden>{% csrf_token %}<input type="hidden" name="product" value="{{ r.p.id }}"><input type="hidden" name="delete" value="1"></form>
   {% else %}
   <p><strong>{% t "products.col.durability" %}:</strong> {{ r.p.durability }}</p>
   <p><strong>{% t "products.col.repairability" %}:</strong> {{ r.p.repairability }}</p>
   {% endif %}
-</div>
+</section>
 {% empty %}
-<p>{% t "products.none" %}</p>
+<p class="helptext">{% t "products.none" %}</p>
 {% endfor %}
 {% if can_edit %}
-<h2>{% t "products.add" %}</h2>
-<form novalidate method="post">{% csrf_token %}
-  {% include "disclosures/_key_product_fields.html" with p=None %}
-  <button type="submit">{% t "products.add" %}</button>
-</form>
+<section class="panel">
+  <h2>{% t "products.add" %}</h2>
+  {% include "disclosures/_key_product_fields.html" with p=None form_id="product-add" %}
+  <p><button type="submit" form="product-add" class="small">{% t "products.add" %}</button></p>
+  <form novalidate method="post" id="product-add" hidden>{% csrf_token %}</form>
+</section>
 {% endif %}
 <p class="helptext">{% t "products.units_help" %}</p>
 {% endblock %}

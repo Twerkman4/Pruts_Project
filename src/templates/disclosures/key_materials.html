@@ -6,35 +6,39 @@
 {% block page_help %}<p class="help">{% t "materials.help" %}</p>{% endblock %}
 {% block work %}
 {% include "disclosures/paragraphs.html" %}
-<table>
-  <thead><tr><th>{% t "materials.col.name" %}</th><th>{% t "materials.col.description" %}</th><th>{% t "materials.col.raw_materials" %}</th>{% if can_edit %}<th></th>{% endif %}</tr></thead>
+<table class="sheet input-sheet list-sheet">
+  <colgroup><col class="w22"><col class="w34"><col class="w30">{% if can_edit %}<col class="w14">{% endif %}</colgroup>
+  <thead><tr><th>{% t "materials.col.name" %}</th><th>{% t "materials.col.description" %}</th><th>{% t "materials.col.raw_materials" %}</th>{% if can_edit %}<th>{% t "disclosures.col.actions" %}</th>{% endif %}</tr></thead>
+  <tbody>
   {% for m in materials %}
   <tr>
     {% if can_edit %}
-    <td colspan="3">
-      <form novalidate method="post" class="inline-form">{% csrf_token %}<input type="hidden" name="material" value="{{ m.id }}">
-        <input type="text" name="name" value="{{ m.name }}" maxlength="100" aria-label="{% t 'materials.col.name' %}">
-        <input type="text" name="description" value="{{ m.description }}" maxlength="500" aria-label="{% t 'materials.col.description' %}">
-        <input type="text" name="raw_materials" value="{{ m.raw_materials }}" maxlength="500" aria-label="{% t 'materials.col.raw_materials' %}" placeholder="{% t 'materials.raw_materials_placeholder' %}">
-        <button type="submit" class="secondary">{% t "disclosures.save" %}</button>
-      </form>
-    </td>
-    <td><form novalidate method="post" class="inline-form">{% csrf_token %}<input type="hidden" name="material" value="{{ m.id }}"><input type="hidden" name="delete" value="1"><button type="submit" class="secondary">{% t "materials.delete" %}</button></form></td>
+    <td class="in"><input type="text" form="material-{{ m.id }}" name="name" value="{{ m.name }}" maxlength="100" aria-label="{% t 'materials.col.name' %}"></td>
+    <td class="in"><input type="text" form="material-{{ m.id }}" name="description" value="{{ m.description }}" maxlength="500" aria-label="{% t 'materials.col.description' %}"></td>
+    <td class="in"><input type="text" form="material-{{ m.id }}" name="raw_materials" value="{{ m.raw_materials }}" maxlength="500" aria-label="{% t 'materials.col.raw_materials' %}" placeholder="{% t 'materials.raw_materials_placeholder' %}"></td>
+    <td class="row-actions"><button type="submit" form="material-{{ m.id }}" class="secondary small">{% t "disclosures.save" %}</button> <button type="submit" form="material-delete-{{ m.id }}" class="secondary small">{% t "materials.delete" %}</button></td>
     {% else %}
     <td>{{ m.name }}</td><td>{{ m.description }}</td><td>{{ m.raw_materials|default:"–" }}</td>
     {% endif %}
   </tr>
   {% empty %}
-  <tr><td colspan="4">{% t "materials.none" %}</td></tr>
+  <tr><td colspan="4" class="empty-row">{% t "materials.none" %}</td></tr>
   {% endfor %}
+  {% if can_edit %}
+  <tr class="add-row">
+    <td class="in"><input type="text" form="material-add" name="name" maxlength="100" aria-label="{% t 'materials.col.name' %}" placeholder="{% t 'materials.add_placeholder' %}"></td>
+    <td class="in"><input type="text" form="material-add" name="description" maxlength="500" aria-label="{% t 'materials.col.description' %}"></td>
+    <td class="in"><input type="text" form="material-add" name="raw_materials" maxlength="500" aria-label="{% t 'materials.col.raw_materials' %}" placeholder="{% t 'materials.raw_materials_placeholder' %}"></td>
+    <td class="row-actions"><button type="submit" form="material-add" class="small">{% t "materials.add" %}</button></td>
+  </tr>
+  {% endif %}
+  </tbody>
 </table>
 {% if can_edit %}
-<h2>{% t "materials.add" %}</h2>
-<form novalidate method="post" class="inline-form">{% csrf_token %}
-  <input type="text" name="name" maxlength="100" aria-label="{% t 'materials.col.name' %}" placeholder="{% t 'materials.col.name' %}">
-  <input type="text" name="description" maxlength="500" aria-label="{% t 'materials.col.description' %}" placeholder="{% t 'materials.col.description' %}">
-  <input type="text" name="raw_materials" maxlength="500" aria-label="{% t 'materials.col.raw_materials' %}" placeholder="{% t 'materials.raw_materials_placeholder' %}">
-  <button type="submit">{% t "materials.add" %}</button>
-</form>
+{% for m in materials %}
+<form novalidate method="post" id="material-{{ m.id }}" hidden>{% csrf_token %}<input type="hidden" name="material" value="{{ m.id }}"></form>
+<form novalidate method="post" id="material-delete-{{ m.id }}" hidden>{% csrf_token %}<input type="hidden" name="material" value="{{ m.id }}"><input type="hidden" name="delete" value="1"></form>
+{% endfor %}
+<form novalidate method="post" id="material-add" hidden>{% csrf_token %}</form>
 {% endif %}
 {% endblock %}

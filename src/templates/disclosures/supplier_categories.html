@@ -6,36 +6,40 @@
 {% block page_help %}<p class="help">{% t "suppliers.help" %}</p>{% endblock %}
 {% block work %}
 {% include "disclosures/paragraphs.html" %}
-<table>
-  <thead><tr><th>{% t "suppliers.col.name" %}</th><th>{% t "suppliers.col.standard_days" %}</th><th>{% t "suppliers.col.sme_days" %}</th>{% if can_edit %}<th></th>{% endif %}</tr></thead>
+<table class="sheet input-sheet list-sheet">
+  <colgroup><col class="w40"><col class="w20"><col class="w26">{% if can_edit %}<col class="w14">{% endif %}</colgroup>
+  <thead><tr><th>{% t "suppliers.col.name" %}</th><th>{% t "suppliers.col.standard_days" %}</th><th>{% t "suppliers.col.sme_days" %}</th>{% if can_edit %}<th>{% t "disclosures.col.actions" %}</th>{% endif %}</tr></thead>
+  <tbody>
   {% for c in categories %}
   <tr>
     {% if can_edit %}
-    <td colspan="3">
-      <form novalidate method="post" class="inline-form">{% csrf_token %}<input type="hidden" name="category" value="{{ c.id }}">
-        <input type="text" name="name" value="{{ c.name }}" maxlength="100" aria-label="{% t 'suppliers.col.name' %}">
-        <input type="text" name="standard_days" value="{{ c.standard_days }}" size="5" aria-label="{% t 'suppliers.col.standard_days' %}">
-        <input type="text" name="sme_days" value="{{ c.sme_days|default_if_none:'' }}" size="5" aria-label="{% t 'suppliers.col.sme_days' %}">
-        <button type="submit" class="secondary">{% t "disclosures.save" %}</button>
-      </form>
-    </td>
-    <td><form novalidate method="post" class="inline-form">{% csrf_token %}<input type="hidden" name="category" value="{{ c.id }}"><input type="hidden" name="delete" value="1"><button type="submit" class="secondary">{% t "suppliers.delete" %}</button></form></td>
+    <td class="in"><input type="text" form="category-{{ c.id }}" name="name" value="{{ c.name }}" maxlength="100" aria-label="{% t 'suppliers.col.name' %}"></td>
+    <td class="in"><input type="text" form="category-{{ c.id }}" name="standard_days" value="{{ c.standard_days }}" class="num" aria-label="{% t 'suppliers.col.standard_days' %}"></td>
+    <td class="in"><input type="text" form="category-{{ c.id }}" name="sme_days" value="{{ c.sme_days|default_if_none:'' }}" class="num" aria-label="{% t 'suppliers.col.sme_days' %}"></td>
+    <td class="row-actions"><button type="submit" form="category-{{ c.id }}" class="secondary small">{% t "disclosures.save" %}</button> <button type="submit" form="category-delete-{{ c.id }}" class="secondary small">{% t "suppliers.delete" %}</button></td>
     {% else %}
-    <td>{{ c.name }}</td><td>{{ c.standard_days }}</td><td>{% if c.sme_days is None %}{% t "suppliers.same_as_standard" %}{% else %}{{ c.sme_days }}{% endif %}</td>
+    <td>{{ c.name }}</td><td class="num">{{ c.standard_days }}</td><td class="num">{% if c.sme_days is None %}{% t "suppliers.same_as_standard" %}{% else %}{{ c.sme_days }}{% endif %}</td>
     {% endif %}
   </tr>
   {% empty %}
-  <tr><td colspan="3">{% t "suppliers.none" %}</td></tr>
+  <tr><td colspan="4" class="empty-row">{% t "suppliers.none" %}</td></tr>
   {% endfor %}
+  {% if can_edit %}
+  <tr class="add-row">
+    <td class="in"><input type="text" form="category-add" name="name" maxlength="100" aria-label="{% t 'suppliers.col.name' %}" placeholder="{% t 'suppliers.add_placeholder' %}"></td>
+    <td class="in"><input type="text" form="category-add" name="standard_days" class="num" aria-label="{% t 'suppliers.col.standard_days' %}"></td>
+    <td class="in"><input type="text" form="category-add" name="sme_days" class="num" aria-label="{% t 'suppliers.col.sme_days' %}"></td>
+    <td class="row-actions"><button type="submit" form="category-add" class="small">{% t "suppliers.add" %}</button></td>
+  </tr>
+  {% endif %}
+  </tbody>
 </table>
-{% if can_edit %}
-<h2>{% t "suppliers.add" %}</h2>
-<form novalidate method="post" class="inline-form">{% csrf_token %}
-  <label>{% t "suppliers.col.name" %} <input type="text" name="name" maxlength="100"></label>
-  <label>{% t "suppliers.col.standard_days" %} <input type="text" name="standard_days" size="5"></label>
-  <label>{% t "suppliers.col.sme_days" %} <input type="text" name="sme_days" size="5"></label>
-  <button type="submit">{% t "suppliers.add" %}</button>
-</form>
-{% endif %}
 <p class="helptext">{% t "suppliers.days_help" %}</p>
+{% if can_edit %}
+{% for c in categories %}
+<form novalidate method="post" id="category-{{ c.id }}" hidden>{% csrf_token %}<input type="hidden" name="category" value="{{ c.id }}"></form>
+<form novalidate method="post" id="category-delete-{{ c.id }}" hidden>{% csrf_token %}<input type="hidden" name="category" value="{{ c.id }}"><input type="hidden" name="delete" value="1"></form>
+{% endfor %}
+<form novalidate method="post" id="category-add" hidden>{% csrf_token %}</form>
+{% endif %}
 {% endblock %}

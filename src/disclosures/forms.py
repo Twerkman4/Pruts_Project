@@ -90,12 +90,20 @@ class NarrativeForm(forms.Form):
                 self.initial[f"{prefix}__value"] = initial
                 self.initial[f"{prefix}__na"] = answer.not_applicable if answer else False
                 self.initial[f"{prefix}__reason"] = answer.not_applicable_reason if answer else ""
-                parts.append({"part": part, "fields": [f"{prefix}__value", f"{prefix}__na", f"{prefix}__reason"]})
+                # Step 75: the grid shows the part label and the unit in their own columns.
+                parts.append({"part": part, "fields": [f"{prefix}__value", f"{prefix}__na", f"{prefix}__reason"],
+                              "label": label if (part or len(structure.parts_of(ask, section)) > 1) else "", "unit": _unit(kind)})
             self.rows.append({"ask": ask, "dp": dp, "kind": ask.kind, "parts": parts})
 
     def bound_rows(self):
         for row in self.rows:
-            yield {**row, "parts": [{**p, "bound": [self[name] for name in p["fields"]]} for p in row["parts"]]}
+            parts = []
+            for p in row["parts"]:
+                bound = [self[name] for name in p["fields"]]
+                extra = {"value": bound[0], "na": bound[1], "reason": bound[2]} if len(bound) == 3 and p["fields"][0].endswith("__value") else {}
+                parts.append({**p, "bound": bound, **extra})
+            single = len(parts) == 1 and not parts[0].get("label") and row["kind"] != structure.CLASSIFICATION
+            yield {**row, "parts": parts, "single": single}
 
     def read_rows(self):
         """The saved answers as values to read, for the document-like view of an approved section (step 62): choice
