@@ -18,6 +18,6 @@
 - No change to the data model, checks, calculations, rights, locking or the audit trail. The question texts *why* and *where* stay in the language file and on the detail screen.
 
 ## Done-criteria
-- [ ] Tests in `tests/test_step75_layout.py` and `tests/test_step75_save_pages.py` (unit column, centred headers, side panel with two headings, no mixed-unit total, Save and close on list pages, one Save on scope 3 and periods, catalogue v1/v2, entity isolation unchanged); full suite passes.
-- [ ] Texts in `src/locale/en.json`; SPEC v0.81; `docs/decisions.md`.
-- [ ] Screenshots of the changed screens in the project files.
+- [x] Tests in `tests/test_step75_layout.py` and `tests/test_step75_save_pages.py` (unit column, centred headers, side panel with two headings, no mixed-unit total, Save and close on list pages, one Save on scope 3 and periods, catalogue v1/v2, entity isolation unchanged); full suite passes.
+- [x] Texts in `src/locale/en.json`; SPEC v0.81; `docs/decisions.md`.
+- [x] Screenshots of the changed screens in the project files.
