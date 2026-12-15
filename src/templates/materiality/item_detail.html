@@ -54,13 +54,12 @@
 </section>
 
 <section class="panel">
-<h2>{% t "dma.iro.title" %}</h2>
-<p class="helptext">{% t "dma.iro.help" %}</p>
+<div class="title-with-info"><h2>{% t "dma.iro.title" %}</h2>{% include "patterns/info.html" with label="dma.iro.info.open" body_template="materiality/_iro_info.html" %}</div>
 <table class="compact">
   <thead><tr><th>{% t "dma.iro.col.description" %}</th><th>{% t "dma.iro.col.type" %}</th><th>{% t "dma.iro.col.details" %}</th><th>{% t "dma.iro.col.where" %}</th><th>{% t "dma.iro.col.when" %}</th><th></th></tr></thead>
   <tbody>
   {% for iro in iros %}
-  <tr><td>{{ iro.description|linebreaksbr }}</td><td>{% t "dma.iro_type."|add:iro.iro_type %}</td>
+  <tr><td class="iro-text"><strong>{% t "dma.iro_type."|add:iro.iro_type %}:</strong> {{ iro.description|linebreaksbr }}</td><td>{% t "dma.iro_type."|add:iro.iro_type %}</td>
       <td>{% if iro.actuality %}{% t "dma.actuality_short."|add:iro.actuality %}, {% t "dma.effect_short."|add:iro.effect %}{% endif %}</td>
       <td>{% t "dma.value_chain."|add:iro.value_chain_location %}</td><td>{% t "dma.time_horizon."|add:iro.time_horizon %}</td>
       <td>{% if can_edit %}<form novalidate method="post" action="{% url 'materiality:iro_delete' group.id iro.id %}" class="inline-form">{% csrf_token %}<button class="secondary small">{% t "roles.remove" %}</button></form>{% endif %}</td></tr>
@@ -74,8 +73,7 @@
   <div class="iro-grid">
     {% for field in iro_form %}
     <div class="iro-field iro-{{ field.name }}{% if field.errors %} has-error{% endif %}">
-      <label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}
-      {% if field.help_text %}<span class="helptext">{{ field.help_text }}</span>{% endif %}{{ field.errors }}
+      <label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{{ field.errors }}
     </div>
     {% endfor %}
     <div class="iro-field iro-submit"><button type="submit">{% t "dma.iro.add" %}</button></div>

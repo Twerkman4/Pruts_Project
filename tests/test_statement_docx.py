@@ -47,7 +47,9 @@ def _doc(content):
 
 
 def _text(doc):
-    return "\n".join(p.text for p in doc.paragraphs) + "\n".join(p.text for p in doc.sections[0].header.paragraphs)
+    """Paragraphs, header and table cells: policies, actions and targets are label and value tables since step 61."""
+    cells = "\n".join(c.text for table in doc.tables for row in table.rows for c in row.cells)
+    return "\n".join(p.text for p in doc.paragraphs) + "\n".join(p.text for p in doc.sections[0].header.paragraphs) + "\n" + cells
 
 
 def test_order_answers_items_and_not_provided(fx, group, period, filled):

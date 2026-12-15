@@ -399,3 +399,32 @@ dl.scope-legend { display: grid; grid-template-columns: max-content 1fr; gap: 6p
 dl.scope-legend dt { margin: 0; }
 dl.scope-legend dd { margin: 0; color: var(--muted); }
 input.input-year { max-width: 110px; }
+
+/* Information icon with a popover (step 61) */
+.title-with-info { display: flex; align-items: center; gap: 8px; }
+.title-with-info h2 { margin: 0; }
+details.info-tip { position: relative; display: inline-block; }
+details.info-tip > summary { list-style: none; cursor: pointer; width: 20px; height: 20px; border-radius: 50%; border: 1px solid var(--accent);
+  color: var(--accent); font: italic 700 12px/18px Georgia, serif; text-align: center; }
+details.info-tip > summary::-webkit-details-marker { display: none; }
+details.info-tip > summary:hover, details.info-tip[open] > summary { background: var(--accent); color: #fff; }
+details.info-tip > summary:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.info-panel { position: absolute; left: 0; top: calc(100% + 6px); width: 460px; max-width: 70vw; background: var(--panel); border: 1px solid var(--line);
+  border-radius: 6px; box-shadow: 0 8px 24px rgba(20, 30, 50, .16); padding: 12px 14px; z-index: 40; font-size: 13px; line-height: 1.55; }
+.info-panel .info-title { font-weight: 600; margin: 0 0 6px; }
+.info-panel .info-title + dl { margin-top: 0; }
+dl.iro-types { display: grid; grid-template-columns: max-content 1fr; gap: 6px 10px; margin: 0 0 12px; }
+dl.iro-types dt { font-weight: 700; }
+dl.iro-types dd { margin: 0; }
+td.iro-text strong { font-weight: 700; }
+
+/* Management tables (step 61): calm rows, group heads, figures aligned right */
+.kpi-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 28px; }
+.kpi { display: flex; flex-direction: column; gap: 2px; }
+.kpi-label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.kpi-value { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.kpi-note { flex-basis: 100%; margin: 0; }
+table.report-table th, table.report-table td { border-left: 0; border-right: 0; padding: 7px 10px; }
+table.report-table tbody tr.group-head th { background: #eef1f5; color: var(--ink); font-size: 13px; position: static; border-top: 2px solid var(--line-strong); }
+table.report-table tbody tr:nth-child(odd):not(.group-head) td { background: #fbfcfd; }
+table.report-table tr.is-material td:first-child { box-shadow: inset 3px 0 0 var(--status-ok); }

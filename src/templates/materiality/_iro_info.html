@@ -1,0 +1,13 @@
+{% comment %}What an impact, a risk and an opportunity are, and how to fill in the fields (step 61). The texts are the ones that
+stood under the fields before; they moved here so that the screen stays calm.{% endcomment %}
+<p class="info-title">{% t "dma.iro.info.title" %}</p>
+<dl class="iro-types">
+  <dt>{% t "dma.iro.info.impact_label" %}</dt><dd>{% t "dma.iro.info.impact" %}</dd>
+  <dt>{% t "dma.iro.info.risk_label" %}</dt><dd>{% t "dma.iro.info.risk" %}</dd>
+  <dt>{% t "dma.iro.info.opportunity_label" %}</dt><dd>{% t "dma.iro.info.opportunity" %}</dd>
+</dl>
+<p class="info-title">{% t "dma.iro.info.fields_title" %}</p>
+<dl class="iro-types">
+  {% for name in iro_help_fields %}<dt>{% t "form.dma_iro."|add:name|add:".label" %}</dt><dd>{% t "form.dma_iro."|add:name|add:".help" %}</dd>{% endfor %}
+</dl>
+<p class="helptext">{% t "dma.iro.help" %}</p>
