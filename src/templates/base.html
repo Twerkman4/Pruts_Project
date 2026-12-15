@@ -16,7 +16,7 @@
       <form novalidate method="post" action="{% url 'core:select_period' %}" class="context-select">{% csrf_token %}
         <input type="hidden" name="group" value="{{ layout_group.id }}"><input type="hidden" name="next" value="{{ request.get_full_path }}">
         <label for="context-period" class="visually-hidden">{% t "layout.period" %}</label>
-        <select id="context-period" name="period" data-autosubmit title="{% t 'layout.period' %}">{% for p in layout_periods %}<option value="{{ p.id }}"{% if p.id == layout_period.id %} selected{% endif %}>{{ p.name }}{% if p.status == "closed" %} ({% t "layout.period_closed" %}){% endif %}</option>{% endfor %}</select>
+        <select id="context-period" name="period" data-autosubmit{% if layout_two_open %} class="two-open" title="{% t 'layout.two_open' %}"{% else %} title="{% t 'layout.period' %}"{% endif %}>{% for p in layout_periods %}<option value="{{ p.id }}"{% if p.id == layout_period.id %} selected{% endif %}>{{ p.name }}{% if p.status == "closed" %} ({% t "layout.period_closed" %}){% endif %}</option>{% endfor %}</select>
         <noscript><button type="submit" class="secondary small">{% t "account.number_format_apply" %}</button></noscript>
       </form>
       <span class="chip" title="{% t 'layout.scenario' %}">{% t "layout.scenario_actual" %}</span>{% endif %}

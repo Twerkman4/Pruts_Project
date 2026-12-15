@@ -16,8 +16,8 @@
   {% empty %}
   <tr><td colspan="6">{% t "materials.none" %}</td></tr>
   {% endfor %}
-  <tr><td><strong>{% t "materials.all" %}</strong></td><td></td><td><strong>{% if total is None %}–{% else %}{{ total }}{% endif %}</strong></td><td></td>
-    <td><strong>{% if secondary is None %}–{% else %}{{ secondary }}{% endif %}</strong></td><td><strong>{% if secondary_share is None %}–{% else %}{{ secondary_share }} %{% endif %}</strong></td></tr>
+  <tr class="total"><td>{% t "materials.all" %}</td><td></td><td>{% if total is None %}–{% else %}{{ total }}{% endif %}</td><td></td>
+    <td>{% if secondary is None %}–{% else %}{{ secondary }}{% endif %}</td><td>{% if secondary_share is None %}–{% else %}{{ secondary_share }} %{% endif %}</td></tr>
 </table>
 <p class="helptext">{% t "materials.units_help" %}</p>
 <p class="helptext">{% t "materials.col.total" %}: {{ datapoints.total }} · {% t "materials.all" %}: {{ datapoints.all_total }} · {% t "materials.col.secondary" %}: {{ datapoints.secondary }}</p>

@@ -1,4 +1,4 @@
-<table>
+<table class="figures">
   <tr><th>{% t "calc.col.scope1" %}</th><th>{% t "calc.col.scope2_location" %}</th><th>{% t "calc.col.scope2_market" %}</th><th>{% t "calc.col.scope3" %}</th><th>{% t "calc.col.energy" %}</th><th>{% t "calc.col.renewable" %}</th><th>{% t "calc.col.open" %}</th></tr>
   <tr><td>{{ s.scope1 }}</td><td>{{ s.scope2_location }}</td><td>{{ s.scope2_market }}</td><td>{{ s.scope3 }}</td><td>{{ s.energy_total }}</td><td>{{ s.energy_renewable }}</td>
     <td>{% if s.missing or s.energy_missing %}<span class="badge warn">{{ s.missing|add:s.energy_missing }}</span>{% else %}0{% endif %}</td></tr>

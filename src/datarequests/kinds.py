@@ -77,6 +77,14 @@ def expand(question: dict) -> list:
     return question.get("kinds", [])
 
 
+def is_matrix_question(question) -> bool:
+    """Step 69: a question whose kinds are every combination of two axes (catalogue 'axes'): shown as a matrix, the
+    first axis as columns and the second as rows, as in the Excel formats (gender x contract, hazardousness x
+    treatment). Kinds from a group list (key materials, pollutants) stay a list. One evidence covers the block."""
+    kinds = question.kinds or []
+    return len(kinds) > 1 and all(len(k.get("parts") or []) == 2 for k in kinds)
+
+
 def parts(kind: str) -> list:
     return kind.split(SEP) if kind else []
 

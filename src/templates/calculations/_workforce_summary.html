@@ -1,0 +1,4 @@
+<table class="figures">
+  <thead><tr>{% for m in metrics %}<th>{% t "workforce.metric."|add:m %}</th>{% endfor %}</tr></thead>
+  <tr>{% for m in metrics %}<td>{% with v=total|get_item:m %}{% if v is None %}–{% else %}{{ v }}{% if m in percent_metrics %} %{% endif %}{% endif %}{% endwith %}</td>{% endfor %}</tr>
+</table>

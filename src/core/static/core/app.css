@@ -134,11 +134,31 @@ details.card > summary { cursor: pointer; font-weight: 600; }
 .steps .label, .steps .status { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .steps .status { font-size: 12px; font-weight: 400; color: var(--muted); }
 
-/* Tables (list pages) -------------------------------------------------------------------------------------------- */
-table { width: 100%; border-collapse: collapse; background: var(--panel); border: 1px solid var(--line); font-size: 13px; }
-th, td { text-align: left; padding: 6px 10px; border: 1px solid var(--line); vertical-align: top; }
-th { background: #f8f9fb; font-size: 12px; color: var(--muted); font-weight: 600; position: sticky; top: calc(var(--topbar-h)); }
-tr:hover td { background: #fafbfc; }
+/* Tables: one style for every table in the tool (step 67). The same border on every cell, a light header, a grey
+   section row, components indented, totals bold. Only the fill tells what a cell is: yellow you fill in, grey the
+   tool calculates or does not ask (input grids). Use tr.section, tr.part, tr.total and table.figures, nothing else. */
+:root { --cell-line: #dcdfe4; --cell-head: #34495f; --cell-head-ink: #ffffff; --cell-head-line: #4a6078; --cell-section: #e7eaee; --cell-input: #ffffcc; --cell-calc: #f3f4f6; }
+table { width: 100%; border-collapse: separate; border-spacing: 0; background: var(--panel); border: 1px solid var(--cell-line);
+  border-radius: 8px; font-size: 13px; }
+th, td { text-align: left; padding: 6px 10px; border: 0; border-right: 1px solid var(--cell-line); border-bottom: 1px solid var(--cell-line); vertical-align: middle; }
+tr > :last-child { border-right: 0; }
+table > :last-child > tr:last-child > * { border-bottom: 0; }
+th { background: var(--cell-section); font-size: 12px; color: var(--ink); font-weight: 600; position: sticky; top: calc(var(--topbar-h)); }
+/* Step 73: column headers and table titles are navy with white text (owner's choice, 15 December 2026). A header is a
+   th in a thead or in a row that has no td; a th that labels a row (scope="row") keeps the light fill. */
+thead th, tr:not(:has(> td)) > th { background: var(--cell-head); color: var(--cell-head-ink); border-right-color: var(--cell-head-line); border-bottom-color: var(--cell-head-line); }
+h2:has(~ table), .matrix-title { background: var(--cell-head); color: var(--cell-head-ink); padding: 6px 10px; border-radius: 6px; font-size: 14px; }
+h2:has(~ table) .helptext, .matrix-title .helptext { color: #d5deea; }
+table > :first-child > tr:first-child > :first-child { border-top-left-radius: 7px; }
+table > :first-child > tr:first-child > :last-child { border-top-right-radius: 7px; }
+table > :last-child > tr:last-child > :first-child { border-bottom-left-radius: 7px; }
+table > :last-child > tr:last-child > :last-child { border-bottom-right-radius: 7px; }
+tr:hover > td { background: #fafbfc; }
+tr.section > *, tr.group-head > th, tr.group-row > th, table.account-tree tr.requirement td, table.entity-tree tr.node td {
+  background: var(--cell-section); color: var(--ink); font-weight: 600; font-size: 13px; position: static; }
+tr.part > td:first-child, tr.kind-row > td:first-child { padding-left: 28px; }
+tr.total > *, tr.subtotal > *, tr.subtotal-row > * { font-weight: 700; }
+table.figures th:not(:first-child), table.figures td:not(:first-child), td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 /* Input grid per topic: compact cells so a whole topic fits on one screen */
 table.input-grid input, table.input-grid select { min-width: 0; width: 100%; padding: 3px 6px; }
 table.input-grid select { min-width: 130px; }
@@ -150,7 +170,6 @@ table.input-grid .paste-unknown { outline: 2px solid var(--status-warn); }
 .paste-message.warn { background: var(--status-warn-bg); color: var(--status-warn); }
 table.input-grid tr.error td { background: #fdf3f2; }
 table.input-grid td.preview { min-width: 200px; }
-td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .filterbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; margin-bottom: 10px; }
 .filterbar form { display: flex; gap: 8px; align-items: end; margin: 0; }
 .filterbar label { margin: 0; }
@@ -200,7 +219,6 @@ table.tree td.depth-0 { padding-left: 24px; }
 table.tree td.depth-1 { padding-left: 44px; }
 table.tree td.depth-2 { padding-left: 64px; }
 table.tree td.depth-3 { padding-left: 84px; }
-tr.subtotal td { background: var(--bg); }
 
 /* Former inline styles (refactor step 5) */
 .flush { margin: 0; }
@@ -228,7 +246,7 @@ input.checkbox { min-width: 0; width: auto; }
 /* Input grid help (step 33) ------------------------------------------------------------------------------------- */
 .input-grid .help-toggle { padding: 0 6px; font-size: 12px; line-height: 18px; margin-right: 6px; }
 .input-grid tr.help-row > td { background: var(--accent-soft); }
-.input-grid tr.group-row > th { background: var(--surface-alt, #eef1f5); text-align: left; padding: .4rem .6rem; font-weight: 600; }
+.input-grid tr.group-row > th { text-align: left; padding: .4rem .6rem; font-weight: 600; }
 .grid-help { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 20px; }
 .grid-help p { margin: 0 0 8px; }
 .grid-help .panel-title { margin-bottom: 2px; }
@@ -245,9 +263,7 @@ table.entity-tree .tree-lines { font-family: monospace; color: #8a94a3; white-sp
 table.entity-tree .tree-toggle { border: 0; background: none; padding: 0 4px; cursor: pointer; color: inherit; font-size: 0.9em; }
 table.entity-tree .tree-icon { display: inline-block; width: 1.2em; color: #5b6b80; }
 table.entity-tree tr.base .tree-icon { margin-left: 1.3em; }
-table.entity-tree tr.node td { background: #f4f6f9; }
 .tree-commands { margin: 0 0 8px; }
-table.account-tree tr.requirement td { background: #eef1f5; }
 table.account-tree tr.dimension td:first-child { font-style: italic; }
 table.account-tree td.num, table.account-tree th.num { text-align: right; white-space: nowrap; }
 table.account-tree tr.flow td:first-child, table.account-tree tr.input td:first-child { color: #44505e; }
@@ -384,8 +400,6 @@ td.row-actions .move-menu summary { cursor: pointer; color: var(--accent); list-
 td.row-actions .move-menu .menu-panel { padding: 10px; min-width: 280px; right: 0; }
 td.row-actions .move-menu select { max-width: 100%; }
 
-/* Gridlines on every table (step 54). One rule for all tables; a table that must stay light can add class="plain". */
-table.plain th, table.plain td { border-left: 0; border-right: 0; }
 .iro-grid select:disabled { background: var(--bg); color: var(--muted); cursor: not-allowed; }
 .iro-grid .iro-field:has(select:disabled) > label { color: var(--muted); }
 
@@ -424,9 +438,6 @@ td.iro-text strong { font-weight: 700; }
 .kpi-label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
 .kpi-value { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .kpi-note { flex-basis: 100%; margin: 0; }
-table.report-table th, table.report-table td { border-left: 0; border-right: 0; padding: 7px 10px; }
-table.report-table tbody tr.group-head th { background: #eef1f5; color: var(--ink); font-size: 13px; position: static; border-top: 2px solid var(--line-strong); }
-table.report-table tbody tr:nth-child(odd):not(.group-head) td { background: #fbfcfd; }
 table.report-table tr.is-material td:first-child { box-shadow: inset 3px 0 0 var(--status-ok); }
 
 /* Official ESRS text (step 62): the points (a), (b) and (i), (ii) on their own lines, as in the regulation */
@@ -484,11 +495,8 @@ button[disabled] { opacity: .5; cursor: not-allowed; }
 .code-chip[hidden] { display: none; }
 /* Step 64: the input grid looks and works like a sheet: thin cell borders, inputs that fill the cell without their
    own border, a clear focus cell, a sticky header, one shade per question block, kinds indented, subtotals. */
-table.input-grid { border-collapse: collapse; border: 1px solid var(--line-strong); background: #fff; font-size: 13px; }
-table.input-grid th, table.input-grid td { border: 1px solid var(--line); vertical-align: middle; }
-table.input-grid thead th { position: sticky; top: calc(var(--topbar-h) + 44px); z-index: 3; background: #eef1f5; font-size: 12px; text-transform: none; letter-spacing: 0; white-space: nowrap; }
+table.input-grid thead th { position: sticky; top: calc(var(--topbar-h) + 44px); z-index: 3; white-space: nowrap; }
 table.input-grid tbody td { padding: 0 6px; height: 30px; }
-table.input-grid tbody tr.shade-1 > td { background: #f7f9fb; }
 table.input-grid tbody tr[data-row]:hover > td { background: #eef4fb; }
 table.input-grid td > input:not([type=checkbox]):not([type=file]), table.input-grid td > select {
   border: 1px solid transparent; border-radius: 0; background: transparent; height: 28px; margin: 0; box-shadow: none; }
@@ -496,13 +504,11 @@ table.input-grid td > input:not([type=checkbox]):not([type=file]):hover, table.i
 table.input-grid td > input:focus, table.input-grid td > select:focus { outline: 2px solid var(--accent); outline-offset: -2px; background: #fff; }
 table.input-grid td > input[name^="v-"] { text-align: right; font-variant-numeric: tabular-nums; }
 table.input-grid td > input:disabled, table.input-grid td > select:disabled { color: var(--ink); opacity: 1; }
-table.input-grid tr.kind-row > td:first-child { padding-left: 40px; }
 table.input-grid .kind-label { color: var(--muted); font-size: 12px; }
 table.input-grid tr.kind-row .kind-label { color: var(--ink); font-size: 13px; }
-table.input-grid tr.subtotal-row > th, table.input-grid tr.subtotal-row > td { border-top: 2px solid var(--line-strong); font-weight: 600; background: #eef1f5; height: 28px; padding: 0 8px; text-align: left; }
+table.input-grid tr.subtotal-row > th, table.input-grid tr.subtotal-row > td { height: 28px; padding: 0 8px; text-align: left; }
 table.input-grid tr.subtotal-row td.num { text-align: right; font-variant-numeric: tabular-nums; }
 table.input-grid tr.subtotal-row .subtotal + .subtotal::before { content: " · "; color: var(--muted); }
-table.input-grid tr.group-row > th { border-top: 2px solid var(--line-strong); }
 table.input-grid td.evidence-cell { min-width: 190px; padding: 2px 6px; font-size: 12px; }
 table.input-grid td.evidence-cell .badge { margin-right: 4px; }
 .evidence-file { display: inline-flex; gap: 4px; align-items: center; margin-right: 6px; }
@@ -510,7 +516,6 @@ table.input-grid td.evidence-cell .badge { margin-right: 4px; }
 .file-pick.disabled { opacity: .5; cursor: not-allowed; }
 .file-pick input[type=file] { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
 .file-pick:focus-within { outline: 2px solid var(--accent); outline-offset: 1px; }
-table.input-grid td.evidence-cell input.source-input { display: block; width: 100%; margin-top: 2px; border: 1px dashed var(--line-strong); height: 24px; font-size: 12px; }
 .scope-explain { margin: 0 0 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--accent-soft); }
 .scope-explain > summary { padding: 8px 12px; font-weight: 600; cursor: pointer; }
 .scope-explain-body { padding: 0 12px 8px; }
@@ -535,13 +540,21 @@ body.nav-collapsed .sidenav .count, body.nav-collapsed .sidenav .start-here { di
 .empty-state { padding: 24px; text-align: center; background: var(--bg); border: 1px dashed var(--line-strong); border-radius: 4px; }
 
 table.input-grid { table-layout: fixed; width: 100%; }
-table.input-grid col.c-question { width: 27%; }
-table.input-grid col.c-value { width: 17%; }
-table.input-grid col.c-previous { width: 8%; }
+table.input-grid col.c-id { width: 10%; }
+table.input-grid col.c-question { width: 44%; }
+table.input-grid col.c-value { width: 20%; }
+table.input-grid col.c-previous { width: 9%; }
 table.input-grid col.c-quality { width: 14%; }
-table.input-grid col.c-explanation { width: 19%; }
-table.input-grid col.c-evidence { width: 23%; }
-table.input-grid col.c-preview { width: 22%; }
+table.input-grid col.c-check { width: 12%; }
+/* Step 70 and 71: with the MWh and t CO2e columns, or the previous period, the other columns give room. */
+table.input-grid.has-extra col.c-id { width: 8%; }
+table.input-grid.has-extra col.c-question { width: 34%; }
+table.input-grid.has-extra col.c-value { width: 16%; }
+table.input-grid.has-extra col.c-quality { width: 12%; }
+table.input-grid.has-extra col.c-check { width: 9%; }
+table.input-grid col.c-mwh { width: 8%; }
+table.input-grid col.c-tonnes { width: 13%; }
+table.input-grid.has-extra.has-previous col.c-question { width: 26%; }
 table.input-grid td.question-cell { white-space: normal; line-height: 1.3; padding-top: 3px; padding-bottom: 3px; }
 table.input-grid select { min-width: 0; }
 table.input-grid td.value-cell { position: relative; }
@@ -555,4 +568,75 @@ table.input-grid tr.group-row > th { padding: 0; }
 table.input-grid .group-toggle { display: block; width: 100%; text-align: left; background: none; border: 0; padding: 6px 8px; font: inherit; font-weight: 600; color: var(--ink); cursor: pointer; }
 table.input-grid .group-toggle::before { content: "\25BE"; display: inline-block; width: 16px; color: var(--muted); }
 table.input-grid .group-toggle[aria-expanded="false"]::before { content: "\25B8"; }
-table.input-grid .dr-code { display: inline-block; min-width: 40px; margin-right: 8px; padding: 1px 6px; border-radius: 3px; background: var(--nav-bg); color: #fff; font-size: 11px; font-weight: 600; letter-spacing: .02em; text-align: center; }
+
+/* Step 66: two open periods; the period choice in the top bar is marked so nobody types in the wrong year. */
+.topbar select.two-open { background: var(--status-warn-bg); border-color: var(--status-warn); }
+.period-note { color: var(--status-warn); }
+
+/* Step 68: the input grid as in the Excel formats. Yellow cells are yours to fill in, grey cells the tool calculates.
+   Data ID per row, Check per row, an instruction line under a group, explanation in the help row. */
+table.input-grid td.in { background: var(--cell-input); }
+table.input-grid td.calc { background: var(--cell-calc); }
+table.input-grid tr[data-row]:hover > td.in { background: #fff8b8; }
+table.input-grid td.data-id { color: var(--muted); font-size: 12px; white-space: nowrap; }
+table.input-grid tr.intro-row > td { font-style: italic; color: var(--muted); font-size: 12px; background: var(--panel); }
+table.input-grid tr.question-head > td { background: var(--panel); }
+table.input-grid td.check-cell { text-align: center; white-space: nowrap; }
+table.input-grid td.check-cell .badge { font-size: 11px; }
+table.input-grid tr.part > td:first-child { padding-left: 10px; }
+table.input-grid tr.part > td.question-cell { padding-left: 28px; }
+table.input-grid .group-progress { color: var(--muted); font-weight: 400; }
+table.input-grid .has-explanation { margin-left: 6px; color: var(--muted); font-size: 12px; }
+table.input-grid tr.help-row .explanation-field { display: flex; gap: 8px; align-items: center; font-weight: 600; margin-bottom: 4px; }
+table.input-grid tr.help-row .explanation-field input { flex: 1; max-width: 600px; background: var(--cell-input); border: 1px solid var(--cell-line); height: 28px; padding: 3px 6px; }
+table.input-grid tr.subtotal-row td.calc { text-align: right; }
+
+/* Step 69: a question with two axes as a matrix inside the grid, with totals and one set of details per block. */
+table.input-grid td.matrix-holder { padding: 10px 10px 12px 28px; background: var(--panel); }
+table.input-grid .matrix-title { display: flex; gap: 8px; align-items: center; margin: 0 0 6px; font-weight: 600; white-space: nowrap; }
+table.input-grid .matrix-title .help-toggle { margin: 0; }
+table.input-grid .matrix-title button.small { margin-left: 8px; }
+table.input-grid table.matrix-block { width: auto; table-layout: auto; }
+table.input-grid table.matrix-block th { position: static; }
+table.input-grid table.matrix-block td.value-cell { width: 120px; padding: 0 4px; }
+table.input-grid table.matrix-block td.value-cell input[name^="v-"] { padding-right: 6px; }
+table.input-grid table.matrix-block input.matrix-text { font-size: 12px; height: 24px; }
+table.input-grid table.matrix-block td.calc { min-width: 90px; }
+table.input-grid .block-details { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin-top: 14px; font-size: 13px; }
+table.input-grid .block-details label { white-space: nowrap; display: inline-flex; gap: 6px; align-items: center; font-weight: 600; }
+table.input-grid .block-details label.wide input { width: 300px; }
+table.input-grid .block-details .in { background: var(--cell-input); border: 1px solid var(--cell-line); height: 28px; padding: 3px 6px; }
+table.input-grid .block-details .helptext { flex-basis: 100%; margin: 0; }
+/* Step 71: source, evidence and explanation once at the bottom of each group. */
+table.input-grid .matrix-help { margin-top: 8px; background: var(--accent-soft); padding: 8px; border-radius: 6px; }
+table.input-grid td.value-cell.error { box-shadow: inset 0 0 0 2px var(--status-locked); }
+table.input-grid table.matrix-block tr > :nth-child(2) { text-align: left; }
+table.input-grid table.matrix-block tr > :last-child { text-align: center; }
+
+/* Step 72: a calmer E1 grid. Rows are high enough for two calculated lines; a text that goes with a number has its
+   own line; numbers line up on the right with their unit; every column line runs through, also in totals and the
+   group fields at the bottom of a group. */
+table.input-grid tr[data-row] > td { height: 36px; }
+table.input-grid td.preview { font-size: 12px; white-space: nowrap; padding-top: 4px; padding-bottom: 4px; }
+table.input-grid .pv-line { display: flex; justify-content: flex-end; align-items: baseline; gap: 8px; line-height: 18px; }
+table.input-grid .pv-line .pv-label { margin-right: auto; color: var(--muted); font-size: 11px; }
+table.input-grid .pv-line .pv-value, table.input-grid td.num { font-variant-numeric: tabular-nums; }
+table.input-grid tr.question-head > td.question-cell { font-weight: 600; }
+table.input-grid tr.question-head > td.head-action { text-align: right; padding: 2px 8px; }
+table.input-grid tr.detail-line > td { height: 30px; }
+table.input-grid tr.detail-line > td.detail-label { color: var(--muted); font-size: 12px; padding-left: 28px; }
+table.input-grid tr.detail-line.part > td.detail-label { padding-left: 44px; }
+table.input-grid td > input.text-input { text-align: left; width: 100%; }
+table.input-grid tr.subtotal-row > td.subtotal-cell { position: relative; padding: 0; }
+table.input-grid td.subtotal-cell .subtotal { display: block; position: relative; height: 28px; line-height: 28px; }
+table.input-grid td.subtotal-cell .subtotal-value { display: block; text-align: right; padding-right: 65px; }
+table.input-grid td.subtotal-cell .unit-suffix { font-weight: 400; }
+table.input-grid tr.subtotal-row .subtotal + .subtotal::before { content: none; }
+table.input-grid tr.group-foot > th.foot-label { position: static; background: var(--panel); font-weight: 600; text-align: left; padding: 4px 10px; }
+table.input-grid tr.group-foot > td { background: #fff; }
+table.input-grid tr.group-foot > td.in { background: var(--cell-input); }
+table.input-grid tr.group-foot.first > * { border-top: 1px solid var(--line-strong); }
+table.input-grid tr.group-foot.last > *, table.input-grid tr.group-foot > td[rowspan] { border-bottom: 1px solid var(--line-strong); }
+table.input-grid tr.group-foot td.evidence-cell { padding: 4px 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* A total row has one style over the whole row, not only on the cell with the value. */
+table.input-grid tr.total > td, table.input-grid tr.total > th { background: var(--cell-calc); }

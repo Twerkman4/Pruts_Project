@@ -379,6 +379,7 @@ class Slot:
     answers: list = field(default_factory=list)
     evidence_missing: int = 0
     kinds: tuple = ()  # the kinds of the question; each one needs its own answer
+    group_key: tuple = ()  # step 71: (input grid group, site id), the unit that one evidence covers
 
     @property
     def answered(self):
@@ -450,12 +451,34 @@ def entity_status(request, entity) -> list[QuestionStatus]:
                 slot = Slot(site=site, kinds=keys)
                 slot.answers = [a for a in answers if a.requested_question_id == rq.id and a.site_id == (site.id if site else None)]
                 if q.evidence_required:
-                    slot.evidence_missing = sum(
-                        1 for a in slot.answers if a.label != AnswerLabel.NOT_APPLICABLE and str(a.id) not in with_evidence
-                    )
+                    slot.evidence_missing = sum(1 for a in slot.answers if a.label != AnswerLabel.NOT_APPLICABLE)
                 status.slots.append(slot)
         statuses.append(status)
+    _evidence_per_group(statuses, with_evidence)
     return statuses
+
+
+def _evidence_per_group(statuses, with_evidence):
+    """Step 71: evidence is asked once per group of the input grid at one location (the accordion group, for example
+    'Natural gas and stationary fuels' at Plant A1). A file or a source reference on any answer of that group covers
+    every answer of the group. The grid (grid._evidence_per_block) uses the same groups."""
+    from . import groups
+    from .grid import topic_of
+
+    covered = set()
+    for status in statuses:
+        q = status.question
+        topic = topic_of(q)
+        name = groups.group_of(topic, q)
+        for slot in status.slots:
+            key = (topic, name, slot.site.id if slot.site else 0)
+            slot.group_key = key
+            if any(str(a.id) in with_evidence or (a.source or "").strip() for a in slot.answers):
+                covered.add(key)
+    for status in statuses:
+        for slot in status.slots:
+            if slot.evidence_missing and slot.group_key in covered:
+                slot.evidence_missing = 0
 
 
 def is_complete(request, entity, statuses=None) -> bool:

@@ -58,6 +58,7 @@ def test_dynamic_prefixes_cover_all_choices():
         ("site.type.", SiteType),
         ("answer.label.", AnswerLabel),
         ("calc.method.", Method),
+        ("grid.method_short.", Method),  # step 70
         ("calc.status.", Status),
         ("scope3.status.", CategoryStatus),
         ("scope3.label.", LineLabel),

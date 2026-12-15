@@ -15,6 +15,7 @@ from core import numbers
 from core.texts import t
 
 from . import groups, services
+from .kinds import is_matrix_question
 from .models import Answer, AnswerLabel, AnswerType, Level
 
 PROFILE_TOPIC = "ESRS2"
@@ -47,7 +48,7 @@ class Row:
     evidence_missing: bool = False
     value: str = ""
     text: str = ""
-    label: str = AnswerLabel.MEASURED
+    label: str = ""  # step 68: empty until there is an answer; Save stores "measured" when a value has no label
     reason: str = ""
     source: str = ""  # step 64: where the number comes from, in the evidence column
     error: str = ""  # language-file key
@@ -67,9 +68,37 @@ class Row:
     group: str = ""  # step 65: accordion group of the question (datarequests/groups.py)
 
     @property
+    def check(self):
+        """Step 68: the status of the row in the column Check: error, open, evidence (missing) or done."""
+        if self.error:
+            return "error"
+        if self.answer is None:
+            return "open"
+        return "done"  # step 71: evidence is checked once per group, on the group's own line
+
+    @property
+    def data_id(self):
+        """The ESRS datapoint this row feeds (facts/mapping.py), without the prefix: 'S1-5_03'. Empty when none."""
+        from facts.mapping import question_datapoint
+
+        found = question_datapoint(self.question.key, self.kind) or ""
+        return found.replace("ESRS26_", "")
+
+    @property
+    def is_part(self):
+        """A kind of a question with several kinds: indented under the question, with a total below (step 68)."""
+        return bool(self.none_group)
+
+    @property
     def is_open(self):
-        """Still to do: no answer yet, evidence missing, or a cell with an error (filter 'Show only open rows')."""
-        return self.answer is None or self.evidence_missing or bool(self.error)
+        """Still to do: no answer yet or a cell with an error (filter 'Show only open rows'). Missing evidence is shown
+        once per group since step 71 (Group.evidence_missing)."""
+        return self.answer is None or bool(self.error)
+
+    @property
+    def group_key(self):
+        """The key of the group fields this row belongs to (step 71)."""
+        return _row_group_key(self)
 
     @property
     def question(self):
@@ -92,12 +121,183 @@ class Row:
         return self.question.answer_type == AnswerType.TEXT or self.question.needs_text(self.kind)
 
 
+def _exact_sum(rows):
+    """The sum of the saved values of these cells, or None when one of them has no saved value (empty is not 0)."""
+    total = Decimal("0")
+    for row in rows:
+        a = row.answer
+        if a is None or a.value is None or a.label == AnswerLabel.NOT_APPLICABLE:
+            return None
+        total += a.value
+    return total
+
+
+@dataclass
+class MatrixLine:
+    part: str  # the member of the second axis, for example 'permanent'
+    cells: list  # Row per column, in column order
+
+    @property
+    def data_id(self):
+        ids = []
+        for row in self.cells:
+            if row.data_id and row.data_id not in ids:
+                ids.append(row.data_id)
+        return " / ".join(ids)
+
+    @property
+    def total(self):
+        found = _exact_sum(self.cells)
+        return None if found is None else _value_text(found)
+
+    @property
+    def check(self):
+        states = {r.check for r in self.cells}
+        for state in ("error", "open"):
+            if state in states:
+                return state
+        return "done"
+
+    @property
+    def is_open(self):
+        return any(r.is_open for r in self.cells)
+
+
+@dataclass
+class Matrix:
+    """All cells of one question at one location, as a matrix (step 69). The cells are the same rows as in the list,
+    so Save, rights, locks and the audit trail do not change. Totals add the saved values only (exact decimals)."""
+    rows: list
+
+    is_matrix = True
+
+    @property
+    def first(self):
+        return self.rows[0]
+
+    @property
+    def key(self):
+        return self.first.none_group
+
+    @property
+    def question(self):
+        return self.first.question
+
+    @property
+    def unit(self):
+        return self.first.unit
+
+    @property
+    def columns(self):
+        out = []
+        for row in self.rows:
+            part = row.kind.split(".")[0]
+            if part not in out:
+                out.append(part)
+        return out
+
+    @property
+    def lines(self):
+        by_part = {}
+        for row in self.rows:
+            first, second = row.kind.split(".", 1)
+            by_part.setdefault(second, {})[first] = row
+        return [MatrixLine(part=p, cells=[cells[c] for c in self.columns if c in cells]) for p, cells in by_part.items()]
+
+    @property
+    def column_totals(self):
+        out = []
+        for column in self.columns:
+            found = _exact_sum([r for r in self.rows if r.kind.split(".")[0] == column])
+            out.append(None if found is None else _value_text(found))
+        return out
+
+    @property
+    def total(self):
+        found = _exact_sum(self.rows)
+        return None if found is None else _value_text(found)
+
+    @property
+    def answered(self):
+        return [r for r in self.rows if r.answer is not None]
+
+    @property
+    def label(self):
+        return self.answered[0].label if self.answered else ""
+
+    @property
+    def source(self):
+        return self.answered[0].source if self.answered else ""
+
+    @property
+    def reason(self):
+        return self.answered[0].reason if self.answered else ""
+
+    @property
+    def evidence(self):
+        return [f for r in self.rows for f in r.evidence]
+
+    @property
+    def upload_row(self):
+        """The cell that takes a new evidence file for the block: the first answered cell."""
+        return self.answered[0] if self.answered else None
+
+    @property
+    def is_open(self):
+        return any(r.is_open for r in self.rows)
+
+    @property
+    def has_text(self):
+        return any(r.has_text for r in self.rows)
+
+    @property
+    def error(self):
+        return next((r.error for r in self.rows if r.error), "")
+
+
 @dataclass
 class Group:
     """One accordion group of questions inside a tab (step 65)."""
     name: str
     rows: list = field(default_factory=list)
     topic: str = ""
+    tab_id: int = 0
+
+    @property
+    def key(self):
+        """Names the group fields of this group at this location: gs-<key> source, gr-<key> explanation (step 71)."""
+        return group_key(self.tab_id, self.name)
+
+    @property
+    def answered(self):
+        return [r for r in self.rows if r.answer is not None]
+
+    @property
+    def source(self):
+        """The source shown for the group: the one every answer of the group shares, else empty (step 71). A row with
+        its own source keeps it; it shows under the row's ?."""
+        return _shared([r.answer.source for r in self.answered])
+
+    @property
+    def reason(self):
+        return _shared([r.answer.reason for r in self.answered])
+
+    @property
+    def evidence(self):
+        return [f for r in self.rows for f in r.evidence]
+
+    @property
+    def upload_row(self):
+        """The answer that takes a new file of the group: the first answered row that is not 'not applicable'."""
+        return next((r for r in self.answered if r.answer.label != AnswerLabel.NOT_APPLICABLE), None)
+
+    @property
+    def needs_evidence(self):
+        return any(r.question.evidence_required for r in self.rows)
+
+    @property
+    def evidence_missing(self):
+        return any(r.evidence_missing for r in self.rows)
 
     @property
     def is_tool_group(self):
@@ -114,12 +314,31 @@ class Group:
         return "" if self.is_tool_group else groups.dr_title(self.name)
 
     @property
+    def evidence_open(self):
+        """True when the group asks for evidence and has no file or source yet: one open item (step 71)."""
+        return self.needs_evidence and self.evidence_missing
+
+    @property
     def open_count(self):
-        return sum(1 for r in self.rows if r.is_open)
+        return sum(1 for r in self.rows if r.is_open) + (1 if self.evidence_open else 0)
+
+    @property
+    def items(self):
+        """The rows to show: a Matrix for the cells of a two-axis question, else the Row itself (step 69)."""
+        out = []
+        for row in self.rows:
+            if row.none_group and is_matrix_question(row.question):
+                if out and isinstance(out[-1], Matrix) and out[-1].key == row.none_group:
+                    out[-1].rows.append(row)
+                    continue
+                out.append(Matrix(rows=[row]))
+                continue
+            out.append(row)
+        return out
 
     @property
     def done_count(self):
-        return len(self.rows) - self.open_count
+        return sum(1 for r in self.rows if not r.is_open)
 
 
 @dataclass
@@ -149,7 +368,7 @@ class Section:
 
     @property
     def open_count(self):
-        return sum(1 for r in self.rows if r.is_open)
+        return sum(t.open_count for t in self.tabs)
 
     @property
     def tabs(self):
@@ -161,7 +380,7 @@ class Section:
                 out.append(Tab(id=tab_id, site=row.site))
             tab = out[-1]
             if not tab.groups or tab.groups[-1].name != row.group:
-                tab.groups.append(Group(name=row.group, topic=self.topic))
+                tab.groups.append(Group(name=row.group, topic=self.topic, tab_id=tab_id))
             tab.groups[-1].rows.append(row)
         return out
 
@@ -222,7 +441,7 @@ def build(request, entity, topic) -> list[Section]:
                     kind=kind,
                     answer=answer,
                     evidence_missing=bool(answer and q.evidence_required and answer.label != AnswerLabel.NOT_APPLICABLE
-                                          and str(answer.id) not in with_evidence),
+                                          and str(answer.id) not in with_evidence and not answer.source.strip()),
                     evidence=files.get(str(answer.id), []) if answer else [],
                 )
                 if answer:
@@ -233,8 +452,36 @@ def build(request, entity, topic) -> list[Section]:
                 section.rows.append(row)
     for section in sections.values():
         _group_by_site(section)
+        _evidence_per_block(section)
     # Step 65: a theme screen holds only the questions of that theme. The profile has its own screen (step 1).
     return [sections[topic]]
+
+
+def _shared(values) -> str:
+    """The value all these texts share, or empty when they differ or there are none (step 71)."""
+    found = {(v or "").strip() for v in values}
+    return found.pop() if len(found) == 1 else ""
+
+
+def group_key(site_id, name) -> str:
+    return f"{site_id or 0}-{name}"
+
+
+def _row_group_key(row):
+    return group_key(row.site.id if row.site else 0, row.group)
+
+
+def _evidence_per_block(section):
+    """Step 71 (was per matrix in step 69): one evidence per group at one location. A file or a source on any answer
+    of the group covers every row of the group. services.entity_status uses the same rule."""
+    blocks = {}
+    for row in section.rows:
+        blocks.setdefault(_row_group_key(row), []).append(row)
+    for rows in blocks.values():
+        covered = any(r.evidence or (r.answer and r.answer.source.strip()) for r in rows)
+        if covered:
+            for r in rows:
+                r.evidence_missing = False
 
 
 def _warning(question, answer):
@@ -338,6 +585,28 @@ def _is_cleared(row) -> bool:
     )
 
 
+def _apply_group_fields(rows, data):
+    """Step 71: the source and explanation under a group go to every row of the group that has an answer or a value,
+    unless that row has its own text (typed under ?). The group's old value is the one all its answers shared; a row
+    whose text is empty or equal to that value follows the group, any other text is the row's own and stays."""
+    groups = {}
+    for row in rows:
+        groups.setdefault(_row_group_key(row), []).append(row)
+    for key, members in groups.items():
+        for field_name, prefix in (("source", "gs"), ("reason", "gr")):
+            new = data.get(f"{prefix}-{key}")
+            if new is None:
+                continue
+            old = _shared([getattr(r.answer, field_name) for r in members if r.answer])
+            if new.strip() == old:
+                continue
+            for row in members:
+                if row.answer is None and not (row.value.strip() or row.text.strip()):
+                    continue
+                if getattr(row, field_name).strip() in ("", old):
+                    setattr(row, field_name, new.strip())
+
+
 class GridError(Exception):
     pass
 
@@ -351,9 +620,14 @@ def save(actor, entity, request, sections, data) -> int:
     for row in rows:
         row.value = data.get(f"v-{row.key}", row.value)  # a row that was not on the screen keeps its answer
         row.text = data.get(f"x-{row.key}", row.text)
-        row.label = data.get(f"l-{row.key}", row.label)
+        row.label = data.get(f"l-{row.key}", row.label) or (row.answer.label if row.answer else "")
         row.reason = data.get(f"r-{row.key}", row.reason)
         row.source = data.get(f"s-{row.key}", row.source)
+        if row.none_group and is_matrix_question(row.question):  # step 69: one data quality per matrix block
+            label = data.get(f"bl-{row.none_group}")
+            if label is not None and (row.answer is not None or row.value.strip() or row.text.strip()):
+                row.label = label or (row.answer.label if row.answer else "")
+    _apply_group_fields(rows, data)
     changed = 0
     with transaction.atomic():
         # Removals first, so a slot can move from values to not applicable in one save.
@@ -376,7 +650,7 @@ def save(actor, entity, request, sections, data) -> int:
                     kind=row.kind,
                     value=row.value.strip() if row.has_value else None,
                     text=row.text,
-                    label=row.label,
+                    label=row.label or AnswerLabel.MEASURED,  # step 68: a value without a label is measured
                     reason=row.reason,
                     source=row.source,
                 )

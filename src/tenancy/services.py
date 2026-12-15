@@ -46,6 +46,9 @@ def create_period(actor, group, **fields):
     return period
 
 
+MAX_OPEN_PERIODS = 2
+
+
 class PeriodRuleError(ValueError):
     pass
 
@@ -55,8 +58,10 @@ def set_period_status(actor, period, status):
     require(actor, Action.MANAGE_PERIODS, period.group)
     if status not in PeriodStatus.values:
         raise PeriodRuleError("period.error.unknown_status")
-    if status == PeriodStatus.OPEN and period.group.periods.filter(status=PeriodStatus.OPEN).exclude(pk=period.pk).exists():
-        raise PeriodRuleError("period.error.one_open")
+    # Step 66: at most two periods open at the same time, so a group can still change the previous period (for
+    # example its comparative figures) while the new one is open. Rights and locks stay per period.
+    if status == PeriodStatus.OPEN and period.group.periods.filter(status=PeriodStatus.OPEN).exclude(pk=period.pk).count() >= MAX_OPEN_PERIODS:
+        raise PeriodRuleError("period.error.max_open")
     old = snapshot(period, PERIOD_FIELDS)
     period.status = status
     period.save(update_fields=["status"])

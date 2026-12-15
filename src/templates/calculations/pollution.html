@@ -30,13 +30,13 @@
 <table>
   <thead><tr><th>{% t "substances.col.hazard_class" %}</th>{% for a in soc_actions %}<th>{% t "kind."|add:a %}</th>{% endfor %}</tr></thead>
   {% for r in svhc %}<tr><td>{% t "kind."|add:r.id %}</td>{% for v in r.kg %}<td>{% if v is None %}–{% else %}{{ v }}{% endif %}</td>{% endfor %}</tr>{% endfor %}
-  <tr><th>{% t "substances.total" %}</th>{% for v in svhc_total %}<th>{% if v is None %}–{% else %}{{ v }}{% endif %}</th>{% endfor %}</tr>
+  <tr class="total"><td>{% t "substances.total" %}</td>{% for v in svhc_total %}<td>{% if v is None %}–{% else %}{{ v }}{% endif %}</td>{% endfor %}</tr>
 </table>
 <h2>{% t "substances.used" %}</h2>
 <table>
   <thead><tr><th>{% t "substances.col.hazard_class" %}</th>{% for a in used_actions %}<th>{% t "kind."|add:a %}</th>{% endfor %}</tr></thead>
   {% for r in used %}<tr><td>{% t "kind."|add:r.id %}</td>{% for v in r.kg %}<td>{% if v is None %}–{% else %}{{ v }}{% endif %}</td>{% endfor %}</tr>{% endfor %}
-  <tr><th>{% t "substances.total" %}</th>{% for v in used_total %}<th>{% if v is None %}–{% else %}{{ v }}{% endif %}</th>{% endfor %}</tr>
+  <tr class="total"><td>{% t "substances.total" %}</td>{% for v in used_total %}<td>{% if v is None %}–{% else %}{{ v }}{% endif %}</td>{% endfor %}</tr>
 </table>
 <p class="helptext">{% t "substances.help" %}</p>
 <p class="helptext">{% t "pollution.units_help" %}</p>

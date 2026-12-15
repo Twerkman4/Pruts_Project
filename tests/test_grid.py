@@ -237,7 +237,7 @@ def test_preview_shows_the_formula_and_the_energy_in_mwh_per_row(fx, client_for,
     page = client_for(fx.users["user_a"]).get(_url(fx) + "?calculate=1").content.decode()
     # Plant A1: 412,350 kWh x 0.2 kg CO2e/kWh = 82,470 kg = 82.470 t (hand calculation), in the notation 1.234,56
     assert "412.350,000 kWh × 0,2 kg CO2e/kWh = 82,470 t CO2e" in page
-    assert "Energy: 412,350 MWh" in page  # 412,350 kWh / 1,000 = 412.350 MWh
+    assert '<td class="num calc">412,35</td>' in page  # 412,350 kWh / 1,000 = 412.35 MWh (step 72: two decimals)
 
 
 def test_preview_energy_does_not_change_the_totals(fx, client_for, answered):

@@ -522,3 +522,54 @@ Each decision has a date, the choice, and the reason. The owner approved all dec
 - The profile section is no longer part of a theme grid. `grid.build` returns the section of the requested theme only; the profile has its own screen (step 1).
 - The entity step bar was removed instead of the sidebar numbering, because the sidebar now shows the same status ("n open", tick). `_entity_steps` stays for the tests and the tour.
 
+
+## 2026-12-15 · Two open periods (step 66)
+
+- A group may have at most two open periods (`tenancy.services.MAX_OPEN_PERIODS`). The owner chose this instead of a comparative column to fill in: comparatives are only changed in the previous period itself.
+- No change to the access rules was needed: every edit check already takes the period (from the call or the top bar), so locks, submissions and rights stay per period.
+- When two periods are open, the top bar period choice is marked and the grids name the period, so nobody types in the wrong year.
+
+## 2026-12-15 · One table style (step 67)
+
+- Every table uses the base rules on `table`, `th` and `td` in `app.css`. Shared row classes: `tr.section` (grey section row), `tr.part` (indented component), `tr.total` (bold total). `table.figures` right-aligns every column but the first. Existing names (`group-head`, `group-row`, `subtotal`, `kind-row`, `requirement`, `node`) map to the same look, so no template had to be rewritten only to rename a class.
+- Removed: tables without vertical lines (`plain`, `report-table` borders), zebra rows, the shade per question block (step 64) and the thick borders above groups and subtotals. Colours are tokens (`--cell-line`, `--cell-head`, `--cell-section`, `--cell-input`, `--cell-calc`).
+- `border-collapse: separate` with borders on the right and bottom of each cell, so the table can have rounded corners and sticky headers keep working.
+
+## 2026-12-15 · Input grid in the style of the Excel formats (step 68)
+
+- The Data ID comes from `facts.mapping.question_datapoint`, the same mapping as the facts layer, so no datapoint ID is typed by hand.
+- A source reference now counts as evidence (owner, 15 December 2026: "a bit of trust does no harm"). The rule lives in one place for completeness (`services.entity_status`) and in the grid row; this replaces the step 64 decision.
+- The explanation input moved into the help row. It stays in the same form, so Save and paste still reach it; the keyboard skips it while the row is closed.
+- Data quality starts empty; Save stores `measured` for a value without a label, as the default was before.
+- Instruction lines are optional texts per group (`grid.intro.<topic>.<group>`); a group without one shows none.
+
+## 2026-12-15 · Matrix for questions with two axes (step 69)
+
+- A matrix is a view on the same rows (`grid.Matrix`); no model change. A question is a matrix when every kind has two parts from the catalogue axes (`kinds.is_matrix_question`). Kinds from a group list (key materials, pollutants) stay a list.
+- Block fields `bl-`, `bs-` and `br-` set data quality, source and explanation of every cell of the block in `grid.save`, before the normal checks. Not applicable is left out of the block choice, because it belongs to a whole slot.
+- Evidence per block: a file or source on any cell covers the block, in the grid and in `services.entity_status`. A new file is linked to the first answered cell.
+- Totals are shown, never stored, and only from saved values (owner: no live values; Save calculates).
+
+## 2026-12-15 · Save also calculates (step 70)
+
+- The E1 grid always runs `calculations.services.preview_entity` on the saved answers (as the old *Calculate* did) and shows MWh and t CO2e per row. S1 and E5 show the summary table of the result page (`_workforce_summary.html`, `_waste_summary.html`), built by the same context functions, so the numbers cannot differ.
+- No live values: the owner wants a clear split between typing and Save. A posted `action=calculate` from an old page is treated as Save.
+- The preview is never stored and starts no calculation run; the official run stays with the group admin.
+
+## 2026-12-15 · Source and evidence once per group (step 71)
+
+- The owner found that evidence was asked too often. Source, explanation and evidence now sit once at the bottom of each accordion group of the grid (`grid.Group`, fields `gs-<key>` and `gr-<key>`, key = location and group name). No model change: `grid._apply_group_fields` writes the group values to every answered row of the group in `grid.save`, so the checks, locks and audit trail are the same as before.
+- A row keeps its own source or explanation (typed under `?`) when it differs from the group's old value; the group value then does not overwrite it.
+- Evidence per group: a file or source on any answer of the group covers the group, in the grid (`_evidence_per_block`) and in `services.entity_status` (`_evidence_per_group`, key = topic, group and location). This replaces the per-block rule of step 69. A new file is linked to the first answered row of the group.
+- Missing evidence counts as one open item on the group, not on every row. Data quality stays per row; the matrix keeps one data quality per block (`bl-`).
+
+## 2026-12-15 · Calmer E1 grid (step 72)
+
+- Layout only. A text that belongs to a number is a `tr.detail-line` under its row; `grid.js` treats the help row and the text line as parts of the row (`partsOf`, `ownerRow`), so paste, arrow keys and the filter work as before.
+- Lines without inputs in a column (text line, subtotal, question heading) get one empty cell per column (`tail_cells` from the view) instead of a colspan, so every column line runs through. The group fields are three rows; the field spans Value up to Data quality (`foot_span`) and the check sits in the Check column.
+- *MWh* and *t CO2e* in the grid use two decimals (`views.GRID_PLACES`), display only; the formula tooltip and the results page keep three. Values are never rounded when stored.
+
+## 2026-12-15 · Navy column headers and table titles (step 73)
+
+- The owner chose option 5 of five colour suggestions. The token `--cell-head` is now navy (#34495f) with `--cell-head-ink` white. The base rule applies to every `thead th` and to every row that has only `th` cells, so no template changed. Group and section rows keep the light grey (`--cell-section`); a `th` that labels a row keeps it too.
+- Titles: an `h2` that has a table after it in the same block, and the matrix title in the grid, are navy bars. This uses `:has()` (supported by current desktop browsers; an older browser just shows the plain title).

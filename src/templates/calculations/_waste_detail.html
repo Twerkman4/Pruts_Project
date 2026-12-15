@@ -6,7 +6,7 @@
     <td>{% if r.tonnes is None %}–{% else %}{{ r.tonnes }}{% endif %}</td><td>{% if r.share is None %}–{% else %}{{ r.share }} %{% endif %}</td></tr>
   {% endfor %}
 </table>
-<table>
+<table class="figures">
   <thead><tr><th>{% t "waste.col.hazardousness" %}</th><th>{% t "waste.col.tonnes" %}</th>{% for g in groups %}<th>{% t "waste.metric."|add:g %}</th>{% endfor %}</tr></thead>
   {% for r in detail.hazards %}
   <tr><td>{% t "kind."|add:r.key %}</td><td>{% if r.tonnes is None %}–{% else %}{{ r.tonnes }}{% endif %}</td>{% for v in r.shares %}<td>{% if v is None %}–{% else %}{{ v }} %{% endif %}</td>{% endfor %}</tr>

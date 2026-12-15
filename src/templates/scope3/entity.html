@@ -3,7 +3,7 @@
 {% block breadcrumbs %}<span class="sep">/</span><span>{% t "nav.section.entities" %}</span><span class="sep">/</span><a href="{% url 'submissions:entity_detail' entity.id %}">{{ entity.name }}</a><span class="sep">/</span><span>{% t "scope3.entity_title" %}</span>{% endblock %}
 {% block page_title %}{% t "scope3.entity_title" %}{% endblock %}
 {% block commands %}{% if can_edit %}{% include "patterns/save_buttons.html" with form_id="grid" %}{% endif %}<a class="button secondary" href="{% url 'submissions:entity_detail' entity.id %}">{% t "nav.back" %}</a>{% endblock %}
-{% block page_help %}<p class="help">{{ entity.name }}</p>{% if filling_in_for_entity %}<p class="help warn">{% t "grid.admin_fills_in" %}</p>{% endif %}{% endblock %}
+{% block page_help %}<p class="help">{{ entity.name }}{% if layout_two_open %} · <strong class="period-note">{% t "period.working_in" period=layout_period.name %}</strong>{% endif %}</p>{% if filling_in_for_entity %}<p class="help warn">{% t "grid.admin_fills_in" %}</p>{% endif %}{% endblock %}
 {% block work %}
 {% if not period %}
   <div class="panel">{% t "entity.no_open_period" %}</div>

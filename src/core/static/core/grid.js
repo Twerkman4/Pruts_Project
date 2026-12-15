@@ -6,15 +6,32 @@
 (function () {
   "use strict";
   // The editable columns in screen order, by the first letter of their input names. Input grid: value, text, label,
-  // reason. A page can give its own (data-columns), such as the scope 3 grid (step 34). One grid per page.
+  // source and reason (step 68). A page can give its own (data-columns), such as the scope 3 grid (step 34). One grid per page.
   var gridForm = document.querySelector("form[data-paste]");
   var COLUMNS = (gridForm && gridForm.dataset.columns ? gridForm.dataset.columns : "v,x,l,r,s").split(",");
 
+  // Step 68: the explanation of a row sits in its help row (opened with ?), so a paste still fills it.
+  // Step 72: a row with a number and a text has the text on its own line (tr.detail-line) right under it.
+  function isAttached(tr) {
+    return tr && (tr.classList.contains("help-row") || tr.classList.contains("detail-line"));
+  }
+  function ownerRow(tr) {
+    while (isAttached(tr)) tr = tr.previousElementSibling;
+    return tr;
+  }
+  function partsOf(row) {
+    var parts = [row];
+    for (var r = row.nextElementSibling; isAttached(r); r = r.nextElementSibling) parts.push(r);
+    return parts;
+  }
+
   function controlsOf(row) {
     var found = {};
-    row.querySelectorAll("input[name], select[name]").forEach(function (el) {
-      var kind = el.name.split("-")[0];
-      if (COLUMNS.indexOf(kind) >= 0 && !el.disabled) found[kind] = el;
+    partsOf(row).forEach(function (part) {
+      part.querySelectorAll("input[name], select[name]").forEach(function (el) {
+        var kind = el.name.split("-")[0];
+        if (COLUMNS.indexOf(kind) >= 0 && !el.disabled && !found[kind]) found[kind] = el;
+      });
     });
     return found;
   }
@@ -60,12 +77,13 @@
       if (!button) return;
       var filled = 0;
       form.querySelectorAll('tr[data-none-group="' + button.dataset.none + '"]').forEach(function (row) {
-        var input = row.querySelector('input[name^="v-"]');
-        if (input && !input.disabled && input.value.trim() === "") {
-          input.value = "0";
-          input.classList.add("pasted");
-          filled++;
-        }
+        row.querySelectorAll('input[name^="v-"]').forEach(function (input) {  // a matrix line has several (step 69)
+          if (!input.disabled && input.value.trim() === "") {
+            input.value = "0";
+            input.classList.add("pasted");
+            filled++;
+          }
+        });
       });
       if (filled) {
         markDirty(form);
@@ -80,7 +98,8 @@
       if (!start.name) return;
       var text = (event.clipboardData || window.clipboardData).getData("text");
       if (text.indexOf("\t") < 0 && text.replace(/\r?\n$/, "").indexOf("\n") < 0) return; // one cell: normal paste
-      var row = start.closest("tr");
+      if (start.closest("tr[data-mrow]")) { event.preventDefault(); pasteMatrix(form, start, text); return; }
+      var row = ownerRow(start.closest("tr"));
       var tbody = row && row.parentElement;
       if (!tbody) return;
       event.preventDefault();
@@ -112,15 +131,57 @@
     });
   });
 
+  // Step 69: a matrix (two axes) takes a rectangular paste, exactly as the block is laid out in Excel.
+  function matrixGrid(start) {
+    var table = start.closest("table[data-matrix]");
+    return Array.prototype.slice.call(table.querySelectorAll("tr[data-mrow]")).map(function (r) {
+      return Array.prototype.slice.call(r.querySelectorAll('input[name^="v-"]')).filter(function (el) { return !el.disabled; });
+    });
+  }
+
+  function pasteMatrix(form, start, text) {
+    var grid = matrixGrid(start);
+    var r0 = -1, c0 = -1;
+    grid.forEach(function (cells, r) { var c = cells.indexOf(start); if (c >= 0) { r0 = r; c0 = c; } });
+    var skipped = false;
+    parseClipboard(text).forEach(function (cells, i) {
+      cells.forEach(function (cell, j) {
+        var el = grid[r0 + i] && grid[r0 + i][c0 + j];
+        if (!el) { if (cell.trim() !== "") skipped = true; return; }
+        el.value = cell.trim();
+        el.classList.add("pasted");
+      });
+    });
+    var msg = form.dataset.pasteDone;
+    if (skipped) msg += " " + form.dataset.pasteSkipped;
+    show(form, msg, skipped);
+    markDirty(form);
+  }
+
+  function moveMatrix(from, rowStep, colStep) {
+    var grid = matrixGrid(from);
+    for (var r = 0; r < grid.length; r++) {
+      var c = grid[r].indexOf(from);
+      if (c < 0) continue;
+      var target = grid[r + rowStep] && grid[r + rowStep][c + colStep];
+      if (!target) return false;
+      target.focus();
+      target.select();
+      return true;
+    }
+    return false;
+  }
+
   // Keyboard: Up/Down and Enter/Shift+Enter move to the same column in the row above or below. Left/Right move to the
   // previous or next field in the row when the cursor is at the start or end of the text. Enter never submits.
-  function cells(row) {
+  function cells(row) {  // the fields the keyboard can reach: not the explanation while its help row is closed
     var c = controlsOf(row);
-    return COLUMNS.map(function (k) { return c[k]; }).filter(Boolean);
+    return COLUMNS.map(function (k) { return c[k]; }).filter(function (el) { return el && el.offsetParent !== null; });
   }
 
   function move(from, rowStep, colStep) {
-    var row = from.closest("tr");
+    if (from.name && from.name.indexOf("v-") === 0 && from.closest("tr[data-mrow]")) return moveMatrix(from, rowStep, colStep);
+    var row = ownerRow(from.closest("tr"));  // the explanation (step 68) or the text line (step 72)
     var tbody = row && row.parentElement;
     if (!tbody) return false;
     var rows = dataRows(tbody);
@@ -129,6 +190,7 @@
     if (rowStep) {
       for (var i = rows.indexOf(row) + rowStep; i >= 0 && i < rows.length && !target; i += rowStep) {
         target = controlsOf(rows[i])[kind] || null;
+        if (target && target.offsetParent === null) target = null;
       }
     } else {
       var list = cells(row);
@@ -217,8 +279,10 @@
     var filter = form.querySelector("input[data-only-open]");
     if (filter) {
       filter.addEventListener("change", function () {
-        form.querySelectorAll("tr[data-row]").forEach(function (row) {
+        form.querySelectorAll("tr[data-row], tr[data-block]").forEach(function (row) {
           row.hidden = filter.checked && !row.hasAttribute("data-open");
+          var next = row.nextElementSibling;
+          if (next && next.classList.contains("detail-line")) next.hidden = row.hidden;  // step 72
           var button = row.querySelector(".help-toggle");
           if (row.hidden && button) toggleHelp(button, false);
         });
@@ -259,13 +323,13 @@
     form.querySelectorAll("[data-group-row]").forEach(function (header) {
       var rows = [], r;
       for (r = header.nextElementSibling; r && !r.hasAttribute("data-group-row"); r = r.nextElementSibling) {
-        if (r.hasAttribute("data-row")) rows.push(r);
+        if (r.hasAttribute("data-row") || r.hasAttribute("data-block")) rows.push(r);
       }
       var needsWork = rows.some(function (x) { return x.hasAttribute("data-open") || x.classList.contains("error"); });
       var target = location.hash && rows.some(function (x) { return "#" + x.id === location.hash || ("#help-" + x.id.slice(4)) === location.hash; });
       if (!needsWork && !target) toggleGroup(header.querySelector("[data-group-toggle]"), false);
     });
-    if (location.hash.indexOf("#row-") === 0 || location.hash.indexOf("#help-") === 0) {
+    if (location.hash.indexOf("#row-") === 0 || location.hash.indexOf("#help-") === 0 || location.hash.indexOf("#group-") === 0) {
       var hit = document.getElementById(location.hash.slice(1));
       var body = hit && hit.closest("tbody[data-tab]");
       if (body && tabBar) showTab(body.dataset.tab);

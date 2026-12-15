@@ -6,14 +6,11 @@
   {% if can_edit %}
   <button type="submit" form="grid" name="action" value="save" data-tour="save">{% t "action.save" %}</button>
   <button type="submit" form="grid" name="action" value="close" class="secondary">{% t "action.save_close" %}</button>
-  <button type="submit" form="grid" name="action" value="calculate" class="secondary">{% t "grid.save_calculate" %}</button>
-  {% else %}
-  <a class="button secondary" href="?calculate=1#preview">{% t "grid.calculate" %}</a>
   {% endif %}
 {% endblock %}
-{% block page_help %}<p class="help">{{ entity.name }} · {% t "grid.help" %}</p>{% if filling_in_for_entity %}<p class="help warn">{% t "grid.admin_fills_in" %}</p>{% endif %}{% endblock %}
+{% block page_help %}<p class="help">{{ entity.name }} · {% if layout_two_open %}<strong class="period-note">{% t "period.working_in" period=layout_period.name %}</strong> · {% endif %}{% t "grid.help" %}</p>{% if filling_in_for_entity %}<p class="help warn">{% t "grid.admin_fills_in" %}</p>{% endif %}{% endblock %}
 {% block work %}
-<form novalidate method="post" id="grid" data-paste data-unsaved="{% t 'grid.unsaved' %}" data-paste-done="{% t 'grid.paste.done' %}" data-paste-skipped="{% t 'grid.paste.skipped' %}" data-paste-unknown="{% t 'grid.paste.unknown' %}" data-none-done="{% t 'grid.none_done' %}">{% csrf_token %}
+<form novalidate method="post" id="grid" data-paste data-columns="v,x,l,s,r" data-unsaved="{% t 'grid.unsaved' %}" data-paste-done="{% t 'grid.paste.done' %}" data-paste-skipped="{% t 'grid.paste.skipped' %}" data-paste-unknown="{% t 'grid.paste.unknown' %}" data-none-done="{% t 'grid.none_done' %}">{% csrf_token %}
 {% if profile_open %}<p class="grid-profile-note"><span class="badge warn">{% t "grid.profile_open" %}</span> <a href="{% url 'datarequests:topic' entity.id profile_topic %}">{% t "grid.profile_open_link" %}</a></p>{% endif %}
 <p class="paste-message" role="status" hidden></p>
 {% if error_count %}<p class="grid-error-summary" role="alert"><span class="badge warn">{% t "grid.error_summary" count=error_count %}</span></p>{% endif %}
@@ -53,59 +50,103 @@
     {% for tab in tabs %}<button type="button" role="tab" class="grid-tab{% if tab.has_error %} error{% endif %}" data-tab-for="tab-{{ tab.id }}" aria-selected="{% if forloop.first %}true{% else %}false{% endif %}">{% if tab.site %}{{ tab.site.name }}{% else %}{% t "entity.whole_entity" %}{% endif %} <span class="badge{% if tab.open_count %} warn{% else %} ok{% endif %}">{{ tab.open_count }}</span></button>{% endfor %}
   </div>
   {% endif %}
-  <table class="input-grid">
-    <colgroup><col class="c-question"><col class="c-value">{% if previous_period %}<col class="c-previous">{% endif %}<col class="c-quality"><col class="c-explanation"><col class="c-evidence">{% if preview %}<col class="c-preview">{% endif %}</colgroup>
+  <table class="input-grid sheet{% if preview or previous_period %} has-extra{% endif %}{% if preview and previous_period %} has-previous{% endif %}">
+    <colgroup><col class="c-id"><col class="c-question"><col class="c-value">{% if previous_period %}<col class="c-previous">{% endif %}<col class="c-quality"><col class="c-check">{% if preview %}<col class="c-mwh"><col class="c-tonnes">{% endif %}</colgroup>
     <thead><tr>
-      <th>{% t "grid.col.question" %}</th><th>{% t "grid.col.value" %}</th>
-      {% if previous_period %}<th title="{% t 'grid.col.previous_help' %}">{% t "grid.col.previous" period=previous_period.name %}</th>{% endif %}
-      <th>{% t "grid.col.quality" %}</th><th title="{% t 'grid.col.explanation_help' %}">{% t "grid.col.explanation" %}</th><th data-tour="evidence">{% t "answer.col.evidence" %}</th>
-      {% if preview %}<th>{% t "grid.col.preview" %}</th>{% endif %}
+      <th>{% t "grid.col.data_id" %}</th><th>{% t "grid.col.question" %}</th><th class="num">{% t "grid.col.value" %}</th>
+      {% if previous_period %}<th class="num" title="{% t 'grid.col.previous_help' %}">{% t "grid.col.previous" period=previous_period.name %}</th>{% endif %}
+      <th data-tour="evidence">{% t "grid.col.quality" %}</th><th>{% t "grid.col.check" %}</th>
+      {% if preview %}<th class="num">{% t "calc.col.mwh" %}</th><th class="num">{% t "grid.col.tonnes" %}</th>{% endif %}
     </tr></thead>
     {% for tab in tabs %}
     <tbody data-tab="tab-{{ tab.id }}"{% if tab.site %} data-tab-title="{{ tab.site.name }}"{% endif %}>
     {% for group in tab.groups %}
-    <tr class="group-row" data-group-row><th colspan="{{ colspan }}"><button type="button" class="group-toggle" aria-expanded="true" data-group-toggle>{% for code in group.codes %}<span class="dr-code">{{ code }}</span>{% endfor %}{% if group.is_tool_group %}{% t "grid.group."|add:section.topic|add:"."|add:group.name %}{% elif group.title %}{{ group.title }}{% else %}{% t "grid.group.other" %}{% endif %} <span class="badge{% if group.open_count %} warn{% else %} ok{% endif %}">{% t "grid.group_progress" done=group.done_count total=group.rows|length %}</span></button></th></tr>
-    {% for row in group.rows %}
-    <tr id="row-{{ row.key }}" data-row data-tour="field"{% if row.is_open %} data-open{% endif %}{% if row.none_group %} data-none-group="{{ row.none_group }}"{% endif %} class="shade-{{ row.shade }}{% if row.repeat %} kind-row{% endif %}{% if row.error %} error{% endif %}">
+    <tr class="group-row" data-group-row><th colspan="{{ colspan }}"><button type="button" class="group-toggle" aria-expanded="true" data-group-toggle><span class="dr-codes">{{ group.codes|join:" / " }}</span> | {% if group.is_tool_group %}{% t "grid.group."|add:section.topic|add:"."|add:group.name %}{% elif group.title %}{{ group.title }}{% else %}{% t "grid.group.other" %}{% endif %} <span class="group-progress">· {% t "grid.group_progress" done=group.done_count total=group.rows|length %}</span></button></th></tr>
+    {% with intro="grid.intro."|add:section.topic|add:"."|add:group.name %}{% if intro|has_text %}<tr class="intro-row"><td colspan="{{ colspan }}">{% t intro %}</td></tr>{% endif %}{% endwith %}
+    {% for item in group.items %}
+    {% if item.is_matrix %}{% with m=item %}
+    <tr class="matrix-row{% if m.error %} error{% endif %}" data-block{% if m.is_open %} data-open{% endif %} id="block-{{ m.key }}"><td colspan="{{ colspan }}" class="matrix-holder">
+      <p class="matrix-title">{% t "q."|add:m.question.key|add:".title" %} <span class="helptext">({% t "unit."|add:m.unit %})</span>
+        <button type="button" class="help-toggle" aria-expanded="false" aria-controls="help-block-{{ m.key }}" title="{% t 'grid.help_button_title' %}" aria-label="{% t 'grid.help_button_title' %}">?</button>
+        {% if section.editable %}<button type="button" class="secondary small" data-none="{{ m.key }}" title="{% t 'grid.none_help' %}">{% t "grid.none" %}</button>{% endif %}
+        {% if m.error %}<span class="badge warn">{% t m.error %}</span>{% endif %}</p>
+      <table class="matrix-block sheet figures" data-matrix="{{ m.key }}">
+        <thead><tr><th>{% t "grid.col.data_id" %}</th><th></th>{% for c in m.columns %}<th>{% t "kind."|add:c %}</th>{% endfor %}<th>{% t "grid.matrix.total" %}</th><th>{% t "grid.col.check" %}</th></tr></thead>
+        <tbody>
+        {% for line in m.lines %}
+        <tr class="part" data-mrow data-none-group="{{ m.key }}">
+          <td class="data-id">{{ line.data_id }}</td><td>{% t "kind."|add:line.part %}</td>
+          {% for row in line.cells %}<td class="value-cell{% if section.editable %} in{% endif %}{% if row.error %} error{% endif %}" id="row-{{ row.key }}"{% if row.previous %} title="{% t 'grid.col.previous' period=previous_period.name %}: {{ row.previous }}"{% endif %}>
+            <input name="v-{{ row.key }}" value="{{ row.value }}" inputmode="decimal" aria-label="{% t 'q.'|add:row.question.key|add:'.title' %}: {{ row.kind|kind_label }}"{% if not section.editable %} disabled{% endif %}>
+            {% if row.has_text %}<input name="x-{{ row.key }}" value="{{ row.text }}" class="matrix-text" placeholder="{% t 'q.'|add:row.question.key|add:'.text_label' %}" aria-label="{% t 'q.'|add:row.question.key|add:'.text_label' %}"{% if not section.editable %} disabled{% endif %}>{% endif %}
+          </td>{% endfor %}
+          <td class="calc">{{ line.total|default:"–" }}</td>
+          <td class="check-cell"><span class="badge {% if line.check == 'done' %}ok{% else %}warn{% endif %}">{% t "grid.check."|add:line.check %}</span></td>
+        </tr>
+        {% endfor %}
+        <tr class="total"><td class="data-id"></td><td>{% t "grid.matrix.total" %}</td>{% for v in m.column_totals %}<td class="calc">{{ v|default:"–" }}</td>{% endfor %}<td class="calc">{{ m.total|default:"–" }}</td><td></td></tr>
+        </tbody>
+      </table>
+      <div class="block-details">
+        <label>{% t "grid.col.quality" %} <select name="bl-{{ m.key }}" class="in"{% if not section.editable %} disabled{% endif %}>{% if not m.label %}<option value="" selected></option>{% endif %}{% for l in labels %}{% if l != "not_applicable" %}<option value="{{ l }}"{% if m.label == l %} selected{% endif %}>{% t "answer.label."|add:l %}</option>{% endif %}{% endfor %}</select></label>
+        <p class="helptext">{% t "grid.matrix.block_help" %}</p>
+      </div>
+      <div class="help-row matrix-help" id="help-block-{{ m.key }}" hidden>{% with row=m.first %}{% include "datarequests/_grid_help.html" %}{% endwith %}</div>
+    </td></tr>
+    {% endwith %}{% else %}{% with row=item %}
+    {% if row.none_first %}<tr class="question-head"><td class="data-id"></td><td class="question-cell">{% t "q."|add:row.question.key|add:".title" %}</td><td class="head-action">{% if section.editable %}<button type="button" class="secondary small" data-none="{{ row.none_group }}" title="{% t 'grid.none_help' %}">{% t "grid.none" %}</button>{% endif %}</td>{% for _ in tail_cells %}<td></td>{% endfor %}</tr>{% endif %}
+    <tr id="row-{{ row.key }}" data-row data-tour="field"{% if row.is_open %} data-open{% endif %}{% if row.none_group %} data-none-group="{{ row.none_group }}"{% endif %} class="{% if row.is_part %}part{% endif %}{% if row.error %} error{% endif %}">
+      <td class="data-id">{{ row.data_id }}</td>
       <td class="question-cell">
-        {% if row.repeat %}<span class="visually-hidden">{% t "q."|add:row.question.key|add:".title" %}: </span><span class="kind-label">{{ row.kind|kind_label }}</span>{% else %}{% t "q."|add:row.question.key|add:".title" %}{% if row.kind %}<br><span class="kind-label">{{ row.kind|kind_label }}</span>{% endif %}{% endif %}
-        <button type="button" class="help-toggle" aria-expanded="false" aria-controls="help-{{ row.key }}" title="{% t 'grid.help_button_title' %}" aria-label="{% t 'grid.help_button_title' %}">?</button>
-        {% if row.none_first and section.editable %}<br><button type="button" class="secondary" data-none="{{ row.none_group }}" title="{% t 'grid.none_help' %}">{% t "grid.none" %}</button>{% endif %}
+        {% if row.is_part %}<span class="visually-hidden">{% t "q."|add:row.question.key|add:".title" %}: </span>{{ row.kind|kind_label }}{% else %}{% t "q."|add:row.question.key|add:".title" %}{% if row.kind %} · {{ row.kind|kind_label }}{% endif %}{% endif %}
+        <button type="button" class="help-toggle" aria-expanded="false" aria-controls="help-{{ row.key }}" title="{% t 'grid.help_button_title' %}" aria-label="{% t 'grid.help_button_title' %}">?</button>{% if row.reason %}<span class="has-explanation" title="{{ row.reason }}" aria-label="{% t 'grid.col.explanation' %}">&#9998;</span>{% endif %}
         {% if row.error %}<br><span class="badge warn">{% t row.error %}</span>{% endif %}
         {% if row.warning %}<br><span class="badge warn" role="note">{% t row.warning %}</span>{% endif %}</td>
-      <td class="value-cell">
+      <td class="value-cell{% if section.editable %} in{% endif %}">
         {% if row.has_value %}<input name="v-{{ row.key }}" value="{{ row.value }}" inputmode="decimal" aria-label="{% t 'grid.col.value' %}"{% if not section.editable %} disabled{% endif %}>{% if row.unit %}<span class="unit-suffix">{% t "unit."|add:row.unit %}</span>{% endif %}{% endif %}
-        {% if row.has_text %}<input name="x-{{ row.key }}" value="{{ row.text }}" placeholder="{% t 'q.'|add:row.question.key|add:'.text_label' %}" aria-label="{% t 'q.'|add:row.question.key|add:'.text_label' %}"{% if not section.editable %} disabled{% endif %}>{% endif %}
+        {% if row.has_text and not row.has_value %}<input name="x-{{ row.key }}" value="{{ row.text }}" class="text-input" placeholder="{% t 'q.'|add:row.question.key|add:'.text_label' %}" aria-label="{% t 'q.'|add:row.question.key|add:'.text_label' %}"{% if not section.editable %} disabled{% endif %}>{% endif %}
       </td>
       {% if previous_period %}<td class="num previous">{{ row.previous|default:"–" }}</td>{% endif %}
-      <td><select name="l-{{ row.key }}" aria-label="{% t 'grid.col.quality' %}"{% if not section.editable %} disabled{% endif %}>
+      <td class="{% if section.editable %}in{% endif %}"><select name="l-{{ row.key }}" aria-label="{% t 'grid.col.quality' %}"{% if not section.editable %} disabled{% endif %}>
+        {% if not row.label %}<option value="" selected></option>{% endif %}
         {% for l in labels %}<option value="{{ l }}"{% if row.label == l %} selected{% endif %}>{% t "answer.label."|add:l %}</option>{% endfor %}
       </select></td>
-      <td><input name="r-{{ row.key }}" value="{{ row.reason }}" aria-label="{% t 'grid.col.explanation' %}" title="{% t 'grid.col.explanation_help' %}"{% if not section.editable %} disabled{% endif %}></td>
-      <td class="evidence-cell">
-        {% if row.question.evidence_required and row.answer and row.label != "not_applicable" %}
-          {% if row.evidence_missing %}<span class="badge warn">{% t "entity.q_evidence_missing" %}</span>{% else %}<span class="badge ok">{% t "entity.q_done" %}</span>{% endif %}
-        {% endif %}
-        {% for f in row.evidence %}<span class="evidence-file"><a href="{% url 'datarequests:evidence_file' f.id %}" title="{% t 'grid.evidence.open' name=f.original_name %}">{{ f.original_name|truncatechars:22 }}</a>{% if section.editable %}
-          <label class="file-pick" title="{% t 'grid.evidence.replace_help' %}">{% t "grid.evidence.replace" %}<input type="file" name="file" form="evr-{{ f.id }}" data-evidence-file aria-label="{% t 'grid.evidence.replace_help' %}"></label>{% endif %}</span>
-        {% endfor %}
-        {% if section.editable and row.answer and row.label != "not_applicable" %}
-          <label class="file-pick" title="{% t 'grid.evidence.upload_help' %}">{% t "grid.evidence.upload" %}<input type="file" name="file" form="ev-{{ row.key }}" data-evidence-file aria-label="{% t 'grid.evidence.upload_help' %}"></label>
-        {% endif %}
-        {% if row.has_value or row.has_text %}<input name="s-{{ row.key }}" value="{{ row.source }}" maxlength="300" class="source-input" placeholder="{% t 'grid.evidence.source' %}" aria-label="{% t 'grid.evidence.source' %}" title="{% t 'grid.evidence.source_help' %}"{% if not section.editable %} disabled{% endif %}>{% endif %}
-      </td>
-      {% if preview %}<td class="preview">
-        {% if row.mwh %}<div class="helptext">{% t "grid.preview_mwh" mwh=row.mwh %}</div>{% endif %}
-        {% for p in row.preview %}
-          <div>{% t "calc.method."|add:p.line.method %}: {% if p.line.status == "ok" %}{{ p.tonnes }} t{% else %}<span class="badge warn">{% t "calc.status."|add:p.line.status %}</span>{% endif %}
-            {% if p.factor %}<br><span class="helptext">{% t "grid.preview_formula" quantity=p.quantity unit=p.line.unit factor=p.factor factor_unit=p.line.factor_unit tonnes=p.tonnes %}{% if p.special %} · {{ p.source }}{% endif %} · {% t "calc.quality."|add:p.line.data_quality %}</span>{% endif %}</div>
-        {% empty %}{% if not row.mwh %}–{% endif %}{% endfor %}
-      </td>{% endif %}
+      <td class="check-cell"><span class="badge {% if row.check == 'done' %}ok{% else %}warn{% endif %}">{% t "grid.check."|add:row.check %}</span></td>
+      {% if preview %}<td class="num calc">{{ row.mwh|default:"–" }}</td>
+      <td class="num calc preview">{% for p in row.preview %}<div class="pv-line"{% if p.factor %} title="{% t 'grid.preview_formula' quantity=p.quantity unit=p.line.unit factor=p.factor factor_unit=p.line.factor_unit tonnes=p.tonnes_detail %}{% if p.special %} · {{ p.source }}{% endif %} · {% t 'calc.quality.'|add:p.line.data_quality %}"{% endif %}>{% if row.preview|length > 1 %}<span class="pv-label">{% t "grid.method_short."|add:p.line.method %}</span>{% endif %}<span class="pv-value">{% if p.line.status == "ok" %}{{ p.tonnes }}{% else %}<span class="badge warn">{% t "calc.status."|add:p.line.status %}</span>{% endif %}</span></div>{% empty %}–{% endfor %}</td>{% endif %}
     </tr>
-    <tr class="help-row" id="help-{{ row.key }}" hidden><td colspan="{{ colspan }}">{% include "datarequests/_grid_help.html" %}</td></tr>
-    {% if row.subtotals %}<tr class="subtotal-row shade-{{ row.shade }}" title="{% t 'grid.subtotal_help' %}"><th scope="row">{{ row.subtotal_label }}</th>
-      <td class="num">{% for unit, total in row.subtotals %}<span class="subtotal">{{ total }} {% t "unit."|add:unit %}</span>{% endfor %}</td><td colspan="{{ colspan|add:-2 }}"></td></tr>{% endif %}
+    {% if row.has_value and row.has_text %}<tr class="detail-line{% if row.is_part %} part{% endif %}" data-detail><td class="data-id"></td>
+      <td class="question-cell detail-label">{% t "q."|add:row.question.key|add:".text_label" %}</td>
+      <td class="text-cell{% if section.editable %} in{% endif %}"><input name="x-{{ row.key }}" value="{{ row.text }}" class="text-input" aria-label="{% t 'q.'|add:row.question.key|add:'.text_label' %}"{% if not section.editable %} disabled{% endif %}></td>
+      {% for _ in tail_cells %}<td></td>{% endfor %}</tr>{% endif %}
+    <tr class="help-row" id="help-{{ row.key }}" hidden><td colspan="{{ colspan }}">
+      <label class="explanation-field">{% t "grid.col.explanation" %} <input name="r-{{ row.key }}" value="{{ row.reason }}" aria-label="{% t 'grid.col.explanation' %}" title="{% t 'grid.col.explanation_help' %}"{% if not section.editable %} disabled{% endif %}></label>
+      {% if row.has_value or row.has_text %}<label class="explanation-field">{% t "grid.row_source" %} <input name="s-{{ row.key }}" value="{{ row.source }}" maxlength="300" class="source-input" aria-label="{% t 'grid.evidence.source' %}" title="{% t 'grid.evidence.source_help' %}"{% if not section.editable %} disabled{% endif %}></label>{% endif %}
+      <span class="helptext">{% t "grid.row_own_help" %}</span>
+      {% include "datarequests/_grid_help.html" %}</td></tr>
+    {% if row.subtotals %}<tr class="subtotal-row total" title="{% t 'grid.subtotal_help' %}"><td class="data-id"></td><td>{{ row.subtotal_label }}</td>
+      <td class="num calc subtotal-cell">{% for unit, total in row.subtotals %}<span class="subtotal"><span class="subtotal-value">{{ total }}</span><span class="unit-suffix">{% t "unit."|add:unit %}</span></span>{% endfor %}</td>{% for _ in tail_cells %}<td></td>{% endfor %}</tr>{% endif %}
+    {% endwith %}{% endif %}
     {% endfor %}
+    {% if group.answered or group.needs_evidence %}
+    <tr class="group-foot first" data-block id="group-{{ group.key }}"{% if group.evidence_open %} data-open{% endif %}>
+      <td class="data-id"></td><th scope="row" class="foot-label">{% t "grid.col.source" %}</th>
+      <td colspan="{{ foot_span }}" class="{% if section.editable %}in{% endif %}"><input name="gs-{{ group.key }}" value="{{ group.source }}" maxlength="300" aria-label="{% t 'grid.col.source' %}" title="{% t 'grid.evidence.source_help' %}"{% if not section.editable %} disabled{% endif %}></td>
+      <td class="check-cell" rowspan="3"{% if group.evidence_open %} title="{% t 'grid.check.evidence' %}"{% endif %}><span class="badge {% if group.evidence_open %}warn{% else %}ok{% endif %}">{% if group.evidence_open %}{% t "grid.check.open" %}{% else %}{% t "grid.check.done" %}{% endif %}</span></td>
+      {% for _ in after_check %}<td rowspan="3"></td>{% endfor %}
+    </tr>
+    <tr class="group-foot" data-block{% if group.evidence_open %} data-open{% endif %}>
+      <td class="data-id"></td><th scope="row" class="foot-label">{% t "answer.col.evidence" %}</th>
+      <td colspan="{{ foot_span }}" class="evidence-cell">
+        {% for f in group.evidence %}<span class="evidence-file"><a href="{% url 'datarequests:evidence_file' f.id %}" title="{% t 'grid.evidence.open' name=f.original_name %}">{{ f.original_name|truncatechars:28 }}</a>{% if section.editable %} <label class="file-pick" title="{% t 'grid.evidence.replace_help' %}">{% t "grid.evidence.replace" %}<input type="file" name="file" form="evr-{{ f.id }}" data-evidence-file aria-label="{% t 'grid.evidence.replace_help' %}"></label>{% endif %}</span>{% empty %}{% if not section.editable or not group.upload_row %}<span class="muted">–</span>{% endif %}{% endfor %}
+        {% if section.editable and group.upload_row %}<label class="file-pick" title="{% t 'grid.evidence.upload_help' %}">{% t "grid.matrix.upload_optional" %}<input type="file" name="file" form="ev-{{ group.upload_row.key }}" data-evidence-file aria-label="{% t 'grid.evidence.upload_help' %}"></label>{% endif %}
+      </td>
+    </tr>
+    <tr class="group-foot last" data-block{% if group.evidence_open %} data-open{% endif %}>
+      <td class="data-id"></td><th scope="row" class="foot-label">{% t "grid.col.explanation" %}</th>
+      <td colspan="{{ foot_span }}" class="{% if section.editable %}in{% endif %}"><input name="gr-{{ group.key }}" value="{{ group.reason }}" aria-label="{% t 'grid.col.explanation' %}" title="{% t 'grid.col.explanation_help' %}"{% if not section.editable %} disabled{% endif %}></td>
+    </tr>
+    {% endif %}
     {% endfor %}
     </tbody>
     {% endfor %}
@@ -114,6 +155,13 @@
   {% endif %}
 </section>
 {% endfor %}
+{% if calculated.summary %}
+<section class="panel" id="calculated">
+  <h2>{% t "grid.calculated_title" %} <span class="badge">{% t "grid.preview_badge" %}</span></h2>
+  <p class="helptext">{% t "grid.calculated_help" %}</p>
+  {% with total=calculated.total metrics=calculated.metrics percent_metrics=calculated.percent_metrics groups=calculated.groups %}{% include calculated.summary %}{% endwith %}
+</section>
+{% endif %}
 {% if preview %}
 <section class="panel" id="preview">
   <h2>{% t "grid.preview_title" %} <span class="badge">{% t "grid.preview_badge" %}</span></h2>
@@ -130,8 +178,8 @@
 {% if not can_edit %}<p class="helptext">{% t "grid.read_only" %}</p>{% endif %}
 </form>
 {% for section in sections %}{% if section.editable %}{% for row in section.rows %}{% if row.answer and row.label != "not_applicable" %}
-<form novalidate method="post" id="ev-{{ row.key }}" action="{% url 'datarequests:evidence_add' row.answer.id %}" enctype="multipart/form-data" hidden>{% csrf_token %}<input type="hidden" name="next" value="{{ request.path }}#row-{{ row.key }}"></form>
-{% for f in row.evidence %}<form novalidate method="post" id="evr-{{ f.id }}" action="{% url 'datarequests:evidence_replace' f.id %}" enctype="multipart/form-data" hidden>{% csrf_token %}<input type="hidden" name="next" value="{{ request.path }}#row-{{ row.key }}"></form>{% endfor %}
+<form novalidate method="post" id="ev-{{ row.key }}" action="{% url 'datarequests:evidence_add' row.answer.id %}" enctype="multipart/form-data" hidden>{% csrf_token %}<input type="hidden" name="next" value="{{ request.path }}#group-{{ row.group_key }}"></form>
+{% for f in row.evidence %}<form novalidate method="post" id="evr-{{ f.id }}" action="{% url 'datarequests:evidence_replace' f.id %}" enctype="multipart/form-data" hidden>{% csrf_token %}<input type="hidden" name="next" value="{{ request.path }}#group-{{ row.group_key }}"></form>{% endfor %}
 {% endif %}{% endfor %}{% endif %}{% endfor %}
 {% endblock %}
 {% block scripts %}{% load static %}<script src="{% static 'core/grid.js' %}" defer></script>{% endblock %}

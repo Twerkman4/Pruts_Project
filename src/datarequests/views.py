@@ -398,6 +398,9 @@ def _factor_text(value):
     return fmt(exact, places)
 
 
+GRID_PLACES = 2  # step 72: MWh and t CO2e in the grid with two decimals, in the user's notation (display only)
+
+
 def _preview_cells(user, entity, sections):
     """Calculate: run the engine on this entity's current answers and put the lines next to their rows. Not stored."""
     from calculations import services as calc_services
@@ -409,7 +412,8 @@ def _preview_cells(user, entity, sections):
         by_answer.setdefault(line.answer_id, []).append(
             {
                 "line": line,
-                "tonnes": fmt(line.kg_co2e / 1000) if line.kg_co2e is not None else "",
+                "tonnes": fmt(line.kg_co2e / 1000, GRID_PLACES) if line.kg_co2e is not None else "",
+                "tonnes_detail": fmt(line.kg_co2e / 1000) if line.kg_co2e is not None else "",  # in the formula tooltip
                 "quantity": fmt(line.quantity),  # step 56: the formula quantity x factor = result, shown per row
                 "factor": _factor_text(line.factor_value),
                 "source": t(f"calc.source.{line.factor_source}") if line.factor_source in SPECIAL_SOURCES else line.factor_source,
@@ -420,7 +424,7 @@ def _preview_cells(user, entity, sections):
     for section in sections:
         for row in section.rows:
             row.preview = by_answer.get(row.answer.id, []) if row.answer else []
-            row.mwh = fmt(mwh[row.answer.id]) if row.answer and row.answer.id in mwh else ""
+            row.mwh = fmt(mwh[row.answer.id], GRID_PLACES) if row.answer and row.answer.id in mwh else ""
     s = preview["summary"]
     from calculations.views import _biogenic_view
 
@@ -452,17 +456,25 @@ def topic_grid(request, entity_id, topic):
                 messages.success(request, t("grid.saved", count=changed))
             if request.POST.get("action") == "close":  # Save and close (step 51)
                 return redirect("submissions:entity_detail", entity_id=entity.id)
-            target = request.path + ("?calculate=1#preview" if request.POST.get("action") == "calculate" else "")
-            return redirect(target)
+            return redirect(request.path)
         except grid.GridError:
             messages.error(request, t("grid.error.not_saved"))
-    elif request.GET.get("calculate"):
+    # Step 70: Save also calculates. The grid shows what the tool calculates from the saved values (never from typed,
+    # unsaved cells): MWh and t CO2e per E1 row, and the summary of the theme. Nothing here is stored.
+    calculated = {}
+    if topic == "E1":
         from calculations.services import CalculationError
 
         try:
             preview = _preview_cells(request.user, entity, sections)
         except CalculationError as exc:
             messages.error(request, t(str(exc)))
+    elif topic in ("S1", "E5"):
+        from calculations import views as calc_views
+
+        context_of = calc_views._workforce_context if topic == "S1" else calc_views._waste_context
+        calculated, _ = context_of([entity], period)
+        calculated["summary"] = "calculations/_workforce_summary.html" if topic == "S1" else "calculations/_waste_summary.html"
     context = {
         "entity": entity,
         "data_request": data_request,
@@ -472,8 +484,14 @@ def topic_grid(request, entity_id, topic):
         "can_edit": can_edit,
         "labels": AnswerLabel.values,
         "preview": preview,
+        "calculated": calculated,
         "previous_period": previous_period,
-        "colspan": 5 + (1 if preview else 0) + (1 if previous_period else 0),
+        "colspan": 5 + (2 if preview else 0) + (1 if previous_period else 0),
+        # Step 72: empty cells after the Value column of a line without inputs there (text line, subtotal, question
+        # heading), so every column line runs through; and the span of the group fields (Value up to Data quality).
+        "tail_cells": range(2 + (2 if preview else 0) + (1 if previous_period else 0)),
+        "after_check": range(2 if preview else 0),
+        "foot_span": 2 + (1 if previous_period else 0),
         "profile_topic": grid.PROFILE_TOPIC,
         "profile_open": topic != grid.PROFILE_TOPIC and _profile_open(data_request, entity, period),
         "error_count": sum(1 for sec in sections for r in sec.rows if r.error),

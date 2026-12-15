@@ -8,9 +8,9 @@
 {% if not data_request %}
   <div class="panel">{% t "waste.no_request" %}</div>
 {% else %}
-<table>
+<table class="figures">
   <thead><tr><th>{% t "waste.col.unit" %}</th><th>{% t "waste.metric.total" %} ({% t "unit.t" %})</th>{% for g in groups %}<th>{% t "waste.metric."|add:g %}</th>{% endfor %}<th>{% t "waste.metric.radioactive" %} ({% t "unit.kg" %})</th></tr></thead>
-  <tr><td><strong>{{ group.cons_name }}</strong></td><td>{% if total.total is None %}–{% else %}{{ total.total }}{% endif %}</td>{% for g in groups %}<td>{% with v=total|get_item:g %}{% if v is None %}–{% else %}{{ v }} %{% endif %}{% endwith %}</td>{% endfor %}<td>{% if total.radioactive is None %}–{% else %}{{ total.radioactive }}{% endif %}</td></tr>
+  <tr class="total"><td>{{ group.cons_name }}</td><td>{% if total.total is None %}–{% else %}{{ total.total }}{% endif %}</td>{% for g in groups %}<td>{% with v=total|get_item:g %}{% if v is None %}–{% else %}{{ v }} %{% endif %}{% endwith %}</td>{% endfor %}<td>{% if total.radioactive is None %}–{% else %}{{ total.radioactive }}{% endif %}</td></tr>
   {% for r in rows %}
   <tr><td class="depth-{{ r.depth }}">{% if r.unit %}{{ r.unit.cons_name }}{% else %}<a href="{% url 'calculations:waste_entity' r.entity.id %}">{{ r.entity.name }}</a>{% endif %}</td>
     <td>{% if r.values.total is None %}–{% else %}{{ r.values.total }}{% endif %}</td>{% for g in groups %}<td>{% with v=r.values|get_item:g %}{% if v is None %}–{% else %}{{ v }} %{% endif %}{% endwith %}</td>{% endfor %}<td>{% if r.values.radioactive is None %}–{% else %}{{ r.values.radioactive }}{% endif %}</td></tr>

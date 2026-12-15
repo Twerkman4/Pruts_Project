@@ -10,6 +10,16 @@ def text_tag(key, **values):
     return get_text(key, **values)
 
 
+@register.filter(name="has_text")
+def has_text_filter(key):
+    """True when the language file has this key: optional texts, such as an instruction line per grid group (step 68)."""
+    from django.conf import settings
+
+    from core.texts import load_texts
+
+    return key in load_texts(settings.TEXTS_LANGUAGE)
+
+
 @register.filter(name="num")
 def number_filter(value, places=None):
     """A number in the notation of the user (SPEC 5.7): {{ value|num }} or {{ value|num:2 }}."""

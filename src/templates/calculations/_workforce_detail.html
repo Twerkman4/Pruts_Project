@@ -1,14 +1,14 @@
 <h2>{% t "workforce.detail.genders" %}</h2>
-<table>
+<table class="figures">
   <thead><tr><th>{% t "workforce.col.gender" %}</th>{% for c in contracts %}<th>{% t "kind."|add:c %}</th>{% endfor %}<th>{% t "workforce.col.total" %}</th></tr></thead>
   {% for r in detail.genders %}
-  <tr><td>{% t "kind."|add:r.key %}</td>{% for v in r.cells %}<td>{% if v is None %}–{% else %}{{ v }}{% endif %}</td>{% endfor %}<td>{% if r.total is None %}–{% else %}{{ r.total }}{% endif %}</td></tr>
+  <tr class="part"><td>{% t "kind."|add:r.key %}</td>{% for v in r.cells %}<td>{% if v is None %}–{% else %}{{ v }}{% endif %}</td>{% endfor %}<td>{% if r.total is None %}–{% else %}{{ r.total }}{% endif %}</td></tr>
   {% endfor %}
-  <tr><td><strong>{% t "workforce.col.total" %}</strong></td>{% for v in detail.contract_totals %}<td>{% if v is None %}–{% else %}{{ v }}{% endif %}</td>{% endfor %}<td>{% if total.employees is None %}–{% else %}{{ total.employees }}{% endif %}</td></tr>
+  <tr class="total"><td>{% t "workforce.col.total" %}</td>{% for v in detail.contract_totals %}<td>{% if v is None %}–{% else %}{{ v }}{% endif %}</td>{% endfor %}<td>{% if total.employees is None %}–{% else %}{{ total.employees }}{% endif %}</td></tr>
 </table>
 <h2>{% t "workforce.detail.countries" %}</h2>
 <p class="helptext">{% t "workforce.countries_help" %}</p>
-<table>
+<table class="figures">
   <thead><tr><th>{% t "workforce.col.country" %}</th><th>{% t "workforce.col.eea" %}</th><th>{% t "workforce.metric.employees" %}</th><th>{% t "workforce.metric.bargaining" %}</th><th>{% t "workforce.metric.representatives" %}</th><th>{% t "workforce.col.significant" %}</th></tr></thead>
   {% for c in detail.countries %}
   <tr><td>{{ c.country }}</td><td>{% if c.eea %}{% t "workforce.yes" %}{% else %}{% t "workforce.no" %}{% endif %}</td><td>{% if c.employees is None %}–{% else %}{{ c.employees }}{% endif %}</td><td>{% if c.bargaining is None %}–{% else %}{{ c.bargaining }} %{% endif %}</td><td>{% if c.representatives is None %}–{% else %}{{ c.representatives }} %{% endif %}</td><td>{% if c.significant %}{% t "workforce.yes" %}{% else %}{% t "workforce.no" %}{% endif %}</td></tr>
@@ -18,7 +18,7 @@
 <p>{% t "workforce.bargaining_in_eea" %}: <strong>{% if detail.bargaining_in_eea is None %}–{% elif detail.bargaining_in_eea %}{% t "workforce.yes" %}{% else %}{% t "workforce.no" %}{% endif %}</strong> ({{ datapoints.bargaining_eea_any }})</p>
 {% if detail.regions %}
 <h3>{% t "workforce.bargaining_outside_eea" %} ({{ datapoints.bargaining_outside_eea }})</h3>
-<table>
+<table class="figures">
   <thead><tr><th>{% t "regions.col.region" %}</th><th>{% t "regions.col.countries" %}</th><th>{% t "workforce.metric.bargaining" %}</th></tr></thead>
   {% for r in detail.regions %}<tr><td>{% if r.region %}{{ r.region }}{% else %}<span class="badge warn">{% t "regions.missing" %}</span>{% endif %}</td><td>{{ r.countries }}</td><td>{% if r.bargaining is None %}–{% else %}{{ r.bargaining }} %{% endif %}</td></tr>{% endfor %}
 </table>

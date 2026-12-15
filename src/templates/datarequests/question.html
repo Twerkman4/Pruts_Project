@@ -20,7 +20,7 @@
       {% for f in files %}
         <div>{{ f.original_name }}{% if can_edit %}
           <form novalidate method="post" action="{% url 'datarequests:evidence_delete' f.id %}" class="inline-form">{% csrf_token %}<button type="submit" class="secondary">{% t "action.delete" %}</button></form>{% endif %}</div>
-      {% empty %}{% if question.evidence_required and a.label != "not_applicable" %}<span class="badge warn">{% t "entity.q_evidence_missing" %}</span>{% else %}–{% endif %}{% endfor %}
+      {% empty %}{% if question.evidence_required and a.label != "not_applicable" and not a.source %}<span class="badge warn">{% t "entity.q_evidence_missing" %}</span>{% else %}–{% endif %}{% endfor %}
       {% if can_edit and a.label != "not_applicable" %}
       <form novalidate method="post" action="{% url 'datarequests:evidence_add' a.id %}" enctype="multipart/form-data" class="evidence-form">{% csrf_token %}
         {% with form=evidence_form %}{% include "form_fields.html" %}{% endwith %}
