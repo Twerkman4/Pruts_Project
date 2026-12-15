@@ -13,9 +13,11 @@ from functools import lru_cache
 
 from factors.extract import AIB_COMPOSITION_MAP, extract_path
 
-from .engine import q
+from .engine import NON_RENEWABLE_PRODUCTION, q
 
 PETROLEUM = {"heating_oil", "lpg", "diesel", "petrol"}  # crude oil and petroleum products
+COAL = "coal"  # E1-7_05 (only for groups in high climate impact sectors, step 58)
+OTHER_FOSSIL = "other_fossil_fuel"  # E1-7_08 (the same)
 HUNDRED = Decimal("100")
 
 # The datapoint each total answers (EFRAG list, ESRS E1-7).
@@ -24,9 +26,12 @@ DATAPOINTS = {
     "fossil": "ESRS26_E1-7_02",
     "nuclear": "ESRS26_E1-7_03",
     "renewable": "ESRS26_E1-7_04",
+    "coal": "ESRS26_E1-7_05",
     "petroleum": "ESRS26_E1-7_06",
     "natural_gas": "ESRS26_E1-7_07",
+    "other_fossil": "ESRS26_E1-7_08",
     "purchased_fossil": "ESRS26_E1-7_09",
+    "non_renewable_production": "ESRS26_E1-7_10",
     "renewable_production": "ESRS26_E1-7_11",
 }
 
@@ -62,9 +67,18 @@ def calculate(lines, mixes=None) -> Mix:
         if line.status != "ok" or line.mwh is None:
             mix.open.append(("factor_missing", line.carrier, line.mwh))
             continue
+        if line.carrier == NON_RENEWABLE_PRODUCTION:  # production only: the fuel is already in the total (step 57)
+            t["non_renewable_production"] += line.mwh
+            continue
         t["total"] += line.mwh
         if line.carrier == "natural_gas":
             t["natural_gas"] += line.mwh
+            t["fossil"] += line.mwh
+        elif line.carrier == COAL:
+            t["coal"] += line.mwh
+            t["fossil"] += line.mwh
+        elif line.carrier == OTHER_FOSSIL:
+            t["other_fossil"] += line.mwh
             t["fossil"] += line.mwh
         elif line.carrier in PETROLEUM:
             t["petroleum"] += line.mwh
@@ -89,6 +103,8 @@ def calculate(lines, mixes=None) -> Mix:
                 t["fossil"] += rest * shares["fossil"] / HUNDRED
         elif line.carrier == "heat":
             mix.open.append(("heat_source", line.carrier, line.mwh))
+        elif line.carrier == "cooling":
+            mix.open.append(("cooling_source", line.carrier, line.mwh))
         else:
             mix.open.append(("unknown_source", line.carrier, line.mwh))
     mix.totals = {k: q(v) for k, v in t.items()}

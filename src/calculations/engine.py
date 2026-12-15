@@ -26,6 +26,8 @@ STATIONARY_FUELS = {  # E1_4 kinds and E1_3
     "diesel": "fuel.diesel",
     "heating_oil": None,  # not in the CO2emissiefactoren.nl list: TODO, owner decides on a source
     "other_fuel": None,
+    "coal": None,  # in the file (kg), but not in the loaded library version: TODO, owner decides (step 58)
+    "other_fossil_fuel": None,  # no uniform factor: TODO
 }
 MOBILE_FUELS = {"diesel": "fuel.diesel", "petrol": "fuel.petrol"}
 REFRIGERANTS = {
@@ -52,6 +54,8 @@ WELL_TO_TANK = {
     ("E1_5", ""): "wtt.heat",
 }
 SPEND_DATA_QUALITY = "estimated_spend_based"
+# Electricity made on site from non-renewable sources (E1_11): energy production, not consumption (step 57).
+NON_RENEWABLE_PRODUCTION = "own_generation_non_renewable"
 NO_RESIDUAL_MIX = {"NL"}  # AIB: all consumption tracked with guarantees of origin; the tool uses 'untracked' (grey) electricity
 
 
@@ -78,6 +82,7 @@ class FactorIn:
     source: str
     basis: str
     mj_per_unit: Decimal | None = None
+    biogenic: Decimal | None = None  # kg biogenic CO2 per unit, from the same source row (step 58); None: not given
 
 
 @dataclass(frozen=True)
@@ -129,9 +134,29 @@ class EnergyLine:
 
 
 @dataclass
+class BiogenicLine:
+    """Direct biogenic CO2 of burning a fuel (E1 par. 31, ESRS26_E1-8_06). Reported apart from scope 1 and never added
+    to any scope (step 58)."""
+    answer_id: int
+    entity_id: int
+    site_id: int | None
+    fuel: str
+    quantity: Decimal
+    unit: str
+    factor_id: int | None = None
+    factor_value: Decimal | None = None
+    factor_unit: str = ""
+    factor_source: str = ""
+    kg_co2: Decimal | None = None
+    status: str = "ok"
+    data_quality: str = ""
+
+
+@dataclass
 class Result:
     emissions: list = field(default_factory=list)
     energy: list = field(default_factory=list)
+    biogenic: list = field(default_factory=list)
 
 
 DATA_QUALITY = {"measured": "calculated_from_quantity", "estimated": "estimated_quantity"}
@@ -165,6 +190,9 @@ def _line(answer, scope, category, method, quantity, unit, factor, **extra):
         data_quality=DATA_QUALITY[answer.label],
         **extra,
     )
+    if factor is None and quantity == 0:  # 0 x any factor = 0: an explicit 0 needs no factor (step 58)
+        line.kg_co2e = q(Decimal("0"))
+        return line
     if factor is None:
         line.status = "factor_missing"
         return line
@@ -183,10 +211,35 @@ def _line(answer, scope, category, method, quantity, unit, factor, **extra):
 def _fuel_energy(answer, carrier, factor):
     mwh = None
     status = "factor_missing"
-    if factor is not None and factor.mj_per_unit is not None and factor.unit == answer.unit:
+    if factor is None and answer.value == 0:  # an explicit 0 is 0 MWh, whatever the energy content (step 58)
+        mwh, status = q(Decimal("0")), "ok"
+    elif carrier == "other_fossil_fuel" and answer.unit == "GJ":  # entered as energy: GJ / 3.6 = MWh
+        mwh, status = q(answer.value / GJ_PER_MWH), "ok"
+    elif factor is not None and factor.mj_per_unit is not None and factor.unit == answer.unit:
         mwh = q(answer.value * factor.mj_per_unit / MJ_PER_MWH)
         status = "ok"
     return EnergyLine(answer.id, answer.entity_id, answer.site_id, carrier, answer.value, answer.unit, mwh, Decimal("0"), status)
+
+
+def _biogenic(answer, fuel, factor):
+    """quantity x biogenic factor of the same source row. No factor, or a row without a biogenic value: factor missing."""
+    line = BiogenicLine(answer.id, answer.entity_id, answer.site_id, fuel, answer.value, answer.unit,
+                        data_quality=DATA_QUALITY[answer.label])
+    if factor is None and answer.value == 0:  # an explicit 0 has no biogenic CO2 either (step 58)
+        line.kg_co2 = q(Decimal("0"))
+        return line
+    if factor is None or factor.biogenic is None:
+        line.status = "factor_missing"
+        return line
+    if factor.unit != answer.unit:
+        line.status = "unit_mismatch"
+        return line
+    line.factor_id = factor.id
+    line.factor_value = factor.biogenic
+    line.factor_unit = f"kg CO2/{factor.unit}"
+    line.factor_source = factor.source
+    line.kg_co2 = q(answer.value * factor.biogenic)
+    return line
 
 
 def calculate(answers, factors) -> Result:
@@ -202,14 +255,17 @@ def calculate(answers, factors) -> Result:
             f = factors.find(STATIONARY_FUELS["natural_gas"], a.country)
             result.emissions.append(_line(a, 1, "stationary_combustion", "direct", a.value, a.unit, f))
             result.energy.append(_fuel_energy(a, "natural_gas", f))
+            result.biogenic.append(_biogenic(a, "natural_gas", f))
         elif a.key == "E1_4":
             f = factors.find(STATIONARY_FUELS.get(a.kind), a.country)
             result.emissions.append(_line(a, 1, "stationary_combustion", "direct", a.value, a.unit, f))
             result.energy.append(_fuel_energy(a, a.kind, f))
+            result.biogenic.append(_biogenic(a, a.kind, f))
         elif a.key == "E1_7" and a.kind in MOBILE_FUELS:
             f = factors.find(MOBILE_FUELS[a.kind], a.country)
             result.emissions.append(_line(a, 1, "mobile_combustion", "direct", a.value, a.unit, f))
             result.energy.append(_fuel_energy(a, a.kind, f))
+            result.biogenic.append(_biogenic(a, a.kind, f))
         elif a.key == "E1_7" and a.kind == "ev_electricity":
             loc = factors.find("electricity.location", a.country)
             result.emissions.append(_line(a, 2, "purchased_electricity", "location_based", a.value, a.unit, loc))
@@ -223,9 +279,17 @@ def calculate(answers, factors) -> Result:
             result.emissions.append(_line(a, 2, "purchased_heat", "location_based", a.value, a.unit, f))
             result.emissions.append(_line(a, 2, "purchased_heat", "market_based", a.value, a.unit, f))
             result.energy.append(EnergyLine(a.id, a.entity_id, a.site_id, "heat", a.value, a.unit, q(a.value / GJ_PER_MWH)))
+        elif a.key == "E1_10":  # cooling bought (step 57): no cooling factor in the factor files, so no value (TODO)
+            f = factors.find("cooling.district", a.country)
+            result.emissions.append(_line(a, 2, "purchased_cooling", "location_based", a.value, a.unit, f))
+            result.emissions.append(_line(a, 2, "purchased_cooling", "market_based", a.value, a.unit, f))
+            result.energy.append(EnergyLine(a.id, a.entity_id, a.site_id, "cooling", a.value, a.unit, q(a.value / GJ_PER_MWH)))
         elif a.key == "E1_6":
             mwh = q(a.value / KWH_PER_MWH)
             result.energy.append(EnergyLine(a.id, a.entity_id, a.site_id, "own_generation", a.value, a.unit, mwh, mwh))
+        elif a.key == "E1_11":  # non-renewable production (E1-7_10, step 57): production only, its fuel is already counted
+            mwh = q(a.value / KWH_PER_MWH)
+            result.energy.append(EnergyLine(a.id, a.entity_id, a.site_id, NON_RENEWABLE_PRODUCTION, a.value, a.unit, mwh))
         elif a.key == "E1_1":
             _electricity(a, by_site, factors, result)
     return result

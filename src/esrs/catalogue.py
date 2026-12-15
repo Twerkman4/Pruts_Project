@@ -47,17 +47,21 @@ def load() -> Catalogue:
 # is "not yet in the tool". Only datapoints that the tool really fills are listed.
 CALCULATED = {  # Energy and emissions (E1-7, E1-8): calculated from the data request
     "ESRS26_E1-7_01": "calc",
+    "ESRS26_E1-7_05": "calc",  # coal, only when the group is in a high climate impact sector (step 58)
+    "ESRS26_E1-7_08": "calc",  # other fossil fuel, the same
     "ESRS26_E1-7_02": "calc",  # E1-7 split: calculations/energy_mix.py (AIB residual mix, owner decision 10 Dec 2026)
     "ESRS26_E1-7_03": "calc",
     "ESRS26_E1-7_04": "calc",
     "ESRS26_E1-7_06": "calc",
     "ESRS26_E1-7_07": "calc",
     "ESRS26_E1-7_09": "calc",
+    "ESRS26_E1-7_10": "calc",  # non-renewable own production from E1_11 (step 57)
     "ESRS26_E1-7_11": "calc",
     "ESRS26_E1-8_01": "calc",
     "ESRS26_E1-8_03": "calc",
     "ESRS26_E1-8_04": "calc",
     "ESRS26_E1-8_05": "calc",
+    "ESRS26_E1-8_06": "calc",  # biogenic CO2 from the fuel answers x biogenic factor (step 58)
     # Own workforce (step 27): counts from the entities (S1_1 to S1_7), totals and percentages by calculations/workforce.py
     **{f"ESRS26_S1-5_{n:02d}": "calc" for n in range(1, 7)},
     "ESRS26_S1-6_01": "calc",

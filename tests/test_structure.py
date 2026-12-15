@@ -21,7 +21,8 @@ from tests.test_datarequests import DEADLINE, keys, period  # noqa: F401  (pytes
 
 MATERIAL = ("E1.1", "E1.3")
 ALWAYS = ["P1", "P2"]
-ALL_KEYS = ["P1", "P2", "E1_1", "E1_2", "E1_3", "E1_4", "E1_5", "E1_6", "E1_7", "E1_8", "E1_9"]
+ALL_KEYS = ["P1", "P2", "E1_1", "E1_2", "E1_3", "E1_4", "E1_5", "E1_6", "E1_7", "E1_8", "E1_9",
+            "E1_10", "E1_11", "E1_12"]  # catalogue v12 (step 57)
 
 
 @pytest.fixture

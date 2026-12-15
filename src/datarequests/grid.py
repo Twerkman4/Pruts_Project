@@ -53,6 +53,10 @@ class Row:
     preview: list = field(default_factory=list)
     evidence: list = field(default_factory=list)  # attachments of the answer, shown in the help panel (step 33)
     previous: str = ""  # the answer of the previous period, read only (SPEC 5.11, step 42); empty: none
+    none_group: str = ""  # step 56: rows of one question and site that the button "None of these" fills with 0
+    none_first: bool = False  # the first row of that group carries the button
+    mwh: str = ""  # step 56: the energy of this row in MWh, only in the preview
+    warning: str = ""  # language-file key of a warning that does not block saving (step 57)
 
     @property
     def is_open(self):
@@ -87,6 +91,7 @@ class Section:
     blocked: list = field(default_factory=list)  # site-level questions while the entity has no active site
     waiting: list = field(default_factory=list)  # questions whose list the group has not made yet (key materials)
     sites_status: object = None  # the question that asks for the sites (profile)
+    grouped: bool = False  # one block per location with a header row (step 56)
 
     @property
     def open_count(self):
@@ -153,11 +158,42 @@ def build(request, entity, topic) -> list[Section]:
                 )
                 if answer:
                     row.value, row.text, row.label, row.reason = _value_text(answer.value), answer.text, answer.label, answer.reason
+                    row.warning = _warning(q, answer)
                 section.rows.append(row)
+    for section in sections.values():
+        _group_by_site(section)
     out = [sections[PROFILE_TOPIC]]
     if topic != PROFILE_TOPIC:
         out.append(sections[topic])
     return out
+
+
+def _warning(question, answer):
+    """Step 57: guarantees of origin from a country outside the EU or EEA are recorded, with a warning. The Scope 2
+    Guidance asks for certificates from the same market; the tool records the country and does not decide."""
+    from calculations.eea import is_eea
+
+    if question.key in services.COUNTRY_QUESTIONS and answer.text and not is_eea(answer.text):
+        return "grid.warning.go_outside_eea"
+    return ""
+
+
+def _group_by_site(section):
+    """Step 56: one block per location, the questions of the whole entity last. The sort is stable, so the questions keep
+    their catalogue order inside a block. A question with several kinds gets a group for the button 'None of these'."""
+    section.rows.sort(key=lambda r: (r.site is None, r.site.name if r.site else ""))
+    section.grouped = section.topic != PROFILE_TOPIC and any(r.site for r in section.rows)
+    counts = {}
+    for row in section.rows:
+        if row.kind and row.has_value:
+            counts[(row.requested_question.id, row.site.id if row.site else 0)] = counts.get((row.requested_question.id, row.site.id if row.site else 0), 0) + 1
+    seen = set()
+    for row in section.rows:
+        key = (row.requested_question.id, row.site.id if row.site else 0)
+        if counts.get(key, 0) > 1:
+            row.none_group = f"{key[0]}-{key[1]}"
+            row.none_first = key not in seen
+            seen.add(key)
 
 
 def add_previous(actor, entity, period, sections):

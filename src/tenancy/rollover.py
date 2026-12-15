@@ -37,7 +37,7 @@ NOT_COPIED = [
     "scope3.SpendLine", "scope3.Scope3Submission", "submissions.EntitySubmission",
     "attachments.Attachment", "review.ReviewComment", "review.CommentReply", "review.CommentStatusChange",
     "review.EntityReview", "review.PeriodApproval", "calculations.CalculationRun", "calculations.EmissionResult",
-    "calculations.EnergyResult",
+    "calculations.EnergyResult", "calculations.BiogenicResult",
 ]
 
 

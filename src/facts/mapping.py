@@ -15,6 +15,9 @@ QUESTION_DATAPOINT = {
     "E1_7": "ESRS26_E1-7_06",  # fuel for vehicles (see QUESTION_KIND_DATAPOINT)
     "E1_8": "ESRS26_E1-8_01",  # refrigerant added -> scope 1
     "E1_9": "ESRS26_E1-8_04",  # supplier emission factor -> market-based scope 2
+    "E1_10": "ESRS26_E1-7_01",  # cooling bought (step 57)
+    "E1_11": "ESRS26_E1-7_10",  # electricity made on site from non-renewable sources -> non-renewable production
+    "E1_12": "ESRS26_E1-8_04",  # country of the guarantees of origin -> market-based scope 2 (text)
     "E3_1": "ESRS26_E3-4_03",  # water withdrawn (step 23)
     "E3_2": "ESRS26_E3-4_04",  # water discharged
     "E3_3": "ESRS26_E3-4_05",  # water recycled and reused
@@ -80,6 +83,7 @@ QUESTION_KIND_DATAPOINT = {
     **{("E2_5", f"{h}.{a}"): d for h in HAZARD_CLASSES for a, d in SVHC_USED_DATAPOINT.items()},
     ("E2_2", "microplastics_used"): "ESRS26_E2-4_04", ("E2_2", "microplastics_released"): "ESRS26_E2-4_05",
     ("E1_4", "heating_oil"): "ESRS26_E1-7_06", ("E1_4", "lpg"): "ESRS26_E1-7_06", ("E1_4", "diesel"): "ESRS26_E1-7_06",
+    ("E1_4", "coal"): "ESRS26_E1-7_05", ("E1_4", "other_fossil_fuel"): "ESRS26_E1-7_08",
     ("E1_7", "ev_electricity"): "ESRS26_E1-7_01",
     # Employees by gender and contract (S1_1, step 27): permanent -> S1-5_03, temporary -> S1-5_04.
     **{("S1_1", f"{g}.{c}"): d for g in ("male", "female", "other", "not_reported")
@@ -87,9 +91,9 @@ QUESTION_KIND_DATAPOINT = {
 }
 # Energy carrier (UD1) of each question; kinds of E1_4 and E1_7 are carriers themselves.
 QUESTION_CARRIER = {"E1_1": "electricity", "E1_2": "electricity", "E1_3": "natural_gas", "E1_5": "heat", "E1_6": "own_generation",
-                    "E1_9": "electricity"}
+                    "E1_9": "electricity", "E1_10": "cooling", "E1_11": "own_generation_non_renewable", "E1_12": "electricity"}
 KIND_CARRIER = {"heating_oil": "heating_oil", "lpg": "lpg", "diesel": "diesel", "petrol": "petrol",
-                "other_fuel": "other_fuel", "ev_electricity": "electricity"}
+                "other_fuel": "other_fuel", "ev_electricity": "electricity", "coal": "coal", "other_fossil_fuel": "other_fossil_fuel"}
 
 # Scope 3 amounts (entity input) feed the scope 3 total.
 SPEND_DATAPOINT = "ESRS26_E1-8_05"
@@ -103,6 +107,7 @@ EMISSION_DATAPOINT = {
     (3, "spend_based"): ("ESRS26_E1-8_05", "scope3"),
 }
 ENERGY_DATAPOINT = "ESRS26_E1-7_01"
+BIOGENIC_DATAPOINT = "ESRS26_E1-8_06"  # E1 par. 31, apart from scope 1 (step 58)
 
 
 def question_datapoint(key, kind=""):

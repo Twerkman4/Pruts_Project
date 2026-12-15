@@ -51,7 +51,8 @@ FLOWS = {"ESRS26_S1-5_03": {"opening": "S1_3", "leavers": "S1_4"}}
 UD_TREES = {
     "ud1": [("total_gender", ["male", "female", "other", "not_reported"]),
             ("total_energy_carrier", ["electricity", "own_generation", "natural_gas", "heat", "lpg", "diesel", "petrol",
-                                      "heating_oil", "other_fuel"])],
+                                      "heating_oil", "other_fuel", "cooling", "own_generation_non_renewable", "coal",
+                                      "other_fossil_fuel"])],
     "ud2": [("total_contract", ["permanent", "temporary"]),
             ("total_worker_type", ["employee", "non_employee", "other_worker"]),
             ("total_hazardousness", ["hazardous", "non_hazardous"]),

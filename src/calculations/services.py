@@ -15,7 +15,7 @@ from scope3.models import CategoryStatus, Scope3Submission, SpendLine
 from submissions.models import EntitySubmission, SubmissionStatus
 
 from . import engine
-from .models import CalculationRun, EmissionResult, EnergyResult
+from .models import BiogenicResult, CalculationRun, EmissionResult, EnergyResult
 
 LIBRARIES = [("CO2emissiefactoren.nl", "2026 (downloaded 2026-12-09)"), ("AIB European Residual Mixes", "2025 results, version 1.0 (2026-05-26)")]
 SCOPE3_LIBRARIES = [scope3_services.WTT, scope3_services.CORNERSTONE]
@@ -48,6 +48,7 @@ def _factors(libraries=None, codes=None, year=None):
             source=f"{r.library_version.name} {r.library_version.version}",
             basis=r.basis,
             mj_per_unit=r.energy_mj_per_unit,
+            biogenic=r.biogenic_per_unit,
         )
         for r in rows
     ]
@@ -198,6 +199,27 @@ def run_calculation(actor, group):
             for line in result.energy
         ]
     )
+    BiogenicResult.objects.bulk_create(  # step 58: apart from the scopes (E1 par. 31)
+        [
+            BiogenicResult(
+                run=run,
+                entity_id=line.entity_id,
+                site_id=line.site_id,
+                answer_id=line.answer_id,
+                fuel=line.fuel,
+                quantity=line.quantity,
+                unit=line.unit,
+                factor_id=line.factor_id,
+                factor_value=line.factor_value,
+                factor_unit=line.factor_unit,
+                factor_source=line.factor_source,
+                kg_co2=line.kg_co2,
+                status=line.status,
+                data_quality=line.data_quality,
+            )
+            for line in result.biogenic
+        ]
+    )
     sums = engine.totals(result.emissions)
     record(
         AuditAction.CREATE,
@@ -226,11 +248,23 @@ def preview_entity(actor, entity):
     answers, _ = _answers(data_request, entity)
     result = engine.calculate(answers, factors)
     lines = [line for line in result.emissions if line.entity_id == entity.id]
-    return {"lines": lines, "summary": summary(lines), "libraries": [f"{lib.name} {lib.version}" for lib in libraries]}
+    energy = [line for line in result.energy if line.entity_id == entity.id]
+    biogenic = [line for line in result.biogenic if line.entity_id == entity.id]
+    return {"lines": lines, "energy": energy, "biogenic": biogenic, "biogenic_summary": biogenic_summary(biogenic),
+            "summary": summary(lines),
+            "libraries": [f"{lib.name} {lib.version}" for lib in libraries]}
 
 
 def latest_run(group, period):
     return CalculationRun.objects.filter(group=group, period=period).first() if period else None
+
+
+def biogenic_summary(rows):
+    """Biogenic CO2 in tonnes from the lines with status ok, and the number of open lines (step 58). None when no line is
+    ok: not delivered is not 0 (SPEC 5.3). Never part of a scope total."""
+    ok = [r.kg_co2 for r in rows if r.status == "ok" and r.kg_co2 is not None]
+    return {"tonnes": (sum(ok, Decimal("0")) / Decimal("1000")) if ok else None,
+            "missing": sum(1 for r in rows if r.status != "ok")}
 
 
 SUMMARY_KEYS = {

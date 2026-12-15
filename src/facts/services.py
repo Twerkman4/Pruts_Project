@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 from decimal import Decimal
 
 from access.policy import Action, require
-from calculations import energy_mix
+from calculations import engine, energy_mix
 from calculations.models import CalculationRun
 from esrs import catalogue
 
@@ -164,11 +164,24 @@ def _emission_facts(run, entities, group, period):
 
 
 def _energy_facts(run, entities, group, period):
-    for e in run.energy.filter(entity__in=entities, status="ok").select_related("entity__unit", "site").order_by("id"):
+    for e in (run.energy.filter(entity__in=entities, status="ok").exclude(carrier=engine.NON_RENEWABLE_PRODUCTION)
+              .select_related("entity__unit", "site").order_by("id")):  # production is not consumption (step 57)
         yield Fact(entity=e.entity.name, parent=_parent(e.entity, group), period=period.name, datapoint=mapping.ENERGY_DATAPOINT,
                    unit="MWh", origin="calculated", line=f"ENR-{e.id}", amount=e.mwh,
                    site=e.site.name if e.site_id else dim.NONE, ud={"ud1": e.carrier, "ud5": "consolidated_group"},
                    entered_at=run.started_at)
+
+
+def _biogenic_facts(run, entities, group, period):
+    """E1-8_06 per fuel line in tonnes (step 58). Its own datapoint, so it never adds to scope 1."""
+    for b in (run.biogenic.filter(entity__in=entities, status="ok")
+              .select_related("entity__unit", "site", "factor__library_version", "answer__entered_by").order_by("id")):
+        version = f" ({b.factor.library_version.name} {b.factor.library_version.version})" if b.factor_id else ""
+        yield Fact(entity=b.entity.name, parent=_parent(b.entity, group), period=period.name, datapoint=mapping.BIOGENIC_DATAPOINT,
+                   unit="tCO2e", origin=_origin(b.data_quality), line=f"BIO-{b.id}", amount=b.kg_co2 / KG_PER_TONNE,
+                   site=b.site.name if b.site_id else dim.NONE, ud={"ud1": b.fuel, "ud5": "consolidated_group"},
+                   method="direct", factor=f"{b.factor_value.normalize():f} {b.factor_unit}{version}",
+                   entered_by=b.answer.entered_by.full_name, entered_at=b.answer.entered_at)
 
 
 def _mix_facts(run, entities, group, period):
@@ -506,6 +519,7 @@ def facts(actor, group, period, entity=None) -> list[Fact]:
     run = _run(group, period)
     if run is not None:
         out += list(_emission_facts(run, entities, group, period)) + list(_energy_facts(run, entities, group, period))
+        out += list(_biogenic_facts(run, entities, group, period))
         out += list(_mix_facts(run, entities, group, period))
     if entity is None:
         out += list(_group_facts(period, group))

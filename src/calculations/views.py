@@ -82,7 +82,13 @@ def _summary_view(t):
     }
 
 
-MIX_ORDER = ["total", "fossil", "petroleum", "natural_gas", "purchased_fossil", "nuclear", "renewable", "renewable_production"]
+MIX_ORDER = ["total", "fossil", "coal", "petroleum", "natural_gas", "other_fossil", "purchased_fossil", "nuclear", "renewable",
+             "renewable_production", "non_renewable_production"]
+
+
+def _biogenic_view(s):
+    """Biogenic CO2 (step 58) for the screen: tonnes in the notation of the user, or empty when not delivered."""
+    return {"tonnes": fmt(s["tonnes"]) if s["tonnes"] is not None else "", "missing": s["missing"]}
 
 
 def _mix_view(lines):
@@ -149,6 +155,7 @@ def overview(request, group_id):
             {"number": n, "tonnes": fmt(v["tonnes"]), "missing": v["missing"]} for n, v in sorted(by_category.items())
         ]
         context.update(_accounts_view(group, emissions, request.GET.get("scope", "")))
+        context["biogenic"] = _biogenic_view(services.biogenic_summary(list(run.biogenic.all())))
         context.update({"summary": _summary_view(consolidation.totals(emissions, energy, supplier)), "per_entity": per_entity, "scope3_rows": scope3_rows,
                         "open_rows": _rows([r for r in emissions if r.status != "ok"]),
                         "mix": _mix_view(energy_mix.lines_of_run(run))})
@@ -193,6 +200,7 @@ def entity_results(request, entity_id):
             row["target"] = f"result:{row['r'].id}"
         context["can_comment"] = bool(decide(request.user, Action.COMMENT, entity, period))
         context["approved_run_id"] = approved_run_id(period)
+        context["biogenic"] = _biogenic_view(services.biogenic_summary(list(run.biogenic.filter(entity=entity))))
         totals = consolidation.totals(emissions, energy, energy_mix.supplier_sites(run))
         context.update({"summary": _summary_view(totals), "rows": rows,
                         "energy_rows": [{"r": e, "quantity": fmt(e.quantity), "mwh": fmt(e.mwh), "renewable": fmt(e.renewable_mwh)} for e in energy],

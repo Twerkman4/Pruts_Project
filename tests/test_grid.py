@@ -188,3 +188,58 @@ def test_locked_after_submission(fx, client_for, answered):
 def test_step_bar_opens_the_grid(fx, client_for, answered):
     page = client_for(fx.users["user_a"]).get(reverse("submissions:entity_detail", args=[fx.entities["A"].id])).content.decode()
     assert f'href="{_url(fx)}"' in page
+
+
+# Step 56: one block per location, None of these, formula and MWh in the preview ---------------------------------------
+
+def test_rows_are_in_one_block_per_location_and_the_entity_rows_come_last(fx, answered):
+    sections = grid.build(answered, fx.entities["A"], "E1")
+    e1 = next(s for s in sections if s.topic == "E1")
+    sites = [r.site.name if r.site else None for r in e1.rows]
+    blocks = [name for i, name in enumerate(sites) if i == 0 or name != sites[i - 1]]
+    assert len(blocks) == len(set(blocks)), "a location must not come back after another block"
+    assert blocks[-1] is None and e1.grouped
+    assert not next(s for s in sections if s.topic == "ESRS2").grouped  # the profile has no header rows
+
+
+def test_page_has_a_header_per_location_and_none_of_these_for_questions_with_kinds(fx, client_for, answered):
+    page = client_for(fx.users["user_a"]).get(_url(fx)).content.decode()
+    assert 'class="group-row"' in page and "Plant A1" in page
+    e1 = next(s for s in grid.build(answered, fx.entities["A"], "E1") if s.topic == "E1")
+    groups = {r.none_group for r in e1.rows if r.none_group}
+    assert groups and page.count("data-none=") == len(groups)
+    assert page.count('data-none-group="') == sum(1 for r in e1.rows if r.none_group)
+    assert "None of these" in page
+
+
+def test_none_of_these_is_not_offered_when_the_theme_is_locked(fx, client_for, answered):
+    assert "data-none=" in client_for(fx.users["user_a"]).get(_url(fx)).content.decode()  # open: the button is there
+    EntitySubmission.objects.create(entity=fx.entities["A"], theme="E1", period=answered.period, status=SubmissionStatus.SUBMITTED)
+    page = client_for(fx.users["user_a"]).get(_url(fx)).content.decode()
+    assert "data-none=" not in page
+
+
+def test_none_of_these_saves_nothing_by_itself_and_zero_is_an_explicit_answer(fx, client_for, answered):
+    e1 = next(s for s in grid.build(answered, fx.entities["A"], "E1") if s.topic == "E1")
+    empty = [r for r in e1.rows if r.none_group and r.answer is None]
+    assert empty, "the fixture must have an empty kind row"
+    before = Answer.objects.count()
+    client_for(fx.users["user_a"]).get(_url(fx))  # opening the page and clicking the button (browser only) saves nothing
+    assert Answer.objects.count() == before
+    data = {f"v-{r.key}": "0" for r in empty}  # what the browser sends after the button and Save
+    assert client_for(fx.users["user_a"]).post(_url(fx), data).status_code == 302
+    assert Answer.objects.count() == before + len(empty)
+    assert all(Answer.objects.get(entity=fx.entities["A"], requested_question=r.requested_question, site=r.site, kind=r.kind).value == 0
+               for r in empty)
+
+
+def test_preview_shows_the_formula_and_the_energy_in_mwh_per_row(fx, client_for, answered):
+    page = client_for(fx.users["user_a"]).get(_url(fx) + "?calculate=1").content.decode()
+    # Plant A1: 412,350 kWh x 0.2 kg CO2e/kWh = 82,470 kg = 82.470 t (hand calculation), in the notation 1.234,56
+    assert "412.350,000 kWh × 0,2 kg CO2e/kWh = 82,470 t CO2e" in page
+    assert "Energy: 412,350 MWh" in page  # 412,350 kWh / 1,000 = 412.350 MWh
+
+
+def test_preview_energy_does_not_change_the_totals(fx, client_for, answered):
+    page = client_for(fx.users["user_a"]).get(_url(fx) + "?calculate=1").content.decode()
+    assert "80,566" in page and "106,068" in page and "70,299" in page  # same hand-calculated totals as before

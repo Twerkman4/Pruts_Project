@@ -228,6 +228,7 @@ input.checkbox { min-width: 0; width: auto; }
 /* Input grid help (step 33) ------------------------------------------------------------------------------------- */
 .input-grid .help-toggle { padding: 0 6px; font-size: 12px; line-height: 18px; margin-right: 6px; }
 .input-grid tr.help-row > td { background: var(--accent-soft); }
+.input-grid tr.group-row > th { background: var(--surface-alt, #eef1f5); text-align: left; padding: .4rem .6rem; font-weight: 600; }
 .grid-help { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 20px; }
 .grid-help p { margin: 0 0 8px; }
 .grid-help .panel-title { margin-bottom: 2px; }

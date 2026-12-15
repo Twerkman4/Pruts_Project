@@ -49,9 +49,11 @@ def answer(fx, request, entity, user, site, themes):
         kwargs = {"site": site} if q.level == "site" else {}
         if q.answer_type == "text":  # the NACE code of the profile
             kwargs["text"] = "25.62"
+            if q.key == "E1_12":  # country of the guarantees of origin (step 57)
+                kwargs["text"] = "NL"
         else:
             kwargs["text"] = "Example Energy" if q.text_required else ""
-        for i, kind in enumerate(q.kind_keys if q.answer_type != "text" and q.kinds else [""]):
+        for i, kind in enumerate(dr.kind_keys_of(q, request) if q.answer_type != "text" and q.kinds else [""]):
             if q.answer_type != "text":
                 kwargs.update(value="10" if i == 0 else "0", kind=kind)
             saved = dr.save_answer(user, entity, status.requested_question, **kwargs)

@@ -333,6 +333,17 @@ def _sites_page(entity):
 
 # Input grid per topic (SPEC 5.3, step 10) --------------------------------------------------------------
 
+def _factor_text(value):
+    """The emission factor with all its digits, in the notation of the user, so that the formula reads in one notation."""
+    if value is None:
+        return ""
+    exact = value.normalize()
+    places = max(-exact.as_tuple().exponent, 0)
+    from calculations.views import fmt
+
+    return fmt(exact, places)
+
+
 def _preview_cells(user, entity, sections):
     """Calculate: run the engine on this entity's current answers and put the lines next to their rows. Not stored."""
     from calculations import services as calc_services
@@ -345,16 +356,22 @@ def _preview_cells(user, entity, sections):
             {
                 "line": line,
                 "tonnes": fmt(line.kg_co2e / 1000) if line.kg_co2e is not None else "",
-                "factor": f"{line.factor_value.normalize():f}" if line.factor_value is not None else "",
+                "quantity": fmt(line.quantity),  # step 56: the formula quantity x factor = result, shown per row
+                "factor": _factor_text(line.factor_value),
                 "source": t(f"calc.source.{line.factor_source}") if line.factor_source in SPECIAL_SOURCES else line.factor_source,
                 "special": line.factor_source in SPECIAL_SOURCES,  # other sources are listed once under the preview
             }
         )
+    mwh = {e.answer_id: e.mwh for e in preview["energy"] if e.mwh is not None}
     for section in sections:
         for row in section.rows:
             row.preview = by_answer.get(row.answer.id, []) if row.answer else []
+            row.mwh = fmt(mwh[row.answer.id]) if row.answer and row.answer.id in mwh else ""
     s = preview["summary"]
+    from calculations.views import _biogenic_view
+
     return {
+        "biogenic": _biogenic_view(preview["biogenic_summary"]),
         **{k: fmt(s["tonnes"][k]) if s["lines"][k] else NOT_DELIVERED for k in ("scope1", "scope2_location", "scope2_market")},
         "missing": s["missing"],
         "libraries": preview["libraries"],

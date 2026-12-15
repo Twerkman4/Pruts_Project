@@ -9,6 +9,8 @@ of the tool.
 - E2_3 (substances of concern) and E2_4 (SVHC per hazard class) are only asked when the group says that it
   manufactures, formulates or imports substances (E2-5 paragraph 18); E2_5 (SVHC used) only when it says that it uses
   substances in production or services (paragraph 19). Step 30b.
+- The kinds 'coal' and 'other_fossil_fuel' of E1_4 are only asked when the group says that it has operations in high
+  climate impact sectors (E1 paragraph 27, E1-7_05 and E1-7_08). Step 58.
 
 Until the group gives the answer that switches a question or kind on, entities do not see it, and it does not count for
 completeness."""
@@ -17,12 +19,13 @@ NON_EMPLOYEES = ("S1", "non_employees_material", True)
 NOT_ALL_ADEQUATE = ("S1", "all_paid_adequate_wage", False)
 MAKES_SUBSTANCES = ("E2", "makes_substances", True)
 USES_SUBSTANCES = ("E2", "uses_substances", True)
+HIGH_IMPACT = ("E1", "high_climate_impact", True)
 
 # question key -> (topic, switch on the group's disclosure section of that topic, value that switches it on)
 CONDITIONS = {"S1_5": NON_EMPLOYEES, "S1_8": NOT_ALL_ADEQUATE,
               "E2_3": MAKES_SUBSTANCES, "E2_4": MAKES_SUBSTANCES, "E2_5": USES_SUBSTANCES}
 # part of a kind key -> the same; a kind with this part is only asked when the condition holds
-KIND_CONDITIONS = {"non_employee": NON_EMPLOYEES}
+KIND_CONDITIONS = {"non_employee": NON_EMPLOYEES, "coal": HIGH_IMPACT, "other_fossil_fuel": HIGH_IMPACT}
 
 
 def _holds(condition, request) -> bool:

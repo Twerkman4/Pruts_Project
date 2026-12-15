@@ -74,10 +74,11 @@ def test_paragraph_text_equals_the_hand_checked_e1_file(db):
 
 def test_e1_coverage_counts(db):
     e1 = services.overview(None, "E1")[0]
-    # E1-1 to E1-6: all 44; E1-7 and E1-8: 12 calculated and 1 group answer; E1-9 to E1-11: 26 group answers
-    assert e1["total"] == 87 and e1["in_tool"] == 83
+    # E1-1 to E1-6: all 44; E1-7 and E1-8: 16 calculated (E1-8_06 biogenic CO2, step 58; E1-7_10 non-renewable
+    # production, step 57; E1-7_05 and _08 coal and other fossil, step 58) and 1 group answer; E1-9 to E1-11: 26 group answers
+    assert e1["total"] == 87 and e1["in_tool"] == 87
     missing = {r["dp"]["id"] for dr in e1["drs"] for r in dr["rows"] if not r["where"]}
-    assert missing == {f"ESRS26_E1-7_{n:02d}" for n in (5, 8, 10)} | {"ESRS26_E1-8_06"}
+    assert missing == set()
 
 
 # Phase-in choices ----------------------------------------------------------------------------------------------------
@@ -142,7 +143,7 @@ def test_group_roles_see_the_overview(fx, client_for, period, role):
     assert "ESRS E2 Pollution" in page and "ESRS G1 Business conduct" in page
     _column(fx, period)
     page = client.get(reverse("esrs:topic", args=[group.id, "E1"])).content.decode()
-    assert "E1-11" in page and "Not yet in the tool" in page and "Calculated" in page
+    assert "E1-11" in page and "Calculated" in page and "Not yet in the tool" not in page  # every E1 datapoint is in the tool (step 58)
     assert ("Leave out" in page) == (role == "admin")
 
 
