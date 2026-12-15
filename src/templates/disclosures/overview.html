@@ -53,7 +53,7 @@
     {% else %}<td>{% if s.value is None %}{% t "disclosures.answer.open" %}{% elif s.value %}{% t "disclosures.answer.yes" %}{% else %}{% t "disclosures.answer.no" %}{% endif %}</td>{% endif %}</tr>
   {% endfor %}
 </table>
-{% if can_edit and switches %}<div class="form-actions">{% include "patterns/save_buttons.html" with form_id="switch-form" %}</div>{% endif %}
+{% if can_edit and switches %}<div class="form-actions flush-left">{% include "patterns/save_buttons.html" with form_id="switch-form" %}</div>{% endif %}
 
 <p class="helptext">{% t "disclosures.phase_in_title" %}: {% if phase_in_column %}{% t "disclosures.phase_in_category."|add:phase_in_column %}{% else %}{% t "disclosures.phase_in_all" %}{% endif %}. {% t "disclosures.phase_in_help" %} <a href="{% url 'esrs:overview' group.id %}">{% t "esrs.title" %}</a></p>
 

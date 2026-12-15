@@ -582,3 +582,16 @@ Each decision has a date, the choice, and the reason. The owner approved all dec
 - Waste: column *GHG protocol (inzameling en verwerking)*, unit tonne, location NL. It counts only collection and transport for recycling and for incineration with energy recovery, and the combustion for incineration without energy recovery (Technical Guidance, category 5). Avoided emissions are never loaded; a test checks that no waste factor is negative.
 - Factor codes have at most 50 characters (`EmissionFactor.code`), so incineration with energy recovery is `waste.wte.*` and without it `waste.incineration.*`.
 - Method keys per category are in `scope3.models.DOWNSTREAM_METHODS`; the overview shows their texts from the language file.
+
+## 2026-12-15 · Consistent layout of every input screen (step 75)
+
+- Unit in its own column everywhere (`grid.col.unit`, `td.unit-cell`); the value cell holds only the input. Subtotals put the number under *Value* and the unit under *Unit* (`tail_cells_after_unit`).
+- A matrix names its row axis (`grid.matrix.rows.<question>`, for example *Contract*) and shows the unit per line. `Matrix.mixed_units` is true when lines have different units; then there is no total row and no total column, because euros and hours cannot be added (found in S1-15). Display only; stored values do not change.
+- The `?` help opens a fixed side panel on the right (owner chose suggestion 4 with the style of suggestion 3): two headings, *What are we asking?* and *Example* under a dashed line, then evidence and own source. One panel at a time; Escape or × closes it. The question detail screen keeps the four headings.
+- Column headers are centred by one CSS rule set; row labels (`th[scope=row]`) stay left.
+- One Save per page instead of a Save per table row: scope 3 of the group (`scope3:group_save`), water stress (`in_area-<site>`), reporting periods (`tenancy:period_status_all`), topic questions such as E1-4 (`value-<switch>`). Each bulk save runs in one transaction and saves only changed rows through the existing services, so rights, locks and the audit trail (one entry per change) are the same. The old single-row endpoints stay for older forms and tests. Periods that close are saved before periods that open, so one Save can close one period and open another within the two-open-periods rule.
+- Every edit form uses `patterns/save_buttons.html` (*Save* and *Save and close*, `core.saving.after_save`).
+- Group tables (narrative requirements, key materials, supplier categories, key products, pollutants, biodiversity, water stress) use the `input-sheet` style with yellow input cells; the add row is the last row of the table, with its form outside the table (`form=` attribute).
+- Policy, action and target forms are split in titled blocks (`blocks` on the form); the ESRS datapoint code is a small tag next to the label (`field.datapoint_id`) instead of text in the help line.
+- Older question catalogue versions (v1, v2) used question keys that later versions renamed; the version page now shows a fixed note instead of failing on the missing text.
+- Scope 3 categories 9 to 15 move to steps 76 to 81.

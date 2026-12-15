@@ -19,7 +19,7 @@
   {% empty %}<tr><td colspan="6">{% t "periods.none" %}</td></tr>{% endfor %}
   </tbody>
 </table>
-{% if periods %}<div class="form-actions">{% include "patterns/save_buttons.html" with form_id="period-status-form" %}</div>{% endif %}
+{% if periods %}<div class="form-actions flush-left">{% include "patterns/save_buttons.html" with form_id="period-status-form" %}</div>{% endif %}
 {% endblock %}
 {% block after_list %}
 <section class="panel" id="add">
