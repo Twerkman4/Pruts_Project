@@ -11,7 +11,7 @@
   <a class="button secondary" href="?calculate=1#preview">{% t "grid.calculate" %}</a>
   {% endif %}
 {% endblock %}
-{% block page_help %}<p class="help">{{ entity.name }} · {% t "grid.help" %}</p>{% if filling_in_for_entity %}<p class="help warn">{% t "grid.admin_fills_in" %}</p>{% endif %}{% endblock %}
+{% block page_help %}<p class="help">{{ entity.name }} · {% if layout_two_open %}<strong class="period-note">{% t "period.working_in" period=layout_period.name %}</strong> · {% endif %}{% t "grid.help" %}</p>{% if filling_in_for_entity %}<p class="help warn">{% t "grid.admin_fills_in" %}</p>{% endif %}{% endblock %}
 {% block work %}
 <form novalidate method="post" id="grid" data-paste data-unsaved="{% t 'grid.unsaved' %}" data-paste-done="{% t 'grid.paste.done' %}" data-paste-skipped="{% t 'grid.paste.skipped' %}" data-paste-unknown="{% t 'grid.paste.unknown' %}" data-none-done="{% t 'grid.none_done' %}">{% csrf_token %}
 {% if profile_open %}<p class="grid-profile-note"><span class="badge warn">{% t "grid.profile_open" %}</span> <a href="{% url 'datarequests:topic' entity.id profile_topic %}">{% t "grid.profile_open_link" %}</a></p>{% endif %}

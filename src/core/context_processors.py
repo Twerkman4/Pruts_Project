@@ -149,6 +149,7 @@ def layout(request):
         return context
     context["layout_period"] = current_period(group)
     context["layout_periods"] = list(selectable_periods(group))
+    context["layout_two_open"] = sum(1 for p in context["layout_periods"] if p.status == "open") > 1  # step 66
     from administration.structure import blocks_for, in_area, may_open
 
     if may_open(user, group):

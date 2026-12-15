@@ -29,13 +29,15 @@ def test_admin_creates_entity_user_role_period(fx, client_for):
     assert period.status == "draft"
 
 
-def test_only_one_open_period(fx, client_for):
+def test_at_most_two_open_periods(fx, client_for):
+    """Step 66: a second period may be open; a third one is refused (tests/test_step66_two_open_periods.py)."""
     client, group = client_for(fx.users["admin"]), fx.groups["northwind"]
-    client.post(reverse("tenancy:period_list", args=[group.id]), {"name": "FY2027", "start_date": "2027-01-01", "end_date": "2027-12-31", "esrs_version": "x"})
-    period = ReportingPeriod.objects.get(name="FY2027")
-    client.post(reverse("tenancy:period_status", args=[group.id, period.id]), {"status": "open"})
-    period.refresh_from_db()
-    assert period.status == "draft"
+    for name, year in [("FY2027", 2027), ("FY2028", 2028)]:
+        client.post(reverse("tenancy:period_list", args=[group.id]), {"name": name, "start_date": f"{year}-01-01", "end_date": f"{year}-12-31", "esrs_version": "x"})
+    for name in ["FY2027", "FY2028"]:
+        client.post(reverse("tenancy:period_status", args=[group.id, ReportingPeriod.objects.get(name=name).id]), {"status": "open"})
+    assert ReportingPeriod.objects.get(name="FY2027").status == "open"
+    assert ReportingPeriod.objects.get(name="FY2028").status == "draft"
 
 
 def test_entity_role_without_entity_is_refused(fx, client_for):
