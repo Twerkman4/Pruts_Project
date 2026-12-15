@@ -12,7 +12,7 @@ from audit.models import AuditAction
 from audit.services import lock_chain, record
 from core import numbers
 
-from .kinds import is_from_group_list
+from .kinds import is_from_group_list, is_matrix_question
 from .kinds import keys_of as kind_keys_of
 from .keys import current_key
 from .models import (
@@ -449,7 +449,11 @@ def entity_status(request, entity) -> list[QuestionStatus]:
             for site in targets:
                 slot = Slot(site=site, kinds=keys)
                 slot.answers = [a for a in answers if a.requested_question_id == rq.id and a.site_id == (site.id if site else None)]
-                if q.evidence_required:
+                if q.evidence_required and is_matrix_question(q):  # step 69: one evidence covers the block
+                    covered = any(str(a.id) in with_evidence or (a.source or "").strip() for a in slot.answers)
+                    slot.evidence_missing = 0 if covered else sum(
+                        1 for a in slot.answers if a.label != AnswerLabel.NOT_APPLICABLE)
+                elif q.evidence_required:
                     slot.evidence_missing = sum(
                         1 for a in slot.answers if a.label != AnswerLabel.NOT_APPLICABLE and str(a.id) not in with_evidence
                         and not (a.source or "").strip()  # step 68: a source reference counts as evidence

@@ -65,12 +65,13 @@
       if (!button) return;
       var filled = 0;
       form.querySelectorAll('tr[data-none-group="' + button.dataset.none + '"]').forEach(function (row) {
-        var input = row.querySelector('input[name^="v-"]');
-        if (input && !input.disabled && input.value.trim() === "") {
-          input.value = "0";
-          input.classList.add("pasted");
-          filled++;
-        }
+        row.querySelectorAll('input[name^="v-"]').forEach(function (input) {  // a matrix line has several (step 69)
+          if (!input.disabled && input.value.trim() === "") {
+            input.value = "0";
+            input.classList.add("pasted");
+            filled++;
+          }
+        });
       });
       if (filled) {
         markDirty(form);
@@ -85,6 +86,7 @@
       if (!start.name) return;
       var text = (event.clipboardData || window.clipboardData).getData("text");
       if (text.indexOf("\t") < 0 && text.replace(/\r?\n$/, "").indexOf("\n") < 0) return; // one cell: normal paste
+      if (start.closest("tr[data-mrow]")) { event.preventDefault(); pasteMatrix(form, start, text); return; }
       var row = start.closest("tr");
       if (row && row.classList.contains("help-row")) row = row.previousElementSibling;
       var tbody = row && row.parentElement;
@@ -118,6 +120,47 @@
     });
   });
 
+  // Step 69: a matrix (two axes) takes a rectangular paste, exactly as the block is laid out in Excel.
+  function matrixGrid(start) {
+    var table = start.closest("table[data-matrix]");
+    return Array.prototype.slice.call(table.querySelectorAll("tr[data-mrow]")).map(function (r) {
+      return Array.prototype.slice.call(r.querySelectorAll('input[name^="v-"]')).filter(function (el) { return !el.disabled; });
+    });
+  }
+
+  function pasteMatrix(form, start, text) {
+    var grid = matrixGrid(start);
+    var r0 = -1, c0 = -1;
+    grid.forEach(function (cells, r) { var c = cells.indexOf(start); if (c >= 0) { r0 = r; c0 = c; } });
+    var skipped = false;
+    parseClipboard(text).forEach(function (cells, i) {
+      cells.forEach(function (cell, j) {
+        var el = grid[r0 + i] && grid[r0 + i][c0 + j];
+        if (!el) { if (cell.trim() !== "") skipped = true; return; }
+        el.value = cell.trim();
+        el.classList.add("pasted");
+      });
+    });
+    var msg = form.dataset.pasteDone;
+    if (skipped) msg += " " + form.dataset.pasteSkipped;
+    show(form, msg, skipped);
+    markDirty(form);
+  }
+
+  function moveMatrix(from, rowStep, colStep) {
+    var grid = matrixGrid(from);
+    for (var r = 0; r < grid.length; r++) {
+      var c = grid[r].indexOf(from);
+      if (c < 0) continue;
+      var target = grid[r + rowStep] && grid[r + rowStep][c + colStep];
+      if (!target) return false;
+      target.focus();
+      target.select();
+      return true;
+    }
+    return false;
+  }
+
   // Keyboard: Up/Down and Enter/Shift+Enter move to the same column in the row above or below. Left/Right move to the
   // previous or next field in the row when the cursor is at the start or end of the text. Enter never submits.
   function cells(row) {  // the fields the keyboard can reach: not the explanation while its help row is closed
@@ -126,6 +169,7 @@
   }
 
   function move(from, rowStep, colStep) {
+    if (from.name && from.name.indexOf("v-") === 0 && from.closest("tr[data-mrow]")) return moveMatrix(from, rowStep, colStep);
     var row = from.closest("tr");
     if (row && row.classList.contains("help-row")) row = row.previousElementSibling;  // the explanation (step 68)
     var tbody = row && row.parentElement;
@@ -225,7 +269,7 @@
     var filter = form.querySelector("input[data-only-open]");
     if (filter) {
       filter.addEventListener("change", function () {
-        form.querySelectorAll("tr[data-row]").forEach(function (row) {
+        form.querySelectorAll("tr[data-row], tr[data-block]").forEach(function (row) {
           row.hidden = filter.checked && !row.hasAttribute("data-open");
           var button = row.querySelector(".help-toggle");
           if (row.hidden && button) toggleHelp(button, false);
@@ -267,7 +311,7 @@
     form.querySelectorAll("[data-group-row]").forEach(function (header) {
       var rows = [], r;
       for (r = header.nextElementSibling; r && !r.hasAttribute("data-group-row"); r = r.nextElementSibling) {
-        if (r.hasAttribute("data-row")) rows.push(r);
+        if (r.hasAttribute("data-row") || r.hasAttribute("data-block")) rows.push(r);
       }
       var needsWork = rows.some(function (x) { return x.hasAttribute("data-open") || x.classList.contains("error"); });
       var target = location.hash && rows.some(function (x) { return "#" + x.id === location.hash || ("#help-" + x.id.slice(4)) === location.hash; });

@@ -580,3 +580,24 @@ table.input-grid .has-explanation { margin-left: 6px; color: var(--muted); font-
 table.input-grid tr.help-row .explanation-field { display: flex; gap: 8px; align-items: center; font-weight: 600; margin-bottom: 4px; }
 table.input-grid tr.help-row .explanation-field input { flex: 1; max-width: 600px; background: var(--cell-input); border: 1px solid var(--cell-line); height: 28px; padding: 3px 6px; }
 table.input-grid tr.subtotal-row td.calc { text-align: right; }
+
+/* Step 69: a question with two axes as a matrix inside the grid, with totals and one set of details per block. */
+table.input-grid td.matrix-holder { padding: 10px 10px 12px 28px; background: var(--panel); }
+table.input-grid .matrix-title { display: flex; gap: 8px; align-items: center; margin: 0 0 6px; font-weight: 600; white-space: nowrap; }
+table.input-grid .matrix-title .help-toggle { margin: 0; }
+table.input-grid .matrix-title button.small { margin-left: 8px; }
+table.input-grid table.matrix-block { width: auto; table-layout: auto; }
+table.input-grid table.matrix-block th { position: static; }
+table.input-grid table.matrix-block td.value-cell { width: 120px; padding: 0 4px; }
+table.input-grid table.matrix-block td.value-cell input[name^="v-"] { padding-right: 6px; }
+table.input-grid table.matrix-block input.matrix-text { font-size: 12px; height: 24px; }
+table.input-grid table.matrix-block td.calc { min-width: 90px; }
+table.input-grid .block-details { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin-top: 14px; font-size: 13px; }
+table.input-grid .block-details label { white-space: nowrap; display: inline-flex; gap: 6px; align-items: center; font-weight: 600; }
+table.input-grid .block-details label.wide input { width: 300px; }
+table.input-grid .block-details .in { background: var(--cell-input); border: 1px solid var(--cell-line); height: 28px; padding: 3px 6px; }
+table.input-grid .block-details .helptext { flex-basis: 100%; margin: 0; }
+table.input-grid .matrix-help { margin-top: 8px; background: var(--accent-soft); padding: 8px; border-radius: 6px; }
+table.input-grid td.value-cell.error { box-shadow: inset 0 0 0 2px var(--status-locked); }
+table.input-grid table.matrix-block tr > :nth-child(2) { text-align: left; }
+table.input-grid table.matrix-block tr > :last-child { text-align: center; }

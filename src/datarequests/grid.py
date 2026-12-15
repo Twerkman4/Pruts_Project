@@ -15,6 +15,7 @@ from core import numbers
 from core.texts import t
 
 from . import groups, services
+from .kinds import is_matrix_question
 from .models import Answer, AnswerLabel, AnswerType, Level
 
 PROFILE_TOPIC = "ESRS2"
@@ -114,6 +115,140 @@ class Row:
         return self.question.answer_type == AnswerType.TEXT or self.question.needs_text(self.kind)
 
 
+def _exact_sum(rows):
+    """The sum of the saved values of these cells, or None when one of them has no saved value (empty is not 0)."""
+    total = Decimal("0")
+    for row in rows:
+        a = row.answer
+        if a is None or a.value is None or a.label == AnswerLabel.NOT_APPLICABLE:
+            return None
+        total += a.value
+    return total
+
+
+@dataclass
+class MatrixLine:
+    part: str  # the member of the second axis, for example 'permanent'
+    cells: list  # Row per column, in column order
+
+    @property
+    def data_id(self):
+        ids = []
+        for row in self.cells:
+            if row.data_id and row.data_id not in ids:
+                ids.append(row.data_id)
+        return " / ".join(ids)
+
+    @property
+    def total(self):
+        found = _exact_sum(self.cells)
+        return None if found is None else _value_text(found)
+
+    @property
+    def check(self):
+        states = {r.check for r in self.cells}
+        for state in ("error", "open", "evidence"):
+            if state in states:
+                return state
+        return "done"
+
+    @property
+    def is_open(self):
+        return any(r.is_open for r in self.cells)
+
+
+@dataclass
+class Matrix:
+    """All cells of one question at one location, as a matrix (step 69). The cells are the same rows as in the list,
+    so Save, rights, locks and the audit trail do not change. Totals add the saved values only (exact decimals)."""
+    rows: list
+
+    is_matrix = True
+
+    @property
+    def first(self):
+        return self.rows[0]
+
+    @property
+    def key(self):
+        return self.first.none_group
+
+    @property
+    def question(self):
+        return self.first.question
+
+    @property
+    def unit(self):
+        return self.first.unit
+
+    @property
+    def columns(self):
+        out = []
+        for row in self.rows:
+            part = row.kind.split(".")[0]
+            if part not in out:
+                out.append(part)
+        return out
+
+    @property
+    def lines(self):
+        by_part = {}
+        for row in self.rows:
+            first, second = row.kind.split(".", 1)
+            by_part.setdefault(second, {})[first] = row
+        return [MatrixLine(part=p, cells=[cells[c] for c in self.columns if c in cells]) for p, cells in by_part.items()]
+
+    @property
+    def column_totals(self):
+        out = []
+        for column in self.columns:
+            found = _exact_sum([r for r in self.rows if r.kind.split(".")[0] == column])
+            out.append(None if found is None else _value_text(found))
+        return out
+
+    @property
+    def total(self):
+        found = _exact_sum(self.rows)
+        return None if found is None else _value_text(found)
+
+    @property
+    def answered(self):
+        return [r for r in self.rows if r.answer is not None]
+
+    @property
+    def label(self):
+        return self.answered[0].label if self.answered else ""
+
+    @property
+    def source(self):
+        return self.answered[0].source if self.answered else ""
+
+    @property
+    def reason(self):
+        return self.answered[0].reason if self.answered else ""
+
+    @property
+    def evidence(self):
+        return [f for r in self.rows for f in r.evidence]
+
+    @property
+    def upload_row(self):
+        """The cell that takes a new evidence file for the block: the first answered cell."""
+        return self.answered[0] if self.answered else None
+
+    @property
+    def is_open(self):
+        return any(r.is_open for r in self.rows)
+
+    @property
+    def has_text(self):
+        return any(r.has_text for r in self.rows)
+
+    @property
+    def error(self):
+        return next((r.error for r in self.rows if r.error), "")
+
+
 @dataclass
 class Group:
     """One accordion group of questions inside a tab (step 65)."""
@@ -138,6 +273,20 @@ class Group:
     @property
     def open_count(self):
         return sum(1 for r in self.rows if r.is_open)
+
+    @property
+    def items(self):
+        """The rows to show: a Matrix for the cells of a two-axis question, else the Row itself (step 69)."""
+        out = []
+        for row in self.rows:
+            if row.none_group and is_matrix_question(row.question):
+                if out and isinstance(out[-1], Matrix) and out[-1].key == row.none_group:
+                    out[-1].rows.append(row)
+                    continue
+                out.append(Matrix(rows=[row]))
+                continue
+            out.append(row)
+        return out
 
     @property
     def done_count(self):
@@ -255,8 +404,22 @@ def build(request, entity, topic) -> list[Section]:
                 section.rows.append(row)
     for section in sections.values():
         _group_by_site(section)
+        _evidence_per_block(section)
     # Step 65: a theme screen holds only the questions of that theme. The profile has its own screen (step 1).
     return [sections[topic]]
+
+
+def _evidence_per_block(section):
+    """Step 69: a matrix has one evidence for the whole block. A file or a source on any cell covers every cell."""
+    blocks = {}
+    for row in section.rows:
+        if row.none_group and is_matrix_question(row.question):
+            blocks.setdefault(row.none_group, []).append(row)
+    for rows in blocks.values():
+        covered = any(r.evidence or (r.answer and r.answer.source.strip()) for r in rows)
+        if covered:
+            for r in rows:
+                r.evidence_missing = False
 
 
 def _warning(question, answer):
@@ -376,6 +539,12 @@ def save(actor, entity, request, sections, data) -> int:
         row.label = data.get(f"l-{row.key}", row.label) or (row.answer.label if row.answer else "")
         row.reason = data.get(f"r-{row.key}", row.reason)
         row.source = data.get(f"s-{row.key}", row.source)
+        if row.none_group and is_matrix_question(row.question):  # step 69: one quality, source and explanation per block
+            label = data.get(f"bl-{row.none_group}")
+            if label is not None and (row.answer is not None or row.value.strip() or row.text.strip()):
+                row.label = label or (row.answer.label if row.answer else "")
+            row.source = data.get(f"bs-{row.none_group}", row.source)
+            row.reason = data.get(f"br-{row.none_group}", row.reason)
     changed = 0
     with transaction.atomic():
         # Removals first, so a slot can move from values to not applicable in one save.

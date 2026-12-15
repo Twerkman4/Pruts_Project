@@ -542,3 +542,10 @@ Each decision has a date, the choice, and the reason. The owner approved all dec
 - The explanation input moved into the help row. It stays in the same form, so Save and paste still reach it; the keyboard skips it while the row is closed.
 - Data quality starts empty; Save stores `measured` for a value without a label, as the default was before.
 - Instruction lines are optional texts per group (`grid.intro.<topic>.<group>`); a group without one shows none.
+
+## 2026-12-15 · Matrix for questions with two axes (step 69)
+
+- A matrix is a view on the same rows (`grid.Matrix`); no model change. A question is a matrix when every kind has two parts from the catalogue axes (`kinds.is_matrix_question`). Kinds from a group list (key materials, pollutants) stay a list.
+- Block fields `bl-`, `bs-` and `br-` set data quality, source and explanation of every cell of the block in `grid.save`, before the normal checks. Not applicable is left out of the block choice, because it belongs to a whole slot.
+- Evidence per block: a file or source on any cell covers the block, in the grid and in `services.entity_status`. A new file is linked to the first answered cell.
+- Totals are shown, never stored, and only from saved values (owner: no live values; Save calculates).

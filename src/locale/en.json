@@ -2672,5 +2672,8 @@
   "grid.intro.E1.vehicles": "Report fuel and charging for company cars, trucks and machines, and refrigerant added to cooling systems. Do not include private cars of employees.",
   "grid.intro.S1.S1-5": "Count people, not FTE. Use the headcount on the last day of the period. Enter 0 if none.",
   "grid.intro.E5.E5-5": "Report waste by final treatment route, as recorded by your waste contractor. Use Destination unknown only if the contractor cannot confirm the treatment. Quantities in tonnes.",
-  "grid.intro.E5.E5-4": "Report the weight of each key material that the group listed. State in the source how you found the weight, for example bill of materials times quantity."
+  "grid.intro.E5.E5-4": "Report the weight of each key material that the group listed. State in the source how you found the weight, for example bill of materials times quantity.",
+  "grid.matrix.total": "Total",
+  "grid.matrix.upload_optional": "Upload file (optional)",
+  "grid.matrix.block_help": "Data quality, source and explanation apply to every cell of this block. A source is enough as evidence; a file is optional. Totals show the saved values: press Save to update them. \u2013 means a cell is still empty."
 }
