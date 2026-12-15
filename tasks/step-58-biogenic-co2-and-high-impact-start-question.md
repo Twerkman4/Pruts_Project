@@ -1,7 +1,7 @@
 # Step 58: biogenic CO2, the paragraph 27 start question and the conditional E1-7 datapoints
 
 **Read first:** `CLAUDE.md`, `SPEC.md` (5.5, 5.6, 6.4) and the proposal of 14 December 2026 (gap-analysis E1, rows 5 and 7). Update the SPEC first and wait for approval.
-**Model:** Opus. Part 2 (biogenic CO2) built on 14 December 2026; parts 1 and 3 follow.
+**Model:** Opus. Part 2 (biogenic CO2) built on 14 December 2026; parts 1 and 3 built on 15 December 2026.
 **Goal:** report the datapoints that the revised ESRS requires and that are missing: ESRS26_E1-8_06 (biogenic CO2) and the conditional ESRS26_E1-7_05, _08 and _10.
 
 ## In scope
@@ -12,4 +12,5 @@
 
 ## Done-criteria
 - [x] Biogenic CO2: SPEC 6.4 (v0.63); separate append-only table `BiogenicResult`; hand-calculated values in `tests/fixtures/step05_emissions.json`; `tests/test_biogenic.py` (calculation, never in a scope total, append-only, facts, entity isolation, screens).
-- [ ] Parts 1 and 3 (paragraph 27 start question, E1-7_05, _08, _10).
+- [x] Parts 1 and 3: start question `high_climate_impact` on the E1 section (SPEC 6.4, v0.65); catalogue v13 adds the E1_4 kinds `coal` (kg) and `other_fossil_fuel` (GJ), asked only when the answer is yes; E1-7_10 comes from E1_11 (step 57); `tests/test_fossil_v13.py` (visibility, server refusal, entity isolation, GJ to MWh, explicit zero, mix rows, facts).
+- [ ] TODO owner: a factor library version with coal factors (the source file has them; not yet released).

@@ -10,7 +10,9 @@
       "natural_gas": "160.36",
       "purchased_fossil": "0",
       "renewable_production": "95",
-      "non_renewable_production": "0"
+      "non_renewable_production": "0",
+      "coal": "0",
+      "other_fossil": "0"
     },
     "calc": {
       "total": "412.35 + 160.36 + 8.076666666667 + 177.777777777778 + 95 + 142.602777777778 + 8.697222222222 + 8.2 (heating oil has no factor)",
@@ -35,7 +37,9 @@
       "natural_gas": "0",
       "purchased_fossil": "0.2155",
       "renewable_production": "0",
-      "non_renewable_production": "0"
+      "non_renewable_production": "0",
+      "coal": "0",
+      "other_fossil": "0"
     },
     "calc": {
       "total": "Plant B1 electricity 100 + Office B2 electricity 5 (gas has no factor)",

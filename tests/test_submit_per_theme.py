@@ -53,7 +53,7 @@ def answer(fx, request, entity, user, site, themes):
                 kwargs["text"] = "NL"
         else:
             kwargs["text"] = "Example Energy" if q.text_required else ""
-        for i, kind in enumerate(q.kind_keys if q.answer_type != "text" and q.kinds else [""]):
+        for i, kind in enumerate(dr.kind_keys_of(q, request) if q.answer_type != "text" and q.kinds else [""]):
             if q.answer_type != "text":
                 kwargs.update(value="10" if i == 0 else "0", kind=kind)
             saved = dr.save_answer(user, entity, status.requested_question, **kwargs)
