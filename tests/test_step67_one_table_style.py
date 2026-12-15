@@ -37,5 +37,5 @@ def test_total_rows_use_the_total_class_not_bold_tags():
 
 
 def test_result_tables_align_figures():
-    for name in ["waste_entity", "water_entity", "workforce_entity", "summary"]:
+    for name in ["_waste_summary", "water_entity", "_workforce_summary", "summary"]:  # step 70 moved two summaries into partials
         assert '<table class="figures">' in (TEMPLATES / "calculations" / f"{name}.html").read_text(encoding="utf-8"), name
