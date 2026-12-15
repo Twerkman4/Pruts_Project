@@ -702,3 +702,33 @@ table.input-grid tr.help-active > td.data-id, table.input-grid tr.help-active > 
 td.row-actions { white-space: nowrap; width: 1%; }
 td.row-actions .inline-form { display: inline; margin-left: 8px; }
 td.empty-row { color: var(--muted); }
+/* f. Scope 3 and every sheet with inputs outside the entity grid: yellow input cells, inputs without own frame. */
+table.input-sheet td.in { background: var(--cell-input); padding: 0; }
+table.input-sheet td.in > input, table.input-sheet td.in > select, table.input-sheet td.in > textarea {
+  width: 100%; border: 0; background: transparent; padding: 6px 8px; min-height: 32px; font: inherit; border-radius: 0; box-shadow: none; }
+table.input-sheet td.in > textarea { min-height: 34px; resize: vertical; display: block; }
+table.input-sheet td.in > .helptext { display: block; padding: 0 8px 4px; }
+table.input-sheet td.muted-cell { color: var(--muted); font-size: 12px; }
+table.input-sheet tr.add-row > td { border-top: 1px solid var(--line-strong); }
+table.scope3-categories td:first-child { width: 24%; }
+table.scope3-categories td:nth-child(2) { width: 24%; }
+table.scope3-categories td:nth-child(3) { width: 16%; }
+table.scope3-categories td:nth-child(5) { width: 14%; }
+td.center { text-align: center; }
+table.scope3-spend td:first-child { width: 24%; }
+table.scope3-spend td:nth-child(2) { width: 12%; }
+table.scope3-spend td:nth-child(4) { width: 14%; }
+table.scope3-spend td:nth-child(5) { width: 1%; }
+.form-actions.flush, #scope3-group .form-actions { padding-left: 0; margin-left: 0; }
+/* f. Scope 3 of an entity: full width; status and the rules above the table; headings are not cut off. */
+.scope3-status-bar { display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: baseline; }
+.scope3-status-bar details { flex-basis: 100%; }
+table.scope3-grid { table-layout: fixed; }
+table.scope3-grid thead th { white-space: normal; line-height: 1.25; }
+table.scope3-grid col.s3-cat { width: 20%; } table.scope3-grid col.s3-amount { width: 12%; }
+table.scope3-grid col.s3-cur { width: 7%; } table.scope3-grid col.s3-country { width: 8%; }
+table.scope3-grid col.s3-desc { width: 17%; } table.scope3-grid col.s3-quality { width: 13%; }
+table.scope3-grid col.s3-reason { width: 15%; } table.scope3-grid col.s3-comments { width: 8%; }
+table.scope3-grid td.in { background: var(--cell-input); }
+table.scope3-grid td input, table.scope3-grid td select { width: 100%; }
+.scope3-after { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }

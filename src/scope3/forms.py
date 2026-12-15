@@ -10,7 +10,7 @@ from . import services
 class CategoryStatusForm(TextLabelsMixin, forms.Form):
     text_prefix = "form.scope3_status"
     status = forms.ChoiceField()
-    reason = forms.CharField(widget=forms.Textarea(attrs={"rows": 2}), max_length=2000, required=False)
+    reason = forms.CharField(widget=forms.Textarea(attrs={"rows": 1}), max_length=2000, required=False)
 
     def __init__(self, *args, number, **kwargs):
         super().__init__(*args, **kwargs)
@@ -23,8 +23,12 @@ class SpendCategoryForm(TextLabelsMixin, forms.Form):
     scope3_number = forms.TypedChoiceField(coerce=int)
     sector_code = forms.ChoiceField()
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, form_id="", **kwargs):
         super().__init__(*args, **kwargs)
+        if form_id:  # step 75: the add row sits in the table; its fields belong to a form outside the table
+            for field in self.fields.values():
+                field.widget.attrs["form"] = form_id
+            self.fields["name"].widget.attrs["placeholder"] = t("scope3.add_placeholder")
         self.fields["scope3_number"].choices = [(n, f"{n}. {t(f'scope3.category.{n}')}") for n in sorted(SPEND_BASED)]
         self.fields["sector_code"].choices = [(s.code, f"{s.code} {s.name}") for s in services.selectable_sectors()]
 
@@ -44,7 +48,7 @@ class SpendLineForm(TextLabelsMixin, forms.Form):
     supplier_country = forms.ChoiceField()
     description = forms.CharField(max_length=300, required=False)
     label = forms.ChoiceField()
-    reason = forms.CharField(widget=forms.Textarea(attrs={"rows": 2}), max_length=2000, required=False)
+    reason = forms.CharField(widget=forms.Textarea(attrs={"rows": 1}), max_length=2000, required=False)
 
     def __init__(self, *args, group, **kwargs):
         super().__init__(*args, **kwargs)

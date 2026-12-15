@@ -130,3 +130,55 @@ def test_action_form_is_split_in_titled_blocks_with_code_tags(fx, client_for, gr
 def test_entity_user_cannot_open_the_list(fx, client_for, group, period, section):  # noqa: F811
     url = reverse("disclosures:items", args=[group.id, period.id, "policies"])
     assert client_for(fx.users["user_a"]).get(url).status_code in (403, 404)
+
+
+# 75f: scope 3 of the group: one Save for all categories -----------------------------------------------------------
+
+def _scope3_post(client, group, data, after="stay"):
+    return client.post(reverse("scope3:group_save", args=[group.id]), {**data, "_after": after})
+
+
+def test_one_save_stores_every_changed_category_and_logs_each(fx, client_for, request_):
+    from audit.models import AuditLogEntry
+    from scope3.models import Scope3Category
+
+    group = fx.groups["northwind"]
+    logs = AuditLogEntry.objects.filter(object_type__icontains="scope3category")
+    before = logs.count()
+    response = _scope3_post(client_for(fx.users["admin"]), group, {
+        "c13-status": "not_relevant", "c13-reason": "The group leases out no assets.",
+        "c14-status": "not_relevant", "c14-reason": "The group has no franchises.",
+    })
+    assert response.status_code == 302 and response["Location"].endswith(reverse("scope3:overview", args=[group.id]))
+    saved = {c.number: c for c in Scope3Category.objects.filter(period__group=group)}
+    assert saved[13].status == "not_relevant" and saved[14].reason == "The group has no franchises."
+    assert logs.count() == before + 2  # one log line per changed category, as before
+
+
+def test_one_wrong_category_saves_nothing(fx, client_for, request_):
+    from scope3.models import Scope3Category
+
+    group = fx.groups["northwind"]
+    _scope3_post(client_for(fx.users["admin"]), group, {
+        "c13-status": "not_relevant", "c13-reason": "The group leases out no assets.",
+        "c14-status": "not_relevant", "c14-reason": "",  # a reason is required
+    })
+    assert not Scope3Category.objects.filter(period__group=group, number__in=[13, 14], status="not_relevant").exists()
+
+
+def test_save_and_close_leaves_the_page(fx, client_for, request_):
+    group = fx.groups["northwind"]
+    response = _scope3_post(client_for(fx.users["admin"]), group, {}, after="close")
+    assert response.status_code == 302 and "/scope3/" not in response["Location"]
+
+
+@pytest.mark.parametrize("role", ["reviewer", "manager_a", "user_a", "auditor"])
+def test_only_the_group_admin_saves_scope3_categories(fx, client_for, request_, role):
+    response = _scope3_post(client_for(fx.users[role]), fx.groups["northwind"], {"c13-status": "not_relevant", "c13-reason": "x"})
+    assert response.status_code in (403, 404)
+
+
+def test_scope3_group_page_has_no_save_per_row(fx, client_for, request_):
+    page = client_for(fx.users["admin"]).get(reverse("scope3:overview", args=[fx.groups["northwind"].id])).content.decode()
+    assert "/category/" not in page  # no form per category any more
+    assert page.count('value="stay"') == 2  # Save in the command bar and under the form
