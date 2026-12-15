@@ -573,3 +573,12 @@ Each decision has a date, the choice, and the reason. The owner approved all dec
 
 - The owner chose option 5 of five colour suggestions. The token `--cell-head` is now navy (#34495f) with `--cell-head-ink` white. The base rule applies to every `thead th` and to every row that has only `th` cells, so no template changed. Group and section rows keep the light grey (`--cell-section`); a `th` that labels a row keeps it too.
 - Titles: an `h2` that has a table after it in the same block, and the matrix title in the grid, are navy bars. This uses `:has()` (supported by current desktop browsers; an older browser just shows the plain title).
+
+## 2026-12-15 · Scope 3 categories 9 to 15: spec, factors and status (step 74)
+
+- The owner decided that every scope 3 category 9 to 15 gets its own input and method in the tool (SPEC 6.7). Step 74 only records the spec, loads the factors and lets every category be *relevant*; the grids and calculations follow in steps 75 to 80.
+- New factor library *CO2emissiefactoren.nl (freight and waste)*, from the same 2026 file as scope 1 and 2. Several row names appear in more than one section (for example *Vrachtwagen LZV* for bulk and containers), so `extract_co2emissiefactoren_by_section` finds each row by section and name, and checks the column header in the map against the file.
+- Freight: column *Totaal (WTW)*, unit tonne-km, no country (the factor belongs to the vehicle). WTW instead of TTW, so electric rail is not 0; the GHG Protocol minimum (scope 1 and 2 of the carrier) is inside WTW.
+- Waste: column *GHG protocol (inzameling en verwerking)*, unit tonne, location NL. It counts only collection and transport for recycling and for incineration with energy recovery, and the combustion for incineration without energy recovery (Technical Guidance, category 5). Avoided emissions are never loaded; a test checks that no waste factor is negative.
+- Factor codes have at most 50 characters (`EmissionFactor.code`), so incineration with energy recovery is `waste.wte.*` and without it `waste.incineration.*`.
+- Method keys per category are in `scope3.models.DOWNSTREAM_METHODS`; the overview shows their texts from the language file.

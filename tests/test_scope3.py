@@ -266,10 +266,12 @@ def test_not_relevant_needs_a_reason_and_is_logged(fx, period):  # noqa: F811
     assert entry.old_value["status"] == "not_calculated" and entry.new_value["status"] == "not_relevant"
 
 
-def test_excluded_and_status_only_categories_cannot_be_relevant(fx, period):  # noqa: F811
-    for number in [9, 13, 14, 15]:
-        with pytest.raises(services.Scope3Error, match="status_not_allowed"):
-            services.set_category_status(fx.users["admin"], period, number, "relevant")
+def test_categories_9_to_15_can_be_relevant(fx, period):  # noqa: F811  (owner decision 15 December 2026, step 74)
+    for number in range(9, 16):
+        services.set_category_status(fx.users["admin"], period, number, "relevant")
+        assert Scope3Category.objects.get(period=period, number=number).status == "relevant"
+    with pytest.raises(services.Scope3Error, match="status_not_allowed"):
+        services.set_category_status(fx.users["admin"], period, 9, "calculated")
 
 
 def test_category_with_active_spend_categories_cannot_be_not_relevant(fx, group, period, short_list):  # noqa: F811

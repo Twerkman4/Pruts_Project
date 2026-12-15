@@ -16,7 +16,6 @@ from core.texts import t
 from factors.models import EeioLocation, EeioSector, ExchangeRate, FactorLibraryVersion, LibraryStatus
 
 from .models import (
-    EXCLUDED,
     NUMBERS,
     SPEND_BASED,
     CategoryStatus,
@@ -73,9 +72,8 @@ def default_status(number):
 
 
 def allowed_statuses(number):
-    if number in SPEND_BASED or number == 3:
-        return list(CategoryStatus.values)
-    return [CategoryStatus.NOT_RELEVANT, CategoryStatus.NOT_CALCULATED]
+    """Every category may be relevant (owner decision 15 December 2026, SPEC 6.2)."""
+    return list(CategoryStatus.values)
 
 
 def categories(period):
