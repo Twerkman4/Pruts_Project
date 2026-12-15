@@ -77,14 +77,18 @@ def test_site_theme_without_sites_shows_one_empty_state(fx, client_for, request_
     assert dr is not None
 
 
-def test_every_question_of_a_topic_has_a_group_label():
-    from core.texts import t
-    from datarequests.groups import GROUPS
+def test_e1_tool_groups_have_labels_and_other_themes_use_the_official_dr_titles():
+    from types import SimpleNamespace
 
-    for topic, items in GROUPS.items():
-        for name, _ in items:
-            assert not t(f"grid.group.{topic}.{name}").startswith("grid.group."), (topic, name)
-        assert not t(f"grid.group.{topic}.other").startswith("grid.group.")
+    from core.texts import t
+
+    for name, _ in groups.GROUPS["E1"]:
+        assert not t(f"grid.group.E1.{name}").startswith("grid.group."), name
+    assert groups.dr_title("S1-9") == "Adequate wages" and groups.dr_title("S1-10") == "Social protection"
+    assert groups.dr_title("E5-4") == "Resource inflows" and groups.dr_title("E5-5") == "Resource outflows"
+    question = SimpleNamespace(key="S1_8", esrs_references=["S1-9"])
+    assert groups.group_of("S1", question) == "S1-9"
+    assert groups.group_order("S1", "S1-5") < groups.group_order("S1", "S1-13")  # numeric, not alphabetical
 
 
 def test_rows_stay_in_group_order_inside_a_location(fx, answered):  # noqa: F811

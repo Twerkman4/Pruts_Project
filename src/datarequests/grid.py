@@ -97,6 +97,21 @@ class Group:
     """One accordion group of questions inside a tab (step 65)."""
     name: str
     rows: list = field(default_factory=list)
+    topic: str = ""
+
+    @property
+    def is_tool_group(self):
+        """True for a group the tool chose (E1). Other groups are one disclosure requirement, named by its code."""
+        return self.name in [n for n, _ in groups.GROUPS.get(self.topic, [])]
+
+    @property
+    def codes(self):
+        return groups.codes_of(self.rows) if self.is_tool_group else [self.name]
+
+    @property
+    def title(self):
+        """The official title of the disclosure requirement (not for a tool group, which has a language-file name)."""
+        return "" if self.is_tool_group else groups.dr_title(self.name)
 
     @property
     def open_count(self):
@@ -146,7 +161,7 @@ class Section:
                 out.append(Tab(id=tab_id, site=row.site))
             tab = out[-1]
             if not tab.groups or tab.groups[-1].name != row.group:
-                tab.groups.append(Group(name=row.group))
+                tab.groups.append(Group(name=row.group, topic=self.topic))
             tab.groups[-1].rows.append(row)
         return out
 
@@ -214,7 +229,7 @@ def build(request, entity, topic) -> list[Section]:
                     row.value, row.text, row.label, row.reason = _value_text(answer.value), answer.text, answer.label, answer.reason
                     row.source = answer.source
                     row.warning = _warning(q, answer)
-                row.group = groups.group_of(topic_of(q), q.key)
+                row.group = groups.group_of(topic_of(q), q)
                 section.rows.append(row)
     for section in sections.values():
         _group_by_site(section)

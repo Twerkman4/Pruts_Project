@@ -517,7 +517,7 @@ Each decision has a date, the choice, and the reason. The owner approved all dec
 
 ## 2026-12-15 · Entity stage plan and compact grid (step 65)
 
-- The accordion groups of a theme are a choice of the tool (`datarequests/groups.py`), not ESRS text. A question that is not listed falls into "Other questions" of its theme, so a new question is never hidden.
+- Accordion groups follow the disclosure requirement of the question (code and official title from `reference/esrs-datapoints-2026-1563.json`), so no ESRS wording is written by hand. Only E1 has groups chosen by the tool (`datarequests/groups.py`); they show the DR codes next to the name. A new question is never hidden: it lands in its own DR group.
 - Tabs per location live in one table with one `tbody` per tab. Paste and arrow keys work inside the active tab; a tab or group that is hidden is skipped. Without JavaScript every row is visible.
 - The profile section is no longer part of a theme grid. `grid.build` returns the section of the requested theme only; the profile has its own screen (step 1).
 - The entity step bar was removed instead of the sidebar numbering, because the sidebar now shows the same status ("n open", tick). `_entity_steps` stays for the tests and the tour.
