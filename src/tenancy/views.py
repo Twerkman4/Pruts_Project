@@ -19,7 +19,7 @@ from core.texts import t
 
 from . import rollover, services
 from .forms import EntityForm, UnitForm, PeriodForm, PeriodStatusForm, RoleAssignForm, UserCreateForm
-from .models import ConsolidationUnit, Entity, ReportingGroup, ReportingPeriod
+from .models import ConsolidationUnit, Entity, PeriodStatus, ReportingGroup, ReportingPeriod
 from .structure import tree
 
 
@@ -264,6 +264,31 @@ def period_status(request, group_id, period_id):
         except services.PeriodRuleError as exc:
             messages.error(request, t(str(exc)))
     return redirect("tenancy:period_list", group_id=group.id)
+
+
+@require_POST
+def period_status_all(request, group_id):
+    """Step 75h: one Save for the status of every period. Only changed periods are saved, all or nothing. Periods
+    that close are saved first, so a group can close one period and open another in the same Save."""
+    from django.db import transaction
+
+    group = _group(request, group_id, Action.MANAGE_PERIODS)
+    changes = []
+    for period in group.periods.all():
+        status = request.POST.get(f"status-{period.id}")
+        if status and status != period.status:
+            changes.append((period, status))
+    changes.sort(key=lambda change: change[1] == PeriodStatus.OPEN)
+    try:
+        with transaction.atomic():
+            for period, status in changes:
+                services.set_period_status(request.user, period, status)
+    except services.PeriodRuleError as exc:
+        messages.error(request, t(str(exc)))
+        return redirect("tenancy:period_list", group_id=group.id)
+    messages.success(request, t("periods.status_changed"))
+    return after_save(request, reverse("tenancy:period_list", args=[group.id]),
+                      reverse("administration:home", args=[group.id]))
 
 
 @require_POST

@@ -17,6 +17,7 @@ urlpatterns = [
     path("<int:group_id>/users/<int:user_id>/reset-two-factor/", views.user_reset_two_factor, name="user_reset_two_factor"),
     path("<int:group_id>/roles/<int:assignment_id>/remove/", views.role_remove, name="role_remove"),
     path("<int:group_id>/periods/", views.period_list, name="period_list"),
+    path("<int:group_id>/periods/status/", views.period_status_all, name="period_status_all"),
     path("<int:group_id>/periods/<int:period_id>/status/", views.period_status, name="period_status"),
     path("<int:group_id>/periods/<int:period_id>/start-from-previous/", views.period_start_from_previous, name="period_start_from_previous"),
 ]
