@@ -2594,7 +2594,7 @@
   "tour.step.field.title": "One row, one question",
   "tour.step.field.body": "Type the value in the cell, or paste a block of cells straight from Excel. The unit is next to it. Not sure what we ask? Click Help on the row: it explains what we ask, why, and where you can find it.",
   "tour.step.evidence.title": "Show where a number comes from",
-  "tour.step.evidence.body": "Add evidence to a row, for example an invoice or a meter reading, or write where the number comes from. Choose a data quality label too: Measured for an invoice or meter, Estimated with a short reason. An estimate with a label beats an empty cell.",
+  "tour.step.evidence.body": "At the bottom of each group, add one source or file, for example an invoice or a meter reading. Choose a data quality label per row: Measured for an invoice or meter, Estimated with a short reason. An estimate with a label beats an empty cell.",
   "tour.step.save_manager.title": "Save often, submit once",
   "tour.step.save_manager.body": "Save keeps your work as a draft. You can change it as often as you like. When a theme is complete, you submit it on the start page of your entity. Then it is locked and goes to the group for review. Only the group admin can open it again.",
   "tour.step.save_user.title": "Save often, your manager submits",
@@ -2671,7 +2671,7 @@
   "grid.intro.E5.E5-4": "Report the weight of each key material that the group listed. State in the source how you found the weight, for example bill of materials times quantity.",
   "grid.matrix.total": "Total",
   "grid.matrix.upload_optional": "Upload file (optional)",
-  "grid.matrix.block_help": "Data quality, source and explanation apply to every cell of this block. A source is enough as evidence; a file is optional. Totals show the saved values: press Save to update them. \u2013 means a cell is still empty.",
+  "grid.matrix.block_help": "The data quality applies to every cell of this block. Totals show the saved values: press Save to update them. – means a cell is still empty.",
   "grid.col.tonnes": "t CO2e",
   "grid.calculated_title": "Calculated from the saved values",
   "grid.calculated_help": "The tool calculates these figures from the saved answers of this entity, with the same rules as the results page. Press Save to update them. Nothing here is stored.",
@@ -2679,5 +2679,9 @@
   "grid.method_short.location_based": "Location",
   "grid.method_short.market_based": "Market",
   "grid.method_short.spend_based": "Spend",
-  "grid.method_short.average_data": "Average"
+  "grid.method_short.average_data": "Average",
+  "grid.row_source": "Own source",
+  "grid.row_own_help": "Fill in only when this row differs from the source and explanation at the bottom of the group.",
+  "grid.group_details.help": "The source and explanation apply to every answered row of this group. A file is optional.",
+  "grid.group_details.help_required": "This group needs evidence. A source is enough; a file is optional. The source and explanation apply to every answered row of this group."
 }

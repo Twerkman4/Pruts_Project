@@ -555,3 +555,10 @@ Each decision has a date, the choice, and the reason. The owner approved all dec
 - The E1 grid always runs `calculations.services.preview_entity` on the saved answers (as the old *Calculate* did) and shows MWh and t CO2e per row. S1 and E5 show the summary table of the result page (`_workforce_summary.html`, `_waste_summary.html`), built by the same context functions, so the numbers cannot differ.
 - No live values: the owner wants a clear split between typing and Save. A posted `action=calculate` from an old page is treated as Save.
 - The preview is never stored and starts no calculation run; the official run stays with the group admin.
+
+## 2026-12-15 · Source and evidence once per group (step 71)
+
+- The owner found that evidence was asked too often. Source, explanation and evidence now sit once at the bottom of each accordion group of the grid (`grid.Group`, fields `gs-<key>` and `gr-<key>`, key = location and group name). No model change: `grid._apply_group_fields` writes the group values to every answered row of the group in `grid.save`, so the checks, locks and audit trail are the same as before.
+- A row keeps its own source or explanation (typed under `?`) when it differs from the group's old value; the group value then does not overwrite it.
+- Evidence per group: a file or source on any answer of the group covers the group, in the grid (`_evidence_per_block`) and in `services.entity_status` (`_evidence_per_group`, key = topic, group and location). This replaces the per-block rule of step 69. A new file is linked to the first answered row of the group.
+- Missing evidence counts as one open item on the group, not on every row. Data quality stays per row; the matrix keeps one data quality per block (`bl-`).

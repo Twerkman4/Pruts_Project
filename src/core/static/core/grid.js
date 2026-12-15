@@ -317,7 +317,7 @@
       var target = location.hash && rows.some(function (x) { return "#" + x.id === location.hash || ("#help-" + x.id.slice(4)) === location.hash; });
       if (!needsWork && !target) toggleGroup(header.querySelector("[data-group-toggle]"), false);
     });
-    if (location.hash.indexOf("#row-") === 0 || location.hash.indexOf("#help-") === 0) {
+    if (location.hash.indexOf("#row-") === 0 || location.hash.indexOf("#help-") === 0 || location.hash.indexOf("#group-") === 0) {
       var hit = document.getElementById(location.hash.slice(1));
       var body = hit && hit.closest("tbody[data-tab]");
       if (body && tabBar) showTab(body.dataset.tab);

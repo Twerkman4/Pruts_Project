@@ -535,26 +535,21 @@ body.nav-collapsed .sidenav .count, body.nav-collapsed .sidenav .start-here { di
 .empty-state { padding: 24px; text-align: center; background: var(--bg); border: 1px dashed var(--line-strong); border-radius: 4px; }
 
 table.input-grid { table-layout: fixed; width: 100%; }
-table.input-grid col.c-id { width: 8%; }
-table.input-grid col.c-question { width: 26%; }
-table.input-grid col.c-value { width: 14%; }
-table.input-grid col.c-previous { width: 8%; }
-table.input-grid col.c-quality { width: 11%; }
-table.input-grid col.c-source { width: 17%; }
-table.input-grid col.c-evidence { width: 12%; }
-table.input-grid col.c-check { width: 11%; }
-/* Step 70: with the calculated columns (E1) or the previous period the other columns give up room. */
-table.input-grid.has-extra col.c-id { width: 6%; }
-table.input-grid.has-extra col.c-question { width: 19%; }
-table.input-grid.has-extra col.c-value { width: 12%; }
-table.input-grid.has-extra col.c-quality { width: 10%; }
-table.input-grid.has-extra col.c-source { width: 11%; }
-table.input-grid.has-extra col.c-evidence { width: 9%; }
+table.input-grid col.c-id { width: 10%; }
+table.input-grid col.c-question { width: 44%; }
+table.input-grid col.c-value { width: 20%; }
+table.input-grid col.c-previous { width: 9%; }
+table.input-grid col.c-quality { width: 14%; }
+table.input-grid col.c-check { width: 12%; }
+/* Step 70 and 71: with the MWh and t CO2e columns, or the previous period, the other columns give room. */
+table.input-grid.has-extra col.c-id { width: 8%; }
+table.input-grid.has-extra col.c-question { width: 34%; }
+table.input-grid.has-extra col.c-value { width: 16%; }
+table.input-grid.has-extra col.c-quality { width: 12%; }
 table.input-grid.has-extra col.c-check { width: 9%; }
 table.input-grid col.c-mwh { width: 8%; }
 table.input-grid col.c-tonnes { width: 13%; }
-table.input-grid.has-extra.has-previous col.c-question { width: 15%; }
-table.input-grid.has-extra.has-previous col.c-source { width: 9%; }
+table.input-grid.has-extra.has-previous col.c-question { width: 26%; }
 table.input-grid td.preview { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 table.input-grid td.preview .helptext { font-size: 11px; }
 table.input-grid td.question-cell { white-space: normal; line-height: 1.3; padding-top: 3px; padding-bottom: 3px; }
@@ -610,6 +605,11 @@ table.input-grid .block-details label { white-space: nowrap; display: inline-fle
 table.input-grid .block-details label.wide input { width: 300px; }
 table.input-grid .block-details .in { background: var(--cell-input); border: 1px solid var(--cell-line); height: 28px; padding: 3px 6px; }
 table.input-grid .block-details .helptext { flex-basis: 100%; margin: 0; }
+/* Step 71: source, evidence and explanation once at the bottom of each group. */
+table.input-grid tr.spacer > td { height: 10px; padding: 0; background: transparent; border-right-color: transparent; }
+table.input-grid tr.group-details > td { background: #fff; padding: 8px 10px 10px; }
+table.input-grid tr.group-details .block-details { margin-top: 0; }
+table.input-grid .block-evidence .evidence-file { margin-right: 6px; }
 table.input-grid .matrix-help { margin-top: 8px; background: var(--accent-soft); padding: 8px; border-radius: 6px; }
 table.input-grid td.value-cell.error { box-shadow: inset 0 0 0 2px var(--status-locked); }
 table.input-grid table.matrix-block tr > :nth-child(2) { text-align: left; }

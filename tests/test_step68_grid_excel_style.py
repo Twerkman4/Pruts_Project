@@ -26,12 +26,12 @@ def test_every_row_shows_its_datapoint_id(fx, answered):  # noqa: F811
     assert lpg.data_id == "E1-7_06"
 
 
-def test_check_column_shows_done_open_and_evidence(fx, answered):  # noqa: F811
+def test_check_column_shows_done_or_open(fx, answered):  # noqa: F811
     rows = _rows(answered, fx)
-    assert {r.check for r in rows} >= {"open", "evidence"}
+    assert {r.check for r in rows} == {"open", "done"}  # step 71: evidence is checked once per group
     from tests.conftest import logged_in_client
     page = _page(fx, logged_in_client)
-    assert ">Open<" in page and ">Evidence missing<" in page
+    assert ">Open<" in page and ">Done<" in page and ">Evidence missing<" not in page
 
 
 def test_group_has_an_instruction_line(fx, client_for, answered):  # noqa: F811
@@ -74,7 +74,7 @@ def test_source_reference_counts_as_evidence_for_completeness(fx, answered):  # 
     services.save_answer(fx.users["user_a"], fx.entities["A"], row.requested_question, site=row.site, kind=row.kind,
                          value=row.value, label=row.label, source="Supplier portal export")
     after = sum(s.evidence_missing for s in services.entity_status(answered, fx.entities["A"]))
-    assert after == before - 1
+    assert after < before  # step 71: the source covers the whole group, not only this row
 
 
 def test_kinds_are_indented_under_a_question_heading_with_a_bold_total(fx, client_for, answered):  # noqa: F811

@@ -482,7 +482,7 @@ def topic_grid(request, entity_id, topic):
         "preview": preview,
         "calculated": calculated,
         "previous_period": previous_period,
-        "colspan": 7 + (2 if preview else 0) + (1 if previous_period else 0),
+        "colspan": 5 + (2 if preview else 0) + (1 if previous_period else 0),
         "profile_topic": grid.PROFILE_TOPIC,
         "profile_open": topic != grid.PROFILE_TOPIC and _profile_open(data_request, entity, period),
         "error_count": sum(1 for sec in sections for r in sec.rows if r.error),

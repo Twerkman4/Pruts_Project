@@ -74,7 +74,7 @@ class Row:
             return "error"
         if self.answer is None:
             return "open"
-        return "evidence" if self.evidence_missing else "done"
+        return "done"  # step 71: evidence is checked once per group, on the group's own line
 
     @property
     def data_id(self):
@@ -91,8 +91,14 @@ class Row:
 
     @property
     def is_open(self):
-        """Still to do: no answer yet, evidence missing, or a cell with an error (filter 'Show only open rows')."""
-        return self.answer is None or self.evidence_missing or bool(self.error)
+        """Still to do: no answer yet or a cell with an error (filter 'Show only open rows'). Missing evidence is shown
+        once per group since step 71 (Group.evidence_missing)."""
+        return self.answer is None or bool(self.error)
+
+    @property
+    def group_key(self):
+        """The key of the group fields this row belongs to (step 71)."""
+        return _row_group_key(self)
 
     @property
     def question(self):
@@ -147,7 +153,7 @@ class MatrixLine:
     @property
     def check(self):
         states = {r.check for r in self.cells}
-        for state in ("error", "open", "evidence"):
+        for state in ("error", "open"):
             if state in states:
                 return state
         return "done"
@@ -255,6 +261,43 @@ class Group:
     name: str
     rows: list = field(default_factory=list)
     topic: str = ""
+    tab_id: int = 0
+
+    @property
+    def key(self):
+        """Names the group fields of this group at this location: gs-<key> source, gr-<key> explanation (step 71)."""
+        return group_key(self.tab_id, self.name)
+
+    @property
+    def answered(self):
+        return [r for r in self.rows if r.answer is not None]
+
+    @property
+    def source(self):
+        """The source shown for the group: the one every answer of the group shares, else empty (step 71). A row with
+        its own source keeps it; it shows under the row's ?."""
+        return _shared([r.answer.source for r in self.answered])
+
+    @property
+    def reason(self):
+        return _shared([r.answer.reason for r in self.answered])
+
+    @property
+    def evidence(self):
+        return [f for r in self.rows for f in r.evidence]
+
+    @property
+    def upload_row(self):
+        """The answer that takes a new file of the group: the first answered row that is not 'not applicable'."""
+        return next((r for r in self.answered if r.answer.label != AnswerLabel.NOT_APPLICABLE), None)
+
+    @property
+    def needs_evidence(self):
+        return any(r.question.evidence_required for r in self.rows)
+
+    @property
+    def evidence_missing(self):
+        return any(r.evidence_missing for r in self.rows)
 
     @property
     def is_tool_group(self):
@@ -271,8 +314,13 @@ class Group:
         return "" if self.is_tool_group else groups.dr_title(self.name)
 
     @property
+    def evidence_open(self):
+        """True when the group asks for evidence and has no file or source yet: one open item (step 71)."""
+        return self.needs_evidence and self.evidence_missing
+
+    @property
     def open_count(self):
-        return sum(1 for r in self.rows if r.is_open)
+        return sum(1 for r in self.rows if r.is_open) + (1 if self.evidence_open else 0)
 
     @property
     def items(self):
@@ -290,7 +338,7 @@ class Group:
 
     @property
     def done_count(self):
-        return len(self.rows) - self.open_count
+        return sum(1 for r in self.rows if not r.is_open)
 
 
 @dataclass
@@ -320,7 +368,7 @@ class Section:
 
     @property
     def open_count(self):
-        return sum(1 for r in self.rows if r.is_open)
+        return sum(t.open_count for t in self.tabs)
 
     @property
     def tabs(self):
@@ -332,7 +380,7 @@ class Section:
                 out.append(Tab(id=tab_id, site=row.site))
             tab = out[-1]
             if not tab.groups or tab.groups[-1].name != row.group:
-                tab.groups.append(Group(name=row.group, topic=self.topic))
+                tab.groups.append(Group(name=row.group, topic=self.topic, tab_id=tab_id))
             tab.groups[-1].rows.append(row)
         return out
 
@@ -409,12 +457,26 @@ def build(request, entity, topic) -> list[Section]:
     return [sections[topic]]
 
 
+def _shared(values) -> str:
+    """The value all these texts share, or empty when they differ or there are none (step 71)."""
+    found = {(v or "").strip() for v in values}
+    return found.pop() if len(found) == 1 else ""
+
+
+def group_key(site_id, name) -> str:
+    return f"{site_id or 0}-{name}"
+
+
+def _row_group_key(row):
+    return group_key(row.site.id if row.site else 0, row.group)
+
+
 def _evidence_per_block(section):
-    """Step 69: a matrix has one evidence for the whole block. A file or a source on any cell covers every cell."""
+    """Step 71 (was per matrix in step 69): one evidence per group at one location. A file or a source on any answer
+    of the group covers every row of the group. services.entity_status uses the same rule."""
     blocks = {}
     for row in section.rows:
-        if row.none_group and is_matrix_question(row.question):
-            blocks.setdefault(row.none_group, []).append(row)
+        blocks.setdefault(_row_group_key(row), []).append(row)
     for rows in blocks.values():
         covered = any(r.evidence or (r.answer and r.answer.source.strip()) for r in rows)
         if covered:
@@ -523,6 +585,28 @@ def _is_cleared(row) -> bool:
     )
 
 
+def _apply_group_fields(rows, data):
+    """Step 71: the source and explanation under a group go to every row of the group that has an answer or a value,
+    unless that row has its own text (typed under ?). The group's old value is the one all its answers shared; a row
+    whose text is empty or equal to that value follows the group, any other text is the row's own and stays."""
+    groups = {}
+    for row in rows:
+        groups.setdefault(_row_group_key(row), []).append(row)
+    for key, members in groups.items():
+        for field_name, prefix in (("source", "gs"), ("reason", "gr")):
+            new = data.get(f"{prefix}-{key}")
+            if new is None:
+                continue
+            old = _shared([getattr(r.answer, field_name) for r in members if r.answer])
+            if new.strip() == old:
+                continue
+            for row in members:
+                if row.answer is None and not (row.value.strip() or row.text.strip()):
+                    continue
+                if getattr(row, field_name).strip() in ("", old):
+                    setattr(row, field_name, new.strip())
+
+
 class GridError(Exception):
     pass
 
@@ -539,12 +623,11 @@ def save(actor, entity, request, sections, data) -> int:
         row.label = data.get(f"l-{row.key}", row.label) or (row.answer.label if row.answer else "")
         row.reason = data.get(f"r-{row.key}", row.reason)
         row.source = data.get(f"s-{row.key}", row.source)
-        if row.none_group and is_matrix_question(row.question):  # step 69: one quality, source and explanation per block
+        if row.none_group and is_matrix_question(row.question):  # step 69: one data quality per matrix block
             label = data.get(f"bl-{row.none_group}")
             if label is not None and (row.answer is not None or row.value.strip() or row.text.strip()):
                 row.label = label or (row.answer.label if row.answer else "")
-            row.source = data.get(f"bs-{row.none_group}", row.source)
-            row.reason = data.get(f"br-{row.none_group}", row.reason)
+    _apply_group_fields(rows, data)
     changed = 0
     with transaction.atomic():
         # Removals first, so a slot can move from values to not applicable in one save.

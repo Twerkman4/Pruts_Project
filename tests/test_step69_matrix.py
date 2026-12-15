@@ -1,5 +1,5 @@
 """Step 69: a question with two axes (gender x contract, hazardousness x treatment) is shown as a matrix with totals of
-the saved values and one data quality, source and explanation per block. The cells are the same answers as before."""
+the saved values and one data quality per block (source and explanation per group since step 71). The cells are the same answers as before."""
 
 from decimal import Decimal
 
@@ -65,8 +65,9 @@ def test_a_total_with_an_empty_cell_shows_a_dash(fx, request_):
 
 def test_block_details_apply_to_every_cell(fx, client_for, request_):
     m = _matrix(request_, fx)
-    data = {"action": "save", f"bl-{m.key}": "estimated", f"bs-{m.key}": "HR system, 31 Dec 2026",
-            f"br-{m.key}": "Headcount from payroll"}
+    key = m.first.group_key  # step 71: source and explanation sit under the group
+    data = {"action": "save", f"bl-{m.key}": "estimated", f"gs-{key}": "HR system, 31 Dec 2026",
+            f"gr-{key}": "Headcount from payroll"}
     for row in m.rows:
         data[f"v-{row.key}"] = "1"
     response = client_for(fx.users["user_a"]).post(_url(fx), data)
