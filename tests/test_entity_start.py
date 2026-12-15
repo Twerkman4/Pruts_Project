@@ -130,7 +130,7 @@ def test_grid_has_help_texts_and_open_counts(fx, client_for, answered):
                  'class="help-row"', "data-unsaved="]:
         assert text in page, text
     sections = grid.build(answered, fx.entities["A"], "E1")
-    assert f"{sections[1].open_count} open" in page
+    assert f"{sections[0].open_count} open" in page
 
 
 def test_upload_from_the_grid_returns_to_the_grid(fx, client_for, answered):

@@ -158,7 +158,9 @@ def test_submit_and_reopen_per_theme_over_http(fx, client_for, request_, site, m
     assert client_for(fx.users["manager_a"]).post(reverse("submissions:submit", args=[entity.id, "E3"])).status_code == 302
     assert services.submitted_themes(entity, request_.period) == {"E3"}
     grid = client_for(fx.users["user_a"]).get(reverse("datarequests:topic", args=[entity.id, "E1"])).content.decode()
-    assert 'class="badge locked">Submitted' in grid  # the profile section is locked, E1 stays open
+    assert 'class="badge locked">' not in grid  # E1 stays open
+    profile = client_for(fx.users["user_a"]).get(reverse("datarequests:topic", args=[entity.id, "ESRS2"])).content.decode()
+    assert "You can read this grid but not change it." in profile  # step 65: the profile is locked
     url = reverse("submissions:reopen", args=[entity.id, "E3"])
     assert client_for(fx.users["manager_a"]).post(url, {"reason": "x"}).status_code == 403
     assert client_for(fx.users["admin"]).post(url, {"reason": "Wrong meter reading."}).status_code == 302

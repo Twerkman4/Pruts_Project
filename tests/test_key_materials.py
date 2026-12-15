@@ -127,12 +127,12 @@ def test_approval_record_holds_the_list(fx, section, listed):
 def test_the_question_waits_until_the_group_lists_materials(fx, request_, section):
     status = next(s for s in dr.entity_status(request_, fx.entities["A"]) if s.question.key == "E5_3")
     assert status.waiting_for_group and not status.complete
-    _, sec = grid.build(request_, fx.entities["A"], "E5")
+    (sec,) = grid.build(request_, fx.entities["A"], "E5")
     assert [s.question.key for s in sec.waiting] == ["E5_3"] and not [r for r in sec.rows if r.question.key == "E5_3"]
 
 
 def test_one_row_per_material_and_part(fx, request_, listed):
-    _, sec = grid.build(request_, fx.entities["A"], "E5")
+    (sec,) = grid.build(request_, fx.entities["A"], "E5")
     rows = [r for r in sec.rows if r.question.key == "E5_3"]
     assert len(rows) == 6 and label(rows[0].kind) in {"Steel · Total weight", "Battery cells · Total weight", "Copper wire · Total weight"}
 

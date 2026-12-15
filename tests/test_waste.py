@@ -86,7 +86,7 @@ def test_waste_questions_come_in_their_own_grid_with_14_cells(fx, request_):
     from datarequests import grid
 
     assert grid.topics_for(request_, fx.entities["A"]) == [grid.PROFILE_TOPIC, "E1", "E5"]
-    _, section = grid.build(request_, fx.entities["A"], "E5")
+    (section,) = grid.build(request_, fx.entities["A"], "E5")
     waste_rows = [r for r in section.rows if r.question.key == "E5_1"]
     assert len(waste_rows) == 14 and len([r for r in section.rows if r.question.key == "E5_2"]) == 1
     assert [r.kind for r in waste_rows if r.has_text] == ["hazardous.other_recovery", "non_hazardous.other_recovery"]

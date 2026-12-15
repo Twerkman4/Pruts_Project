@@ -82,11 +82,11 @@ def test_calculate_on_the_grid(fx, client_for, answered, role):
 
 # Grid: read and save -----------------------------------------------------------------------------------------
 
-def test_grid_shows_all_questions_of_the_topic_with_profile_on_top(fx, client_for, answered):
+def test_grid_shows_only_the_questions_of_the_topic(fx, client_for, answered):
     page = client_for(fx.users["user_a"]).get(_url(fx)).content.decode()
-    for text in ["Profile (ESRS 2)", "Climate change (E1)", "NACE code of the site", "Electricity bought", "Plant A1", 'value="412.350"']:
+    for text in ["Climate change (E1)", "Electricity bought", "Plant A1", 'value="412.350"']:
         assert text in page, text
-    assert page.index("Profile (ESRS 2)") < page.index("Electricity bought")
+    assert "NACE code of the site" not in page and "Profile (ESRS 2)" not in page.split('id="grid"')[1]  # step 65
     assert "Plant B1" not in page
 
 
@@ -193,13 +193,13 @@ def test_step_bar_opens_the_grid(fx, client_for, answered):
 # Step 56: one block per location, None of these, formula and MWh in the preview ---------------------------------------
 
 def test_rows_are_in_one_block_per_location_and_the_entity_rows_come_last(fx, answered):
-    sections = grid.build(answered, fx.entities["A"], "E1")
-    e1 = next(s for s in sections if s.topic == "E1")
+    (e1,) = grid.build(answered, fx.entities["A"], "E1")
     sites = [r.site.name if r.site else None for r in e1.rows]
     blocks = [name for i, name in enumerate(sites) if i == 0 or name != sites[i - 1]]
     assert len(blocks) == len(set(blocks)), "a location must not come back after another block"
     assert blocks[-1] is None and e1.grouped
-    assert not next(s for s in sections if s.topic == "ESRS2").grouped  # the profile has no header rows
+    (profile,) = grid.build(answered, fx.entities["A"], "ESRS2")
+    assert not profile.grouped  # the profile has no header rows
 
 
 def test_page_has_a_header_per_location_and_none_of_these_for_questions_with_kinds(fx, client_for, answered):

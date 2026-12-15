@@ -21,7 +21,9 @@
 
   // The input rows of a table body that the user can see: help rows and rows hidden by the filter are skipped.
   function dataRows(tbody) {
-    return Array.prototype.slice.call(tbody.querySelectorAll("tr[data-row]")).filter(function (r) { return !r.hidden; });
+    return Array.prototype.slice.call(tbody.querySelectorAll("tr[data-row]")).filter(function (r) {
+      return !r.hidden && !r.hasAttribute("data-group-off");  // hidden by the filter or by a closed group
+    });
   }
 
   function parseClipboard(text) {
@@ -221,6 +223,52 @@
           if (row.hidden && button) toggleHelp(button, false);
         });
       });
+    }
+
+    // Step 65: tabs per location and accordion groups. Without this script every row is visible. A tab or group that
+    // is hidden is skipped by paste and the arrow keys (they only use the visible rows of the active tab).
+    var tabBar = form.querySelector("[data-tabs]");
+    var bodies = Array.prototype.slice.call(form.querySelectorAll("tbody[data-tab]"));
+    function showTab(id) {
+      bodies.forEach(function (b) { b.hidden = bodies.length > 1 && tabBar ? b.dataset.tab !== id : false; });
+      if (tabBar) tabBar.querySelectorAll("[data-tab-for]").forEach(function (b) {
+        b.setAttribute("aria-selected", b.dataset.tabFor === id ? "true" : "false");
+      });
+    }
+    function toggleGroup(button, open) {
+      var header = button.closest("tr");
+      var show = open === undefined ? button.getAttribute("aria-expanded") !== "true" : open;
+      button.setAttribute("aria-expanded", show ? "true" : "false");
+      for (var r = header.nextElementSibling; r && !r.hasAttribute("data-group-row"); r = r.nextElementSibling) {
+        if (show) r.removeAttribute("data-group-off"); else r.setAttribute("data-group-off", "");
+      }
+    }
+    form.querySelectorAll("[data-group-toggle]").forEach(function (button) {
+      button.addEventListener("click", function () { toggleGroup(button); });
+    });
+    if (tabBar) {
+      tabBar.hidden = false;
+      tabBar.addEventListener("click", function (event) {
+        var tab = event.target.closest("[data-tab-for]");
+        if (tab) showTab(tab.dataset.tabFor);
+      });
+      var badTab = form.querySelector("tbody[data-tab] tr.error[data-row]");
+      showTab(badTab ? badTab.closest("tbody").dataset.tab : bodies[0].dataset.tab);
+    }
+    // A group with nothing left to do starts closed, unless it holds an error or the user jumped to a row of it.
+    form.querySelectorAll("[data-group-row]").forEach(function (header) {
+      var rows = [], r;
+      for (r = header.nextElementSibling; r && !r.hasAttribute("data-group-row"); r = r.nextElementSibling) {
+        if (r.hasAttribute("data-row")) rows.push(r);
+      }
+      var needsWork = rows.some(function (x) { return x.hasAttribute("data-open") || x.classList.contains("error"); });
+      var target = location.hash && rows.some(function (x) { return "#" + x.id === location.hash || ("#help-" + x.id.slice(4)) === location.hash; });
+      if (!needsWork && !target) toggleGroup(header.querySelector("[data-group-toggle]"), false);
+    });
+    if (location.hash.indexOf("#row-") === 0 || location.hash.indexOf("#help-") === 0) {
+      var hit = document.getElementById(location.hash.slice(1));
+      var body = hit && hit.closest("tbody[data-tab]");
+      if (body && tabBar) showTab(body.dataset.tab);
     }
 
     // After a failed Save: put the cursor in the first row with an error.

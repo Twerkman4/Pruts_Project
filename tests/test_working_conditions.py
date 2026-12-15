@@ -154,7 +154,7 @@ def test_non_employee_kinds_only_after_the_group_says_yes(fx, section, request_,
 
 
 def test_grid_shows_the_kinds_that_apply(fx, section, request_):
-    _, s1 = grid.build(request_, fx.entities["A"], "S1")
+    (s1,) = grid.build(request_, fx.entities["A"], "S1")
     keys = [(r.question.key, r.kind) for r in s1.rows]
     assert ("S1_12", "employee") in keys and ("S1_12", "non_employee") not in keys and ("S1_8", "") not in keys
     assert [k for q, k in keys if q == "S1_20"] == ["male.gross_pay", "female.gross_pay", "male.paid_hours", "female.paid_hours"]
