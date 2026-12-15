@@ -35,7 +35,7 @@ def test_rows_have_no_source_or_evidence_column(fx, client_for, answered):  # no
     page = client_for(fx.users["user_a"]).get(_url(fx)).content.decode()
     head = page.split("<thead>")[1].split("</thead>")[0]
     assert ">Source<" not in head and ">Evidence<" not in head
-    assert 'class="group-details"' in page and 'name="gs-' in page and 'name="gr-' in page
+    assert 'class="group-foot first"' in page and 'name="gs-' in page and 'name="gr-' in page
 
 
 def test_a_row_keeps_an_own_source_in_its_help_row(fx, client_for, answered):  # noqa: F811
@@ -82,7 +82,7 @@ def test_one_source_covers_the_whole_group_in_the_completeness_check(fx, answere
 def test_one_file_covers_the_whole_group(fx, client_for, answered):  # noqa: F811
     group = _group_missing_evidence(answered, fx)
     page = client_for(fx.users["user_a"]).get(_url(fx)).content.decode()
-    details = page.split(f'id="group-{group.key}"')[1].split("</tr>")[0]
+    details = page.split(f'id="group-{group.key}"')[1].split('class="group-foot last"')[0]
     assert f'form="ev-{group.upload_row.key}"' in details
     response = client_for(fx.users["user_a"]).post(reverse("datarequests:evidence_add", args=[group.upload_row.answer.id]),
                                                    {"file": SimpleUploadedFile("statement.pdf", b"%PDF fictional")})

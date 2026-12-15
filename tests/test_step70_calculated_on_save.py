@@ -17,8 +17,8 @@ def test_no_separate_calculate_button(fx, client_for, answered):  # noqa: F811
 def test_e1_grid_shows_mwh_and_tonnes_per_row_without_a_click(fx, client_for, answered):  # noqa: F811
     page = client_for(fx.users["user_a"]).get(_url(fx)).content.decode()
     assert ">MWh<" in page and ">t CO2e<" in page
-    assert '<td class="num calc">412,350</td>' in page  # 412,350 kWh / 1,000 = 412.350 MWh
-    assert "82,470" in page  # 412,350 kWh x 0.2 kg CO2e/kWh = 82.470 t (location-based)
+    assert '<td class="num calc">412,35</td>' in page  # 412,350 kWh / 1,000 = 412.35 MWh (step 72: two decimals)
+    assert "82,47<" in page  # 412,350 kWh x 0.2 kg CO2e/kWh = 82.47 t (location-based, two decimals)
     assert "80,566" in page and "106,068" in page and "70,299" in page  # entity totals, hand calculation
     assert not CalculationRun.objects.exists()  # shown, not stored
 

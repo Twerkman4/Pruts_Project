@@ -550,8 +550,6 @@ table.input-grid.has-extra col.c-check { width: 9%; }
 table.input-grid col.c-mwh { width: 8%; }
 table.input-grid col.c-tonnes { width: 13%; }
 table.input-grid.has-extra.has-previous col.c-question { width: 26%; }
-table.input-grid td.preview { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-table.input-grid td.preview .helptext { font-size: 11px; }
 table.input-grid td.question-cell { white-space: normal; line-height: 1.3; padding-top: 3px; padding-bottom: 3px; }
 table.input-grid select { min-width: 0; }
 table.input-grid td.value-cell { position: relative; }
@@ -578,7 +576,6 @@ table.input-grid tr[data-row]:hover > td.in { background: #fff8b8; }
 table.input-grid td.data-id { color: var(--muted); font-size: 12px; white-space: nowrap; }
 table.input-grid tr.intro-row > td { font-style: italic; color: var(--muted); font-size: 12px; background: var(--panel); }
 table.input-grid tr.question-head > td { background: var(--panel); }
-table.input-grid tr.question-head button { margin-left: 8px; }
 table.input-grid td.check-cell { text-align: center; white-space: nowrap; }
 table.input-grid td.check-cell .badge { font-size: 11px; }
 table.input-grid tr.part > td:first-child { padding-left: 10px; }
@@ -607,10 +604,34 @@ table.input-grid .block-details .in { background: var(--cell-input); border: 1px
 table.input-grid .block-details .helptext { flex-basis: 100%; margin: 0; }
 /* Step 71: source, evidence and explanation once at the bottom of each group. */
 table.input-grid tr.spacer > td { height: 10px; padding: 0; background: transparent; border-right-color: transparent; }
-table.input-grid tr.group-details > td { background: #fff; padding: 8px 10px 10px; }
-table.input-grid tr.group-details .block-details { margin-top: 0; }
-table.input-grid .block-evidence .evidence-file { margin-right: 6px; }
 table.input-grid .matrix-help { margin-top: 8px; background: var(--accent-soft); padding: 8px; border-radius: 6px; }
 table.input-grid td.value-cell.error { box-shadow: inset 0 0 0 2px var(--status-locked); }
 table.input-grid table.matrix-block tr > :nth-child(2) { text-align: left; }
 table.input-grid table.matrix-block tr > :last-child { text-align: center; }
+
+/* Step 72: a calmer E1 grid. Rows are high enough for two calculated lines; a text that goes with a number has its
+   own line; numbers line up on the right with their unit; every column line runs through, also in totals and the
+   group fields at the bottom of a group. */
+table.input-grid tr[data-row] > td { height: 36px; }
+table.input-grid td.preview { font-size: 12px; white-space: nowrap; padding-top: 4px; padding-bottom: 4px; }
+table.input-grid .pv-line { display: flex; justify-content: flex-end; align-items: baseline; gap: 8px; line-height: 18px; }
+table.input-grid .pv-line .pv-label { margin-right: auto; color: var(--muted); font-size: 11px; }
+table.input-grid .pv-line .pv-value, table.input-grid td.num { font-variant-numeric: tabular-nums; }
+table.input-grid tr.question-head > td.question-cell { font-weight: 600; }
+table.input-grid tr.question-head > td.head-action { text-align: right; padding: 2px 8px; }
+table.input-grid tr.detail-line > td { height: 30px; }
+table.input-grid tr.detail-line > td.detail-label { color: var(--muted); font-size: 12px; padding-left: 28px; }
+table.input-grid tr.detail-line.part > td.detail-label { padding-left: 44px; }
+table.input-grid td > input.text-input { text-align: left; width: 100%; }
+table.input-grid tr.subtotal-row > td.subtotal-cell { position: relative; padding: 0; }
+table.input-grid td.subtotal-cell .subtotal { display: block; position: relative; height: 28px; line-height: 28px; }
+table.input-grid td.subtotal-cell .subtotal-value { display: block; text-align: right; padding-right: 65px; }
+table.input-grid td.subtotal-cell .unit-suffix { font-weight: 400; }
+table.input-grid tr.subtotal-row .subtotal + .subtotal::before { content: none; }
+table.input-grid tr.group-foot > th.foot-label { position: static; background: var(--panel); font-weight: 600; text-align: left; padding: 4px 10px; }
+table.input-grid tr.group-foot > td { background: #fff; }
+table.input-grid tr.group-foot > td.in { background: var(--cell-input); }
+table.input-grid tr.group-foot.first > * { border-top: 1px solid var(--line-strong); }
+table.input-grid tr.group-foot.last > *, table.input-grid tr.group-foot > td[rowspan] { border-bottom: 1px solid var(--line-strong); }
+table.input-grid tr.group-foot td.evidence-cell { padding: 4px 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+table.input-grid tr.group-foot .foot-help { margin-left: 8px; font-size: 11px; }

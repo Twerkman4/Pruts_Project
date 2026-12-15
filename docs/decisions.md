@@ -562,3 +562,9 @@ Each decision has a date, the choice, and the reason. The owner approved all dec
 - A row keeps its own source or explanation (typed under `?`) when it differs from the group's old value; the group value then does not overwrite it.
 - Evidence per group: a file or source on any answer of the group covers the group, in the grid (`_evidence_per_block`) and in `services.entity_status` (`_evidence_per_group`, key = topic, group and location). This replaces the per-block rule of step 69. A new file is linked to the first answered row of the group.
 - Missing evidence counts as one open item on the group, not on every row. Data quality stays per row; the matrix keeps one data quality per block (`bl-`).
+
+## 2026-12-15 · Calmer E1 grid (step 72)
+
+- Layout only. A text that belongs to a number is a `tr.detail-line` under its row; `grid.js` treats the help row and the text line as parts of the row (`partsOf`, `ownerRow`), so paste, arrow keys and the filter work as before.
+- Lines without inputs in a column (text line, subtotal, question heading) get one empty cell per column (`tail_cells` from the view) instead of a colspan, so every column line runs through. The group fields are three rows; the field spans Value up to Data quality (`foot_span`) and the check sits in the Check column.
+- *MWh* and *t CO2e* in the grid use two decimals (`views.GRID_PLACES`), display only; the formula tooltip and the results page keep three. Values are never rounded when stored.

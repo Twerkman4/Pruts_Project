@@ -11,11 +11,23 @@
   var COLUMNS = (gridForm && gridForm.dataset.columns ? gridForm.dataset.columns : "v,x,l,r,s").split(",");
 
   // Step 68: the explanation of a row sits in its help row (opened with ?), so a paste still fills it.
+  // Step 72: a row with a number and a text has the text on its own line (tr.detail-line) right under it.
+  function isAttached(tr) {
+    return tr && (tr.classList.contains("help-row") || tr.classList.contains("detail-line"));
+  }
+  function ownerRow(tr) {
+    while (isAttached(tr)) tr = tr.previousElementSibling;
+    return tr;
+  }
+  function partsOf(row) {
+    var parts = [row];
+    for (var r = row.nextElementSibling; isAttached(r); r = r.nextElementSibling) parts.push(r);
+    return parts;
+  }
+
   function controlsOf(row) {
     var found = {};
-    var help = row.nextElementSibling && row.nextElementSibling.classList.contains("help-row") ? row.nextElementSibling : null;
-    [row, help].forEach(function (part) {
-      if (!part) return;
+    partsOf(row).forEach(function (part) {
       part.querySelectorAll("input[name], select[name]").forEach(function (el) {
         var kind = el.name.split("-")[0];
         if (COLUMNS.indexOf(kind) >= 0 && !el.disabled && !found[kind]) found[kind] = el;
@@ -87,8 +99,7 @@
       var text = (event.clipboardData || window.clipboardData).getData("text");
       if (text.indexOf("\t") < 0 && text.replace(/\r?\n$/, "").indexOf("\n") < 0) return; // one cell: normal paste
       if (start.closest("tr[data-mrow]")) { event.preventDefault(); pasteMatrix(form, start, text); return; }
-      var row = start.closest("tr");
-      if (row && row.classList.contains("help-row")) row = row.previousElementSibling;
+      var row = ownerRow(start.closest("tr"));
       var tbody = row && row.parentElement;
       if (!tbody) return;
       event.preventDefault();
@@ -170,8 +181,7 @@
 
   function move(from, rowStep, colStep) {
     if (from.name && from.name.indexOf("v-") === 0 && from.closest("tr[data-mrow]")) return moveMatrix(from, rowStep, colStep);
-    var row = from.closest("tr");
-    if (row && row.classList.contains("help-row")) row = row.previousElementSibling;  // the explanation (step 68)
+    var row = ownerRow(from.closest("tr"));  // the explanation (step 68) or the text line (step 72)
     var tbody = row && row.parentElement;
     if (!tbody) return false;
     var rows = dataRows(tbody);
@@ -271,6 +281,8 @@
       filter.addEventListener("change", function () {
         form.querySelectorAll("tr[data-row], tr[data-block]").forEach(function (row) {
           row.hidden = filter.checked && !row.hasAttribute("data-open");
+          var next = row.nextElementSibling;
+          if (next && next.classList.contains("detail-line")) next.hidden = row.hidden;  // step 72
           var button = row.querySelector(".help-toggle");
           if (row.hidden && button) toggleHelp(button, false);
         });
