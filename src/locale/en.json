@@ -2681,9 +2681,5 @@
   "grid.method_short.spend_based": "Spend",
   "grid.method_short.average_data": "Average",
   "grid.row_source": "Own source",
-  "grid.row_own_help": "Fill in only when this row differs from the source and explanation at the bottom of the group.",
-  "grid.group_details.help": "The source and explanation apply to every answered row of this group. A file is optional.",
-  "grid.group_details.help_required": "This group needs evidence. A source is enough; a file is optional. The source and explanation apply to every answered row of this group.",
-  "grid.group_details.short_required": "Needed. A source is enough.",
-  "grid.group_details.short": "Optional."
+  "grid.row_own_help": "Fill in only when this row differs from the source and explanation at the bottom of the group."
 }

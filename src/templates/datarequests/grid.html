@@ -129,7 +129,6 @@
     {% endwith %}{% endif %}
     {% endfor %}
     {% if group.answered or group.needs_evidence %}
-    <tr class="spacer" aria-hidden="true"><td colspan="{{ colspan }}"></td></tr>
     <tr class="group-foot first" data-block id="group-{{ group.key }}"{% if group.evidence_open %} data-open{% endif %}>
       <td class="data-id"></td><th scope="row" class="foot-label">{% t "grid.col.source" %}</th>
       <td colspan="{{ foot_span }}" class="{% if section.editable %}in{% endif %}"><input name="gs-{{ group.key }}" value="{{ group.source }}" maxlength="300" aria-label="{% t 'grid.col.source' %}" title="{% t 'grid.evidence.source_help' %}"{% if not section.editable %} disabled{% endif %}></td>
@@ -141,7 +140,6 @@
       <td colspan="{{ foot_span }}" class="evidence-cell">
         {% for f in group.evidence %}<span class="evidence-file"><a href="{% url 'datarequests:evidence_file' f.id %}" title="{% t 'grid.evidence.open' name=f.original_name %}">{{ f.original_name|truncatechars:28 }}</a>{% if section.editable %} <label class="file-pick" title="{% t 'grid.evidence.replace_help' %}">{% t "grid.evidence.replace" %}<input type="file" name="file" form="evr-{{ f.id }}" data-evidence-file aria-label="{% t 'grid.evidence.replace_help' %}"></label>{% endif %}</span>{% empty %}{% if not section.editable or not group.upload_row %}<span class="muted">–</span>{% endif %}{% endfor %}
         {% if section.editable and group.upload_row %}<label class="file-pick" title="{% t 'grid.evidence.upload_help' %}">{% t "grid.matrix.upload_optional" %}<input type="file" name="file" form="ev-{{ group.upload_row.key }}" data-evidence-file aria-label="{% t 'grid.evidence.upload_help' %}"></label>{% endif %}
-        <span class="helptext foot-help" title="{% if group.needs_evidence %}{% t 'grid.group_details.help_required' %}{% else %}{% t 'grid.group_details.help' %}{% endif %}">{% if group.needs_evidence %}{% t "grid.group_details.short_required" %}{% else %}{% t "grid.group_details.short" %}{% endif %}</span>
       </td>
     </tr>
     <tr class="group-foot last" data-block{% if group.evidence_open %} data-open{% endif %}>
