@@ -8,9 +8,9 @@
 {% if not data_request %}
   <div class="panel">{% t "conduct.no_request" %}</div>
 {% else %}
-<table>
+<table class="figures">
   <thead><tr>{% if not entity %}<th>{% t "workforce.col.unit" %}</th>{% endif %}{% for m in metrics %}<th>{% t "conduct.metric."|add:m %}</th>{% endfor %}</tr></thead>
-  <tr>{% if not entity %}<td><strong>{{ group.cons_name }}</strong></td>{% endif %}{% for m in metrics %}<td>{% with v=total|get_item:m %}{% if v is None %}–{% else %}{{ v }}{% if m == "within_terms" %} %{% elif m == "fines" or m == "contributions" %} {% t "conditions.unit.eur" %}{% endif %}{% endif %}{% endwith %}</td>{% endfor %}</tr>
+  <tr class="total">{% if not entity %}<td>{{ group.cons_name }}</td>{% endif %}{% for m in metrics %}<td>{% with v=total|get_item:m %}{% if v is None %}–{% else %}{{ v }}{% if m == "within_terms" %} %{% elif m == "fines" or m == "contributions" %} {% t "conditions.unit.eur" %}{% endif %}{% endif %}{% endwith %}</td>{% endfor %}</tr>
   {% for r in rows %}
   <tr><td class="depth-{{ r.depth }}">{% if r.unit %}{{ r.unit.cons_name }}{% else %}<a href="{% url 'calculations:conduct_entity' r.entity.id %}">{{ r.entity.name }}</a>{% endif %}</td>
     {% for m in metrics %}<td>{% with v=r.values|get_item:m %}{% if v is None %}–{% else %}{{ v }}{% if m == "within_terms" %} %{% elif m == "fines" or m == "contributions" %} {% t "conditions.unit.eur" %}{% endif %}{% endif %}{% endwith %}</td>{% endfor %}</tr>
@@ -18,12 +18,12 @@
   <tr class="helptext">{% if not entity %}<td>{% t "conditions.col.datapoint" %}</td>{% endif %}{% for m in metrics %}<td>{{ datapoints|get_item:m }}</td>{% endfor %}</tr>
 </table>
 <h2>{% t "conduct.contributions_title" %}</h2>
-<table>
+<table class="figures">
   <thead><tr><th>{% t "workforce.col.country" %}</th>{% for x in recipients %}<th>{% t "kind."|add:x %}</th>{% endfor %}<th>{% t "conduct.col.total" %}</th></tr></thead>
   {% for c in countries %}
-  <tr><td>{{ c.country }}</td>{% for v in c.recipients %}<td>{{ v|default:"–" }}</td>{% endfor %}<td><strong>{{ c.total|default:"–" }}</strong></td></tr>
+  <tr><td>{{ c.country }}</td>{% for v in c.recipients %}<td>{{ v|default:"–" }}</td>{% endfor %}<td>{{ c.total|default:"–" }}</td></tr>
   {% endfor %}
-  <tr><td><strong>{% t "conduct.col.total" %}</strong></td>{% for v in recipient_totals %}<td>{{ v|default:"–" }}</td>{% endfor %}<td><strong>{{ total.contributions|default:"–" }}</strong></td></tr>
+  <tr class="total"><td>{% t "conduct.col.total" %}</td>{% for v in recipient_totals %}<td>{{ v|default:"–" }}</td>{% endfor %}<td>{{ total.contributions|default:"–" }}</td></tr>
 </table>
 <p class="helptext">{% t "conduct.contributions_help" %}</p>
 <h2>{% t "conduct.invoices_title" %}</h2>

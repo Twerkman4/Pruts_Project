@@ -8,9 +8,9 @@
 {% if not data_request %}
   <div class="panel">{% t "water.no_request" %}</div>
 {% else %}
-<table>
+<table class="figures">
   <thead><tr><th>{% t "water.col.unit" %}</th>{% for m in metrics %}<th>{% t "water.metric."|add:m %}</th>{% endfor %}</tr></thead>
-  <tr><td><strong>{{ group.cons_name }}</strong></td>{% for m in metrics %}<td>{% with v=total|get_item:m %}{% if v is None %}–{% else %}{{ v }}{% endif %}{% endwith %}</td>{% endfor %}</tr>
+  <tr class="total"><td>{{ group.cons_name }}</td>{% for m in metrics %}<td>{% with v=total|get_item:m %}{% if v is None %}–{% else %}{{ v }}{% endif %}{% endwith %}</td>{% endfor %}</tr>
   {% for r in rows %}
   <tr><td class="depth-{{ r.depth }}">{% if r.unit %}{{ r.unit.cons_name }}{% else %}<a href="{% url 'calculations:water_entity' r.entity.id %}">{{ r.entity.name }}</a>{% endif %}</td>
     {% for m in metrics %}<td>{% with v=r.values|get_item:m %}{% if v is None %}–{% else %}{{ v }}{% endif %}{% endwith %}</td>{% endfor %}</tr>

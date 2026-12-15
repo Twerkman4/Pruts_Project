@@ -528,3 +528,9 @@ Each decision has a date, the choice, and the reason. The owner approved all dec
 - A group may have at most two open periods (`tenancy.services.MAX_OPEN_PERIODS`). The owner chose this instead of a comparative column to fill in: comparatives are only changed in the previous period itself.
 - No change to the access rules was needed: every edit check already takes the period (from the call or the top bar), so locks, submissions and rights stay per period.
 - When two periods are open, the top bar period choice is marked and the grids name the period, so nobody types in the wrong year.
+
+## 2026-12-15 · One table style (step 67)
+
+- Every table uses the base rules on `table`, `th` and `td` in `app.css`. Shared row classes: `tr.section` (grey section row), `tr.part` (indented component), `tr.total` (bold total). `table.figures` right-aligns every column but the first. Existing names (`group-head`, `group-row`, `subtotal`, `kind-row`, `requirement`, `node`) map to the same look, so no template had to be rewritten only to rename a class.
+- Removed: tables without vertical lines (`plain`, `report-table` borders), zebra rows, the shade per question block (step 64) and the thick borders above groups and subtotals. Colours are tokens (`--cell-line`, `--cell-head`, `--cell-section`, `--cell-input`, `--cell-calc`).
+- `border-collapse: separate` with borders on the right and bottom of each cell, so the table can have rounded corners and sticky headers keep working.

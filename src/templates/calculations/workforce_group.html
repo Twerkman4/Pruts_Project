@@ -8,7 +8,7 @@
 {% if not data_request %}
   <div class="panel">{% t "workforce.no_request" %}</div>
 {% else %}
-<table>
+<table class="figures">
   <thead><tr><th>{% t "workforce.col.unit" %}</th>{% for m in metrics %}<th>{% t "workforce.metric."|add:m %}</th>{% endfor %}</tr></thead>
   <tr><td><strong>{{ group.cons_name }}</strong></td>{% for m in metrics %}<td>{% with v=total|get_item:m %}{% if v is None %}–{% else %}{{ v }}{% if m in percent_metrics %} %{% endif %}{% endif %}{% endwith %}</td>{% endfor %}</tr>
   {% for r in rows %}
