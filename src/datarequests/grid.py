@@ -47,7 +47,7 @@ class Row:
     evidence_missing: bool = False
     value: str = ""
     text: str = ""
-    label: str = AnswerLabel.MEASURED
+    label: str = ""  # step 68: empty until there is an answer; Save stores "measured" when a value has no label
     reason: str = ""
     source: str = ""  # step 64: where the number comes from, in the evidence column
     error: str = ""  # language-file key
@@ -65,6 +65,28 @@ class Row:
     subtotals: list = field(default_factory=list)
     subtotal_label: str = ""
     group: str = ""  # step 65: accordion group of the question (datarequests/groups.py)
+
+    @property
+    def check(self):
+        """Step 68: the status of the row in the column Check: error, open, evidence (missing) or done."""
+        if self.error:
+            return "error"
+        if self.answer is None:
+            return "open"
+        return "evidence" if self.evidence_missing else "done"
+
+    @property
+    def data_id(self):
+        """The ESRS datapoint this row feeds (facts/mapping.py), without the prefix: 'S1-5_03'. Empty when none."""
+        from facts.mapping import question_datapoint
+
+        found = question_datapoint(self.question.key, self.kind) or ""
+        return found.replace("ESRS26_", "")
+
+    @property
+    def is_part(self):
+        """A kind of a question with several kinds: indented under the question, with a total below (step 68)."""
+        return bool(self.none_group)
 
     @property
     def is_open(self):
@@ -222,7 +244,7 @@ def build(request, entity, topic) -> list[Section]:
                     kind=kind,
                     answer=answer,
                     evidence_missing=bool(answer and q.evidence_required and answer.label != AnswerLabel.NOT_APPLICABLE
-                                          and str(answer.id) not in with_evidence),
+                                          and str(answer.id) not in with_evidence and not answer.source.strip()),
                     evidence=files.get(str(answer.id), []) if answer else [],
                 )
                 if answer:
@@ -351,7 +373,7 @@ def save(actor, entity, request, sections, data) -> int:
     for row in rows:
         row.value = data.get(f"v-{row.key}", row.value)  # a row that was not on the screen keeps its answer
         row.text = data.get(f"x-{row.key}", row.text)
-        row.label = data.get(f"l-{row.key}", row.label)
+        row.label = data.get(f"l-{row.key}", row.label) or (row.answer.label if row.answer else "")
         row.reason = data.get(f"r-{row.key}", row.reason)
         row.source = data.get(f"s-{row.key}", row.source)
     changed = 0
@@ -376,7 +398,7 @@ def save(actor, entity, request, sections, data) -> int:
                     kind=row.kind,
                     value=row.value.strip() if row.has_value else None,
                     text=row.text,
-                    label=row.label,
+                    label=row.label or AnswerLabel.MEASURED,  # step 68: a value without a label is measured
                     reason=row.reason,
                     source=row.source,
                 )

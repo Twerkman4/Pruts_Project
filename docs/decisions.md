@@ -534,3 +534,11 @@ Each decision has a date, the choice, and the reason. The owner approved all dec
 - Every table uses the base rules on `table`, `th` and `td` in `app.css`. Shared row classes: `tr.section` (grey section row), `tr.part` (indented component), `tr.total` (bold total). `table.figures` right-aligns every column but the first. Existing names (`group-head`, `group-row`, `subtotal`, `kind-row`, `requirement`, `node`) map to the same look, so no template had to be rewritten only to rename a class.
 - Removed: tables without vertical lines (`plain`, `report-table` borders), zebra rows, the shade per question block (step 64) and the thick borders above groups and subtotals. Colours are tokens (`--cell-line`, `--cell-head`, `--cell-section`, `--cell-input`, `--cell-calc`).
 - `border-collapse: separate` with borders on the right and bottom of each cell, so the table can have rounded corners and sticky headers keep working.
+
+## 2026-12-15 · Input grid in the style of the Excel formats (step 68)
+
+- The Data ID comes from `facts.mapping.question_datapoint`, the same mapping as the facts layer, so no datapoint ID is typed by hand.
+- A source reference now counts as evidence (owner, 15 December 2026: "a bit of trust does no harm"). The rule lives in one place for completeness (`services.entity_status`) and in the grid row; this replaces the step 64 decision.
+- The explanation input moved into the help row. It stays in the same form, so Save and paste still reach it; the keyboard skips it while the row is closed.
+- Data quality starts empty; Save stores `measured` for a value without a label, as the default was before.
+- Instruction lines are optional texts per group (`grid.intro.<topic>.<group>`); a group without one shows none.

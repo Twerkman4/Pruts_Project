@@ -452,6 +452,7 @@ def entity_status(request, entity) -> list[QuestionStatus]:
                 if q.evidence_required:
                     slot.evidence_missing = sum(
                         1 for a in slot.answers if a.label != AnswerLabel.NOT_APPLICABLE and str(a.id) not in with_evidence
+                        and not (a.source or "").strip()  # step 68: a source reference counts as evidence
                     )
                 status.slots.append(slot)
         statuses.append(status)

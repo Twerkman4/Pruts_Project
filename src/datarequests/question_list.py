@@ -1,5 +1,5 @@
 """The question list of one entity as an Excel file (SPEC 5.3, step 35). One sheet per theme with the rows of the
-input grid in the same order. The last four columns are value, text, label and reason, as in the grid, so the user
+input grid in the same order. The last five columns are value, text, label, source and explanation, as in the grid (step 68), so the user
 can copy them back into the grid in one paste. Values are written in the notation of the user."""
 
 from io import BytesIO
@@ -12,8 +12,8 @@ from datarequests.kinds import label as kind_label
 
 from . import grid, services
 
-HEADERS = ["question", "where", "kind", "unit", "responsible", "what", "where_to_find", "value", "text", "label", "reason"]
-WIDTHS = [32, 18, 18, 10, 20, 50, 40, 16, 20, 18, 30]
+HEADERS = ["question", "where", "kind", "unit", "responsible", "what", "where_to_find", "value", "text", "label", "source", "reason"]
+WIDTHS = [32, 18, 18, 10, 20, 50, 40, 16, 20, 18, 30, 30]
 
 
 def _sheet_title(theme):
@@ -44,6 +44,7 @@ def build(request, entity) -> bytes:
                 row.value if row.has_value else "",
                 row.text if row.has_text else "",
                 t(f"answer.label.{row.label}") if row.answer else "",
+                row.source,
                 row.reason,
             ])
         for i, width in enumerate(WIDTHS):

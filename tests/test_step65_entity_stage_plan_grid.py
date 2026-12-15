@@ -45,7 +45,7 @@ def test_sidebar_has_one_entrance_per_theme_with_results(fx, client_for, request
 def test_theme_grid_has_no_profile_block_and_no_for_or_unit_column(fx, client_for, answered):  # noqa: F811
     page = client_for(fx.users["user_a"]).get(_url(fx)).content.decode()
     head = page.split("<thead>")[1].split("</thead>")[0]
-    for column in ["Question", "Value", "Data quality", "Explanation", "Evidence"]:
+    for column in ["Data ID", "Question", "Value", "Data quality", "Source", "Evidence", "Check"]:  # step 68
         assert f">{column}<" in head, column
     assert ">For<" not in head and ">Unit<" not in head
     assert "NACE code of the site" not in page

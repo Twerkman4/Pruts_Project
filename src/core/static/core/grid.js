@@ -6,15 +6,20 @@
 (function () {
   "use strict";
   // The editable columns in screen order, by the first letter of their input names. Input grid: value, text, label,
-  // reason. A page can give its own (data-columns), such as the scope 3 grid (step 34). One grid per page.
+  // source and reason (step 68). A page can give its own (data-columns), such as the scope 3 grid (step 34). One grid per page.
   var gridForm = document.querySelector("form[data-paste]");
   var COLUMNS = (gridForm && gridForm.dataset.columns ? gridForm.dataset.columns : "v,x,l,r,s").split(",");
 
+  // Step 68: the explanation of a row sits in its help row (opened with ?), so a paste still fills it.
   function controlsOf(row) {
     var found = {};
-    row.querySelectorAll("input[name], select[name]").forEach(function (el) {
-      var kind = el.name.split("-")[0];
-      if (COLUMNS.indexOf(kind) >= 0 && !el.disabled) found[kind] = el;
+    var help = row.nextElementSibling && row.nextElementSibling.classList.contains("help-row") ? row.nextElementSibling : null;
+    [row, help].forEach(function (part) {
+      if (!part) return;
+      part.querySelectorAll("input[name], select[name]").forEach(function (el) {
+        var kind = el.name.split("-")[0];
+        if (COLUMNS.indexOf(kind) >= 0 && !el.disabled && !found[kind]) found[kind] = el;
+      });
     });
     return found;
   }
@@ -81,6 +86,7 @@
       var text = (event.clipboardData || window.clipboardData).getData("text");
       if (text.indexOf("\t") < 0 && text.replace(/\r?\n$/, "").indexOf("\n") < 0) return; // one cell: normal paste
       var row = start.closest("tr");
+      if (row && row.classList.contains("help-row")) row = row.previousElementSibling;
       var tbody = row && row.parentElement;
       if (!tbody) return;
       event.preventDefault();
@@ -114,13 +120,14 @@
 
   // Keyboard: Up/Down and Enter/Shift+Enter move to the same column in the row above or below. Left/Right move to the
   // previous or next field in the row when the cursor is at the start or end of the text. Enter never submits.
-  function cells(row) {
+  function cells(row) {  // the fields the keyboard can reach: not the explanation while its help row is closed
     var c = controlsOf(row);
-    return COLUMNS.map(function (k) { return c[k]; }).filter(Boolean);
+    return COLUMNS.map(function (k) { return c[k]; }).filter(function (el) { return el && el.offsetParent !== null; });
   }
 
   function move(from, rowStep, colStep) {
     var row = from.closest("tr");
+    if (row && row.classList.contains("help-row")) row = row.previousElementSibling;  // the explanation (step 68)
     var tbody = row && row.parentElement;
     if (!tbody) return false;
     var rows = dataRows(tbody);
@@ -129,6 +136,7 @@
     if (rowStep) {
       for (var i = rows.indexOf(row) + rowStep; i >= 0 && i < rows.length && !target; i += rowStep) {
         target = controlsOf(rows[i])[kind] || null;
+        if (target && target.offsetParent === null) target = null;
       }
     } else {
       var list = cells(row);

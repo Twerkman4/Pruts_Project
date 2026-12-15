@@ -104,12 +104,13 @@ def test_source_reference_is_saved_from_the_grid_and_logged(fx, answered):
     assert 'value="Invoice 2026-114"' in client.get(url).content.decode()
 
 
-def test_a_source_reference_does_not_replace_required_evidence(fx, answered):
+def test_a_source_reference_counts_as_evidence(fx, answered):
+    """Step 68 (owner's decision, 15 December 2026) replaces the rule of step 64: a source reference is enough."""
     answer = _answer(fx, answered)
     services.save_answer(fx.users["user_a"], fx.entities["A"], answer.requested_question, site=answer.site, value="1000",
                          source="Invoice 2026-114")
     row = next(r for s in grid.build(answered, fx.entities["A"], "E1") for r in s.rows if r.answer and r.answer.id == answer.id)
-    assert row.evidence_missing
+    assert not row.evidence_missing and row.check == "done"
 
 
 def test_open_and_replace_a_file_in_the_row(fx, answered):
