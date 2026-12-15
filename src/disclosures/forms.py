@@ -141,10 +141,15 @@ class PolicyForm(_LinkedForm):
 
     class Meta:
         model = Policy
-        fields = ["name", "key_contents", "scope", "third_party_standards", "sub_topics", "iros"]
-        widgets = {f: forms.Textarea(attrs={"rows": 4}) for f in ["key_contents", "scope", "third_party_standards"]} | {
+        fields = ["name", "key_contents", "scope", "third_party_standards", "stakeholder_interests", "sub_topics", "iros"]
+        widgets = {f: forms.Textarea(attrs={"rows": 4}) for f in ["key_contents", "scope", "third_party_standards", "stakeholder_interests"]} | {
             f: forms.CheckboxSelectMultiple for f in ["sub_topics", "iros"]
         }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if self.topic not in structure.SOCIAL_TOPICS:  # GDR-P paragraph 42 (d): social topics only (step 60)
+            self.fields.pop("stakeholder_interests", None)
 
     def datapoints(self):
         return structure.POLICY_FIELDS

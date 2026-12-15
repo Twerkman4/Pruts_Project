@@ -5,7 +5,11 @@
 {% block commands %}<a class="button secondary" href="{% url 'esrs:overview' group.id %}">{% t "nav.back" %}</a>{% endblock %}
 {% block page_help %}<p class="help">{% t "esrs.topic_help" %}</p>{% endblock %}
 {% block work %}
-<p>{% t "esrs.topic_counts" total=topic.total in_tool=topic.in_tool phase_in=topic.with_phase_in omitted=topic.omitted %}</p>
+<section class="panel">
+  <p class="flush">{% t "scope.topic_counts" total=topic.total entity=topic.scope_entity group=topic.scope_group excluded=topic.scope_excluded none=topic.scope_none|add:topic.scope_out_of_scope %}</p>
+  <details class="explain"><summary>{% t "scope.legend_title" %}</summary>{% include "esrs/_scope_legend.html" %}</details>
+  {% if column and not first_year %}<p class="helptext">{% t "phase_in.first_year_missing" %} <a href="{% url 'esrs:overview' group.id %}">{% t "esrs.title" %}</a></p>{% endif %}
+</section>
 {% if can_manage and whole_topic and column %}
 <section class="panel">
   <h2>{% t "phase_in.topic_title" %}</h2>
@@ -27,15 +31,25 @@
 <section class="panel">
   <h2>{{ dr.code }} {{ dr.title }}</h2>
   <table>
-    <thead><tr><th>{% t "esrs.col.id" %}</th><th>{% t "esrs.col.name" %}</th><th>{% t "esrs.col.type" %}</th><th>{% t "esrs.col.where" %}</th><th>{% t "esrs.col.phase_in" %}</th></tr></thead>
+    <thead><tr><th>{% t "esrs.col.id" %}</th><th>{% t "esrs.col.name" %}</th><th>{% t "esrs.col.type" %}</th><th>{% t "esrs.col.scope" %}</th><th>{% t "esrs.col.phase_in" %}</th></tr></thead>
     {% for r in dr.rows %}
     <tr id="{{ r.dp.id }}">
       <td>{{ r.dp.id }}<br><span class="helptext">{% t "esrs.paragraph" %} {{ r.dp.paragraph }}</span></td>
       <td>{{ r.dp.name }}</td>
       <td>{{ r.dp.data_type }}</td>
-      <td>{% if r.where == "group" %}<a class="badge ok" href="{% url 'esrs:answers' group.id topic.code %}#{{ r.dp.id }}-{% if r.dp.disaggregation|slice:':13' == 'Time horizon*' %}short{% else %}_{% endif %}">{% t "esrs.where.group" %}</a>{% elif r.where %}<span class="badge ok">{% t "esrs.where."|add:r.where %}</span>{% else %}<span class="badge">{% t "esrs.where.none" %}</span>{% endif %}</td>
+      <td>
+        <span class="badge scope-{{ r.scope }}">{% t "scope.status."|add:r.scope %}</span>
+        {% if r.where == "group" %}<a class="small-link" href="{% url 'esrs:answers' group.id topic.code %}#{{ r.dp.id }}-{% if r.dp.disaggregation|slice:':13' == 'Time horizon*' %}short{% else %}_{% endif %}">{% t "esrs.where.group" %}</a>
+        {% elif r.where and r.scope != "excluded" %}<span class="helptext">{% t "esrs.where."|add:r.where %}</span>{% endif %}
+        {% if r.scope == "excluded" and r.dp.id in entity_ids %}<span class="helptext">{% t "scope.excluded_entity_note" %}</span>{% endif %}
+      </td>
       <td>
         {% if r.phase_in or r.omitted %}
+          {% if r.until %}
+            {% if r.expired %}<span class="badge warn">{% t "phase_in.badge_expired" %}</span>
+            {% else %}<span class="badge phase-in">{% if r.until.last_year %}{% t "phase_in.badge_until" year=r.until.last_year %}{% else %}{% t "phase_in.badge" %}{% endif %}</span>{% endif %}
+            {% if r.until.partial %}<span class="helptext">{% t "phase_in.partial" %}</span>{% endif %}
+          {% endif %}
           {% for k, v in r.phase_in.items %}<span class="helptext">{% t "disclosures.phase_in_column."|add:k %} {{ v }}</span>{% endfor %}
           {% if r.omitted %}<span class="badge warn">{% t "phase_in.badge_omitted" %}</span><span class="helptext">{{ r.choice.reason }}</span>{% endif %}
           {% if r.mismatched %}<span class="badge warn">{% t "phase_in.badge_mismatched" %}</span>{% endif %}

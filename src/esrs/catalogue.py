@@ -133,4 +133,15 @@ def where_in_tool(datapoint_id):
         return "disclosures"
     if datapoint_id in GROUP_ASKED:
         return "group"
-    return CALCULATED.get(datapoint_id, "")
+    if datapoint_id in CALCULATED:
+        return CALCULATED[datapoint_id]
+    return "calc" if datapoint_id in _fact_datapoints() else ""
+
+
+@lru_cache(maxsize=1)
+def _fact_datapoints() -> frozenset:
+    """Datapoints of the facts layer: entity answers and the calculations on them (step 60). Before step 60 the
+    overview missed E2-4, E2-5, E3-4, E5-4 and E5-5, which the tool does hold."""
+    from facts.mapping import all_datapoints
+
+    return frozenset(all_datapoints())

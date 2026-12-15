@@ -1,0 +1,7 @@
+{% comment %}Legend of the scoping statuses (step 60). Shown on the datapoints overview and on each topic page.{% endcomment %}
+<dl class="scope-legend">
+  {% for key in scope_keys %}
+  <dt><span class="badge scope-{{ key }}">{% t "scope.status."|add:key %}</span></dt>
+  <dd>{% t "scope.help."|add:key %}</dd>
+  {% endfor %}
+</dl>

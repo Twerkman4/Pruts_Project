@@ -484,3 +484,11 @@ Each decision has a date, the choice, and the reason. The owner approved all dec
 - The group step bar shows only inside a topic. "Accounts and dimensions" stays in the menu without a number until the owner decides where master data lives.
 - Not in this step: "N open" counts, entity menu profile, Company profile, Completeness page.
 - **SPEC:** section 8 should describe the four phases. Proposal for the owner; `SPEC.md` is not changed.
+
+## 2026-12-15 · Scoping status and phase-in until a year (step 60, review cluster A)
+
+- The scoping status of a datapoint is derived, not stored (`esrs.scoping`): entity level when the facts layer gets it from entity answers, group level when only the group fills it in, excluded when a phase-in choice leaves it out. A stored status would be a second truth next to `PhaseInChoice` and the question catalogue.
+- `catalogue.where_in_tool` also reads `facts.mapping.all_datapoints()`, so the overview cannot drift from what the tool really reports.
+- An excluded datapoint switches its entity questions off in `datarequests.conditions.condition_met`, the same hook as the start questions of step 27b. So the grid, completeness, submission, facts and exports all follow without new code paths. The left-out datapoints are read once per web request (request cache, cleared on a change of `PhaseInChoice`).
+- `PhaseInColumn.first_reporting_year`: the relative phase-ins ("first two FY of reporting") need it. The tool reads only "prior to FY yyyy" and "first N FY of reporting". It does not judge a phase-in that covers part of a datapoint.
+- Not done: central entry at group level of entity data (owner decision 15 December 2026), GDR-M.

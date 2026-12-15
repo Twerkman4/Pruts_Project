@@ -11,15 +11,20 @@
   {% if period and not dma_approved %}
   {% url 'materiality:overview' group.id as dma_url %}{% include "patterns/blocked.html" with reason="blocked.reason.dma" first="blocked.first.dma" url=dma_url button="blocked.go_dma" %}
   {% elif can_manage %}
-  <form novalidate method="post" action="{% url 'esrs:phase_in_column' group.id %}" class="inline-form">{% csrf_token %}
-    <select name="category" aria-label="{% t 'phase_in.column_title' %}">
-      {% if not column %}<option value="">{% t "disclosures.phase_in_all" %}</option>{% endif %}
-      {% for c in columns %}<option value="{{ c }}"{% if c == column %} selected{% endif %}>{% t "disclosures.phase_in_category."|add:c %}</option>{% endfor %}
-    </select>
-    <button type="submit" class="secondary">{% t "action.save" %}</button>
+  <form novalidate method="post" action="{% url 'esrs:phase_in_column' group.id %}">{% csrf_token %}
+    <div class="field-row"><label for="phase-in-category">{% t "phase_in.column_label" %}</label>
+      <div class="field"><select id="phase-in-category" name="category">
+        {% if not column %}<option value="">{% t "disclosures.phase_in_all" %}</option>{% endif %}
+        {% for c in columns %}<option value="{{ c }}"{% if c == column %} selected{% endif %}>{% t "disclosures.phase_in_category."|add:c %}</option>{% endfor %}
+      </select></div></div>
+    <div class="field-row"><label for="phase-in-first-year">{% t "phase_in.first_year_label" %}</label>
+      <div class="field"><input id="phase-in-first-year" name="first_year" inputmode="numeric" maxlength="4" class="input-year" value="{{ first_year|default_if_none:'' }}">
+        <span class="helptext">{% t "phase_in.first_year_help" %}</span></div></div>
+    <div class="form-actions"><button type="submit" class="secondary">{% t "action.save" %}</button></div>
   </form>
   {% else %}
   <p>{% if column %}{% t "disclosures.phase_in_category."|add:column %}{% else %}{% t "disclosures.phase_in_all" %}{% endif %}</p>
+  <p>{% t "phase_in.first_year_label" %}: {% if first_year %}{% t "phase_in.fy" year=first_year %}{% else %}{% t "phase_in.first_year_none" %}{% endif %}</p>
   {% endif %}
   {% if mismatched %}<p><span class="badge warn">{% t "phase_in.mismatched_title" %}</span> {{ mismatched|join:", " }}</p>{% endif %}
 </section>
@@ -40,18 +45,27 @@
   </table>
 </section>
 {% endif %}
+<section class="panel">
 <h2>{% t "esrs.datapoints_title" %}</h2>
-<table>
-  <thead><tr><th>{% t "esrs.col.topic" %}</th><th class="num">{% t "esrs.col.datapoints" %}</th><th class="num">{% t "esrs.col.in_tool" %}</th><th class="num">{% t "esrs.col.with_phase_in" %}</th><th class="num">{% t "esrs.col.omitted" %}</th></tr></thead>
+{% include "esrs/_scope_legend.html" %}
+<table class="data-table">
+  <thead><tr><th>{% t "esrs.col.topic" %}</th><th class="num">{% t "esrs.col.datapoints" %}</th>
+    <th class="num">{% t "scope.short.entity" %}</th><th class="num">{% t "scope.short.group" %}</th><th class="num">{% t "scope.short.excluded" %}</th>
+    <th class="num">{% t "scope.short.none" %}</th><th class="num">{% t "esrs.col.with_phase_in" %}</th></tr></thead>
+  <tbody>
   {% for tp in topics %}
   <tr>
     <td><a href="{% url 'esrs:topic' group.id tp.code %}">{{ tp.standard }} {{ tp.title }}</a></td>
     <td class="num">{{ tp.total }}</td>
-    <td class="num">{{ tp.in_tool }}</td>
+    <td class="num">{{ tp.scope_entity }}</td>
+    <td class="num">{{ tp.scope_group }}</td>
+    <td class="num">{{ tp.scope_excluded }}</td>
+    <td class="num">{% if tp.scope_none or tp.scope_out_of_scope %}{{ tp.scope_none|add:tp.scope_out_of_scope }}{% else %}0{% endif %}</td>
     <td class="num">{{ tp.with_phase_in }}</td>
-    <td class="num">{{ tp.omitted }}</td>
   </tr>
   {% endfor %}
+  </tbody>
 </table>
+</section>
 <p class="helptext">{% t "esrs.source" %}</p>
 {% endblock %}

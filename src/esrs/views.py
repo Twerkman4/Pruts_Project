@@ -13,7 +13,7 @@ from core.saving import after_save
 from core.texts import t
 from tenancy.models import ReportingGroup
 
-from . import catalogue, services
+from . import catalogue, scoping, services
 
 
 def _group(request, group_id):
@@ -36,6 +36,7 @@ def overview(request, group_id):
         "dma_approved": period is not None and services.dma_approved(period), "flows": flows,
         "flow_steps": [f"flow.step.{key}" for key in ("material", "phase_in", "disclosures", "entity_data", "metrics", "approved")],
         "column": services.group_column(period), "columns": services.COLUMNS,
+        "first_year": services.first_reporting_year(period), "scope_keys": scoping.STATUSES,
         "mismatched": services.mismatched_omissions(period) if period else []})
 
 
@@ -47,7 +48,7 @@ def phase_in_column(request, group_id):
     if period is None:
         raise Http404
     try:
-        services.set_group_column(request.user, period, request.POST.get("category", ""))
+        services.set_group_column(request.user, period, request.POST.get("category", ""), request.POST.get("first_year", ""))
         messages.success(request, t("phase_in.column_saved"))
     except services.EsrsError as exc:
         messages.error(request, t(str(exc)))
@@ -66,6 +67,8 @@ def topic(request, group_id, code):
         "esrs/topic.html",
         {"group": group, "period": period, "topic": topics[0], "can_manage": can_manage,
          "whole_topic": code in services.WHOLE_TOPIC_PHASE_IN, "column": services.group_column(period),
+         "first_year": services.first_reporting_year(period), "scope_keys": scoping.STATUSES,
+         "entity_ids": scoping.entity_datapoints(),
          "columns": cat.data["phase_in_columns"], "paragraphs": cat.data["paragraphs"]},
     )
 

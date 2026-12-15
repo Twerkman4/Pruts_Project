@@ -15,6 +15,9 @@ class PhaseInColumn(models.Model):
     period = models.OneToOneField(ReportingPeriod, on_delete=models.PROTECT, related_name="phase_in_column")
     category = models.CharField(max_length=20, choices=[("wave_one_large", "Wave-one, large"), ("wave_one_other", "Wave-one, other"),
                                                         ("other_undertakings", "Other undertakings")])
+    # The first financial year that the group reports under the ESRS (step 60). A phase-in such as "first two FY of
+    # reporting" counts from this year. Empty: the tool shows the phase-in text but not the last year.
+    first_reporting_year = models.PositiveSmallIntegerField(null=True, blank=True)
     changed_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
     changed_at = models.DateTimeField(auto_now=True)
 

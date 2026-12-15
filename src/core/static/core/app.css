@@ -388,3 +388,14 @@ td.row-actions .move-menu select { max-width: 100%; }
 table.plain th, table.plain td { border-left: 0; border-right: 0; }
 .iro-grid select:disabled { background: var(--bg); color: var(--muted); cursor: not-allowed; }
 .iro-grid .iro-field:has(select:disabled) > label { color: var(--muted); }
+
+/* Scoping and phase-in (step 60) */
+.badge.scope-entity { background: var(--accent-soft); color: var(--accent); }
+.badge.scope-group { background: #ece8f6; color: #4b3a7a; }
+.badge.scope-excluded { background: var(--status-warn-bg); color: var(--status-warn); }
+.badge.scope-out_of_scope, .badge.scope-none { background: transparent; color: var(--muted); border: 1px dashed var(--line-strong); }
+.badge.phase-in { background: transparent; color: var(--status-warn); border: 1px solid var(--status-warn); }
+dl.scope-legend { display: grid; grid-template-columns: max-content 1fr; gap: 6px 14px; margin: 10px 0 12px; font-size: 13px; }
+dl.scope-legend dt { margin: 0; }
+dl.scope-legend dd { margin: 0; color: var(--muted); }
+input.input-year { max-width: 110px; }

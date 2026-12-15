@@ -128,6 +128,9 @@ class Policy(models.Model):
     key_contents = models.TextField()
     scope = models.TextField()
     third_party_standards = models.TextField(blank=True)
+    # GDR-P paragraph 42 (d), social topics only (S1 to S4, step 60): how the interests of key stakeholders were
+    # considered when the policy was set. Conditional in the catalogue, so optional.
+    stakeholder_interests = models.TextField(blank=True)
     iros = models.ManyToManyField(IRO, blank=True, related_name="+")
     sub_topics = models.ManyToManyField(SubTopic, blank=True, related_name="+")
     updated_at = models.DateTimeField(auto_now=True)
