@@ -165,9 +165,15 @@ def two_factor_verify_view(request):
 
 @login_required
 def tour_view(request):
-    """One card of the tour for new users (SPEC 8). Shows no data."""
+    """Start the spotlight tour on the user's own entity pages (step 63). With ?cards=1, or without an entity with a
+    data request, the same steps show as cards on this page. Shows no data."""
     from . import tour
 
+    if not request.GET.get("cards") and "card" not in request.GET:
+        steps = tour.spotlight_steps(request.user)
+        if steps:
+            request.session[tour.SESSION_KEY] = steps
+            return redirect(f"{steps[0]['url']}?tour=1")
     try:
         number = int(request.GET.get("card", "1"))
     except ValueError:
@@ -196,4 +202,5 @@ def tour_done_view(request):
 
     outcome = "finished" if request.POST.get("outcome") == "finished" else "skipped"
     tour.mark_done(request.user, outcome)
+    request.session.pop(tour.SESSION_KEY, None)
     return redirect("core:home")

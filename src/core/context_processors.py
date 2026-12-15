@@ -321,3 +321,18 @@ def _link_entity(entity, url, path):
     link["text"] = entity.name
     link["active"] = path == url
     return link
+
+
+def tour(request):
+    """The spotlight tour (step 63): on a page opened with ?tour=<step>, the steps that /account/tour/ stored in the
+    session. The steps hold only texts and URLs of the user's own pages."""
+    number = request.GET.get("tour", "")
+    user = getattr(request, "user", None)
+    if not number.isdigit() or user is None or not user.is_authenticated:
+        return {}
+    from accounts.tour import SESSION_KEY
+
+    steps = request.session.get(SESSION_KEY)
+    if not steps:
+        return {}
+    return {"layout_tour": {"steps": steps, "current": min(max(int(number), 1), len(steps))}}

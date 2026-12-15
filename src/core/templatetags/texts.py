@@ -53,3 +53,11 @@ def legal_filter(text):
     from core.legal_text import to_html
 
     return to_html(text)
+
+
+@register.filter(name="country_name")
+def country_name_filter(code):
+    """The English ISO 3166-1 name of a two-letter country code: {{ site.country|country_name }} (step 63)."""
+    from core.choices import country_name
+
+    return country_name(code)

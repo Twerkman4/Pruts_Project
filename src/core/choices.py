@@ -11,6 +11,17 @@ def country_choices():
     return sorted(((c.alpha_2, f"{c.name} ({c.alpha_2})") for c in pycountry.countries), key=lambda pair: pair[1])
 
 
+@lru_cache(maxsize=1)
+def country_codes():
+    return frozenset(c.alpha_2 for c in pycountry.countries)
+
+
+def country_name(code):
+    """'Netherlands' for 'NL'; the code itself when it is not in ISO 3166-1."""
+    country = pycountry.countries.get(alpha_2=code or "")
+    return country.name if country else (code or "")
+
+
 def currency_choices(current=""):
     """Currencies with an exchange rate in the factor libraries, plus the value that is saved now (never lost)."""
     from factors.models import ExchangeRate

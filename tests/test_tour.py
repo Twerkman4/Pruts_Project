@@ -28,7 +28,7 @@ def test_entity_roles_get_the_tour_once(fx, client_for, key):
 def test_group_roles_do_not_get_the_tour_automatically(fx, client_for, key):
     client = client_for(fx.users[key])
     assert client.get(reverse("core:home")).status_code == 200
-    # They can still open it with the Tour link in the top bar.
+    # They can still open it with the Tour link in the top bar (cards: no data request in the fixture yet).
     page = client.get(reverse("accounts:tour"))
     assert page.status_code == 200
     assert f'href="{reverse("accounts:tour")}"' in client.get(reverse("core:home")).content.decode()
@@ -62,7 +62,7 @@ def test_finish_is_logged_once_and_reopening_changes_nothing(fx, client_for):
     user.refresh_from_db()
     first = user.tour_done_at
     for number in range(1, tour.card_count() + 1):
-        assert client.get(reverse("accounts:tour"), {"card": number}).status_code == 200
+        assert client.get(reverse("accounts:tour"), {"cards": 1, "card": number}).status_code == 200
     client.post(reverse("accounts:tour_done"), {"outcome": "finished"})
     user.refresh_from_db()
     assert user.tour_done_at == first
@@ -88,27 +88,27 @@ def test_cards_navigation_and_out_of_range(fx, client_for):
     texts = load_texts(settings.TEXTS_LANGUAGE)
     client = client_for(fx.users["user_a"])
     first = client.get(reverse("accounts:tour")).content.decode()
-    assert texts["tour.card.tool.title"] in first
+    assert texts["tour.step.progress.title"] in first
     assert texts["tour.back"] not in first and texts["tour.next"] in first and texts["tour.skip"] in first
     last = client.get(reverse("accounts:tour"), {"card": 5}).content.decode()
     assert texts["tour.finish"] in last and texts["tour.next"] not in last and texts["tour.back"] in last
-    assert texts["tour.card.tool.title"] in client.get(reverse("accounts:tour"), {"card": "0"}).content.decode()
-    assert texts["tour.card.submit_user.title"] in client.get(reverse("accounts:tour"), {"card": "99"}).content.decode()
-    assert texts["tour.card.tool.title"] in client.get(reverse("accounts:tour"), {"card": "abc"}).content.decode()
+    assert texts["tour.step.progress.title"] in client.get(reverse("accounts:tour"), {"card": "0"}).content.decode()
+    assert texts["tour.step.save_user.title"] in client.get(reverse("accounts:tour"), {"card": "99"}).content.decode()
+    assert texts["tour.step.progress.title"] in client.get(reverse("accounts:tour"), {"card": "abc"}).content.decode()
 
 
 def test_last_card_matches_the_role(fx, client_for):
     texts = load_texts(settings.TEXTS_LANGUAGE)
     manager = client_for(fx.users["manager_a"]).get(reverse("accounts:tour"), {"card": 5}).content.decode()
     user = client_for(fx.users["user_a"]).get(reverse("accounts:tour"), {"card": 5}).content.decode()
-    assert texts["tour.card.submit_manager.title"] in manager and texts["tour.card.submit_user.title"] not in manager
-    assert texts["tour.card.submit_user.title"] in user and texts["tour.card.submit_manager.title"] not in user
+    assert texts["tour.step.save_manager.title"] in manager and texts["tour.step.save_user.title"] not in manager
+    assert texts["tour.step.save_user.title"] in user and texts["tour.step.save_manager.title"] not in user
 
 
 def test_tour_shows_no_data_of_another_entity(fx, client_for):
     client = client_for(fx.users["user_a"])
     for number in range(1, tour.card_count() + 1):
-        content = client.get(reverse("accounts:tour"), {"card": number}).content.decode()
+        content = client.get(reverse("accounts:tour"), {"cards": 1, "card": number}).content.decode()
         assert fx.entities["B"].name not in content and fx.entities["X"].name not in content
 
 

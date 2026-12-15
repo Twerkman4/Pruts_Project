@@ -1,4 +1,4 @@
-<section class="panel theme-block" id="theme-{{ p.theme }}">
+<section class="panel theme-block" id="theme-{{ p.theme }}" data-tour="themes">
   <div class="theme-head">
     <h2>{% t "grid.topic."|add:p.theme %}</h2>
     {% if th %}{% if th.submitted %}{% include "status_badge.html" with status="submitted" %}{% elif th.complete %}{% include "status_badge.html" with status="validated" %}{% else %}{% include "status_badge.html" with status="draft" %}{% endif %}

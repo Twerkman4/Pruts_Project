@@ -16,11 +16,16 @@ class SiteForm(TextLabelsMixin, forms.Form):
     text_prefix = "form.site"
     name = forms.CharField(max_length=200)
     site_type = forms.ChoiceField()
-    country = forms.CharField(max_length=2, min_length=2)
+    country = forms.ChoiceField()
 
     def __init__(self, *args, **kwargs):
+        from core.choices import country_choices, with_empty
+
         super().__init__(*args, **kwargs)
         self.fields["site_type"].choices = [(v, t(f"site.type.{v}")) for v in SiteType.values]
+        # Step 63: an ISO 3166-1 list instead of a typed code; the list shows the two-letter code next to the name.
+        self.fields["country"].choices = with_empty(country_choices(), t("form.choose"))
+        self.fields["country"].widget.attrs.update({"data-searchable": t("site.country_search"), "data-show-code": ""})
 
 
 class AnswerForm(TextLabelsMixin, forms.Form):

@@ -499,3 +499,10 @@ Each decision has a date, the choice, and the reason. The owner approved all dec
 - The status per disclosure requirement is derived from `services.problems()` and the saved answers. A stored status would be a second truth.
 - The bug "Approve with an empty incentive scheme description" came from the catalogue: GOV-2 datapoints are *conditional*, so they were optional (step 43 rule). The fix is a start question (paragraph 14) instead of making every conditional datapoint required.
 - The step 51 rule "no list before the click" now applies only to the DMA, the period and entity submission. On a topic page the list shows before the click and Approve is off; the server still refuses an incomplete approval.
+
+## 2026-12-15 · Spotlight tour, sites page and grid header (step 63, review cluster D)
+
+- The tour is a small script without a library. The server stores the five steps (texts and URLs of the user's own pages) in the session when the tour starts; a page opened with `?tour=<n>` gets them through a context processor. The steps point at `data-tour` attributes, so a changed screen does not break the tour: a missing element shows the text in the middle.
+- The cards page stays as a fallback without JavaScript, and for users without an entity or a data request.
+- The country list uses pycountry, the same as the entity and group forms (step 51). The service also checks the code, so the rule holds outside the form.
+- The bottom save bar of the grid was removed: the top command bar is sticky, so one set of buttons is always in view.

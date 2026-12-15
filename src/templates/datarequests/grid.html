@@ -4,15 +4,12 @@
 {% block page_title %}{% t "grid.topic."|add:topic %}{% endblock %}
 {% block commands %}
   {% if can_edit %}
-  <button type="submit" form="grid" name="action" value="save">{% t "action.save" %}</button>
+  <button type="submit" form="grid" name="action" value="save" data-tour="save">{% t "action.save" %}</button>
   <button type="submit" form="grid" name="action" value="close" class="secondary">{% t "action.save_close" %}</button>
   <button type="submit" form="grid" name="action" value="calculate" class="secondary">{% t "grid.save_calculate" %}</button>
   {% else %}
   <a class="button secondary" href="?calculate=1#preview">{% t "grid.calculate" %}</a>
   {% endif %}
-  {% for tp in topics %}{% if tp != "ESRS2" and tp != topic %}<a class="button secondary" href="{% url 'datarequests:topic' entity.id tp %}">{% t "grid.topic."|add:tp %}</a>{% endif %}{% endfor %}
-  <a class="button secondary" href="{% url 'scope3:entity' entity.id %}">{% t "entity.scope3_link" %}</a>
-  <a class="button secondary" href="{% url 'submissions:entity_detail' entity.id %}">{% t "nav.back" %}</a>
 {% endblock %}
 {% block page_help %}<p class="help">{{ entity.name }} · {% t "grid.help" %}</p>{% if filling_in_for_entity %}<p class="help warn">{% t "grid.admin_fills_in" %}</p>{% endif %}{% endblock %}
 {% block work %}
@@ -34,13 +31,13 @@
     <thead><tr>
       <th>{% t "entity.col.question" %}</th><th>{% t "entity.col.where" %}</th><th>{% t "grid.col.value" %}</th><th>{% t "grid.col.unit" %}</th>
       {% if previous_period %}<th title="{% t 'grid.col.previous_help' %}">{% t "grid.col.previous" period=previous_period.name %}</th>{% endif %}
-      <th>{% t "answer.col.label" %}</th><th title="{% t 'grid.col.explanation_help' %}">{% t "grid.col.explanation" %}</th><th>{% t "answer.col.evidence" %}</th>
+      <th>{% t "answer.col.label" %}</th><th title="{% t 'grid.col.explanation_help' %}">{% t "grid.col.explanation" %}</th><th data-tour="evidence">{% t "answer.col.evidence" %}</th>
       {% if preview %}<th>{% t "grid.col.preview" %}</th>{% endif %}
     </tr></thead>
     <tbody>
     {% for row in section.rows %}
     {% if section.grouped %}{% ifchanged row.site.id %}<tr class="group-row"><th colspan="{{ colspan }}">{% if row.site %}{{ row.site.name }}{% else %}{% t "entity.whole_entity" %}{% endif %}</th></tr>{% endifchanged %}{% endif %}
-    <tr id="row-{{ row.key }}" data-row{% if row.is_open %} data-open{% endif %}{% if row.none_group %} data-none-group="{{ row.none_group }}"{% endif %}{% if row.error %} class="error"{% endif %}>
+    <tr id="row-{{ row.key }}" data-row data-tour="field"{% if row.is_open %} data-open{% endif %}{% if row.none_group %} data-none-group="{{ row.none_group }}"{% endif %}{% if row.error %} class="error"{% endif %}>
       <td><button type="button" class="help-toggle secondary" aria-expanded="false" aria-controls="help-{{ row.key }}" title="{% t 'grid.help_button_title' %}">{% t "grid.help_button" %}</button>
         {% t "q."|add:row.question.key|add:".title" %}{% if row.kind %}<br><span class="helptext">{{ row.kind|kind_label }}</span>{% endif %}
         {% if row.none_first and section.editable %}<br><button type="button" class="secondary" data-none="{{ row.none_group }}" title="{% t 'grid.none_help' %}">{% t "grid.none" %}</button>{% endif %}
@@ -91,16 +88,7 @@
   <p class="helptext">{% t "calc.units_help" %} {% t "grid.preview_factors" %} {{ preview.libraries|join:"; " }}</p>
 </section>
 {% endif %}
-<div class="panel">
-  {% if can_edit %}
-  <button type="submit" name="action" value="save">{% t "action.save" %}</button>
-  <button type="submit" name="action" value="close" class="secondary">{% t "action.save_close" %}</button>
-  <button type="submit" name="action" value="calculate" class="secondary">{% t "grid.save_calculate" %}</button>
-  {% else %}
-  <p class="helptext">{% t "grid.read_only" %}</p>
-  <a class="button secondary" href="?calculate=1#preview">{% t "grid.calculate" %}</a>
-  {% endif %}
-</div>
+{% if not can_edit %}<p class="helptext">{% t "grid.read_only" %}</p>{% endif %}
 </form>
 {% for section in sections %}{% if section.editable %}{% for row in section.rows %}{% if row.answer and row.label != "not_applicable" %}
 <form novalidate method="post" id="ev-{{ row.key }}" action="{% url 'datarequests:evidence_add' row.answer.id %}" enctype="multipart/form-data" hidden>{% csrf_token %}<input type="hidden" name="next" value="{{ request.path }}#help-{{ row.key }}"></form>
