@@ -2,27 +2,31 @@
 {% block title %}{% t "water.stress.title" %}{% endblock %}
 {% block breadcrumbs %}<span class="sep">/</span><span>{% t "grid.topic.E3" %}</span><span class="sep">/</span><a href="{% url 'disclosures:overview' group.id topic %}?period={{ period.id }}">{% t "disclosures.title.E3" %}</a><span class="sep">/</span><span>{% t "water.stress.title" %}</span>{% endblock %}
 {% block page_title %}{% t "water.stress.title" %}{% endblock %}
-{% block commands %}<a class="button secondary" href="{% url 'disclosures:overview' group.id topic %}?period={{ period.id }}">{% t "nav.back" %}</a>{% endblock %}
+{% block commands %}{% if can_edit and rows %}{% include "patterns/save_buttons.html" with form_id="water-stress-form" %}{% endif %}<a class="button secondary" href="{% url 'disclosures:overview' group.id topic %}?period={{ period.id }}">{% t "nav.back" %}</a>{% endblock %}
 {% block page_help %}<p class="help">{% t "water.stress.help" %}</p>{% endblock %}
 {% block work %}
 {% include "disclosures/paragraphs.html" %}
-<table>
-  <thead><tr><th>{% t "nav.section.entities" %}</th><th>{% t "entity.col.where" %}</th><th>{% t "water.stress.col.mark" %}</th><th>{% t "water.stress.col.basis" %}</th>{% if can_edit %}<th></th>{% endif %}</tr></thead>
+{% if can_edit %}<form novalidate method="post" id="water-stress-form" data-warn-unsaved>{% csrf_token %}{% endif %}
+<table class="sheet input-sheet list-sheet">
+  <colgroup><col class="w22"><col class="w22"><col class="w20"><col></colgroup>
+  <thead><tr><th>{% t "nav.section.entities" %}</th><th>{% t "entity.col.where" %}</th><th>{% t "water.stress.col.mark" %}</th><th>{% t "water.stress.col.basis" %}</th></tr></thead>
+  <tbody>
   {% for r in rows %}
   <tr>
     <td>{{ r.site.entity.name }}</td><td>{{ r.site.name }} ({{ r.site.country }})</td>
+    {% if can_edit %}
+    <td class="in"><select name="in_area-{{ r.site.id }}" aria-label="{% t 'water.stress.col.mark' %}"><option value="">{% t "water.stress.unmarked" %}</option><option value="yes"{% if r.mark.in_area %} selected{% endif %}>{% t "water.in_area" %}</option><option value="no"{% if r.mark and not r.mark.in_area %} selected{% endif %}>{% t "water.stress.not_in_area" %}</option></select></td>
+    <td class="in"><input type="text" name="basis-{{ r.site.id }}" value="{{ r.mark.basis|default:'' }}" maxlength="500" aria-label="{% t 'water.stress.col.basis' %}" placeholder="{% t 'water.stress.basis_placeholder' %}"></td>
+    {% else %}
     <td>{% if r.mark is None %}<span class="badge warn">{% t "water.stress.unmarked" %}</span>{% elif r.mark.in_area %}<span class="badge warn">{% t "water.in_area" %}</span>{% else %}{% t "water.stress.not_in_area" %}{% endif %}</td>
     <td>{{ r.mark.basis|default:"" }}</td>
-    {% if can_edit %}<td>
-      <form novalidate method="post" class="inline-form">{% csrf_token %}<input type="hidden" name="site" value="{{ r.site.id }}">
-        <select name="in_area" aria-label="{% t 'water.stress.col.mark' %}"><option value="">{% t "disclosures.answer.choose" %}</option><option value="yes"{% if r.mark.in_area %} selected{% endif %}>{% t "water.in_area" %}</option><option value="no"{% if r.mark and not r.mark.in_area %} selected{% endif %}>{% t "water.stress.not_in_area" %}</option></select>
-        <input type="text" name="basis" value="{{ r.mark.basis|default:'' }}" maxlength="500" aria-label="{% t 'water.stress.col.basis' %}" placeholder="{% t 'water.stress.basis_placeholder' %}">
-        <button type="submit" class="secondary">{% t "disclosures.save" %}</button>
-      </form>
-    </td>{% endif %}
+    {% endif %}
   </tr>
   {% empty %}
-  <tr><td colspan="5">{% t "water.stress.no_sites" %}</td></tr>
+  <tr><td colspan="4" class="empty-row">{% t "water.stress.no_sites" %}</td></tr>
   {% endfor %}
+  </tbody>
 </table>
+{% if can_edit %}<div class="form-actions flush-left">{% include "patterns/save_buttons.html" %}</div>
+</form>{% endif %}
 {% endblock %}
