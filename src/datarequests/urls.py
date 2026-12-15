@@ -18,4 +18,6 @@ urlpatterns = [
     path("answer/<int:answer_id>/delete/", views.answer_delete, name="answer_delete"),
     path("answer/<int:answer_id>/evidence/", views.evidence_add, name="evidence_add"),
     path("evidence/<int:attachment_id>/delete/", views.evidence_delete, name="evidence_delete"),
+    path("evidence/<int:attachment_id>/file/", views.evidence_file, name="evidence_file"),
+    path("evidence/<int:attachment_id>/replace/", views.evidence_replace, name="evidence_replace"),
 ]

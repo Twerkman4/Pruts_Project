@@ -296,6 +296,60 @@ def evidence_delete(request, attachment_id):
     return _back_to_question(answer)
 
 
+def _answer_evidence(attachment_id):
+    """An evidence file of an entity answer, with its answer. 404 for any other file (group evidence, DMA minutes)."""
+    attachment = get_object_or_404(
+        Attachment.objects.select_related("entity__group", "period"),
+        pk=attachment_id,
+        linked_type=ContentType.objects.get_for_model(Answer),
+        entity__isnull=False,
+    )
+    answer = get_object_or_404(Answer.objects.select_related("requested_question__question"), pk=attachment.linked_id,
+                               entity=attachment.entity)
+    return attachment, answer
+
+
+def evidence_file(request, attachment_id):
+    """Open an evidence file of a row (step 64). Everyone who may read the entity's data, nobody else; logged."""
+    from django.core.files.storage import default_storage
+    from django.http import FileResponse
+
+    from audit.models import AuditAction
+    from audit.services import record
+
+    attachment, answer = _answer_evidence(attachment_id)
+    require(request.user, Action.VIEW_ENTITY_DATA, attachment.entity, attachment.period)
+    record(AuditAction.EXPORT, actor=request.user, obj=attachment, new={"name": attachment.original_name, "evidence": "opened"})
+    return FileResponse(default_storage.open(attachment.storage_key, "rb"), as_attachment=True, filename=attachment.original_name)
+
+
+@require_POST
+def evidence_replace(request, attachment_id):
+    """Replace an evidence file of a row by a new one (step 64): the new file is stored, the old one removed, both in
+    the audit trail. Only while the theme is open, like adding and deleting."""
+    from django.db import transaction
+
+    attachment, answer = _answer_evidence(attachment_id)
+    require(request.user, Action.EDIT_ENTITY_DATA, attachment.entity, attachment.period,
+            theme=services.theme_of(answer.requested_question.question))
+    form = EvidenceForm(data=request.POST, files=request.FILES)
+    if not form.is_valid():
+        messages.error(request, t("answer.error.evidence_missing"))
+    else:
+        try:
+            with transaction.atomic():
+                attachment_services.store_attachment(request.user, answer.entity, form.cleaned_data["file"],
+                                                     period=attachment.period, linked=answer)
+                attachment_services.delete_attachment(request.user, attachment)
+            messages.success(request, t("answer.evidence_replaced"))
+        except attachment_services.AttachmentTooLarge as exc:
+            messages.error(request, t(str(exc)))
+    back = request.POST.get("next", "")
+    if back and url_has_allowed_host_and_scheme(back, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
+        return redirect(back)
+    return _back_to_question(answer)
+
+
 @require_POST
 def site_add(request, entity_id):
     entity = get_object_or_404(Entity.objects.select_related("group"), pk=entity_id)

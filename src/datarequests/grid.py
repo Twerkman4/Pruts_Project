@@ -49,6 +49,7 @@ class Row:
     text: str = ""
     label: str = AnswerLabel.MEASURED
     reason: str = ""
+    source: str = ""  # step 64: where the number comes from, in the evidence column
     error: str = ""  # language-file key
     preview: list = field(default_factory=list)
     evidence: list = field(default_factory=list)  # attachments of the answer, shown in the help panel (step 33)
@@ -57,6 +58,12 @@ class Row:
     none_first: bool = False  # the first row of that group carries the button
     mwh: str = ""  # step 56: the energy of this row in MWh, only in the preview
     warning: str = ""  # language-file key of a warning that does not block saving (step 57)
+    # Step 64, presentation only: rows of one question at one location share a shade; the kinds after the first show
+    # only their kind; the last kind row carries the subtotal of the saved values per unit (exact decimals).
+    shade: int = 0
+    repeat: bool = False
+    subtotals: list = field(default_factory=list)
+    subtotal_label: str = ""
 
     @property
     def is_open(self):
@@ -158,6 +165,7 @@ def build(request, entity, topic) -> list[Section]:
                 )
                 if answer:
                     row.value, row.text, row.label, row.reason = _value_text(answer.value), answer.text, answer.label, answer.reason
+                    row.source = answer.source
                     row.warning = _warning(q, answer)
                 section.rows.append(row)
     for section in sections.values():
@@ -194,6 +202,29 @@ def _group_by_site(section):
             row.none_group = f"{key[0]}-{key[1]}"
             row.none_first = key not in seen
             seen.add(key)
+    _shade_and_subtotal(section, counts)
+
+
+def _shade_and_subtotal(section, counts):
+    """Step 64: one shade per question block, and a subtotal per unit under a question with several kinds. The
+    subtotal adds the saved values only (never a typed, unsaved cell), with exact decimals; it is shown, not stored."""
+    shade, previous = 1, None
+    totals, last = {}, {}
+    for row in section.rows:
+        key = (row.requested_question.id, row.site.id if row.site else 0)
+        if key != previous:
+            shade = 1 - shade
+        row.repeat = key == previous and bool(row.kind)
+        row.shade, previous = shade, key
+        if counts.get(key, 0) > 1:
+            last[key] = row
+            a = row.answer
+            if a is not None and a.value is not None and a.label != AnswerLabel.NOT_APPLICABLE:
+                per_unit = totals.setdefault(key, {})
+                per_unit[a.unit] = per_unit.get(a.unit, Decimal("0")) + a.value
+    for key, row in last.items():
+        row.subtotals = [(unit, _value_text(total)) for unit, total in sorted(totals.get(key, {}).items())]
+        row.subtotal_label = t("grid.subtotal", question=t(f"q.{row.question.key}.title"))
 
 
 def add_previous(actor, entity, period, sections):
@@ -224,6 +255,8 @@ def _changed(row) -> bool:
     if a is None:
         return bool(row.value.strip() or row.text.strip() or row.label == AnswerLabel.NOT_APPLICABLE)
     if row.label != a.label or row.reason.strip() != a.reason or row.text.strip().upper() != (a.text or "").upper():
+        return True
+    if row.source.strip() != a.source:
         return True
     if row.has_value and row.label != AnswerLabel.NOT_APPLICABLE:  # not applicable has no value to compare
         try:
@@ -258,6 +291,7 @@ def save(actor, entity, request, sections, data) -> int:
         row.text = data.get(f"x-{row.key}", row.text)
         row.label = data.get(f"l-{row.key}", row.label)
         row.reason = data.get(f"r-{row.key}", row.reason)
+        row.source = data.get(f"s-{row.key}", row.source)
     changed = 0
     with transaction.atomic():
         # Removals first, so a slot can move from values to not applicable in one save.
@@ -282,6 +316,7 @@ def save(actor, entity, request, sections, data) -> int:
                     text=row.text,
                     label=row.label,
                     reason=row.reason,
+                    source=row.source,
                 )
                 changed += 1
             except services.DataRequestError as exc:

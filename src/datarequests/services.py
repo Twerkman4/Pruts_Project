@@ -212,7 +212,9 @@ def _check_site_fields(name, site_type, country):
         raise DataRequestError("site.error.name_required")
     if site_type not in SiteType.values:
         raise DataRequestError("site.error.type")
-    if not re.fullmatch(r"[A-Z]{2}", country or ""):
+    from core.choices import country_codes
+
+    if country not in country_codes():  # ISO 3166-1 alpha-2 (step 63)
         raise DataRequestError("site.error.country")
 
 
@@ -254,6 +256,7 @@ def _answer_snapshot(answer):
         "text": answer.text,
         "label": answer.label,
         "reason": answer.reason,
+        **({"source": answer.source} if answer.source else {}),  # step 64; left out when empty, as before
     }
 
 
@@ -276,7 +279,8 @@ def _parse_value(value):
 
 
 @transaction.atomic
-def save_answer(actor, entity, requested_question, *, site=None, kind="", value=None, text="", label=AnswerLabel.MEASURED, reason=""):
+def save_answer(actor, entity, requested_question, *, site=None, kind="", value=None, text="", label=AnswerLabel.MEASURED, reason="",
+                source=None):
     request = requested_question.request
     period = request.period
     question = requested_question.question
@@ -344,6 +348,10 @@ def save_answer(actor, entity, requested_question, *, site=None, kind="", value=
     if answer is None:
         answer = Answer(requested_question=requested_question, entity=entity, site=site, kind=kind)
     answer.value, answer.unit, answer.text, answer.label, answer.reason = number, unit, text, label, reason
+    if source is not None:  # None keeps the saved source (the screen per question has no source field)
+        answer.source = (source or "").strip()
+        if len(answer.source) > 300:
+            raise DataRequestError("answer.error.source_too_long")
     answer.entered_by = actor
     answer.save()
     record(AuditAction.UPDATE if old else AuditAction.CREATE, actor=actor, obj=answer, old=old, new=_answer_snapshot(answer),

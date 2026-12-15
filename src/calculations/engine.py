@@ -56,6 +56,9 @@ WELL_TO_TANK = {
 SPEND_DATA_QUALITY = "estimated_spend_based"
 # Electricity made on site from non-renewable sources (E1_11): energy production, not consumption (step 57).
 NON_RENEWABLE_PRODUCTION = "own_generation_non_renewable"
+# Renewable electricity made on site and sold or fed into the grid (E1_13, step 64): production, not consumption.
+EXPORTED_PRODUCTION = "own_generation_exported"
+PRODUCTION_ONLY = (NON_RENEWABLE_PRODUCTION, EXPORTED_PRODUCTION)
 NO_RESIDUAL_MIX = {"NL"}  # AIB: all consumption tracked with guarantees of origin; the tool uses 'untracked' (grey) electricity
 
 
@@ -285,14 +288,40 @@ def calculate(answers, factors) -> Result:
             result.emissions.append(_line(a, 2, "purchased_cooling", "market_based", a.value, a.unit, f))
             result.energy.append(EnergyLine(a.id, a.entity_id, a.site_id, "cooling", a.value, a.unit, q(a.value / GJ_PER_MWH)))
         elif a.key == "E1_6":
-            mwh = q(a.value / KWH_PER_MWH)
-            result.energy.append(EnergyLine(a.id, a.entity_id, a.site_id, "own_generation", a.value, a.unit, mwh, mwh))
+            _own_generation(a, by_site, result)
+        elif a.key == "E1_13":  # handled with E1_6 of the same site; alone it cannot be checked (step 64)
+            if not by_site.get(("E1_6", a.site_id)) and a.value > 0:
+                result.energy.append(EnergyLine(a.id, a.entity_id, a.site_id, EXPORTED_PRODUCTION, a.value, a.unit,
+                                                q(a.value / KWH_PER_MWH), status="exported_exceeds"))
         elif a.key == "E1_11":  # non-renewable production (E1-7_10, step 57): production only, its fuel is already counted
             mwh = q(a.value / KWH_PER_MWH)
             result.energy.append(EnergyLine(a.id, a.entity_id, a.site_id, NON_RENEWABLE_PRODUCTION, a.value, a.unit, mwh))
         elif a.key == "E1_1":
             _electricity(a, by_site, factors, result)
     return result
+
+
+def _own_generation(a, by_site, result):
+    """Renewable electricity made on site (E1_6) split into own use and the part sold or fed into the grid (E1_13,
+    step 64). Own use is consumption (E1-7) and production; the exported part is production only. The split is
+    exact: own use = E1_6 - E1_13. When E1_13 is more than E1_6, both lines get a status and count nowhere, so the
+    tool never changes a value to make it fit."""
+    exported_answers = by_site.get(("E1_13", a.site_id), [])
+    exported = sum((e.value for e in exported_answers if e.value is not None), Decimal("0"))
+    if exported > a.value:
+        result.energy.append(EnergyLine(a.id, a.entity_id, a.site_id, "own_generation", a.value, a.unit,
+                                        q(a.value / KWH_PER_MWH), q(a.value / KWH_PER_MWH), status="exported_exceeds"))
+        for e in exported_answers:
+            result.energy.append(EnergyLine(e.id, e.entity_id, e.site_id, EXPORTED_PRODUCTION, e.value, e.unit,
+                                            q(e.value / KWH_PER_MWH), status="exported_exceeds"))
+        return
+    own = a.value - exported
+    mwh = q(own / KWH_PER_MWH)
+    result.energy.append(EnergyLine(a.id, a.entity_id, a.site_id, "own_generation", own, a.unit, mwh, mwh))
+    for e in exported_answers:
+        if e.value:
+            result.energy.append(EnergyLine(e.id, e.entity_id, e.site_id, EXPORTED_PRODUCTION, e.value, e.unit,
+                                            q(e.value / KWH_PER_MWH)))
 
 
 def _residual(factors, country):

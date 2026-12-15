@@ -26,6 +26,16 @@
   {% endif %}
   {% for s in section.blocked %}<p><span class="badge warn">{% t "q."|add:s.question.key|add:".title" %}</span> {% t "entity.add_site_first" %}</p>{% endfor %}
   {% for s in section.waiting %}<p><span class="badge warn">{% t "q."|add:s.question.key|add:".title" %}</span> {% t "grid.waiting."|add:s.question.key %}</p>{% endfor %}
+  {% if section.topic == "E1" and section.rows %}
+  <details class="scope-explain" open>
+    <summary>{% t "grid.scope.title" %}</summary>
+    <div class="scope-explain-body">
+      <p><span class="badge scope1">{% t "calc.col.scope1" %}</span> {% t "grid.scope.scope1" %}</p>
+      <p><span class="badge scope2">{% t "grid.scope.badge2" %}</span> {% t "grid.scope.scope2" %}</p>
+      <p class="helptext">{% t "grid.scope.own" %}</p>
+    </div>
+  </details>
+  {% endif %}
   {% if section.rows %}
   <table class="input-grid">
     <thead><tr>
@@ -37,9 +47,9 @@
     <tbody>
     {% for row in section.rows %}
     {% if section.grouped %}{% ifchanged row.site.id %}<tr class="group-row"><th colspan="{{ colspan }}">{% if row.site %}{{ row.site.name }}{% else %}{% t "entity.whole_entity" %}{% endif %}</th></tr>{% endifchanged %}{% endif %}
-    <tr id="row-{{ row.key }}" data-row data-tour="field"{% if row.is_open %} data-open{% endif %}{% if row.none_group %} data-none-group="{{ row.none_group }}"{% endif %}{% if row.error %} class="error"{% endif %}>
+    <tr id="row-{{ row.key }}" data-row data-tour="field"{% if row.is_open %} data-open{% endif %}{% if row.none_group %} data-none-group="{{ row.none_group }}"{% endif %}class="shade-{{ row.shade }}{% if row.repeat %} kind-row{% endif %}{% if row.error %} error{% endif %}">
       <td><button type="button" class="help-toggle secondary" aria-expanded="false" aria-controls="help-{{ row.key }}" title="{% t 'grid.help_button_title' %}">{% t "grid.help_button" %}</button>
-        {% t "q."|add:row.question.key|add:".title" %}{% if row.kind %}<br><span class="helptext">{{ row.kind|kind_label }}</span>{% endif %}
+        {% if row.repeat %}<span class="visually-hidden">{% t "q."|add:row.question.key|add:".title" %}: </span><span class="kind-label">{{ row.kind|kind_label }}</span>{% else %}{% t "q."|add:row.question.key|add:".title" %}{% if row.kind %}<br><span class="kind-label">{{ row.kind|kind_label }}</span>{% endif %}{% endif %}
         {% if row.none_first and section.editable %}<br><button type="button" class="secondary" data-none="{{ row.none_group }}" title="{% t 'grid.none_help' %}">{% t "grid.none" %}</button>{% endif %}
         {% if row.error %}<br><span class="badge warn">{% t row.error %}</span>{% endif %}
         {% if row.warning %}<br><span class="badge warn" role="note">{% t row.warning %}</span>{% endif %}</td>
@@ -54,11 +64,17 @@
         {% for l in labels %}<option value="{{ l }}"{% if row.label == l %} selected{% endif %}>{% t "answer.label."|add:l %}</option>{% endfor %}
       </select></td>
       <td><input name="r-{{ row.key }}" value="{{ row.reason }}" size="18" aria-label="{% t 'grid.col.explanation' %}" title="{% t 'grid.col.explanation_help' %}"{% if not section.editable %} disabled{% endif %}></td>
-      <td>
+      <td class="evidence-cell">
         {% if row.question.evidence_required and row.answer and row.label != "not_applicable" %}
           {% if row.evidence_missing %}<span class="badge warn">{% t "entity.q_evidence_missing" %}</span>{% else %}<span class="badge ok">{% t "entity.q_done" %}</span>{% endif %}
         {% endif %}
-        {% if row.evidence %}<span class="helptext">{% t "grid.files" count=row.evidence|length %}</span>{% endif %}
+        {% for f in row.evidence %}<span class="evidence-file"><a href="{% url 'datarequests:evidence_file' f.id %}" title="{% t 'grid.evidence.open' name=f.original_name %}">{{ f.original_name|truncatechars:22 }}</a>{% if section.editable %}
+          <label class="file-pick" title="{% t 'grid.evidence.replace_help' %}">{% t "grid.evidence.replace" %}<input type="file" name="file" form="evr-{{ f.id }}" data-evidence-file aria-label="{% t 'grid.evidence.replace_help' %}"></label>{% endif %}</span>
+        {% endfor %}
+        {% if section.editable and row.answer and row.label != "not_applicable" %}
+          <label class="file-pick" title="{% t 'grid.evidence.upload_help' %}">{% t "grid.evidence.upload" %}<input type="file" name="file" form="ev-{{ row.key }}" data-evidence-file aria-label="{% t 'grid.evidence.upload_help' %}"></label>
+        {% endif %}
+        {% if row.has_value or row.has_text %}<input name="s-{{ row.key }}" value="{{ row.source }}" size="14" maxlength="300" class="source-input" placeholder="{% t 'grid.evidence.source' %}" aria-label="{% t 'grid.evidence.source' %}" title="{% t 'grid.evidence.source_help' %}"{% if not section.editable %} disabled{% endif %}>{% endif %}
       </td>
       {% if preview %}<td class="preview">
         {% if row.mwh %}<div class="helptext">{% t "grid.preview_mwh" mwh=row.mwh %}</div>{% endif %}
@@ -69,6 +85,8 @@
       </td>{% endif %}
     </tr>
     <tr class="help-row" id="help-{{ row.key }}" hidden><td colspan="{{ colspan }}">{% include "datarequests/_grid_help.html" %}</td></tr>
+    {% if row.subtotals %}<tr class="subtotal-row shade-{{ row.shade }}" title="{% t 'grid.subtotal_help' %}"><th scope="row" colspan="2">{{ row.subtotal_label }}</th>
+      <td class="num" colspan="2">{% for unit, total in row.subtotals %}<span class="subtotal">{{ total }} {% t "unit."|add:unit %}</span>{% endfor %}</td><td colspan="{{ colspan|add:-4 }}"></td></tr>{% endif %}
     {% endfor %}
     </tbody>
   </table>
@@ -91,7 +109,8 @@
 {% if not can_edit %}<p class="helptext">{% t "grid.read_only" %}</p>{% endif %}
 </form>
 {% for section in sections %}{% if section.editable %}{% for row in section.rows %}{% if row.answer and row.label != "not_applicable" %}
-<form novalidate method="post" id="ev-{{ row.key }}" action="{% url 'datarequests:evidence_add' row.answer.id %}" enctype="multipart/form-data" hidden>{% csrf_token %}<input type="hidden" name="next" value="{{ request.path }}#help-{{ row.key }}"></form>
+<form novalidate method="post" id="ev-{{ row.key }}" action="{% url 'datarequests:evidence_add' row.answer.id %}" enctype="multipart/form-data" hidden>{% csrf_token %}<input type="hidden" name="next" value="{{ request.path }}#row-{{ row.key }}"></form>
+{% for f in row.evidence %}<form novalidate method="post" id="evr-{{ f.id }}" action="{% url 'datarequests:evidence_replace' f.id %}" enctype="multipart/form-data" hidden>{% csrf_token %}<input type="hidden" name="next" value="{{ request.path }}#row-{{ row.key }}"></form>{% endfor %}
 {% endif %}{% endfor %}{% endif %}{% endfor %}
 {% endblock %}
 {% block scripts %}{% load static %}<script src="{% static 'core/grid.js' %}" defer></script>{% endblock %}

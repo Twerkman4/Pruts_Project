@@ -151,6 +151,9 @@ class Answer(models.Model):
     text = models.CharField(max_length=300, blank=True)
     label = models.CharField(max_length=20, choices=AnswerLabel.choices)
     reason = models.TextField(blank=True)
+    # Step 64: where the number comes from (for example "Invoice 2026-114, page 2"), next to or instead of a file.
+    # It does not replace a file where the catalogue requires evidence (SPEC 5.3).
+    source = models.CharField(max_length=300, blank=True)
     entered_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
     entered_at = models.DateTimeField(auto_now=True)
 

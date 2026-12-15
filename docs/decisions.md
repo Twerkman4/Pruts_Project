@@ -506,3 +506,11 @@ Each decision has a date, the choice, and the reason. The owner approved all dec
 - The cards page stays as a fallback without JavaScript, and for users without an entity or a data request.
 - The country list uses pycountry, the same as the entity and group forms (step 51). The service also checks the code, so the rule holds outside the form.
 - The bottom save bar of the grid was removed: the top command bar is sticky, so one set of buttons is always in view.
+
+## 2026-12-15 · Sheet-like grid, evidence per row, own generation (step 64, review cluster E)
+
+- Own generation is split with a new question E1_13 (fed into the grid) instead of two kinds on E1_6. A new key leaves every E1_6 answer valid: without E1_13 all of it is own use, as before.
+- When E1_13 is more than E1_6 the engine flags both lines (`exported_exceeds`) and counts neither, the same pattern as `goo_exceeds`. It never caps a value.
+- The source reference is a field on the answer, not an attachment: it is part of the answer and its audit trail. It does not satisfy "evidence required" (SPEC 5.3): an auditor still needs the file.
+- Opening an evidence file is logged as an export. The file is served only through the view, which checks the read right on the entity and the period.
+- The supplier factor keeps its source and version in the answer text; the calculation line points to that answer (`factor_basis`).

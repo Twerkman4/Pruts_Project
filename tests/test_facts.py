@@ -30,7 +30,7 @@ def test_every_question_with_a_value_has_a_datapoint(db):
     from datarequests.models import AnswerType
     from datarequests.services import current_catalogue
 
-    for q in current_catalogue().questions.filter(answer_type=AnswerType.NUMBER):
+    for q in current_catalogue().questions.filter(answer_type=AnswerType.NUMBER).exclude(key__in=mapping.NO_OWN_FACT):
         for kind in q.kind_keys or [""]:
             assert mapping.question_datapoint(q.key, kind), (q.key, kind)
 

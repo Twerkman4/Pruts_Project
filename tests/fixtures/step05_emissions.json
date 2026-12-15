@@ -24,7 +24,7 @@
     {"entity": "B", "site": "Plant B1", "q": "E1_1", "value": "100000"},
     {"entity": "B", "site": "Plant B1", "q": "E1_2", "label": "not_applicable", "reason": "No guarantees of origin"},
     {"entity": "B", "site": "Plant B1", "q": "E1_3", "value": "1000"},
-    {"entity": "B", "site": "Plant B1", "q": "E1_9", "value": "0.312"},
+    {"entity": "B", "site": "Plant B1", "q": "E1_9", "value": "0.312", "text": "Fuel mix disclosure 2026 (fictional supplier)"},
     {"entity": "B", "site": "Office B2", "q": "P2", "text": "70.10"},
     {"entity": "B", "site": "Office B2", "q": "E1_1", "value": "5000"},
     {"entity": "B", "site": "Office B2", "q": "E1_2", "label": "not_applicable", "reason": "No guarantees of origin"},
