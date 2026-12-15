@@ -1,6 +1,6 @@
 # SPEC: CSRD-rapportagetool
 
-**Status:** concept v0.70 · **Eigenaar:** Thimo · **Laatst bijgewerkt:** 15 december 2026
+**Status:** concept v0.71 · **Eigenaar:** Thimo · **Laatst bijgewerkt:** 15 december 2026
 **Taal van dit document:** Nederlands (werkdocument). **Taal van de tool:** Engels (zie sectie 2 en 8).
 
 > Dit document is de enige bron van waarheid voor de tool. Wat hier niet staat, bouwen we niet.
@@ -622,5 +622,6 @@ Alle AI-voorstellen zijn herkenbaar als voorstel en worden gelogd.
 | 2026-12-15 | 0.68 | Sectie 5.12 en 8 (step 62): officiële tekst met punten op eigen regels; status per disclosure requirement op de topicpagina; leesweergave na goedkeuring; startvraag GOV-2 incentive schemes; open punten met datapuntnaam vóór de klik en *Approve* uit zolang er iets ontbreekt. Plan akkoord 15 december 2026 | Claude + Thimo |
 | 2026-12-15 | 0.69 | Sectie 8 (step 63): rondleiding als spotlight op de echte schermen (vijf stappen, *Step x of 5*, overslaan, opnieuw via *Help*); *Sites of this entity* als formulier met tabel en ISO-landenlijst met code; kopregel van het invulraster zonder dubbele knoppen. Plan akkoord 15 december 2026 | Claude + Thimo |
 | 2026-12-15 | 0.70 | Sectie 5.3 (step 64): raster als rekenblad met subtotalen per vraag met soorten; bewijs per rij (openen, uploaden, vervangen, source reference); uitleg scope 1 en 2; vragencatalogus v14 (bron en versie bij E1_9, E1_13 aan het net geleverd, eigen gebruik = E1_6 − E1_13). Plan akkoord 15 december 2026 | Claude + Thimo |
+| 2026-12-15 | 0.71 | Goedkeuring opdrachtgever (na step 64): de startvraag over incentive schemes (GOV-2, ESRS 2 par. 14) en de vraag E1_13 (stroom die op de locatie is opgewekt en is verkocht of aan het net geleverd; eigen gebruik = E1_6 − E1_13) zijn akkoord. Geen wijziging van de regels, alleen vastlegging. Akkoord Thimo 15 december 2026 | Claude + Thimo |
 | 2026-12-15 | 0.66 | Sectie 5.6 en 5.12 (step 60): scoping-status per datapunt (entity level, group level only, excluded, niet in de tool), dekking uit de feitenlaag, uitgezette datapunten niet meer aan entiteiten gevraagd, eerste verslagjaar en *Phase-in until FY …* met blokkade van verlopen phase-ins; BP-2 op de ESRS 2-pagina met BP-2_02 en BP-2_09 afgeleid; GDR-P_04 bij sociale policies en GDR-P_05/06 bij een materieel sociaal topic. Plan akkoord 15 december 2026 | Claude + Thimo |
 | 2026-12-15 | 0.65 | Sectie 6.4 (step 58): startvraag hoge klimaatimpact (E1 par. 27) en vragencatalogus v13 met kolen (E1-7_05, kg) en overige fossiele brandstoffen (E1-7_08, GJ), alleen bij ja; kolenfactor TODO; een expliciete 0 is 0. Akkoord 14 december 2026 | Claude + Thimo |
