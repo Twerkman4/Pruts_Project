@@ -1,0 +1,516 @@
+{
+  "name": "CO2emissiefactoren.nl (freight and waste)",
+  "version": "2026 (downloaded 2026-12-09)",
+  "source": "CO2emissiefactoren.nl, Factoren 2026, Excel export",
+  "source_url": "https://co2emissiefactoren.nl/factoren/2026/download/",
+  "file": "co2emissiefactoren-2026-downloaded-2026-12-09.xlsx",
+  "file_sha256": "18f5fa5610babb2cf3f2b743206a062b481e2fd2f87a9607e148a06584e004f2",
+  "published_on": "2026-01-01",
+  "year": 2026,
+  "factors": [
+    {
+      "code": "freight.road.bulk.van_lt_2t",
+      "name": "Bulk- en stukgoederen - Wegvervoer: Bestelauto <2 ton",
+      "location": "",
+      "unit": "tonne-km",
+      "value": "1.326",
+      "basis": "well-to-wheel (WTW)",
+      "gwp_set": ""
+    },
+    {
+      "code": "freight.road.bulk.truck_lt_10t",
+      "name": "Bulk- en stukgoederen - Wegvervoer: Vrachtwagen < 10 ton",
+      "location": "",
+      "unit": "tonne-km",
+      "value": "0.363",
+      "basis": "well-to-wheel (WTW)",
+      "gwp_set": ""
+    },
+    {
+      "code": "freight.road.bulk.truck_lzv",
+      "name": "Bulk- en stukgoederen - Wegvervoer: Vrachtwagen LZV",
+      "location": "",
+      "unit": "tonne-km",
+      "value": "0.085",
+      "basis": "well-to-wheel (WTW)",
+      "gwp_set": ""
+    },
+    {
+      "code": "freight.road.bulk.truck_10_20t",
+      "name": "Bulk- en stukgoederen - Wegvervoer: Vrachtwagen vrachtwagen 10-20 ton",
+      "location": "",
+      "unit": "tonne-km",
+      "value": "0.256",
+      "basis": "well-to-wheel (WTW)",
+      "gwp_set": ""
+    },
+    {
+      "code": "freight.road.bulk.truck_gt_20t_trailer",
+      "name": "Bulk- en stukgoederen - Wegvervoer: Vrachtwagen vrachtwagen > 20 ton plus aanhanger",
+      "location": "",
+      "unit": "tonne-km",
+      "value": "0.105",
+      "basis": "well-to-wheel (WTW)",
+      "gwp_set": ""
+    },
+    {
+      "code": "freight.road.bulk.tractor_semitrailer",
+      "name": "Bulk- en stukgoederen - Wegvervoer: Vrachtwagen zware trekker + oplegger",
+      "location": "",
+      "unit": "tonne-km",
+      "value": "0.088",
+      "basis": "well-to-wheel (WTW)",
+      "gwp_set": ""
+    },
+    {
+      "code": "freight.road.container.truck_gt_20t",
+      "name": "Containers - Wegvervoer: Vrachtwagen > 20 ton",
+      "location": "",
+      "unit": "tonne-km",
+      "value": "0.212",
+      "basis": "well-to-wheel (WTW)",
+      "gwp_set": ""
+    },
+    {
+      "code": "freight.road.container.truck_gt_20t_trailer",
+      "name": "Containers - Wegvervoer: Vrachtwagen > 20 ton met aanhanger",
+      "location": "",
+      "unit": "tonne-km",
+      "value": "0.122",
+      "basis": "well-to-wheel (WTW)",
+      "gwp_set": ""
+    },
+    {
+      "code": "freight.road.container.truck_lzv",
+      "name": "Containers - Wegvervoer: Vrachtwagen LZV",
+      "location": "",
+      "unit": "tonne-km",
+      "value": "0.109",
+      "basis": "well-to-wheel (WTW)",
+      "gwp_set": ""
+    },
+    {
+      "code": "freight.road.container.tractor_semitrailer",
+      "name": "Containers - Wegvervoer: Vrachtwagen Trekker met oplegger zwaar",
+      "location": "",
+      "unit": "tonne-km",
+      "value": "0.121",
+      "basis": "well-to-wheel (WTW)",
+      "gwp_set": ""
+    },
+    {
+      "code": "freight.water.bulk.inland_medium",
+      "name": "Bulk- en stukgoederen - Watervervoer: Binnenvaart Gemiddeld, 1500-3000 ton (RHK-groot Rijnschip)",
+      "location": "",
+      "unit": "tonne-km",
+      "value": "0.031",
+      "basis": "well-to-wheel (WTW)",
+      "gwp_set": ""
+    },
+    {
+      "code": "freight.water.bulk.inland_large",
+      "name": "Bulk- en stukgoederen - Watervervoer: Binnenvaart Groot, 5000-11000 ton (koppelverband-duwbak)",
+      "location": "",
+      "unit": "tonne-km",
+      "value": "0.021",
+      "basis": "well-to-wheel (WTW)",
+      "gwp_set": ""
+    },
+    {
+      "code": "freight.water.bulk.inland_small",
+      "name": "Bulk- en stukgoederen - Watervervoer: Binnenvaart Klein, 300-600 ton (Spits-Kempenaar)",
+      "location": "",
+      "unit": "tonne-km",
+      "value": "0.041",
+      "basis": "well-to-wheel (WTW)",
+      "gwp_set": ""
+    },
+    {
+      "code": "freight.water.bulk.sea_deep_sea",
+      "name": "Bulk- en stukgoederen - Watervervoer: Zeevaart Deep Sea",
+      "location": "",
+      "unit": "tonne-km",
+      "value": "0.007",
+      "basis": "well-to-wheel (WTW)",
+      "gwp_set": ""
+    },
+    {
+      "code": "freight.water.bulk.sea_average",
+      "name": "Bulk- en stukgoederen - Watervervoer: Zeevaart Gemiddelde",
+      "location": "",
+      "unit": "tonne-km",
+      "value": "0.007",
+      "basis": "well-to-wheel (WTW)",
+      "gwp_set": ""
+    },
+    {
+      "code": "freight.water.bulk.sea_short_sea",
+      "name": "Bulk- en stukgoederen - Watervervoer: Zeevaart Kustvaart",
+      "location": "",
+      "unit": "tonne-km",
+      "value": "0.022",
+      "basis": "well-to-wheel (WTW)",
+      "gwp_set": ""
+    },
+    {
+      "code": "freight.water.container.inland_348teu",
+      "name": "Containers - Watervervoer: Binnenvaart 348 TEU (koppelverband)",
+      "location": "",
+      "unit": "tonne-km",
+      "value": "0.027",
+      "basis": "well-to-wheel (WTW)",
+      "gwp_set": ""
+    },
+    {
+      "code": "freight.water.container.inland_40teu",
+      "name": "Containers - Watervervoer: Binnenvaart 40 TEU (Neo Kemp)",
+      "location": "",
+      "unit": "tonne-km",
+      "value": "0.054",
+      "basis": "well-to-wheel (WTW)",
+      "gwp_set": ""
+    },
+    {
+      "code": "freight.water.container.inland_96teu",
+      "name": "Containers - Watervervoer: Binnenvaart 96 TEU (Rijn Herne Kanaal)",
+      "location": "",
+      "unit": "tonne-km",
+      "value": "0.052",
+      "basis": "well-to-wheel (WTW)",
+      "gwp_set": ""
+    },
+    {
+      "code": "freight.water.container.inland_average_208teu",
+      "name": "Containers - Watervervoer: Binnenvaart (gemiddelde) 208 TEU (Groot Rijnschip)",
+      "location": "",
+      "unit": "tonne-km",
+      "value": "0.032",
+      "basis": "well-to-wheel (WTW)",
+      "gwp_set": ""
+    },
+    {
+      "code": "freight.water.container.sea_deep_sea",
+      "name": "Containers - Watervervoer: Zeevaart Deep Sea",
+      "location": "",
+      "unit": "tonne-km",
+      "value": "0.012",
+      "basis": "well-to-wheel (WTW)",
+      "gwp_set": ""
+    },
+    {
+      "code": "freight.water.container.sea_average",
+      "name": "Containers - Watervervoer: Zeevaart Gemiddelde",
+      "location": "",
+      "unit": "tonne-km",
+      "value": "0.012",
+      "basis": "well-to-wheel (WTW)",
+      "gwp_set": ""
+    },
+    {
+      "code": "freight.water.container.sea_short_sea",
+      "name": "Containers - Watervervoer: Zeevaart Kustvaart",
+      "location": "",
+      "unit": "tonne-km",
+      "value": "0.032",
+      "basis": "well-to-wheel (WTW)",
+      "gwp_set": ""
+    },
+    {
+      "code": "freight.rail.bulk.combined",
+      "name": "Bulk- en stukgoederen - Spoorvervoer: Trein Combinatie",
+      "location": "",
+      "unit": "tonne-km",
+      "value": "0.012",
+      "basis": "well-to-wheel (WTW)",
+      "gwp_set": ""
+    },
+    {
+      "code": "freight.rail.bulk.diesel",
+      "name": "Bulk- en stukgoederen - Spoorvervoer: Trein Diesel",
+      "location": "",
+      "unit": "tonne-km",
+      "value": "0.017",
+      "basis": "well-to-wheel (WTW)",
+      "gwp_set": ""
+    },
+    {
+      "code": "freight.rail.bulk.electric",
+      "name": "Bulk- en stukgoederen - Spoorvervoer: Trein Elektrisch",
+      "location": "",
+      "unit": "tonne-km",
+      "value": "0.009",
+      "basis": "well-to-wheel (WTW)",
+      "gwp_set": ""
+    },
+    {
+      "code": "freight.rail.container.combined",
+      "name": "Containers - Spoorvervoer: Trein Combinatie",
+      "location": "",
+      "unit": "tonne-km",
+      "value": "0.018",
+      "basis": "well-to-wheel (WTW)",
+      "gwp_set": ""
+    },
+    {
+      "code": "freight.rail.container.diesel",
+      "name": "Containers - Spoorvervoer: Trein Diesel",
+      "location": "",
+      "unit": "tonne-km",
+      "value": "0.027",
+      "basis": "well-to-wheel (WTW)",
+      "gwp_set": ""
+    },
+    {
+      "code": "freight.rail.container.electric",
+      "name": "Containers - Spoorvervoer: Trein Elektrisch",
+      "location": "",
+      "unit": "tonne-km",
+      "value": "0.015",
+      "basis": "well-to-wheel (WTW)",
+      "gwp_set": ""
+    },
+    {
+      "code": "freight.air.bulk.long_haul",
+      "name": "Bulk- en stukgoederen - Luchtvracht: Luchtvaart Lange afstand",
+      "location": "",
+      "unit": "tonne-km",
+      "value": "0.55",
+      "basis": "well-to-wheel (WTW)",
+      "gwp_set": ""
+    },
+    {
+      "code": "waste.recycling.paper_cardboard",
+      "name": "Recycling: Papier en karton",
+      "location": "NL",
+      "unit": "tonne",
+      "value": "7",
+      "basis": "GHG Protocol (collection and treatment)",
+      "gwp_set": ""
+    },
+    {
+      "code": "waste.recycling.rubble",
+      "name": "Recycling: Puin",
+      "location": "NL",
+      "unit": "tonne",
+      "value": "8",
+      "basis": "GHG Protocol (collection and treatment)",
+      "gwp_set": ""
+    },
+    {
+      "code": "waste.recycling.wood_a_b",
+      "name": "Recycling: Hout (A en B hout)",
+      "location": "NL",
+      "unit": "tonne",
+      "value": "7",
+      "basis": "GHG Protocol (collection and treatment)",
+      "gwp_set": ""
+    },
+    {
+      "code": "waste.recycling.glass",
+      "name": "Recycling: Glas",
+      "location": "NL",
+      "unit": "tonne",
+      "value": "26",
+      "basis": "GHG Protocol (collection and treatment)",
+      "gwp_set": ""
+    },
+    {
+      "code": "waste.recycling.construction_demolition",
+      "name": "Recycling: Bouw- en sloopafval (met nascheiding)",
+      "location": "NL",
+      "unit": "tonne",
+      "value": "16",
+      "basis": "GHG Protocol (collection and treatment)",
+      "gwp_set": ""
+    },
+    {
+      "code": "waste.recycling.plastics_mixed",
+      "name": "Recycling: Kunststoffen (gemengd)",
+      "location": "NL",
+      "unit": "tonne",
+      "value": "51",
+      "basis": "GHG Protocol (collection and treatment)",
+      "gwp_set": ""
+    },
+    {
+      "code": "waste.recycling.plastics_pet",
+      "name": "Recycling: Kunststoffen PET",
+      "location": "NL",
+      "unit": "tonne",
+      "value": "51",
+      "basis": "GHG Protocol (collection and treatment)",
+      "gwp_set": ""
+    },
+    {
+      "code": "waste.recycling.plastics_pp",
+      "name": "Recycling: Kunststoffen PP",
+      "location": "NL",
+      "unit": "tonne",
+      "value": "51",
+      "basis": "GHG Protocol (collection and treatment)",
+      "gwp_set": ""
+    },
+    {
+      "code": "waste.recycling.plastics_ldpe_film",
+      "name": "Recycling: Kunststoffen LDPE-folies",
+      "location": "NL",
+      "unit": "tonne",
+      "value": "51",
+      "basis": "GHG Protocol (collection and treatment)",
+      "gwp_set": ""
+    },
+    {
+      "code": "waste.recycling.plastics_hdpe",
+      "name": "Recycling: Kunststoffen HDPE",
+      "location": "NL",
+      "unit": "tonne",
+      "value": "51",
+      "basis": "GHG Protocol (collection and treatment)",
+      "gwp_set": ""
+    },
+    {
+      "code": "waste.recycling.plastics_pvc",
+      "name": "Recycling: Kunststoffen PVC",
+      "location": "NL",
+      "unit": "tonne",
+      "value": "51",
+      "basis": "GHG Protocol (collection and treatment)",
+      "gwp_set": ""
+    },
+    {
+      "code": "waste.recycling.plastics_pmd",
+      "name": "Recycling: Kunststoffen PMD",
+      "location": "NL",
+      "unit": "tonne",
+      "value": "51",
+      "basis": "GHG Protocol (collection and treatment)",
+      "gwp_set": ""
+    },
+    {
+      "code": "waste.recycling.metals_mixed",
+      "name": "Recycling: Metalen (gemengd)",
+      "location": "NL",
+      "unit": "tonne",
+      "value": "32",
+      "basis": "GHG Protocol (collection and treatment)",
+      "gwp_set": ""
+    },
+    {
+      "code": "waste.recycling.metals_ferrous",
+      "name": "Recycling: Metalen Ferro (oud ijzer en staal)",
+      "location": "NL",
+      "unit": "tonne",
+      "value": "32",
+      "basis": "GHG Protocol (collection and treatment)",
+      "gwp_set": ""
+    },
+    {
+      "code": "waste.recycling.metals_cables",
+      "name": "Recycling: Metalen Kabels",
+      "location": "NL",
+      "unit": "tonne",
+      "value": "32",
+      "basis": "GHG Protocol (collection and treatment)",
+      "gwp_set": ""
+    },
+    {
+      "code": "waste.recycling.metals_aluminium",
+      "name": "Recycling: Metalen Aluminium",
+      "location": "NL",
+      "unit": "tonne",
+      "value": "32",
+      "basis": "GHG Protocol (collection and treatment)",
+      "gwp_set": ""
+    },
+    {
+      "code": "waste.recycling.metals_copper",
+      "name": "Recycling: Metalen Koper",
+      "location": "NL",
+      "unit": "tonne",
+      "value": "32",
+      "basis": "GHG Protocol (collection and treatment)",
+      "gwp_set": ""
+    },
+    {
+      "code": "waste.recycling.metals_lead",
+      "name": "Recycling: Metalen Lood",
+      "location": "NL",
+      "unit": "tonne",
+      "value": "32",
+      "basis": "GHG Protocol (collection and treatment)",
+      "gwp_set": ""
+    },
+    {
+      "code": "waste.recycling.metals_zinc",
+      "name": "Recycling: Metalen Zink",
+      "location": "NL",
+      "unit": "tonne",
+      "value": "32",
+      "basis": "GHG Protocol (collection and treatment)",
+      "gwp_set": ""
+    },
+    {
+      "code": "waste.recycling.metals_nickel_stainless",
+      "name": "Recycling: Metalen Nikkel/RVS",
+      "location": "NL",
+      "unit": "tonne",
+      "value": "32",
+      "basis": "GHG Protocol (collection and treatment)",
+      "gwp_set": ""
+    },
+    {
+      "code": "waste.wte.residual",
+      "name": "Finale afvalverwerking (AVI of Bio-energiecentrale met energieterugwinning): Restafval",
+      "location": "NL",
+      "unit": "tonne",
+      "value": "38",
+      "basis": "GHG Protocol (collection and treatment)",
+      "gwp_set": ""
+    },
+    {
+      "code": "waste.wte.residual_post_separation",
+      "name": "Finale afvalverwerking (AVI of Bio-energiecentrale met energieterugwinning): Restafval (met nascheiding)",
+      "location": "NL",
+      "unit": "tonne",
+      "value": "48",
+      "basis": "GHG Protocol (collection and treatment)",
+      "gwp_set": ""
+    },
+    {
+      "code": "waste.wte.hazardous",
+      "name": "Finale afvalverwerking (AVI of Bio-energiecentrale met energieterugwinning): Gevaarlijk afval (indicatief)",
+      "location": "NL",
+      "unit": "tonne",
+      "value": "38",
+      "basis": "GHG Protocol (collection and treatment)",
+      "gwp_set": ""
+    },
+    {
+      "code": "waste.wte.plastics",
+      "name": "Finale afvalverwerking (AVI of Bio-energiecentrale met energieterugwinning): Kunststoffen",
+      "location": "NL",
+      "unit": "tonne",
+      "value": "38",
+      "basis": "GHG Protocol (collection and treatment)",
+      "gwp_set": ""
+    },
+    {
+      "code": "waste.wte.wood_a_b_c",
+      "name": "Finale afvalverwerking (AVI of Bio-energiecentrale met energieterugwinning): Hout (A/B/C-hout)",
+      "location": "NL",
+      "unit": "tonne",
+      "value": "38",
+      "basis": "GHG Protocol (collection and treatment)",
+      "gwp_set": ""
+    },
+    {
+      "code": "waste.incineration.hazardous",
+      "name": "Finale afvalverwerking  (AVI zonder energieterugwinning): Gevaarlijk afval (indicatief)",
+      "location": "NL",
+      "unit": "tonne",
+      "value": "2420",
+      "basis": "GHG Protocol (collection and treatment)",
+      "gwp_set": ""
+    }
+  ]
+}
