@@ -112,3 +112,14 @@ def test_edit_pages_offer_save_and_close(template):
     from pathlib import Path
     text = (Path(__file__).parents[1] / "src" / "templates" / template).read_text(encoding="utf-8")
     assert "patterns/save_buttons.html" in text
+
+
+# 75i: every version of the question catalogue opens, also the first ones with questions that were renamed later ------
+
+def test_every_catalogue_version_opens(fx, client_for):
+    from datarequests.models import QuestionCatalogue
+
+    group = fx.groups["northwind"]
+    for item in QuestionCatalogue.objects.all():
+        url = reverse("administration:catalogue_version", args=[group.id, item.version])
+        assert client_for(fx.users["admin"]).get(url).status_code == 200, item.version

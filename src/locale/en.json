@@ -2191,6 +2191,7 @@
   "catalogue.col.released": "Released on",
   "catalogue.col.questions": "Questions",
   "catalogue.col.key": "Key",
+  "catalogue.no_title": "This question is no longer in the tool. A later version replaced it.",
   "catalogue.col.question": "Question",
   "catalogue.col.level": "Level",
   "catalogue.col.unit": "Unit",
