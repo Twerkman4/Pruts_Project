@@ -452,17 +452,25 @@ def topic_grid(request, entity_id, topic):
                 messages.success(request, t("grid.saved", count=changed))
             if request.POST.get("action") == "close":  # Save and close (step 51)
                 return redirect("submissions:entity_detail", entity_id=entity.id)
-            target = request.path + ("?calculate=1#preview" if request.POST.get("action") == "calculate" else "")
-            return redirect(target)
+            return redirect(request.path)
         except grid.GridError:
             messages.error(request, t("grid.error.not_saved"))
-    elif request.GET.get("calculate"):
+    # Step 70: Save also calculates. The grid shows what the tool calculates from the saved values (never from typed,
+    # unsaved cells): MWh and t CO2e per E1 row, and the summary of the theme. Nothing here is stored.
+    calculated = {}
+    if topic == "E1":
         from calculations.services import CalculationError
 
         try:
             preview = _preview_cells(request.user, entity, sections)
         except CalculationError as exc:
             messages.error(request, t(str(exc)))
+    elif topic in ("S1", "E5"):
+        from calculations import views as calc_views
+
+        context_of = calc_views._workforce_context if topic == "S1" else calc_views._waste_context
+        calculated, _ = context_of([entity], period)
+        calculated["summary"] = "calculations/_workforce_summary.html" if topic == "S1" else "calculations/_waste_summary.html"
     context = {
         "entity": entity,
         "data_request": data_request,
@@ -472,8 +480,9 @@ def topic_grid(request, entity_id, topic):
         "can_edit": can_edit,
         "labels": AnswerLabel.values,
         "preview": preview,
+        "calculated": calculated,
         "previous_period": previous_period,
-        "colspan": 7 + (1 if preview else 0) + (1 if previous_period else 0),
+        "colspan": 7 + (2 if preview else 0) + (1 if previous_period else 0),
         "profile_topic": grid.PROFILE_TOPIC,
         "profile_open": topic != grid.PROFILE_TOPIC and _profile_open(data_request, entity, period),
         "error_count": sum(1 for sec in sections for r in sec.rows if r.error),

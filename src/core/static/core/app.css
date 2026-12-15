@@ -537,13 +537,26 @@ body.nav-collapsed .sidenav .count, body.nav-collapsed .sidenav .start-here { di
 table.input-grid { table-layout: fixed; width: 100%; }
 table.input-grid col.c-id { width: 8%; }
 table.input-grid col.c-question { width: 26%; }
-table.input-grid col.c-value { width: 15%; }
+table.input-grid col.c-value { width: 14%; }
 table.input-grid col.c-previous { width: 8%; }
-table.input-grid col.c-quality { width: 12%; }
+table.input-grid col.c-quality { width: 11%; }
 table.input-grid col.c-source { width: 17%; }
 table.input-grid col.c-evidence { width: 12%; }
 table.input-grid col.c-check { width: 11%; }
-table.input-grid col.c-preview { width: 20%; }
+/* Step 70: with the calculated columns (E1) or the previous period the other columns give up room. */
+table.input-grid.has-extra col.c-id { width: 6%; }
+table.input-grid.has-extra col.c-question { width: 19%; }
+table.input-grid.has-extra col.c-value { width: 12%; }
+table.input-grid.has-extra col.c-quality { width: 10%; }
+table.input-grid.has-extra col.c-source { width: 11%; }
+table.input-grid.has-extra col.c-evidence { width: 9%; }
+table.input-grid.has-extra col.c-check { width: 9%; }
+table.input-grid col.c-mwh { width: 8%; }
+table.input-grid col.c-tonnes { width: 13%; }
+table.input-grid.has-extra.has-previous col.c-question { width: 15%; }
+table.input-grid.has-extra.has-previous col.c-source { width: 9%; }
+table.input-grid td.preview { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+table.input-grid td.preview .helptext { font-size: 11px; }
 table.input-grid td.question-cell { white-space: normal; line-height: 1.3; padding-top: 3px; padding-bottom: 3px; }
 table.input-grid select { min-width: 0; }
 table.input-grid td.value-cell { position: relative; }

@@ -549,3 +549,9 @@ Each decision has a date, the choice, and the reason. The owner approved all dec
 - Block fields `bl-`, `bs-` and `br-` set data quality, source and explanation of every cell of the block in `grid.save`, before the normal checks. Not applicable is left out of the block choice, because it belongs to a whole slot.
 - Evidence per block: a file or source on any cell covers the block, in the grid and in `services.entity_status`. A new file is linked to the first answered cell.
 - Totals are shown, never stored, and only from saved values (owner: no live values; Save calculates).
+
+## 2026-12-15 · Save also calculates (step 70)
+
+- The E1 grid always runs `calculations.services.preview_entity` on the saved answers (as the old *Calculate* did) and shows MWh and t CO2e per row. S1 and E5 show the summary table of the result page (`_workforce_summary.html`, `_waste_summary.html`), built by the same context functions, so the numbers cannot differ.
+- No live values: the owner wants a clear split between typing and Save. A posted `action=calculate` from an old page is treated as Save.
+- The preview is never stored and starts no calculation run; the official run stays with the group admin.

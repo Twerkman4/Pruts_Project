@@ -1,0 +1,4 @@
+<table class="figures">
+  <thead><tr><th>{% t "waste.metric.total" %} ({% t "unit.t" %})</th>{% for g in groups %}<th>{% t "waste.metric."|add:g %}</th>{% endfor %}<th>{% t "waste.metric.radioactive" %} ({% t "unit.kg" %})</th></tr></thead>
+  <tr><td>{% if total.total is None %}–{% else %}{{ total.total }}{% endif %}</td>{% for g in groups %}<td>{% with v=total|get_item:g %}{% if v is None %}–{% else %}{{ v }} %{% endif %}{% endwith %}</td>{% endfor %}<td>{% if total.radioactive is None %}–{% else %}{{ total.radioactive }}{% endif %}</td></tr>
+</table>

@@ -133,7 +133,7 @@ def test_pasted_block_in_the_wrong_notation_saves_nothing(fx, client_for, answer
 def test_grid_has_save_and_calculate_at_the_top_and_paste_help(fx, client_for, answered):  # noqa: F811
     page = client_for(fx.users["user_a"]).get(_url(fx)).content.decode()
     assert page.count('form="grid" name="action" value="save"') == 1
-    assert page.count('form="grid" name="action" value="calculate"') == 1
+    assert 'value="calculate"' not in page  # step 70: Save also calculates
     assert "data-paste" in page and "grid.js" in page and "You can paste a block of cells from Excel" in page
 
 

@@ -6,9 +6,6 @@
   {% if can_edit %}
   <button type="submit" form="grid" name="action" value="save" data-tour="save">{% t "action.save" %}</button>
   <button type="submit" form="grid" name="action" value="close" class="secondary">{% t "action.save_close" %}</button>
-  <button type="submit" form="grid" name="action" value="calculate" class="secondary">{% t "grid.save_calculate" %}</button>
-  {% else %}
-  <a class="button secondary" href="?calculate=1#preview">{% t "grid.calculate" %}</a>
   {% endif %}
 {% endblock %}
 {% block page_help %}<p class="help">{{ entity.name }} · {% if layout_two_open %}<strong class="period-note">{% t "period.working_in" period=layout_period.name %}</strong> · {% endif %}{% t "grid.help" %}</p>{% if filling_in_for_entity %}<p class="help warn">{% t "grid.admin_fills_in" %}</p>{% endif %}{% endblock %}
@@ -53,13 +50,13 @@
     {% for tab in tabs %}<button type="button" role="tab" class="grid-tab{% if tab.has_error %} error{% endif %}" data-tab-for="tab-{{ tab.id }}" aria-selected="{% if forloop.first %}true{% else %}false{% endif %}">{% if tab.site %}{{ tab.site.name }}{% else %}{% t "entity.whole_entity" %}{% endif %} <span class="badge{% if tab.open_count %} warn{% else %} ok{% endif %}">{{ tab.open_count }}</span></button>{% endfor %}
   </div>
   {% endif %}
-  <table class="input-grid sheet">
-    <colgroup><col class="c-id"><col class="c-question"><col class="c-value">{% if previous_period %}<col class="c-previous">{% endif %}<col class="c-quality"><col class="c-source"><col class="c-evidence"><col class="c-check">{% if preview %}<col class="c-preview">{% endif %}</colgroup>
+  <table class="input-grid sheet{% if preview or previous_period %} has-extra{% endif %}{% if preview and previous_period %} has-previous{% endif %}">
+    <colgroup><col class="c-id"><col class="c-question"><col class="c-value">{% if previous_period %}<col class="c-previous">{% endif %}<col class="c-quality"><col class="c-source"><col class="c-evidence"><col class="c-check">{% if preview %}<col class="c-mwh"><col class="c-tonnes">{% endif %}</colgroup>
     <thead><tr>
       <th>{% t "grid.col.data_id" %}</th><th>{% t "grid.col.question" %}</th><th class="num">{% t "grid.col.value" %}</th>
       {% if previous_period %}<th class="num" title="{% t 'grid.col.previous_help' %}">{% t "grid.col.previous" period=previous_period.name %}</th>{% endif %}
       <th>{% t "grid.col.quality" %}</th><th title="{% t 'grid.evidence.source_help' %}">{% t "grid.col.source" %}</th><th data-tour="evidence">{% t "answer.col.evidence" %}</th><th>{% t "grid.col.check" %}</th>
-      {% if preview %}<th>{% t "grid.col.preview" %}</th>{% endif %}
+      {% if preview %}<th class="num">{% t "calc.col.mwh" %}</th><th class="num">{% t "grid.col.tonnes" %}</th>{% endif %}
     </tr></thead>
     {% for tab in tabs %}
     <tbody data-tab="tab-{{ tab.id }}"{% if tab.site %} data-tab-title="{{ tab.site.name }}"{% endif %}>
@@ -129,13 +126,8 @@
         {% endif %}
       </td>
       <td class="check-cell"><span class="badge {% if row.check == 'done' %}ok{% else %}warn{% endif %}">{% t "grid.check."|add:row.check %}</span></td>
-      {% if preview %}<td class="preview">
-        {% if row.mwh %}<div class="helptext">{% t "grid.preview_mwh" mwh=row.mwh %}</div>{% endif %}
-        {% for p in row.preview %}
-          <div>{% t "calc.method."|add:p.line.method %}: {% if p.line.status == "ok" %}{{ p.tonnes }} t{% else %}<span class="badge warn">{% t "calc.status."|add:p.line.status %}</span>{% endif %}
-            {% if p.factor %}<br><span class="helptext">{% t "grid.preview_formula" quantity=p.quantity unit=p.line.unit factor=p.factor factor_unit=p.line.factor_unit tonnes=p.tonnes %}{% if p.special %} · {{ p.source }}{% endif %} · {% t "calc.quality."|add:p.line.data_quality %}</span>{% endif %}</div>
-        {% empty %}{% if not row.mwh %}–{% endif %}{% endfor %}
-      </td>{% endif %}
+      {% if preview %}<td class="num calc">{{ row.mwh|default:"–" }}</td>
+      <td class="num calc preview">{% for p in row.preview %}<div{% if p.factor %} title="{% t 'grid.preview_formula' quantity=p.quantity unit=p.line.unit factor=p.factor factor_unit=p.line.factor_unit tonnes=p.tonnes %}{% if p.special %} · {{ p.source }}{% endif %} · {% t 'calc.quality.'|add:p.line.data_quality %}"{% endif %}>{% if row.preview|length > 1 %}<span class="helptext">{% t "grid.method_short."|add:p.line.method %}</span> {% endif %}{% if p.line.status == "ok" %}{{ p.tonnes }}{% else %}<span class="badge warn">{% t "calc.status."|add:p.line.status %}</span>{% endif %}</div>{% empty %}–{% endfor %}</td>{% endif %}
     </tr>
     <tr class="help-row" id="help-{{ row.key }}" hidden><td colspan="{{ colspan }}">
       <label class="explanation-field">{% t "grid.col.explanation" %} <input name="r-{{ row.key }}" value="{{ row.reason }}" aria-label="{% t 'grid.col.explanation' %}" title="{% t 'grid.col.explanation_help' %}"{% if not section.editable %} disabled{% endif %}></label>
@@ -153,6 +145,13 @@
   {% endif %}
 </section>
 {% endfor %}
+{% if calculated.summary %}
+<section class="panel" id="calculated">
+  <h2>{% t "grid.calculated_title" %} <span class="badge">{% t "grid.preview_badge" %}</span></h2>
+  <p class="helptext">{% t "grid.calculated_help" %}</p>
+  {% with total=calculated.total metrics=calculated.metrics percent_metrics=calculated.percent_metrics groups=calculated.groups %}{% include calculated.summary %}{% endwith %}
+</section>
+{% endif %}
 {% if preview %}
 <section class="panel" id="preview">
   <h2>{% t "grid.preview_title" %} <span class="badge">{% t "grid.preview_badge" %}</span></h2>
