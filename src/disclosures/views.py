@@ -83,12 +83,18 @@ def overview(request, group_id, topic="E1"):
                 for s in structure.switches_for(topic)
                 if structure.switch_applies(s, section)
             ]
+            problems = services.problems(section)
+            parts = _parts(group, topic, period, section, ref)
+            _add_statuses(topic, section, parts, problems)
             context.update(
                 {
                     "switches": switches,
-                    "parts": _parts(group, topic, period, section, ref),
+                    "parts": parts,
                     "derived": _derived(period) if topic == structure.GENERAL else [],
-                    "problem_groups": _problem_groups(group, topic, period, ref, services.problems(section)) if request.GET.get("check") else [],
+                    # Step 62: the group admin sees the open points before the click, and Approve stays off until
+                    # nothing is missing. services.approve checks the same list on the server.
+                    "problem_groups": _problem_groups(group, topic, period, ref, problems)
+                    if not section.is_approved and (context["can_approve"] or request.GET.get("check")) else [],
                     "reason_form": ReasonForm(),
                     "phase_in_column": _phase_in_column(period),
                 }
@@ -187,7 +193,8 @@ def narrative(request, group_id, period_id, code, topic="E1"):
         {
             "group": group, "period": period, "section": section, "code": code, "title": _title(ref, code), "form": form,
             "rows": [{**r, "phase_in": services.phase_in_for(r["dp"], section), "omitted": r["dp"]["id"] in omitted}
-                     for r in form.bound_rows()], "paragraphs": _paragraphs(ref, [r["dp"]["paragraph_key"] for r in form.rows]),
+                     for r in form.bound_rows()], "read_rows": list(form.read_rows()) if not rights["can_edit"] else [],
+            "paragraphs": _paragraphs(ref, [r["dp"]["paragraph_key"] for r in form.rows]),
             "hidden_by_switch": [a.datapoint_id for a in requirement.asks if not structure.applies(a, section)], **rights,
             "questions_url": f"{_overview_url(group, period, topic)}#questions",
         },
@@ -269,6 +276,43 @@ def _parts(group, topic, period, section, ref):
     return sorted(rows.values(), key=lambda r: _code_order(r["code"]))
 
 
+ROW_STATUSES = ("not_started", "draft", "complete", "approved")
+
+
+def _problem_code(topic, key, label):
+    """The disclosure requirement that an open point belongs to, or '' when it belongs to none of the rows."""
+    if key in ("disclosures.problem.datapoint_open", "disclosures.problem.risks_unclassified"):
+        return label.split("_")[1]
+    if key in PROBLEM_PAGES:
+        return _code(topic, PROBLEM_PAGES[key])
+    if key in SPECIAL_PROBLEMS:
+        return next((code for code, url, _, _ in SPECIAL_PARTS.get(topic, []) if url == SPECIAL_PROBLEMS[key]), "")
+    if key == "disclosures.problem.question_open":
+        switch = label.removeprefix("disclosures.switch.")
+        return next((code for code, r in structure.narrative_for(topic).items() if switch in r.switches), "")
+    return ""
+
+
+def _add_statuses(topic, section, rows, problems):
+    """The status of each disclosure requirement on the overview (step 62): approved when the topic is approved;
+    complete when nothing is missing; draft when something is filled in but not all; not started when nothing is."""
+    open_codes = {_problem_code(topic, key, label) for key, label in problems}
+    answered = set(section.answers.values_list("datapoint_id", flat=True))
+    started = {code for code, r in structure.narrative_for(topic).items()
+               if any(a.datapoint_id in answered for a in r.asks) or any(getattr(section, s) is not None for s in r.switches)}
+    if topic != structure.GENERAL:
+        for kind in KINDS:
+            if getattr(section, kind).exists() or getattr(section, f"no_{kind}_reason").strip():
+                started.add(_code(topic, kind))
+    for row in rows:
+        if section.is_approved:
+            row["status"] = "approved"
+        elif row["code"] not in open_codes:
+            row["status"] = "complete"
+        else:
+            row["status"] = "draft" if row["code"] in started else "not_started"
+
+
 PROBLEM_PAGES = {
     "disclosures.problem.no_policies": "policies", "disclosures.problem.policy_unlinked": "policies",
     "disclosures.problem.no_actions": "actions",
@@ -298,6 +342,7 @@ def _problem_groups(group, topic, period, ref, problems):
         elif key in ("disclosures.problem.datapoint_open", "disclosures.problem.risks_unclassified"):
             code = label.split("_")[1]
             url, title = reverse("disclosures:narrative", args=(*args, code)), f"{code} {_title(ref, code)}"
+            label = _datapoint_label(ref, label)
         elif key == "disclosures.problem.group_answer_open":
             url, title = reverse("esrs:answers", args=(group.id, topic)), t("group_answer.title", topic=topic)
         elif key == "disclosures.problem.phase_in_not_in_column":
@@ -313,6 +358,18 @@ def _problem_groups(group, topic, period, ref, problems):
         text = t(key) + (f" {t(label) if label.startswith('disclosures.') else label}" if label else "")
         groups.setdefault(url, {"url": url, "title": title, "items": []})["items"].append(text)
     return list(groups.values())
+
+
+def _datapoint_label(ref, label):
+    """'ESRS26_GOV-2_02 (part)' becomes 'GOV-2_02 Description of key characteristics of incentive schemes (part)': the
+    owner sees exactly which field is missing (step 62)."""
+    datapoint_id, _, part = label.partition(" ")
+    try:
+        name = ref.datapoint(datapoint_id).get("name", "")
+    except KeyError:
+        name = ""
+    short = datapoint_id.removeprefix("ESRS26_")
+    return " ".join(x for x in (short, f"– {name}" if name else "", part) if x)
 
 
 def _code(topic, kind):

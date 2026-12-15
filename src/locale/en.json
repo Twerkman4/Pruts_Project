@@ -2317,7 +2317,6 @@
   "disclosures.part.policies": "List of policies",
   "disclosures.part.actions": "List of actions",
   "disclosures.part.targets": "List of targets",
-  "approval.check_on_click": "When you click Approve, the tool checks that everything is complete. If something is missing, you see what and where.",
   "approval.go_to": "Go to",
   "dma.problems_title": "You cannot approve yet. Complete these sub-topics first:",
   "dma.missing.impact": "Impact materiality score is missing.",
@@ -2581,5 +2580,14 @@
   "dma.report.material_count": "Material sub-topics",
   "dma.report.financial_short": "Financial",
   "statement.col.value_kind": "Type",
-  "statement.col.year": "Year"
+  "statement.col.year": "Year",
+  "disclosures.switch.has_sustainability_incentives": "Is the sustainability performance of the members of the administrative, management and supervisory bodies part of their incentive schemes, for example a bonus (ESRS 2 paragraph 14)? If yes, you describe the schemes in GOV-2. If no, GOV-2 is not asked.",
+  "approval.ready": "Everything is complete. You can approve this topic.",
+  "approval.blocked": "You can approve when the list above is empty. Fill in the missing fields, or mark a field as not applicable and give a reason.",
+  "disclosures.col.status": "Status",
+  "disclosures.dr_status.not_started": "Not started",
+  "disclosures.dr_status.draft": "Draft",
+  "disclosures.dr_status.complete": "Complete",
+  "disclosures.dr_status.approved": "Approved",
+  "disclosures.read.not_answered": "Not answered."
 }

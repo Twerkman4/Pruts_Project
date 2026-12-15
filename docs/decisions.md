@@ -492,3 +492,10 @@ Each decision has a date, the choice, and the reason. The owner approved all dec
 - An excluded datapoint switches its entity questions off in `datarequests.conditions.condition_met`, the same hook as the start questions of step 27b. So the grid, completeness, submission, facts and exports all follow without new code paths. The left-out datapoints are read once per web request (request cache, cleared on a change of `PhaseInChoice`).
 - `PhaseInColumn.first_reporting_year`: the relative phase-ins ("first two FY of reporting") need it. The tool reads only "prior to FY yyyy" and "first N FY of reporting". It does not judge a phase-in that covers part of a datapoint.
 - Not done: central entry at group level of entity data (owner decision 15 December 2026), GDR-M.
+
+## 2026-12-15 · Texts, status, read view and Approve check (step 62, review cluster C)
+
+- The official text is laid out by a small parser (`core.legal_text`), not by hand-made HTML in `reference/`. A point starts only after ":" or ";" (or after "." when it is the next expected letter), so a reference such as "paragraph 3 (b)" stays in the sentence. A test checks on every ESRS 2 and E1 paragraph that no word is lost.
+- The status per disclosure requirement is derived from `services.problems()` and the saved answers. A stored status would be a second truth.
+- The bug "Approve with an empty incentive scheme description" came from the catalogue: GOV-2 datapoints are *conditional*, so they were optional (step 43 rule). The fix is a start question (paragraph 14) instead of making every conditional datapoint required.
+- The step 51 rule "no list before the click" now applies only to the DMA, the period and entity submission. On a topic page the list shows before the click and Approve is off; the server still refuses an incomplete approval.

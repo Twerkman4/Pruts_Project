@@ -199,15 +199,15 @@ def test_e5_shows_each_disclosure_requirement_once(fx, group, period):
 # Approval: open points only after a click -----------------------------------------------------------------------------
 
 
-def test_topic_page_shows_open_points_only_after_a_click_on_approve(fx, group, period):
+def test_topic_page_shows_open_points_before_approve_and_after_a_forced_post(fx, group, period):
+    """Step 62 replaces the step 51 rule for disclosures: the list shows before the click, and Approve is off."""
     _approved_dma(fx, group, period)
     disclosure_services.start_section(fx.users["admin"], group, period, topic="E5")
     admin = logged_in_client(fx.users["admin"])
     overview = reverse("disclosures:overview", args=[group.id, "E5"]) + f"?period={period.id}"
     before = admin.get(overview).content.decode()
-    assert t("disclosures.problems_title") not in before
-    assert t("approval.check_on_click") in before
-    assert 'disabled>' + t("disclosures.approve") not in before
+    assert t("disclosures.problems_title") in before
+    assert t("approval.blocked") in before and " disabled " in before
     response = admin.post(reverse("disclosures:approve", args=[group.id, "E5", period.id]))
     assert response.status_code == 302 and "check=1" in response.url
     after = admin.get(response.url).content.decode()

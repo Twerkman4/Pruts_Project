@@ -89,6 +89,8 @@ def test_climate_not_material_explanation_only_when_e1_is_not_material(fx, group
 def test_approval_needs_the_required_datapoints_and_stores_the_derived_values(fx, group, period, dma):
     section = _section(fx, group, period)
     admin = fx.users["admin"]
+    services.set_switch(admin, section, structure.INCENTIVES, False)  # step 62: no incentive schemes, GOV-2 not asked
+    section.refresh_from_db()
     open_ids = {label for key, label in services.problems(section) if key == "disclosures.problem.datapoint_open"}
     required = {a.datapoint_id for r in structure.narrative_for(GENERAL).values() for a in r.asks
                 if not a.optional and structure.applies(a, section)}

@@ -1,9 +1,11 @@
 {% if paragraphs %}
 <details class="card">
   <summary>{% t "disclosures.official_text" %}</summary>
+  <div class="legal-text">
   {% for p in paragraphs %}
-  <p><strong>{{ p.standard }} {% t "disclosures.paragraph" %} {{ p.paragraph }}</strong> {% if p.page %}<span class="helptext">{% t "disclosures.page" page=p.page %}</span>{% endif %}</p>
-  <p>{{ p.text }}</p>
+  <h3 class="legal-head">{{ p.standard }} {% t "disclosures.paragraph" %} {{ p.paragraph }}{% if p.page %} <span class="helptext">{% t "disclosures.page" page=p.page %}</span>{% endif %}</h3>
+  {{ p.text|legal }}
   {% endfor %}
+  </div>
 </details>
 {% endif %}

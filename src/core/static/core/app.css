@@ -428,3 +428,31 @@ table.report-table th, table.report-table td { border-left: 0; border-right: 0; 
 table.report-table tbody tr.group-head th { background: #eef1f5; color: var(--ink); font-size: 13px; position: static; border-top: 2px solid var(--line-strong); }
 table.report-table tbody tr:nth-child(odd):not(.group-head) td { background: #fbfcfd; }
 table.report-table tr.is-material td:first-child { box-shadow: inset 3px 0 0 var(--status-ok); }
+
+/* Official ESRS text (step 62): the points (a), (b) and (i), (ii) on their own lines, as in the regulation */
+.legal-text { max-width: 860px; font-size: 14px; line-height: 1.6; margin-top: 8px; }
+.legal-text .legal-head { font-size: 13px; font-weight: 700; margin: 16px 0 4px; }
+.legal-text .legal-head:first-child { margin-top: 4px; }
+.legal-text .legal-head .helptext { display: inline; font-weight: 400; }
+.legal-text .legal-intro { margin: 0 0 6px; }
+.legal-text ol.legal-list, .legal-text ol.legal-sub { list-style: none; margin: 0 0 8px; padding-left: 2.2em; }
+.legal-text ol.legal-sub { margin: 4px 0 4px; }
+.legal-text li { margin: 0 0 6px; position: relative; }
+.legal-text .enum { position: absolute; left: -2.2em; width: 2em; color: var(--muted); font-variant-numeric: tabular-nums; }
+.legal-text sup.footnote { font-size: 10px; color: var(--muted); margin-left: 1px; }
+/* Step 62: status per disclosure requirement on the topic overview */
+.badge.dr-not_started { background: transparent; color: var(--muted); border: 1px dashed var(--line-strong); }
+.badge.dr-draft { background: var(--status-warn-bg); color: var(--status-warn); }
+.badge.dr-complete { background: var(--status-ok-bg); color: var(--status-ok); }
+.badge.dr-approved { background: var(--status-locked-bg); color: var(--status-locked); }
+button[disabled] { opacity: .5; cursor: not-allowed; }
+/* Step 62: an approved section reads like a document */
+.read-document { max-width: 760px; background: var(--surface, #fff); border: 1px solid var(--line); border-radius: 6px; padding: 24px 32px; }
+.read-document .read-status { margin: 0 0 16px; color: var(--muted); }
+.read-datapoint { padding: 12px 0; border-top: 1px solid var(--line); }
+.read-datapoint:first-of-type { border-top: 0; }
+.read-datapoint h2 { font-size: 16px; margin: 0 0 2px; }
+.read-meta { font-size: 12px; color: var(--muted); margin: 0 0 8px; }
+.read-label { font-weight: 600; margin: 8px 0 2px; }
+.read-entry p { margin: 0 0 6px; line-height: 1.55; }
+.read-empty { color: var(--muted); font-style: italic; }

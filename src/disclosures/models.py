@@ -53,6 +53,8 @@ class DisclosureSection(models.Model):
     # S1 (step 27): non-employees are connected to material impacts, risks or opportunities (S1 AR 12).
     non_employees_material = models.BooleanField(null=True, blank=True)
     all_paid_adequate_wage = models.BooleanField(null=True, blank=True)  # S1-9 paragraph 29 / AR 18 (step 27b)
+    # ESRS 2 GOV-2 paragraph 14 (step 62): sustainability performance is part of incentive schemes.
+    has_sustainability_incentives = models.BooleanField(null=True, blank=True)
     # ESRS 2 paragraph 39 and 52: when the group has no policies, actions or targets.
     no_policies_reason = models.TextField(blank=True)
     no_actions_reason = models.TextField(blank=True)

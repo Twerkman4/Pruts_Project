@@ -11,6 +11,25 @@
 {% else %}
 {% if hidden_by_switch %}<p class="helptext">{% t "disclosures.narrative.hidden" count=hidden_by_switch|length %} <a href="{{ questions_url }}">{% t "blocked.go_questions" %}</a></p>{% endif %}
 
+{% if not can_edit %}
+<article class="read-document">
+  {% if section.is_approved %}<p class="read-status"><span class="badge locked">{% t "disclosures.status.approved" %}</span> {% t "dma.approved_by" name=section.approved_by.full_name date=section.approved_at|date:"j M Y" %}</p>{% endif %}
+  {% for row in read_rows %}
+  <section class="read-datapoint">
+    <h2>{{ row.dp.name }}</h2>
+    <p class="read-meta">{{ row.dp.id }} · {{ row.dp.dr }} {% t "disclosures.paragraph" %} {{ row.dp.paragraph }}</p>
+    {% for e in row.entries %}
+    <div class="read-entry">
+      {% if e.label %}<p class="read-label">{{ e.label }}</p>{% endif %}
+      {% if e.na %}<p><em>{% t "disclosures.answer.not_applicable" %}</em>{% if e.reason %}: {{ e.reason }}{% endif %}</p>
+      {% elif e.value %}{% if e.long %}{{ e.value|linebreaks }}{% else %}<p class="read-value">{{ e.value }}{% if e.unit %} {{ e.unit }}{% endif %}</p>{% endif %}
+      {% else %}<p class="read-empty">{% t "disclosures.read.not_answered" %}</p>{% endif %}
+    </div>
+    {% endfor %}
+  </section>
+  {% endfor %}
+</article>
+{% else %}
 <form novalidate method="post" id="narrative-form" data-warn-unsaved>{% csrf_token %}
   {{ form.non_field_errors }}
   {% for row in rows %}
@@ -24,14 +43,15 @@
       {% for field in part.bound %}
         <div class="field-row{% if field.errors %} has-error{% endif %}">
           <label for="{{ field.id_for_label }}">{{ field.label }}</label>
-          <div class="field">{% if can_edit %}{{ field }}{{ field.errors }}{% else %}<p class="read-value">{{ field.value|default_if_none:"–" }}</p>{% endif %}</div>
+          <div class="field">{{ field }}{{ field.errors }}</div>
         </div>
       {% empty %}<p>{% t "disclosures.narrative.no_risks" %}</p>
       {% endfor %}
     {% endfor %}
   </section>
   {% endfor %}
-  {% if can_edit %}<div class="form-actions flush-left">{% include "patterns/save_buttons.html" %}</div>{% endif %}
+  <div class="form-actions flush-left">{% include "patterns/save_buttons.html" %}</div>
 </form>
+{% endif %}
 {% endif %}
 {% endblock %}
