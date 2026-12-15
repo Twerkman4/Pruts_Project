@@ -568,3 +568,8 @@ Each decision has a date, the choice, and the reason. The owner approved all dec
 - Layout only. A text that belongs to a number is a `tr.detail-line` under its row; `grid.js` treats the help row and the text line as parts of the row (`partsOf`, `ownerRow`), so paste, arrow keys and the filter work as before.
 - Lines without inputs in a column (text line, subtotal, question heading) get one empty cell per column (`tail_cells` from the view) instead of a colspan, so every column line runs through. The group fields are three rows; the field spans Value up to Data quality (`foot_span`) and the check sits in the Check column.
 - *MWh* and *t CO2e* in the grid use two decimals (`views.GRID_PLACES`), display only; the formula tooltip and the results page keep three. Values are never rounded when stored.
+
+## 2026-12-15 · Navy column headers and table titles (step 73)
+
+- The owner chose option 5 of five colour suggestions. The token `--cell-head` is now navy (#34495f) with `--cell-head-ink` white. The base rule applies to every `thead th` and to every row that has only `th` cells, so no template changed. Group and section rows keep the light grey (`--cell-section`); a `th` that labels a row keeps it too.
+- Titles: an `h2` that has a table after it in the same block, and the matrix title in the grid, are navy bars. This uses `:has()` (supported by current desktop browsers; an older browser just shows the plain title).

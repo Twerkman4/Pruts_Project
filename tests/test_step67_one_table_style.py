@@ -1,4 +1,4 @@
-"""Step 67: one table style in the whole tool. Same border on every cell, light header, section rows, components
+"""Step 67: one table style in the whole tool. Same border on every cell, navy header (step 73), section rows, components
 indented, totals bold; only the fill tells what a cell is."""
 
 import re
@@ -39,3 +39,10 @@ def test_total_rows_use_the_total_class_not_bold_tags():
 def test_result_tables_align_figures():
     for name in ["_waste_summary", "water_entity", "_workforce_summary", "summary"]:  # step 70 moved two summaries into partials
         assert '<table class="figures">' in (TEMPLATES / "calculations" / f"{name}.html").read_text(encoding="utf-8"), name
+
+
+def test_column_headers_and_table_titles_are_navy_with_white_text():  # step 73
+    assert "--cell-head: #34495f" in CSS and "--cell-head-ink: #ffffff" in CSS
+    assert re.search(r"thead th, tr:not\(:has\(> td\)\) > th \{[^}]*background: var\(--cell-head\)[^}]*color: var\(--cell-head-ink\)", CSS)
+    assert re.search(r"h2:has\(~ table\), \.matrix-title \{[^}]*background: var\(--cell-head\)", CSS)
+    assert re.search(r"^th \{ background: var\(--cell-section\)", CSS, re.M)  # a th that labels a row stays light

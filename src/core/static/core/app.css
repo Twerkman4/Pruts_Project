@@ -137,13 +137,18 @@ details.card > summary { cursor: pointer; font-weight: 600; }
 /* Tables: one style for every table in the tool (step 67). The same border on every cell, a light header, a grey
    section row, components indented, totals bold. Only the fill tells what a cell is: yellow you fill in, grey the
    tool calculates or does not ask (input grids). Use tr.section, tr.part, tr.total and table.figures, nothing else. */
-:root { --cell-line: #dcdfe4; --cell-head: #f1f3f5; --cell-section: #e7eaee; --cell-input: #ffffcc; --cell-calc: #f3f4f6; }
+:root { --cell-line: #dcdfe4; --cell-head: #34495f; --cell-head-ink: #ffffff; --cell-head-line: #4a6078; --cell-section: #e7eaee; --cell-input: #ffffcc; --cell-calc: #f3f4f6; }
 table { width: 100%; border-collapse: separate; border-spacing: 0; background: var(--panel); border: 1px solid var(--cell-line);
   border-radius: 8px; font-size: 13px; }
 th, td { text-align: left; padding: 6px 10px; border: 0; border-right: 1px solid var(--cell-line); border-bottom: 1px solid var(--cell-line); vertical-align: middle; }
 tr > :last-child { border-right: 0; }
 table > :last-child > tr:last-child > * { border-bottom: 0; }
-th { background: var(--cell-head); font-size: 12px; color: var(--ink); font-weight: 600; position: sticky; top: calc(var(--topbar-h)); }
+th { background: var(--cell-section); font-size: 12px; color: var(--ink); font-weight: 600; position: sticky; top: calc(var(--topbar-h)); }
+/* Step 73: column headers and table titles are navy with white text (owner's choice, 15 December 2026). A header is a
+   th in a thead or in a row that has no td; a th that labels a row (scope="row") keeps the light fill. */
+thead th, tr:not(:has(> td)) > th { background: var(--cell-head); color: var(--cell-head-ink); border-right-color: var(--cell-head-line); border-bottom-color: var(--cell-head-line); }
+h2:has(~ table), .matrix-title { background: var(--cell-head); color: var(--cell-head-ink); padding: 6px 10px; border-radius: 6px; font-size: 14px; }
+h2:has(~ table) .helptext, .matrix-title .helptext { color: #d5deea; }
 table > :first-child > tr:first-child > :first-child { border-top-left-radius: 7px; }
 table > :first-child > tr:first-child > :last-child { border-top-right-radius: 7px; }
 table > :last-child > tr:last-child > :first-child { border-bottom-left-radius: 7px; }
