@@ -1,6 +1,6 @@
 # SPEC: CSRD-rapportagetool
 
-**Status:** concept v0.83 · **Eigenaar:** Thimo · **Laatst bijgewerkt:** 16 december 2026
+**Status:** concept v0.84 · **Eigenaar:** Thimo · **Laatst bijgewerkt:** 16 december 2026
 **Taal van dit document:** Nederlands (werkdocument). **Taal van de tool:** Engels (zie sectie 2 en 8).
 
 > Dit document is de enige bron van waarheid voor de tool. Wat hier niet staat, bouwen we niet.
@@ -45,6 +45,7 @@ Een eenvoudige webtool waarmee een groep en haar entiteiten samen het CSRD-duurz
 |---|---|---|
 | **Groepsadmin** | Groep | Structuur, gebruikers, materialiteit, definitieve goedkeuring, groepsrapportage, instellingen; sinds step 53 ook entiteitsdata invullen (niet indienen) |
 | **Groepsreviewer** | Groep | Alles in alle entiteiten lezen, opmerkingen plaatsen, niet wijzigen |
+| **Sub-holding manager** | Sub-consolidatie (DMA scope) | Data van de entiteiten onder de eigen sub-holding lezen en opmerkingen plaatsen; de DMA van de eigen sub-holding bekijken, invullen en goedkeuren; niet invullen of indienen (sinds step 84) |
 | **Entiteitsmanager** | Entiteit | Taken verdelen binnen de eigen entiteit, invoer goedkeuren, indienen bij de groep |
 | **Entiteitsinvuller** | Entiteit | Alleen toegewezen vragen van de eigen entiteit invullen |
 | **Auditor (extern)** | Groep | Alleen lezen + audit trail, tijdelijke toegang |
@@ -54,6 +55,7 @@ Een eenvoudige webtool waarmee een groep en haar entiteiten samen het CSRD-duurz
 - Tweestapsverificatie (authenticator-app) is verplicht vanaf het begin, met herstelcodes.
 - De externe auditor mag de hele groep inzien (alleen lezen) en heeft een einddatum.
 - Eén verslagperiode voor de hele groep.
+- **Sub-holding manager (akkoord opdrachtgever 16 december 2026, step 84):** de rol hoort bij precies één sub-consolidatie met proces *DMA scope* van dezelfde groep. De manager ziet geen groepspagina's, geen andere sub-holdings en niet de DMA van de top. Heropenen van een goedgekeurde DMA en het starten van de datauitvraag (met deadline per sub-holding) blijven bij de groepsadmin. Een sub-consolidatie met managers kan haar proces *DMA scope* niet verliezen.
 
 **Harde regels:**
 - Een entiteitsgebruiker ziet nooit data van een andere entiteit.
@@ -670,3 +672,4 @@ Alle AI-voorstellen zijn herkenbaar als voorstel en worden gelogd.
 | 2026-12-15 | 0.65 | Sectie 6.4 (step 58): startvraag hoge klimaatimpact (E1 par. 27) en vragencatalogus v13 met kolen (E1-7_05, kg) en overige fossiele brandstoffen (E1-7_08, GJ), alleen bij ja; kolenfactor TODO; een expliciete 0 is 0. Akkoord 14 december 2026 | Claude + Thimo |
 | 2026-12-16 | 0.82 | Sectie 5.1 (step 82): codes en *Process in the tool* per knooppunt (groep = *Group report*, sub-consolidatie = *DMA scope* of *Adds up only*, entiteit = *Detailed information only*); geen DMA scope in een andere; geen wijziging in DMA, uitvraag, rechten of menu. Akkoord 16 december 2026 | Claude + Thimo |
 | 2026-12-16 | 0.83 | Sectie 8 (step 83): node in beeld (POV) in de topbar en menu per niveau (groep, DMA scope, optelknooppunt, entiteit) met contextkaart en overzichtspagina per sub-consolidatie; keuze in de sessie; geen wijziging in rechten, data of rekenregels. Akkoord 16 december 2026 | Claude + Thimo |
+| 2026-12-16 | 0.84 | Sectie 4 (step 84): nieuwe rol Sub-holding manager per DMA scope, met rechten (lezen en opmerkingen bij eigen entiteiten, eigen DMA invullen en goedkeuren) en grenzen (geen invoer, geen groepspagina's, geen top-DMA, geen heropenen). Akkoord 16 december 2026 | Claude + Thimo |
