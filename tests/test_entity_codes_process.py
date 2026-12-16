@@ -127,3 +127,11 @@ def test_only_the_group_admin_changes_codes_and_process(fx, client_for, group, s
         assert client.post(url, {"name": nl20.name, "code": "HACK", "process": "none"}).status_code == 403
     nl20.refresh_from_db()
     assert nl20.code == "NL20" and nl20.process == UnitProcess.DMA_SCOPE
+
+
+def test_a_form_without_process_keeps_the_process(fx, client_for, group, structure):
+    nl20, _, _ = structure
+    response = client_for(fx.users["admin"]).post(reverse("tenancy:unit_edit", args=[group.id, nl20.id]), {"name": "Renamed", "code": "NL20"})
+    assert response.status_code == 302
+    nl20.refresh_from_db()
+    assert nl20.name == "Renamed" and nl20.process == UnitProcess.DMA_SCOPE

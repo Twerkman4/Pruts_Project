@@ -19,7 +19,7 @@ from core.texts import t
 
 from . import rollover, services
 from .forms import EntityForm, UnitForm, PeriodForm, PeriodStatusForm, RoleAssignForm, UserCreateForm
-from .models import ConsolidationUnit, Entity, ReportingGroup, ReportingPeriod
+from .models import ConsolidationUnit, Entity, ReportingGroup, ReportingPeriod, UnitProcess
 from .structure import entities_without_dma_scope, tree
 
 
@@ -56,7 +56,7 @@ def structure(request, group_id):
     if request.method == "POST" and form.is_valid():
         try:
             services.create_unit(request.user, group, form.cleaned_data["name"], form.cleaned_data["parent"],
-                                 code=form.cleaned_data["code"], process=form.cleaned_data["process"])
+                                 code=form.cleaned_data["code"], process=form.cleaned_data["process"] or UnitProcess.NONE)
             messages.success(request, t("consolidation.unit_created"))
             return redirect("tenancy:structure", group_id=group.id)
         except ValidationError as exc:
@@ -115,7 +115,7 @@ def unit_edit(request, group_id, unit_id):
     if request.method == "POST" and form.is_valid():
         try:
             services.update_unit(request.user, unit, name=form.cleaned_data["name"], code=form.cleaned_data["code"],
-                                 process=form.cleaned_data["process"], parent=form.cleaned_data["parent"])
+                                 process=form.cleaned_data["process"] or unit.process, parent=form.cleaned_data["parent"])
             messages.success(request, t("consolidation.unit_saved"))
             return after_save(request, reverse("tenancy:unit_edit", args=[group.id, unit.id]), reverse("tenancy:structure", args=[group.id]))
         except ValidationError as exc:

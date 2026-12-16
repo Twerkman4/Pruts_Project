@@ -39,7 +39,7 @@ class UnitForm(TextLabelsMixin, forms.Form):
     text_prefix = "form.unit"
     name = forms.CharField(max_length=200)
     code = forms.CharField(max_length=20, required=False)
-    process = forms.ChoiceField(choices=UnitProcess.choices, initial=UnitProcess.NONE)
+    process = forms.ChoiceField(choices=UnitProcess.choices, initial=UnitProcess.NONE, required=False)
     parent = forms.ModelChoiceField(queryset=ConsolidationUnit.objects.none(), required=False)
 
     def __init__(self, group=None, *args, exclude=None, **kwargs):
@@ -47,6 +47,7 @@ class UnitForm(TextLabelsMixin, forms.Form):
         from core.texts import t
 
         self.fields["process"].choices = [(v, t(f"consolidation.process.{v}")) for v in UnitProcess.values]
+
         if group is None:
             return
         units = group.units.order_by("name")
