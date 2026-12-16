@@ -21,7 +21,7 @@ from tenancy.models import ReportingGroup
 from .structure import blocks_for, group_lists, may_open
 
 # What each role may do (SPEC section 4), in the order of that table. Texts: admin.roles.<role>.
-ROLE_ORDER = [Role.GROUP_ADMIN, Role.GROUP_REVIEWER, Role.ENTITY_MANAGER, Role.ENTITY_USER, Role.AUDITOR]
+ROLE_ORDER = [Role.GROUP_ADMIN, Role.GROUP_REVIEWER, Role.SUBHOLDING_MANAGER, Role.ENTITY_MANAGER, Role.ENTITY_USER, Role.AUDITOR]
 GROUP_LEVEL = {Role.GROUP_ADMIN, Role.GROUP_REVIEWER, Role.AUDITOR}
 
 
@@ -69,7 +69,8 @@ def dimensions(request, group_id):
 
 def roles(request, group_id):
     group = _group(request, group_id)
-    rows = [{"role": role, "level": "group" if role in GROUP_LEVEL else "entity"} for role in ROLE_ORDER]
+    rows = [{"role": role, "level": "group" if role in GROUP_LEVEL else "unit" if role == Role.SUBHOLDING_MANAGER else "entity"}
+            for role in ROLE_ORDER]
     return render(request, "administration/roles.html", {"group": group, "rows": rows})
 
 

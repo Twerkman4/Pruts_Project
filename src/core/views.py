@@ -100,7 +100,7 @@ def select_pov(request):
 @login_required
 def unit_overview(request, unit_id):
     """The start page of a sub-consolidation: the sub-consolidations and entities under it (SPEC 8, step 83).
-    Read only, for group roles."""
+    Read only, for group roles and the sub-holding manager of the unit (step 84)."""
     from django.shortcuts import get_object_or_404
 
     from access.policy import require
@@ -108,8 +108,9 @@ def unit_overview(request, unit_id):
     from tenancy.models import ConsolidationUnit
 
     unit = get_object_or_404(ConsolidationUnit.objects.select_related("group"), pk=unit_id)
-    require(request.user, Action.VIEW_GROUP, unit.group)
+    require(request.user, Action.VIEW_UNIT, unit)  # group roles, and the sub-holding manager of this unit (step 84)
     node = workflow.Node(workflow.UNIT, unit, unit.group)
-    entities = [workflow.Node(workflow.ENTITY, e, unit.group) for e in workflow.entities_under(node)]
+    visible = set(entities_visible_to(request.user, unit.group).values_list("id", flat=True))
+    entities = [workflow.Node(workflow.ENTITY, e, unit.group) for e in workflow.entities_under(node) if e.id in visible]
     children = [workflow.Node(workflow.UNIT, u, unit.group) for u in unit.children.order_by("name")]
     return render(request, "core/unit_overview.html", {"unit": unit, "node": node, "entities": entities, "children": children})

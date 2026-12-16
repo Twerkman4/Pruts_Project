@@ -214,6 +214,11 @@ class ReportingPeriod(models.Model):
             models.CheckConstraint(condition=models.Q(end_date__gt=models.F("start_date")), name="period_end_after_start"),
         ]
 
+    @property
+    def materiality_assessment(self):
+        """The DMA of the group for this period (the one without a sub-consolidation, step 84), or None."""
+        return self.materiality_assessments.filter(unit__isnull=True).first()
+
     def previous(self):
         """The period of the group that ends last before this one starts (SPEC 5.11)."""
         return (ReportingPeriod.objects.filter(group_id=self.group_id, end_date__lt=self.start_date)

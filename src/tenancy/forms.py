@@ -80,11 +80,16 @@ class RoleAssignForm(TextLabelsMixin, forms.Form):
     text_prefix = "form.role"
     role = forms.ChoiceField(choices=Role.choices)
     entity = forms.ModelChoiceField(queryset=Entity.objects.none(), required=False)
+    unit = forms.ModelChoiceField(queryset=ConsolidationUnit.objects.none(), required=False)
     valid_until = forms.DateField(required=False, widget=forms.DateInput(attrs={"type": "date"}))
 
     def __init__(self, group, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        from core.texts import t
+
+        self.fields["role"].choices = [(value, t(f"role.{value}")) for value in Role.values]
         self.fields["entity"].queryset = group.entities.order_by("name")
+        self.fields["unit"].queryset = group.units.filter(process=UnitProcess.DMA_SCOPE).order_by("name")  # step 84
 
 
 class GroupSettingsForm(TextLabelsMixin, forms.ModelForm):

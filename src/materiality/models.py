@@ -72,7 +72,10 @@ class MaterialityAssessment(models.Model):
     """The group's double materiality assessment for one reporting period."""
 
     group = models.ForeignKey(ReportingGroup, on_delete=models.PROTECT, related_name="materiality_assessments")
-    period = models.OneToOneField(ReportingPeriod, on_delete=models.PROTECT, related_name="materiality_assessment")
+    period = models.ForeignKey(ReportingPeriod, on_delete=models.PROTECT, related_name="materiality_assessments")
+    # Step 84: empty = the DMA of the group (as before); filled = the DMA of one sub-consolidation that is a DMA scope.
+    # Only the access rules read it in step 84; the screens per sub-holding come in step 85.
+    unit = models.ForeignKey(ConsolidationUnit, null=True, blank=True, on_delete=models.PROTECT, related_name="materiality_assessments")
     catalogue = models.ForeignKey(TopicCatalogue, on_delete=models.PROTECT, related_name="+")
     impact_threshold = models.PositiveSmallIntegerField(default=3, validators=SCORE_VALIDATORS)
     financial_threshold = models.PositiveSmallIntegerField(default=3, validators=SCORE_VALIDATORS)
@@ -87,6 +90,8 @@ class MaterialityAssessment(models.Model):
 
     class Meta:
         constraints = [
+            models.UniqueConstraint(fields=["period"], condition=models.Q(unit__isnull=True), name="one_group_dma_per_period"),
+            models.UniqueConstraint(fields=["period", "unit"], condition=models.Q(unit__isnull=False), name="one_dma_per_unit_and_period"),
             models.CheckConstraint(condition=models.Q(impact_threshold__gte=1, impact_threshold__lte=5), name="impact_threshold_1_to_5"),
             models.CheckConstraint(
                 condition=models.Q(financial_threshold__gte=1, financial_threshold__lte=5), name="financial_threshold_1_to_5"

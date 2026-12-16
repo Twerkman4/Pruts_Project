@@ -178,6 +178,7 @@ def user_detail(request, group_id, user_id):
                 form.cleaned_data["role"],
                 group,
                 entity=form.cleaned_data["entity"],
+                unit=form.cleaned_data["unit"],
                 valid_until=form.cleaned_data["valid_until"],
             )
             messages.success(request, t("roles.assigned"))
@@ -185,7 +186,7 @@ def user_detail(request, group_id, user_id):
         except (ValidationError, IntegrityError) as exc:
             form.add_error(None, t("roles.error.invalid"))
             del exc
-    assignments = target.role_assignments.filter(group=group).select_related("entity").order_by("role")
+    assignments = target.role_assignments.filter(group=group).select_related("entity", "unit").order_by("role")
     return render(request, "tenancy/user_detail.html", {"group": group, "target": target, "assignments": assignments, "form": form,
                                                         "can_reset": account_services.can_reset_login_of(target, group)})
 

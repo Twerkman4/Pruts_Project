@@ -90,6 +90,10 @@ def update_unit(actor, unit, **fields):
         if name not in UNIT_FIELDS:
             raise ValueError(f"Field {name} cannot be changed here.")
         setattr(unit, name, value.strip() if name in ("name", "code") else value)
+    if old["process"] == UnitProcess.DMA_SCOPE and unit.process != UnitProcess.DMA_SCOPE and unit.role_assignments.exists():
+        from django.core.exceptions import ValidationError
+
+        raise ValidationError({"process": t("consolidation.error.process_has_managers")})  # step 84
     unit.full_clean()
     unit.save()
     record(AuditAction.UPDATE, actor=actor, obj=unit, old=old, new=snapshot(unit, UNIT_FIELDS))

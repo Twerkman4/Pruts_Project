@@ -11,7 +11,7 @@
     <thead><tr><th>{% t "home.col.role" %}</th><th>{% t "home.col.scope" %}</th><th>{% t "roles.col.from" %}</th><th>{% t "home.col.valid_until" %}</th><th></th></tr></thead>
     <tbody>
     {% for a in assignments %}
-    <tr><td>{% t "role."|add:a.role %}</td><td>{% if a.entity %}{{ a.entity.name }}{% else %}{{ group.name }}{% endif %}</td>
+    <tr><td>{% t "role."|add:a.role %}</td><td>{% if a.entity %}{{ a.entity.name }}{% elif a.unit %}{{ a.unit.label }}{% else %}{{ group.name }}{% endif %}</td>
         <td>{{ a.valid_from|date:"j M Y" }}</td><td>{% if a.valid_until %}{{ a.valid_until|date:"j M Y" }}{% else %}{% t "home.no_end_date" %}{% endif %}</td>
         <td><form novalidate method="post" action="{% url 'tenancy:role_remove' group.id a.id %}" class="inline-form">{% csrf_token %}<button class="secondary">{% t "roles.remove" %}</button></form></td></tr>
     {% empty %}<tr><td colspan="5">{% t "home.no_roles" %}</td></tr>{% endfor %}

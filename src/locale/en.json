@@ -133,7 +133,7 @@
   "roles.error.invalid": "This role cannot be given. An entity role needs an entity. A group role must not have an entity. An external auditor needs an end date. The same role cannot be given twice.",
   "form.role.role.label": "Role",
   "form.role.entity.label": "Entity",
-  "form.role.entity.help": "Only for entity manager and entity user. Leave empty for a group role.",
+  "form.role.entity.help": "Only for entity manager and entity user. Leave empty for a group role or a sub-holding manager.",
   "form.role.valid_until.label": "Valid until",
   "form.role.valid_until.help": "Required for an external auditor. After this date, the access stops automatically.",
   "periods.title": "Reporting periods",
@@ -2717,5 +2717,13 @@
   "workflow.unit_help.dma_scope": "This sub-consolidation is a DMA scope. The DMA and the data request for the entities below it are set here. For now they are still those of the whole group.",
   "workflow.unit_help.adds_up": "This sub-consolidation only adds up the entities below it. It has no DMA of its own.",
   "nav.section.sub_holdings": "Sub-holdings",
-  "nav.section.dma_scope": "DMA scope"
+  "nav.section.dma_scope": "DMA scope",
+  "role.subholding_manager": "Sub-holding manager",
+  "form.role.unit.label": "Sub-consolidation",
+  "form.role.unit.help": "Only for a sub-holding manager: the sub-consolidation with the process DMA scope this person is responsible for.",
+  "access.other_unit": "You can only open the sub-consolidation you are responsible for.",
+  "access.dma_not_a_scope": "This sub-consolidation has no DMA of its own. Its DMA is set at the sub-consolidation with the process DMA scope.",
+  "consolidation.error.process_has_managers": "This sub-consolidation has a sub-holding manager. Remove that role first, then change the process.",
+  "roles.level.unit": "Sub-consolidation",
+  "roles.may.subholding_manager": "Fills in and approves the DMA of the own sub-consolidation (DMA scope). Reads the data of the entities in it and places comments. Cannot fill in or submit entity data, cannot reopen the DMA, cannot start the data request."
 }
