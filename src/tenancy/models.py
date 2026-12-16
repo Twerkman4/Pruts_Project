@@ -69,6 +69,11 @@ class ConsolidationUnit(models.Model):
         help_text="Whether this sub-consolidation holds the DMA scope for the entities under it (SPEC 5.1, step 82)",
     )
     parent = models.ForeignKey("self", null=True, blank=True, on_delete=models.PROTECT, related_name="children")
+    # Step 85: a sub-consolidation without its own DMA follows the DMA of a DMA scope elsewhere in the tree.
+    dma_from = models.ForeignKey(
+        "self", null=True, blank=True, on_delete=models.PROTECT, related_name="dma_followers",
+        help_text="The DMA scope whose DMA this sub-consolidation follows (SPEC 5.2, step 85)",
+    )
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -101,6 +106,23 @@ class ConsolidationUnit(models.Model):
                     raise ValidationError({"parent": t("consolidation.error.cycle")})
                 node = node.parent
         self._check_one_dma_scope_per_path()
+        self._check_dma_from()
+
+    def _check_dma_from(self):
+        """DMA from (step 85): only a sub-consolidation that is not a DMA scope itself and has none above it; it points
+        to a DMA scope of the same group that does not hang above it. A DMA scope that others follow keeps its process."""
+        if self.dma_from_id is not None:
+            target = self.dma_from
+            if target.group_id != self.group_id:
+                raise ValidationError({"dma_from": t("consolidation.error.dma_from_other_group")})
+            if not target.is_dma_scope:
+                raise ValidationError({"dma_from": t("consolidation.error.dma_from_not_scope")})
+            if self.is_dma_scope or (self.parent_id is not None and any(u.is_dma_scope for u in self.parent.ancestors_and_self())):
+                raise ValidationError({"dma_from": t("consolidation.error.dma_from_has_scope")})
+            if target.pk in {u.pk for u in self.ancestors()}:
+                raise ValidationError({"dma_from": t("consolidation.error.dma_from_above")})
+        if self.pk is not None and not self.is_dma_scope and self.dma_followers.exists():
+            raise ValidationError({"process": t("consolidation.error.process_has_followers")})
 
     def _check_one_dma_scope_per_path(self):
         """A DMA scope never sits under another DMA scope (SPEC 5.1, step 82): each entity has one DMA context.
@@ -179,7 +201,12 @@ class Entity(models.Model):
     def dma_node(self):
         """The sub-consolidation that holds the DMA scope for this entity: the nearest one above it, or None.
         Derived, never stored, so moving an entity in the tree moves its DMA context (SPEC 5.1, step 82)."""
-        return next((u for u in self.units() if u.is_dma_scope), None)
+        for unit in self.units():
+            if unit.is_dma_scope:
+                return unit
+            if unit.dma_from_id is not None:  # step 85: the nearest unit above that follows another DMA scope
+                return unit.dma_from
+        return None
 
     @property
     def tenant_id(self):

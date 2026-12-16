@@ -69,7 +69,7 @@ def entities_without_dma_scope(group):
     for entity in group.entities.filter(is_active=True).order_by("name"):
         node, covered = units.get(entity.unit_id), False
         while node is not None and not covered:
-            covered = node.process == UnitProcess.DMA_SCOPE
+            covered = node.process == UnitProcess.DMA_SCOPE or node.dma_from_id is not None
             node = units.get(node.parent_id)
         if not covered:
             out.append(entity)

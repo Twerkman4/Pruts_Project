@@ -41,6 +41,7 @@ class UnitForm(TextLabelsMixin, forms.Form):
     code = forms.CharField(max_length=20, required=False)
     process = forms.ChoiceField(choices=UnitProcess.choices, initial=UnitProcess.NONE, required=False)
     parent = forms.ModelChoiceField(queryset=ConsolidationUnit.objects.none(), required=False)
+    dma_from = forms.ModelChoiceField(queryset=ConsolidationUnit.objects.none(), required=False)
 
     def __init__(self, group=None, *args, exclude=None, **kwargs):
         super().__init__(*args, **kwargs)
@@ -54,6 +55,7 @@ class UnitForm(TextLabelsMixin, forms.Form):
         if exclude is not None:
             units = units.exclude(pk=exclude.pk)
         self.fields["parent"].queryset = units
+        self.fields["dma_from"].queryset = units.filter(process=UnitProcess.DMA_SCOPE)
 
 
 class PeriodForm(TextLabelsMixin, forms.ModelForm):

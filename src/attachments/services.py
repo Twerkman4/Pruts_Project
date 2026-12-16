@@ -64,8 +64,8 @@ def _save_file(uploaded_file, key_prefix):
 
 @transaction.atomic
 def store_group_attachment(actor, group, period, uploaded_file, linked):
-    """Group-level evidence for the DMA. Only while the DMA may be edited."""
-    require(actor, Action.EDIT_DMA, group, period)
+    """Group-level evidence for the DMA. Only while the DMA may be edited. The DMA of a sub-holding is checked against it."""
+    require(actor, Action.EDIT_DMA, getattr(linked, "unit", None) or group, period)
     content, digest, saved_key = _save_file(uploaded_file, f"tenant-{group.tenant_id}/group-{group.id}/period-{period.id}")
     attachment = Attachment.objects.create(
         tenant=group.tenant,
@@ -117,7 +117,7 @@ def delete_attachment(actor, attachment):
     if attachment.entity_id:
         require(actor, Action.EDIT_ENTITY_DATA, attachment.entity, attachment.period, theme=_theme(_linked_object(attachment)))
     else:
-        require(actor, Action.EDIT_DMA, attachment.group, attachment.period)
+        require(actor, Action.EDIT_DMA, getattr(_linked_object(attachment), "unit", None) or attachment.group, attachment.period)
     old = {"name": attachment.original_name, "sha256": attachment.sha256, "storage_key": attachment.storage_key}
     key = attachment.storage_key
     note = entered_for_entity_note(actor, attachment.entity) if attachment.entity_id else ""

@@ -95,7 +95,7 @@ def current_catalogue():
 def _approved_assessment(period):
     from materiality.models import MaterialityAssessment
 
-    assessment = MaterialityAssessment.objects.filter(period=period).first()
+    assessment = MaterialityAssessment.objects.filter(period=period, unit__isnull=True).first()
     if assessment is None or not assessment.is_approved:
         raise DataRequestError("datarequest.error.dma_not_approved")
     return assessment

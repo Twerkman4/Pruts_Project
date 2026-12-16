@@ -18,6 +18,8 @@ from .models import (
     MaterialityAssessment,
     SubTopic,
     SubTopicAssessment,
+    group_assessment,
+    uses_unit_dma,
 )
 
 SCORES = range(1, 6)
@@ -25,6 +27,21 @@ SCORES = range(1, 6)
 
 class DMARuleError(ValueError):
     """Raised with a language-file key."""
+
+
+def target_of(assessment):
+    """Who the access rules are asked about: the sub-consolidation for the DMA of a DMA scope, else the group (step 85)."""
+    return assessment.unit if assessment.unit_id else assessment.group
+
+
+def _require(actor, action, assessment):
+    return require(actor, action, target_of(assessment), assessment.period)
+
+
+def _not_derived(assessment):
+    """With DMA scopes, the DMA of the group follows from the DMAs of the sub-holdings (step 86): it is not filled in."""
+    if assessment.unit_id is None and uses_unit_dma(assessment.group):
+        raise DMARuleError("dma.error.group_is_derived")
 
 
 def _check_score(value, key):
@@ -82,6 +99,20 @@ def scope_covers(group_id, scope, entity) -> bool:
     return entity.id in scope_entity_ids(entity.group, scope)
 
 
+def scope_limits(unit):
+    """Ids of the units and entities a sub-holding DMA may point to: the sub-holding, everything under it, and the
+    sub-consolidations that follow it (DMA from) with everything under them."""
+    from tenancy.models import ConsolidationUnit
+    from tenancy.structure import descendant_unit_ids
+
+    roots = [unit, *ConsolidationUnit.objects.filter(group_id=unit.group_id, dma_from=unit)]
+    unit_ids = set()
+    for root in roots:
+        unit_ids |= descendant_unit_ids(root)
+    entity_ids = set(unit.group.entities.filter(unit_id__in=unit_ids).values_list("id", flat=True))
+    return unit_ids, entity_ids
+
+
 def _scope_snapshot(item):
     scope = scope_of(item)
     if scope["all"]:
@@ -96,10 +127,15 @@ def _scope_snapshot(item):
 def set_scope(actor, item, applies_to_all, units=(), entities=()):
     """Choose for which entities a sub-topic applies. Only units and entities of the same group."""
     assessment = item.assessment
-    require(actor, Action.EDIT_DMA, assessment.group, assessment.period)
+    _require(actor, Action.EDIT_DMA, assessment)
+    _not_derived(assessment)
     units, entities = list(units), list(entities)
     if any(u.group_id != assessment.group_id for u in units) or any(e.group_id != assessment.group_id for e in entities):
         raise DMARuleError("dma.scope.error.other_group")
+    if assessment.unit_id:  # the DMA of a sub-holding only covers the entities of that sub-holding (and those following it)
+        allowed_units, allowed_entities = scope_limits(assessment.unit)
+        if any(u.id not in allowed_units for u in units) or any(e.id not in allowed_entities for e in entities):
+            raise DMARuleError("dma.scope.error.outside_unit")
     if not applies_to_all and not units and not entities:
         raise DMARuleError("dma.scope.error.empty")
     item = SubTopicAssessment.objects.select_for_update().get(pk=item.pk)
@@ -125,59 +161,115 @@ def _iro_snapshot(iro):
     }
 
 
-@transaction.atomic
-def start_assessment(actor, group, period):
-    require(actor, Action.EDIT_DMA, group, period)
-    existing = MaterialityAssessment.objects.filter(period=period).first()
-    if existing is not None:
-        return existing
-    catalogue = catalogue_for(period)
-    if catalogue is None:
-        raise DMARuleError("dma.error.no_catalogue")
-    assessment = MaterialityAssessment(group=group, period=period, catalogue=catalogue)
+def _create_assessment(actor, group, period, unit, catalogue, thresholds=None, with_items=True):
+    assessment = MaterialityAssessment(group=group, period=period, unit=unit, catalogue=catalogue)
+    if thresholds:
+        assessment.impact_threshold, assessment.financial_threshold = thresholds
     assessment.full_clean()
     assessment.save()
     sub_topics = SubTopic.objects.filter(topic__catalogue=catalogue)
-    SubTopicAssessment.objects.bulk_create([SubTopicAssessment(assessment=assessment, sub_topic=s) for s in sub_topics])
+    if with_items:
+        SubTopicAssessment.objects.bulk_create([SubTopicAssessment(assessment=assessment, sub_topic=s) for s in sub_topics])
     record(
         AuditAction.CREATE,
         actor=actor,
         obj=assessment,
         new={
             "period": period.name,
+            "unit": unit.label if unit else None,
             "catalogue": str(catalogue),
             "impact_threshold": assessment.impact_threshold,
             "financial_threshold": assessment.financial_threshold,
-            "sub_topics": sub_topics.count(),
+            "sub_topics": sub_topics.count() if with_items else 0,
         },
     )
     return assessment
 
 
+def _ensure_group_row(actor, group, period):
+    """With DMA scopes the group has one row without sub-topics. It holds the thresholds shared by all sub-holdings, until
+    the DMA of the group is derived from the sub-holdings (step 86)."""
+    existing = group_assessment(period)
+    if existing is not None:
+        return existing
+    catalogue = catalogue_for(period)
+    if catalogue is None:
+        raise DMARuleError("dma.error.no_catalogue")
+    return _create_assessment(actor, group, period, None, catalogue, with_items=False)
+
+
+@transaction.atomic
+def start_assessment(actor, group, period, unit=None):
+    """Start the DMA of the group, or (step 85) of one DMA scope. With DMA scopes the group has no DMA to fill in."""
+    if unit is not None:
+        if unit.group_id != group.id:
+            raise DMARuleError("dma.scope.error.other_group")
+        require(actor, Action.EDIT_DMA, unit, period)
+        existing = MaterialityAssessment.objects.filter(period=period, unit=unit).first()
+        if existing is not None:
+            return existing
+        group_row = _ensure_group_row(actor, group, period)
+        return _create_assessment(actor, group, period, unit, group_row.catalogue,
+                                  (group_row.impact_threshold, group_row.financial_threshold))
+    require(actor, Action.EDIT_DMA, group, period)
+    existing = group_assessment(period)
+    if uses_unit_dma(group):
+        if existing is not None:
+            return existing
+        raise DMARuleError("dma.error.group_is_derived")
+    if existing is not None:
+        return existing
+    catalogue = catalogue_for(period)
+    if catalogue is None:
+        raise DMARuleError("dma.error.no_catalogue")
+    return _create_assessment(actor, group, period, None, catalogue)
+
+
 @transaction.atomic
 def set_thresholds(actor, assessment, impact_threshold, financial_threshold):
-    require(actor, Action.EDIT_DMA, assessment.group, assessment.period)
+    """One pair of thresholds for the whole group (step 85). They belong to the DMA of the group; a sub-holding DMA gets
+    the same pair, and they cannot change while one of those is approved."""
+    if assessment.unit_id:
+        raise DMARuleError("dma.unit.thresholds_group")
+    _require(actor, Action.EDIT_DMA, assessment)
     _check_score(impact_threshold, "dma.error.threshold_range")
     _check_score(financial_threshold, "dma.error.threshold_range")
     if impact_threshold is None or financial_threshold is None:
         raise DMARuleError("dma.error.threshold_range")
     assessment = MaterialityAssessment.objects.select_for_update().get(pk=assessment.pk)
+    unit_rows = list(MaterialityAssessment.objects.select_for_update().filter(period=assessment.period, unit__isnull=False))
+    if any(u.is_approved for u in unit_rows):
+        raise DMARuleError("dma.error.thresholds_locked")
     old = {"impact_threshold": assessment.impact_threshold, "financial_threshold": assessment.financial_threshold}
     assessment.impact_threshold = impact_threshold
     assessment.financial_threshold = financial_threshold
     assessment.save(update_fields=["impact_threshold", "financial_threshold"])
-    record(AuditAction.UPDATE, actor=actor, obj=assessment, old=old, new={"impact_threshold": impact_threshold, "financial_threshold": financial_threshold})
+    new = {"impact_threshold": impact_threshold, "financial_threshold": financial_threshold}
+    record(AuditAction.UPDATE, actor=actor, obj=assessment, old=old, new=new)
+    for row in unit_rows:  # the same pair for every sub-holding, so each DMA reads its own row
+        row.impact_threshold, row.financial_threshold = impact_threshold, financial_threshold
+        row.save(update_fields=["impact_threshold", "financial_threshold"])
+        record(AuditAction.UPDATE, actor=actor, obj=row, old=old, new=new, reason="Thresholds of the group changed.")
     return assessment
+
+
+@transaction.atomic
+def set_group_thresholds(actor, group, period, impact_threshold, financial_threshold):
+    """Set the shared thresholds of a group with DMA scopes before any sub-holding has started (creates the group row)."""
+    require(actor, Action.EDIT_DMA, group, period)
+    row = _ensure_group_row(actor, group, period)
+    return set_thresholds(actor, row, impact_threshold, financial_threshold)
 
 
 @transaction.atomic
 def assess_item(actor, item, impact_score, financial_score, justification):
     assessment = item.assessment
-    require(actor, Action.EDIT_DMA, assessment.group, assessment.period)
+    _require(actor, Action.EDIT_DMA, assessment)
     _check_score(impact_score, "dma.error.score_range")
     _check_score(financial_score, "dma.error.score_range")
     if impact_score is None or financial_score is None:
         raise DMARuleError("dma.error.score_range")
+    _not_derived(assessment)
     justification = (justification or "").strip()
     if not justification:
         raise DMARuleError("dma.error.justification_required")
@@ -192,7 +284,8 @@ def assess_item(actor, item, impact_score, financial_score, justification):
 
 @transaction.atomic
 def add_entity_specific_topic(actor, assessment, name, description):
-    require(actor, Action.EDIT_DMA, assessment.group, assessment.period)
+    _require(actor, Action.EDIT_DMA, assessment)
+    _not_derived(assessment)
     name, description = (name or "").strip(), (description or "").strip()
     if not name or not description:
         raise DMARuleError("dma.error.entity_specific_fields")
@@ -205,7 +298,8 @@ def add_entity_specific_topic(actor, assessment, name, description):
 @transaction.atomic
 def add_iro(actor, item, **fields):
     assessment = item.assessment
-    require(actor, Action.EDIT_DMA, assessment.group, assessment.period)
+    _require(actor, Action.EDIT_DMA, assessment)
+    _not_derived(assessment)
     iro = IRO(item=item, **fields)
     iro.description = (iro.description or "").strip()
     if not iro.description:
@@ -226,7 +320,7 @@ def add_iro(actor, item, **fields):
 @transaction.atomic
 def delete_iro(actor, iro):
     assessment = iro.item.assessment
-    require(actor, Action.EDIT_DMA, assessment.group, assessment.period)
+    _require(actor, Action.EDIT_DMA, assessment)
     record(AuditAction.DELETE, actor=actor, obj=iro, old=_iro_snapshot(iro))
     iro.delete()
 
@@ -303,7 +397,8 @@ def matrix(assessment):
 
 @transaction.atomic
 def approve(actor, assessment):
-    require(actor, Action.APPROVE_DMA, assessment.group, assessment.period)
+    _require(actor, Action.APPROVE_DMA, assessment)
+    _not_derived(assessment)
     assessment = MaterialityAssessment.objects.select_for_update().get(pk=assessment.pk)
     incomplete = [item.code for item in assessment.items.select_related("sub_topic") if not item.is_complete]
     if incomplete:
@@ -334,7 +429,7 @@ def reopen(actor, assessment, reason):
     reason = (reason or "").strip()
     if not reason:
         raise DMARuleError("submission.error.reason_required")
-    require(actor, Action.REOPEN_DMA, assessment.group, assessment.period)
+    _require(actor, Action.REOPEN_DMA, assessment)
     assessment = MaterialityAssessment.objects.select_for_update().get(pk=assessment.pk)
     assessment.status = AssessmentStatus.DRAFT
     assessment.reopened_by = actor

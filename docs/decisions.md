@@ -605,3 +605,12 @@ Each decision has a date, the choice, and the reason. The owner approved all dec
 - For the DMA of their own unit the manager may view, edit and approve. Reopening an approved DMA stays with the group admin, with a reason in the log. The data request is started by the group admin only.
 - `MaterialityAssessment.period` is now a foreign key with an optional `unit`, so a period can hold the group DMA plus one DMA per DMA scope (step 85 fills these). Code that means the group DMA uses `period.materiality_assessment`, which looks up the row without a unit.
 - A unit cannot leave *DMA scope* while it still has managers, so no role points to a unit without a DMA.
+
+## 2026-12-16 · The DMA per sub-holding (step 85)
+
+- With at least one DMA scope in the group, each DMA scope has its own `MaterialityAssessment` (`unit` set). The DMA of the group (`unit` empty) is then not filled in or approved by hand: it only holds the shared thresholds until step 86 derives it. Without DMA scopes nothing changes.
+- One pair of thresholds for all sub-holdings, stored on the group row and copied to every sub-holding row. They cannot change while a sub-holding DMA is approved. Each DMA keeps reading its own row, so scoring code is unchanged.
+- `ConsolidationUnit.dma_from`: a sub-consolidation that is not a DMA scope can follow a DMA scope elsewhere in the tree. `Entity.dma_node` is the nearest DMA scope above, else the `dma_from` of the nearest unit above. A followed scope keeps its process.
+- Rights are asked about the DMA's own target (`services.target_of`): the sub-consolidation for a sub-holding DMA, else the group. "Applies to" of a sub-holding DMA only reaches its own entities and those of the sub-consolidations that follow it.
+- Readers that mean the group DMA use `group_assessment(period)` or filter on `unit` empty; a test searches the code for direct reads. Rollover copies every DMA of the period.
+- Not yet: the derived group DMA and the group readers in unit mode (step 86), the data request per sub-holding (step 87). Until then a group with DMA scopes shows "DMA not approved" in the group flow.

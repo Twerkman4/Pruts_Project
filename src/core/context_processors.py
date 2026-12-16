@@ -86,7 +86,7 @@ def _group_bar(group, path):
     if period is not None:
         from datarequests.services import request_for
 
-        done["dma"] = MaterialityAssessment.objects.filter(period=period, status=AssessmentStatus.APPROVED).exists()
+        done["dma"] = MaterialityAssessment.objects.filter(period=period, unit__isnull=True, status=AssessmentStatus.APPROVED).exists()
         if request_for(period) is not None:
             active = list(group.entities.filter(is_active=True))
             submitted = sum(1 for e in active if is_fully_submitted(e, period))
@@ -245,8 +245,8 @@ def _sub_holding_block(group, path):
 
 def _unit_plan(node, path):
     """The menu of a sub-consolidation in view (SPEC 8, step 83): its own page, for a DMA scope the DMA and the data
-    request, and the entities under it. The DMA and the data request are still those of the whole group until the DMA
-    is split per sub-holding. The server keeps deciding who may open what."""
+    request, and the entities under it. The DMA is the one of this sub-holding (step 85); the data request is still
+    that of the whole group until step 87. The server keeps deciding who may open what."""
     from core import workflow
 
     unit, group = node.obj, node.group
@@ -255,7 +255,7 @@ def _unit_plan(node, path):
     blocks = [{"section": None, "links": [home]}]
     if node.level == workflow.LEVEL_DMA:
         blocks.append({"section": "nav.section.dma_scope", "links": [
-            _link("nav.dma", reverse("materiality:overview", args=[group.id]), path),
+            _link("nav.dma", reverse("materiality:overview_unit", args=[group.id, unit.id]), path),
             _link("nav.data_request", reverse("datarequests:overview", args=[group.id]), path)]})
     links = [_link_entity(e, reverse("submissions:entity_detail", args=[e.id]), path) for e in workflow.entities_under(node)]
     blocks.append({"section": "nav.section.entities", "links": links})

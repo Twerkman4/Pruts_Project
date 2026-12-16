@@ -56,7 +56,8 @@ def structure(request, group_id):
     if request.method == "POST" and form.is_valid():
         try:
             services.create_unit(request.user, group, form.cleaned_data["name"], form.cleaned_data["parent"],
-                                 code=form.cleaned_data["code"], process=form.cleaned_data["process"] or UnitProcess.NONE)
+                                 code=form.cleaned_data["code"], process=form.cleaned_data["process"] or UnitProcess.NONE,
+                                 dma_from=form.cleaned_data["dma_from"])
             messages.success(request, t("consolidation.unit_created"))
             return redirect("tenancy:structure", group_id=group.id)
         except ValidationError as exc:
@@ -110,12 +111,14 @@ def tree_view(rows):
 def unit_edit(request, group_id, unit_id):
     group = _group(request, group_id, Action.MANAGE_ENTITIES)
     unit = get_object_or_404(ConsolidationUnit, pk=unit_id, group=group)
-    initial = {"name": unit.name, "code": unit.code, "process": unit.process, "parent": unit.parent}
+    initial = {"name": unit.name, "code": unit.code, "process": unit.process, "parent": unit.parent,
+               "dma_from": unit.dma_from}
     form = UnitForm(group, data=request.POST or None, initial=initial, exclude=unit)
     if request.method == "POST" and form.is_valid():
         try:
             services.update_unit(request.user, unit, name=form.cleaned_data["name"], code=form.cleaned_data["code"],
-                                 process=form.cleaned_data["process"] or unit.process, parent=form.cleaned_data["parent"])
+                                 process=form.cleaned_data["process"] or unit.process, parent=form.cleaned_data["parent"],
+                                 dma_from=form.cleaned_data["dma_from"])
             messages.success(request, t("consolidation.unit_saved"))
             return after_save(request, reverse("tenancy:unit_edit", args=[group.id, unit.id]), reverse("tenancy:structure", args=[group.id]))
         except ValidationError as exc:

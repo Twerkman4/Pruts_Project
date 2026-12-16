@@ -21,7 +21,7 @@ class Derived:
 
 
 def _approved_assessment(period):
-    assessment = MaterialityAssessment.objects.filter(period=period).first()
+    assessment = MaterialityAssessment.objects.filter(period=period, unit__isnull=True).first()
     return assessment if assessment is not None and assessment.status == AssessmentStatus.APPROVED else None
 
 

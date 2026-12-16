@@ -1,8 +1,8 @@
 {% extends "patterns/detail.html" %}
 {% block title %}{{ item.code }}{% endblock %}
-{% block breadcrumbs %}<span class="sep">/</span><span>{% t "nav.section.esrs2" %}</span><span class="sep">/</span><a href="{% url 'materiality:overview' group.id %}?period={{ period.id }}">{% t "dma.title" %}</a><span class="sep">/</span><span>{{ item.code }}</span>{% endblock %}
+{% block breadcrumbs %}<span class="sep">/</span><span>{% t "nav.section.esrs2" %}</span><span class="sep">/</span><a href="{{ overview_url }}?period={{ period.id }}">{% t "dma.title" %}</a><span class="sep">/</span><span>{{ item.code }}</span>{% endblock %}
 {% block page_title %}{{ item.code }} {{ item.name }}{% endblock %}
-{% block commands %}{% if can_edit %}{% include "patterns/save_buttons.html" with form_id="item-form" %}{% endif %}<a class="button secondary" href="{% url 'materiality:overview' group.id %}?period={{ period.id }}">{% t "nav.back" %}</a>{% endblock %}
+{% block commands %}{% if can_edit %}{% include "patterns/save_buttons.html" with form_id="item-form" %}{% endif %}<a class="button secondary" href="{{ overview_url }}?period={{ period.id }}">{% t "nav.back" %}</a>{% endblock %}
 {% block page_help %}<p class="help">{% t "dma.item.help" %}</p>{% endblock %}
 {% block main %}
 <section class="panel">

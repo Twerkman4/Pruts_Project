@@ -107,7 +107,7 @@ class MaterialityAssessment(models.Model):
             raise ValidationError("The period belongs to another group.")
 
     def __str__(self):
-        return f"DMA {self.group} {self.period}"
+        return f"DMA {self.unit.label if self.unit_id else self.group} {self.period}"
 
 
 class EntitySpecificTopic(models.Model):
@@ -235,3 +235,21 @@ class IRO(models.Model):
 
     def __str__(self):
         return self.description[:80]
+
+
+def group_assessment(period):
+    """The DMA of the group for a period (the top of the tree), or None. Without DMA scopes it is filled in by hand; with
+    DMA scopes it only carries the shared thresholds until it is derived (step 85, 86)."""
+    return MaterialityAssessment.objects.filter(period=period, unit__isnull=True).first()
+
+
+def assessment_for(unit, period):
+    """The DMA of one DMA scope for a period, or None."""
+    return MaterialityAssessment.objects.filter(period=period, unit=unit).first()
+
+
+def uses_unit_dma(group) -> bool:
+    """True when the group has at least one DMA scope: then each DMA scope has its own DMA (SPEC 5.2, step 85)."""
+    from tenancy.models import UnitProcess
+
+    return group.units.filter(process=UnitProcess.DMA_SCOPE).exists()

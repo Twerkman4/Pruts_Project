@@ -37,7 +37,7 @@ def overview(request, group_id):
     data_request = services.request_for(period)
     from materiality.models import MaterialityAssessment
 
-    assessment = MaterialityAssessment.objects.filter(period=period).first() if period else None
+    assessment = MaterialityAssessment.objects.filter(period=period, unit__isnull=True).first() if period else None
     context = {
         "group": group,
         "period": period,

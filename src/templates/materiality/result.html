@@ -1,12 +1,12 @@
 {% extends "patterns/workbench.html" %}
 {% block title %}{% t "dma.result.title" %}{% endblock %}
-{% block breadcrumbs %}<span class="sep">/</span><span>{% t "nav.section.esrs2" %}</span><span class="sep">/</span><a href="{% url 'materiality:overview' group.id %}?period={{ period.id }}">{% t "dma.title" %}</a><span class="sep">/</span><span>{% t "dma.result.title" %}</span>{% endblock %}
+{% block breadcrumbs %}<span class="sep">/</span><span>{% t "nav.section.esrs2" %}</span><span class="sep">/</span><a href="{{ urls.overview }}?period={{ period.id }}">{% t "dma.title" %}</a><span class="sep">/</span><span>{% t "dma.result.title" %}</span>{% endblock %}
 {% block page_title %}{% t "dma.result.title" %} · {{ period.name }}{% endblock %}
 {% block commands %}
-<a class="button secondary" href="{% url 'materiality:result_xlsx' group.id period.id %}">{% t "dma.export.download_xlsx" %}</a>
-<a class="button secondary" href="{% url 'materiality:result_docx' group.id period.id %}">{% t "dma.export.download_docx" %}</a>
+<a class="button secondary" href="{{ urls.result_xlsx }}">{% t "dma.export.download_xlsx" %}</a>
+<a class="button secondary" href="{{ urls.result_docx }}">{% t "dma.export.download_docx" %}</a>
 <span class="spacer"></span>
-<a class="button secondary" href="{% url 'materiality:overview' group.id %}?period={{ period.id }}">{% t "nav.back" %}</a>
+<a class="button secondary" href="{{ urls.overview }}?period={{ period.id }}">{% t "nav.back" %}</a>
 {% endblock %}
 {% block page_help %}<p class="help">{% t "dma.result.help" %}</p>{% endblock %}
 {% block work %}

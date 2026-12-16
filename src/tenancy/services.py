@@ -8,7 +8,7 @@ from core.texts import t
 from .models import ConsolidationUnit, Entity, PeriodStatus, ReportingPeriod, UnitProcess
 
 ENTITY_FIELDS = ["name", "code", "country", "local_currency", "legal_identifier", "is_active", "ownership_share", "unit"]
-UNIT_FIELDS = ["name", "code", "process", "parent"]
+UNIT_FIELDS = ["name", "code", "process", "parent", "dma_from"]
 PERIOD_FIELDS = ["name", "start_date", "end_date", "status", "esrs_version"]
 
 
@@ -72,9 +72,10 @@ def set_period_status(actor, period, status):
 # Consolidation tree (SPEC 5.1) ------------------------------------------------------------------------
 
 @transaction.atomic
-def create_unit(actor, group, name, parent=None, code="", process=UnitProcess.NONE):
+def create_unit(actor, group, name, parent=None, code="", process=UnitProcess.NONE, dma_from=None):
     require(actor, Action.MANAGE_ENTITIES, group)
-    unit = ConsolidationUnit(group=group, name=(name or "").strip(), parent=parent, code=(code or "").strip(), process=process)
+    unit = ConsolidationUnit(group=group, name=(name or "").strip(), parent=parent, code=(code or "").strip(), process=process,
+                              dma_from=dma_from)
     unit.full_clean()
     unit.save()
     record(AuditAction.CREATE, actor=actor, obj=unit, new=snapshot(unit, UNIT_FIELDS))

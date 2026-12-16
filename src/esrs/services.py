@@ -93,7 +93,7 @@ def set_group_column(actor, period, category, first_year=""):
 def dma_approved(period) -> bool:
     from materiality.models import AssessmentStatus, MaterialityAssessment
 
-    return period is not None and MaterialityAssessment.objects.filter(period=period, status=AssessmentStatus.APPROVED).exists()
+    return period is not None and MaterialityAssessment.objects.filter(period=period, unit__isnull=True, status=AssessmentStatus.APPROVED).exists()
 
 
 def topic_is_material(period, topic_code) -> bool:
