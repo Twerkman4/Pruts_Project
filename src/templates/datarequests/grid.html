@@ -52,12 +52,7 @@
   {% endif %}
   <table class="input-grid sheet{% if preview or previous_period %} has-extra{% endif %}{% if preview and previous_period %} has-previous{% endif %}">
     <colgroup><col class="c-id"><col class="c-question"><col class="c-value"><col class="c-unit">{% if previous_period %}<col class="c-previous">{% endif %}<col class="c-quality"><col class="c-check">{% if preview %}<col class="c-mwh"><col class="c-tonnes">{% endif %}</colgroup>
-    <thead><tr>
-      <th>{% t "grid.col.data_id" %}</th><th>{% t "grid.col.question" %}</th><th class="num">{% t "grid.col.value" %}</th><th>{% t "grid.col.unit" %}</th>
-      {% if previous_period %}<th class="num" title="{% t 'grid.col.previous_help' %}">{% t "grid.col.previous" period=previous_period.name %}</th>{% endif %}
-      <th data-tour="evidence">{% t "grid.col.quality" %}</th><th>{% t "grid.col.check" %}</th>
-      {% if preview %}<th class="num">{% t "calc.col.mwh" %}</th><th class="num">{% t "grid.col.tonnes" %}</th>{% endif %}
-    </tr></thead>
+    {% with first=tabs.0.groups.0.items.0 %}{% if not first.is_matrix %}<thead><tr>{% include "datarequests/_grid_head_cells.html" %}</tr></thead>{% endif %}{% endwith %}
     {% for tab in tabs %}
     <tbody data-tab="tab-{{ tab.id }}"{% if tab.site %} data-tab-title="{{ tab.site.name }}"{% endif %}>
     {% for group in tab.groups %}
@@ -97,6 +92,7 @@
       <div class="help-row help-panel matrix-help" id="help-block-{{ m.key }}" hidden>{% with row=m.first matrix=m %}{% include "datarequests/_grid_help.html" %}{% endwith %}</div>
     </td></tr>
     {% endwith %}{% else %}{% with row=item %}
+    {% if row.head_before %}<tr class="col-head-row">{% include "datarequests/_grid_head_cells.html" %}</tr>{% endif %}
     {% if row.none_first %}<tr class="question-head"><td class="data-id"></td><td class="question-cell">{% t "q."|add:row.question.key|add:".title" %}</td><td class="head-action">{% if section.editable %}<button type="button" class="secondary small" data-none="{{ row.none_group }}" title="{% t 'grid.none_help' %}">{% t "grid.none" %}</button>{% endif %}</td>{% for _ in tail_cells %}<td></td>{% endfor %}</tr>{% endif %}
     <tr id="row-{{ row.key }}" data-row data-tour="field"{% if row.is_open %} data-open{% endif %}{% if row.none_group %} data-none-group="{{ row.none_group }}"{% endif %} class="{% if row.is_part %}part{% endif %}{% if row.error %} error{% endif %}">
       <td class="data-id">{{ row.data_id }}</td>

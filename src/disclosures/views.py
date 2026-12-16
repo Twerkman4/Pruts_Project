@@ -490,7 +490,9 @@ def item_edit(request, group_id, period_id, kind, item_id=None, topic="E1"):
     if request.method == "POST" or instance is None:
         require(request.user, Do.EDIT_DISCLOSURE, group, period, topic=topic)
     status = services.topic_status(period, topic)
-    form = spec["form"](request.POST or None, instance=instance, section=section, status=status)
+    # Step 75: the add row of the list page passes the name, so the form opens with it filled in.
+    initial = {"name": request.GET.get("name", "").strip()[:200]} if instance is None and request.method == "GET" else None
+    form = spec["form"](request.POST or None, instance=instance, section=section, status=status, initial=initial)
     if request.method == "POST" and form.is_valid():
         try:
             saved = services.save_item(request.user, section, spec["model"], form.values(), form.links(), instance=instance)

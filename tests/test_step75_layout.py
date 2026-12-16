@@ -31,7 +31,7 @@ def _matrix(request, fx, key):
 
 def test_unit_has_its_own_column_and_is_not_inside_the_value_cell(fx, client_for, request_):
     page = client_for(fx.users["user_a"]).get(_url(fx)).content.decode()
-    head = page.split("<thead>")[1].split("</thead>")[0]
+    head = page.split('class="col-head-row">')[1].split("</tr>")[0]  # S1 starts with a matrix (see the test below)
     assert head.index(">Value<") < head.index(">Unit<") < head.index(">Data quality<")
     assert "unit-suffix" not in page
     assert '<td class="unit-cell">people</td>' in page
@@ -101,11 +101,15 @@ from tests.test_disclosures import dma, group, period, section  # noqa: E402,F40
 
 
 @pytest.mark.parametrize("kind", ["policies", "actions", "targets"])
-def test_list_page_has_add_in_the_command_bar_and_save_and_close(fx, client_for, group, period, section, kind):  # noqa: F811
+def test_list_page_has_add_as_last_row_and_save_and_close(fx, client_for, group, period, section, kind):  # noqa: F811
     url = reverse("disclosures:items", args=[group.id, period.id, kind])
     page = client_for(fx.users["admin"]).get(url).content.decode()
     commands = page.split('class="commandbar"')[1].split("</div>")[0]
-    assert f"/{kind}/new/" in commands
+    assert f"/{kind}/new/" not in commands
+    add_row = page.split('class="add-row"')[1].split("</tr>")[0]
+    assert 'form="item-add" name="name"' in add_row
+    form = page.split('id="item-add"')[1].split(">")[0]
+    assert 'method="get"' in page.split('id="item-add"')[0][-40:] and f"/{kind}/new/" in form
     no_items = page.split('id="no-items"')[1]
     assert 'value="stay"' in no_items and 'value="close"' in no_items  # Save and Save and close
 
@@ -230,3 +234,17 @@ def test_only_the_group_admin_saves_topic_questions(fx, client_for, group, perio
 def test_phase_in_column_has_save_and_close(fx, client_for, group, period, dma):  # noqa: F811
     html = client_for(fx.users["admin"]).get(reverse("esrs:overview", args=[group.id])).content.decode()
     assert 'name="_after" value="close"' in html
+
+
+def test_add_row_opens_the_form_with_the_name(fx, client_for, group, period, section):  # noqa: F811
+    url = reverse("disclosures:item_new", args=[group.id, period.id, "policies"]) + "?name=Energy+policy"
+    page = client_for(fx.users["admin"]).get(url).content.decode()
+    assert 'value="Energy policy"' in page
+
+
+def test_grid_header_sits_right_above_the_rows_after_a_matrix(fx, client_for, request_):
+    page = client_for(fx.users["user_a"]).get(_url(fx)).content.decode()
+    table = page.split('class="input-grid')[1]
+    assert "<thead>" not in table.split("<tbody")[0]  # S1 starts with a matrix
+    head = table.index('class="col-head-row"')
+    assert table.index('class="matrix-row') < head < table.index("data-row ")

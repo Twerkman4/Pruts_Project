@@ -752,3 +752,7 @@ table.input-sheet td.in > input.num { text-align: right; font-variant-numeric: t
 col.w6 { width: 6%; } col.w8 { width: 8%; } col.w10 { width: 10%; } col.w12 { width: 12%; } col.w14 { width: 14%; }
 col.w16 { width: 16%; } col.w18 { width: 18%; } col.w20 { width: 20%; } col.w22 { width: 22%; } col.w24 { width: 24%; }
 col.w26 { width: 26%; } col.w30 { width: 30%; } col.w34 { width: 34%; } col.w40 { width: 40%; }
+
+/* Step 75 feedback: the column header repeated above the rows that follow a matrix */
+table.input-grid tr.col-head-row th { position: static; background: var(--cell-head); color: var(--cell-head-ink); text-align: center; white-space: nowrap; }
+details > summary .legal-source { font-weight: 400; color: var(--muted, #5b6573); }

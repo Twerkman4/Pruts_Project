@@ -351,6 +351,11 @@ class Group:
                 out.append(Matrix(rows=[row]))
                 continue
             out.append(row)
+        # Step 75: the column header (Data ID, Question, Value, Unit, ...) repeats right above the first row after a
+        # matrix, so it sits directly above the rows it names.
+        for before, item in zip(out, out[1:]):
+            if not isinstance(item, Matrix):
+                item.head_before = isinstance(before, Matrix)
         return out
 
     @property

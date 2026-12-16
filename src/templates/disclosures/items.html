@@ -3,7 +3,6 @@
 {% block breadcrumbs %}<span class="sep">/</span><span>{% t "grid.topic."|add:topic %}</span><span class="sep">/</span><a href="{% url 'disclosures:overview' group.id topic %}?period={{ period.id }}">{% t "disclosures.title."|add:topic %}</a><span class="sep">/</span><span>{{ code }}</span>{% endblock %}
 {% block page_title %}{{ code }} {{ title }}{% endblock %}
 {% block commands %}
-  {% if can_edit %}<a class="button" href="{% url 'disclosures:item_new' group.id topic period.id kind %}">{% t "disclosures.add."|add:kind %}</a>{% endif %}
   <a class="button secondary" href="{% url 'disclosures:overview' group.id topic %}?period={{ period.id }}">{% t "nav.back" %}</a>
 {% endblock %}
 {% block page_help %}<p class="help">{% t "disclosures.items_help."|add:kind %}</p>{% endblock %}
@@ -12,7 +11,7 @@
 
 <section class="panel">
   <h2>{% t "disclosures.items_list."|add:kind %}</h2>
-  <table>
+  <table class="input-sheet">
     <thead><tr><th>{% t "disclosures.col.name" %}</th><th>{% t "disclosures.col.linked_to" %}</th>{% if kind == "targets" %}<th>{% t "disclosures.col.progress" %}</th>{% endif %}{% if can_edit %}<th>{% t "disclosures.col.actions" %}</th>{% endif %}</tr></thead>
     <tbody>
     {% for i in items %}
@@ -21,8 +20,16 @@
       {% if kind == "targets" %}<td><a href="{% url 'disclosures:target' group.id topic period.id i.obj.id %}">{% if i.progress.progress_pct is not None %}{% t "disclosures.progress.short" pct=i.progress.progress_pct %}{% else %}{% t "disclosures.progress.values" %}{% endif %}</a></td>{% endif %}
       {% if can_edit %}<td class="row-actions"><a href="{% url 'disclosures:item_edit' group.id topic period.id kind i.obj.id %}">{% t "disclosures.edit" %}</a> <form novalidate method="post" action="{% url 'disclosures:item_delete' group.id topic period.id kind i.obj.id %}" class="inline-form">{% csrf_token %}<button class="secondary small">{% t "disclosures.delete" %}</button></form></td>{% endif %}</tr>
     {% empty %}<tr><td colspan="4" class="empty-row">{% t "disclosures.items_none_add."|add:kind %}</td></tr>{% endfor %}
+    {% if can_edit %}
+    <tr class="add-row">
+      <td class="in"><input type="text" form="item-add" name="name" maxlength="200" aria-label="{% t 'disclosures.col.name' %}" placeholder="{% t 'disclosures.add_placeholder.'|add:kind %}"></td>
+      <td class="muted">{% t "disclosures.add_next" %}</td>{% if kind == "targets" %}<td></td>{% endif %}
+      <td class="row-actions"><button type="submit" form="item-add" class="small">{% t "disclosures.add."|add:kind %}</button></td>
+    </tr>
+    {% endif %}
     </tbody>
   </table>
+  {% if can_edit %}<form novalidate method="get" id="item-add" action="{% url 'disclosures:item_new' group.id topic period.id kind %}" hidden></form>{% endif %}
 </section>
 
 <section class="panel" id="no-items">
