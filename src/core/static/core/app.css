@@ -632,7 +632,7 @@ table.input-grid td.subtotal-cell .subtotal { display: block; position: relative
 table.input-grid td.subtotal-cell .subtotal-value { display: block; text-align: right; padding-right: 65px; }
 table.input-grid td.subtotal-cell .unit-suffix { font-weight: 400; }
 table.input-grid tr.subtotal-row .subtotal + .subtotal::before { content: none; }
-table.input-grid tr.group-foot > th.foot-label { position: static; background: var(--panel); font-weight: 600; text-align: left; padding: 4px 10px; }
+table.input-grid tr.group-foot > th.foot-label { position: static; background: var(--cell-section); font-weight: 600; text-align: left; padding: 4px 10px; }
 table.input-grid tr.group-foot > td { background: #fff; }
 table.input-grid tr.group-foot > td.in { background: var(--cell-input); }
 table.input-grid tr.group-foot.first > * { border-top: 1px solid var(--line-strong); }
