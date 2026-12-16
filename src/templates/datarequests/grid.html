@@ -83,12 +83,10 @@
           <td></td><td></td><td></td></tr>{% endif %}
         {% endfor %}
         {% if not m.mixed_units %}<tr class="total"><td class="data-id"></td><td>{% t "grid.matrix.total" %}</td>{% for v in m.column_totals %}<td class="calc">{{ v|default:"–" }}</td>{% endfor %}<td class="calc">{{ m.total|default:"–" }}</td><td class="unit-cell">{% t "unit."|add:m.unit %}</td><td></td></tr>{% endif %}
+        <tr class="block-quality"><td class="data-id"></td><td>{% t "grid.col.quality" %}</td><td class="{% if section.editable %}in{% endif %}" colspan="{{ m.span }}"><select name="bl-{{ m.key }}" aria-label="{% t 'grid.col.quality' %}"{% if not section.editable %} disabled{% endif %}>{% if not m.label %}<option value="" selected></option>{% endif %}{% for l in labels %}{% if l != "not_applicable" %}<option value="{{ l }}"{% if m.label == l %} selected{% endif %}>{% t "answer.label."|add:l %}</option>{% endif %}{% endfor %}</select></td><td></td><td></td><td></td></tr>
         </tbody>
       </table>
-      <div class="block-details">
-        <label>{% t "grid.col.quality" %} <select name="bl-{{ m.key }}" class="in"{% if not section.editable %} disabled{% endif %}>{% if not m.label %}<option value="" selected></option>{% endif %}{% for l in labels %}{% if l != "not_applicable" %}<option value="{{ l }}"{% if m.label == l %} selected{% endif %}>{% t "answer.label."|add:l %}</option>{% endif %}{% endfor %}</select></label>
-        <p class="helptext">{% t "grid.matrix.block_help" %}</p>
-      </div>
+      <p class="helptext block-help">{% t "grid.matrix.block_help" %}</p>
       <div class="help-row help-panel matrix-help" id="help-block-{{ m.key }}" hidden>{% with row=m.first matrix=m %}{% include "datarequests/_grid_help.html" %}{% endwith %}</div>
     </td></tr>
     {% endwith %}{% else %}{% with row=item %}

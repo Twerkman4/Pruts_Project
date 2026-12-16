@@ -256,3 +256,10 @@ def test_matrix_header_has_the_same_colour_as_every_other_header_and_the_unit_is
     assert "matrix-block thead th { background" not in css  # a lighter matrix header hid its own grid lines
     assert "td.unit-cell, table.input-grid td.unit-cell" in css and "text-align: center" in css.split("td.unit-cell, table.input-grid td.unit-cell")[1].split("}")[0]
     assert "matrix-block td.unit-cell { text-align: left; }" not in css
+
+
+def test_matrix_data_quality_is_a_cell_of_the_matrix(fx, client_for, request_):
+    page = client_for(fx.users["user_a"]).get(_url(fx)).content.decode()
+    row = page.split('class="block-quality"')[1].split("</tr>")[0]
+    assert 'name="bl-' in row and 'class="in"' in row
+    assert 'class="block-details"' not in page

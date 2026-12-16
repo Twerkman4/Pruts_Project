@@ -757,3 +757,8 @@ details > summary .legal-source { font-weight: 400; color: var(--muted, #5b6573)
 
 /* Step 75 feedback: one header colour (the matrix header had a lighter one, so its lines vanished) and a centred unit. */
 td.unit-cell, table.input-grid td.unit-cell, table.narrative-sheet td.unit-cell, table.input-grid table.matrix-block td.unit-cell { text-align: center; }
+
+/* Step 75 feedback: the data quality of a matrix block is a cell of the matrix, not a form line under it. */
+table.input-grid table.matrix-block tr.block-quality > td { height: 30px; padding: 0 6px; }
+table.input-grid table.matrix-block tr.block-quality select { width: 100%; }
+table.input-grid .block-help { margin: 0; padding: 6px 10px; border-top: 1px solid var(--cell-line); }

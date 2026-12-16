@@ -180,6 +180,11 @@ class Matrix:
     is_matrix = True
 
     @property
+    def span(self):
+        """Number of value columns, for the cell of the block's data quality (step 75)."""
+        return len(self.columns)
+
+    @property
     def first(self):
         return self.rows[0]
 
