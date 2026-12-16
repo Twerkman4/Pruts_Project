@@ -2704,5 +2704,18 @@
   "form.unit.process.label": "Process in the tool",
   "form.unit.process.help": "DMA scope: the double materiality assessment and the data request for the entities under it are set here. Adds up only: the node only adds up its entities.",
   "form.group.code.label": "Code (optional)",
-  "form.group.code.help": "A short code for the top of the group, for example NL10."
+  "form.group.code.help": "A short code for the top of the group, for example NL10.",
+  "layout.pov": "Node in view. Choose the group, a sub-consolidation or an entity.",
+  "workflow.level.group_report": "Group report",
+  "workflow.level.dma_scope": "DMA scope",
+  "workflow.level.adds_up": "Adds up only",
+  "workflow.level.entity": "Detailed information only",
+  "workflow.up": "Up to {name}",
+  "workflow.unit_home": "Overview",
+  "workflow.sub_units": "Sub-consolidations",
+  "workflow.entities_in": "Entities in {name}",
+  "workflow.unit_help.dma_scope": "This sub-consolidation is a DMA scope. The DMA and the data request for the entities below it are set here. For now they are still those of the whole group.",
+  "workflow.unit_help.adds_up": "This sub-consolidation only adds up the entities below it. It has no DMA of its own.",
+  "nav.section.sub_holdings": "Sub-holdings",
+  "nav.section.dma_scope": "DMA scope"
 }

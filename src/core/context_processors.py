@@ -3,7 +3,7 @@
 from django.urls import reverse
 
 from access.policy import Action, current_period, decide, entities_visible_to, groups_for, selectable_periods
-from tenancy.models import Entity, ReportingGroup
+from tenancy.models import ConsolidationUnit, Entity, ReportingGroup
 
 
 def _group_and_entity(request):
@@ -23,6 +23,34 @@ def _group_and_entity(request):
     if group is None and len(groups) == 1:
         group = groups[0]
     return group, entity
+
+
+def _unit_from_url(request, groups):
+    """The sub-consolidation of a unit overview page (SPEC 8, step 83), if the user may see its group."""
+    match = getattr(request, "resolver_match", None)
+    if match is None or match.view_name != "core:unit_overview":
+        return None
+    unit = ConsolidationUnit.objects.filter(pk=match.kwargs.get("unit_id")).select_related("group").first()
+    if unit is not None and any(g.id == unit.group_id for g in groups):
+        return unit
+    return None
+
+
+def _node_in_view(request, user, group, entity, unit):
+    """The node the menu follows (step 83): the entity or sub-consolidation of the page, else the choice of the user
+    in the POV selector (a group or sub-consolidation), else the group. An entity chosen in the selector opens its own
+    page, so on a group page the menu stays that of the group."""
+    from core import workflow
+
+    if entity is not None:
+        return workflow.Node(workflow.ENTITY, entity, group)
+    if unit is not None and unit.group_id == group.id:
+        return workflow.Node(workflow.UNIT, unit, group)
+    saved = request.session.get("pov", {}).get(str(group.id)) if hasattr(request, "session") else None
+    node = workflow.node_from_key(group, saved) if saved else None
+    if node is not None and node.kind != workflow.ENTITY:
+        return node
+    return workflow.Node(workflow.GROUP, group, group)
 
 
 def _link(label_key, url, path, sub=False):
@@ -142,6 +170,9 @@ def layout(request):
     if user is None or not user.is_authenticated or not getattr(user, "tenant_id", None):
         return {}
     group, entity = _group_and_entity(request)
+    unit = _unit_from_url(request, list(groups_for(user)))
+    if group is None and unit is not None:
+        group = unit.group
     path = request.path
     nav = [{"section": None, "links": [_link("home.title", reverse("core:home"), path)]}]
     context = {"layout_group": group, "layout_entity": entity, "layout_nav": nav}
@@ -162,27 +193,73 @@ def layout(request):
             for block, links in blocks_for(user, group):
                 nav.append({"section": f"admin.block.{block}", "links": [_link(link.label, link.url, path) for link in links]})
             return context
-    if decide(user, Action.VIEW_DMA, group):
-        nav.clear()  # the start page is item 1.1 of the first phase
-        nav.extend(_stage_plan(group, context["layout_period"], path))
-        context["layout_steps_factory"] = lambda: _topic_bar(group, path)
-    if entity is not None:  # on an entity's pages, the step bar shows where that entity stands
-        context["layout_steps_factory"] = lambda: []  # the sidebar is the only navigation of an entity (step 65)
+    from core import workflow
+
+    node = _node_in_view(request, user, group, entity, unit)
     entities = list(entities_visible_to(user, group))
     has_group_role = bool(decide(user, Action.VIEW_GROUP, group))
-    if has_group_role and not user.show_entities:  # group roles choose whether the menu lists the entities (SPEC 8)
-        entities = [entity] if entity is not None else []
-    if entities or has_group_role:
+    context["layout_node"] = node
+    selected = node.key if has_group_role or node.kind == workflow.ENTITY else ""
+    options = workflow.pov_options(group, entities, selected, has_group_role) if has_group_role or len(entities) > 1 else []
+    context["layout_pov"] = options
+    if has_group_role:
+        context["layout_card"] = workflow.card_for(node)
+    if decide(user, Action.VIEW_DMA, group):
+        nav.clear()  # the start page is item 1.1 of the first phase
+        if node.kind == workflow.GROUP:
+            nav.extend(_stage_plan(group, context["layout_period"], path))
+            nav.extend(_sub_holding_block(group, path))
+            context["layout_steps_factory"] = lambda: _topic_bar(group, path)
+        elif node.kind == workflow.UNIT:
+            nav.extend(_unit_plan(node, path))
+    if entity is not None:  # on an entity's pages, the step bar shows where that entity stands
+        context["layout_steps_factory"] = lambda: []  # the sidebar is the only navigation of an entity (step 65)
+    if has_group_role and node.kind == workflow.UNIT:
+        entities = []  # the entities of the sub-consolidation are listed in its own block
+    elif has_group_role and node.kind == workflow.ENTITY:
+        entities = [entity]  # an entity in view: only that entity, the way up is in the card (step 83)
+    elif has_group_role and not user.show_entities:  # group roles choose whether the menu lists the entities (SPEC 8)
+        entities = []
+    if entities or (has_group_role and node.kind == workflow.GROUP):
         links = []
         for e in entities:
             base = reverse("submissions:entity_detail", args=[e.id])
             links.append(_link_entity(e, base, path))
             if entity is not None and entity.id == e.id:
                 links += _entity_stage_plan(e, path)
-        nav.append({"section": "nav.section.entities", "links": links, "toggle": has_group_role, "showing": user.show_entities})
+        nav.append({"section": "nav.section.entities", "links": links,
+                    "toggle": has_group_role and node.kind == workflow.GROUP, "showing": user.show_entities})
     if "layout_admin_url" in context:  # one link to the administration area (SPEC 8, step 40)
         nav.append({"section": "nav.section.admin", "links": [_link("nav.admin_area", context["layout_admin_url"], path)]})
     return context
+
+
+def _sub_holding_block(group, path):
+    """At the group, one block with the sub-consolidations that are a DMA scope (SPEC 8, step 83). Empty when there are none."""
+    from core import workflow
+
+    links = [_link("", workflow.Node(workflow.UNIT, u, group).url, path, sub=True) | {"text": workflow.Node(workflow.UNIT, u, group).cons_label}
+             for u in workflow.dma_scopes(group)]
+    return [{"section": "nav.section.sub_holdings", "links": links}] if links else []
+
+
+def _unit_plan(node, path):
+    """The menu of a sub-consolidation in view (SPEC 8, step 83): its own page, for a DMA scope the DMA and the data
+    request, and the entities under it. The DMA and the data request are still those of the whole group until the DMA
+    is split per sub-holding. The server keeps deciding who may open what."""
+    from core import workflow
+
+    unit, group = node.obj, node.group
+    home = _link("workflow.unit_home", node.url, path)
+    home["active"] = path == node.url
+    blocks = [{"section": None, "links": [home]}]
+    if node.level == workflow.LEVEL_DMA:
+        blocks.append({"section": "nav.section.dma_scope", "links": [
+            _link("nav.dma", reverse("materiality:overview", args=[group.id]), path),
+            _link("nav.data_request", reverse("datarequests:overview", args=[group.id]), path)]})
+    links = [_link_entity(e, reverse("submissions:entity_detail", args=[e.id]), path) for e in workflow.entities_under(node)]
+    blocks.append({"section": "nav.section.entities", "links": links})
+    return blocks
 
 
 # Result pages of the entity per topic (the group menu has the same, _TOPIC_METRICS). Step 65.

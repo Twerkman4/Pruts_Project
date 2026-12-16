@@ -589,3 +589,11 @@ Each decision has a date, the choice, and the reason. The owner approved all dec
 - The DMA context of an entity is derived (`Entity.dma_node`), never stored.
 - Codes are optional and unique per group within a kind. They are display only in this step.
 - `Entity.parent_entity` was unused and is removed, so the tree has one definition.
+
+## 2026-12-16 · Node in view and the menu per level (step 83)
+
+- The node in view (POV) is the group, a sub-consolidation or an entity. A page with a node in its address (an entity page, a sub-consolidation overview) wins; otherwise the choice of the user, kept in the session like the period; otherwise the group. An entity chosen in the selector opens its own page, so on a group page the menu stays that of the group.
+- The choice only changes what is shown. `core.views.select_pov` refuses nodes of other groups (404) and, for entity roles, everything except their own entities (403). The sub-consolidation overview needs the right to view the group.
+- Menu per level: group = the four phases plus a *Sub-holdings* block (only when a DMA scope exists); DMA scope = overview, DMA, data request and its entities; adds-up-only = overview and its entities; entity = only that entity (stage plan). A context card shows the path, the level and the way up.
+- Until the DMA is split per sub-holding (step B), the DMA and data request links of a DMA scope open the pages of the whole group; the overview page says so.
+- The choice is kept in the session, not on the user: no migration and nothing to audit, the same as the period.
