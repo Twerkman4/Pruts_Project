@@ -665,11 +665,9 @@ table.input-grid .matrix-title { margin: 0; border-radius: 0; padding: 6px 10px;
 table.input-grid .matrix-title .helptext { color: var(--muted); }
 table.input-grid table.matrix-block { width: 100%; border: 0; border-radius: 0; table-layout: fixed; }
 table.input-grid table.matrix-block > * > tr > * { border-radius: 0 !important; }
-table.input-grid table.matrix-block thead th { background: #4a6078; }
 table.input-grid table.matrix-block tr > :first-child { width: 10%; }
 table.input-grid table.matrix-block tr > :nth-child(2) { width: 18%; }
 table.input-grid table.matrix-block td.value-cell { width: auto; }
-table.input-grid table.matrix-block td.unit-cell { text-align: left; }
 table.input-grid table.matrix-block tr.matrix-text-line td { height: 28px; }
 table.input-grid table.matrix-block tr.matrix-text-line td.detail-label { color: var(--muted); font-size: 12px; padding-left: 28px; }
 table.input-grid table.matrix-block tr.matrix-text-line td.text-cell input { font-size: 12px; height: 24px; width: 100%; }
@@ -756,3 +754,6 @@ col.w26 { width: 26%; } col.w30 { width: 30%; } col.w34 { width: 34%; } col.w40 
 /* Step 75 feedback: the column header repeated above the rows that follow a matrix */
 table.input-grid tr.col-head-row th { position: static; background: var(--cell-head); color: var(--cell-head-ink); text-align: center; white-space: nowrap; }
 details > summary .legal-source { font-weight: 400; color: var(--muted, #5b6573); }
+
+/* Step 75 feedback: one header colour (the matrix header had a lighter one, so its lines vanished) and a centred unit. */
+td.unit-cell, table.input-grid td.unit-cell, table.narrative-sheet td.unit-cell, table.input-grid table.matrix-block td.unit-cell { text-align: center; }

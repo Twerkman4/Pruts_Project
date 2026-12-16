@@ -248,3 +248,11 @@ def test_grid_header_sits_right_above_the_rows_after_a_matrix(fx, client_for, re
     assert "<thead>" not in table.split("<tbody")[0]  # S1 starts with a matrix
     head = table.index('class="col-head-row"')
     assert table.index('class="matrix-row') < head < table.index("data-row ")
+
+
+def test_matrix_header_has_the_same_colour_as_every_other_header_and_the_unit_is_centred():
+    from pathlib import Path
+    css = (Path(__file__).parents[1] / "src" / "core" / "static" / "core" / "app.css").read_text(encoding="utf-8")
+    assert "matrix-block thead th { background" not in css  # a lighter matrix header hid its own grid lines
+    assert "td.unit-cell, table.input-grid td.unit-cell" in css and "text-align: center" in css.split("td.unit-cell, table.input-grid td.unit-cell")[1].split("}")[0]
+    assert "matrix-block td.unit-cell { text-align: left; }" not in css
