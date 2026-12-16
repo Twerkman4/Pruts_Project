@@ -2475,7 +2475,7 @@
   "grid.foot.files_many": "{count} files",
   "grid.foot.scope": "Applies to every answer in this group",
   "grid.foot.source_placeholder": "Source of the figures",
-  "grid.foot.explanation_placeholder": "Explanation (optional)",
+  "grid.foot.explanation_placeholder": "Explanation",
   "grid.col.explanation": "Explanation",
   "grid.col.explanation_help": "Explain the value in a few words. Needed for estimated and not applicable. Optional for measured.",
   "calc.explanation": "Explanation of the entity:",

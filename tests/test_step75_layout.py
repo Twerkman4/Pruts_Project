@@ -271,9 +271,8 @@ def test_group_source_evidence_and_explanation_are_one_row_of_the_sheet(fx, clie
     page = client_for(fx.users["user_a"]).get(_url(fx)).content.decode()
     first = page.split('class="group-foot first"')[1].split("</tr>")[0]
     assert 'name="gs-' in first and "Source and evidence" in first and "Applies to the whole group" not in first
-    # S1 has no MWh columns, so the explanation sits in a second row of the same block
-    last = page.split('class="group-foot last"')[1].split("</tr>")[0]
-    assert 'name="gr-' in last
+    assert 'name="gr-' in first  # one row on every screen, also without MWh columns
+    assert 'class="group-foot last"' not in page
 
 
 def test_a_group_can_hold_two_files_and_shows_them_in_a_list(fx, client_for, request_):

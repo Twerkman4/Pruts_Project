@@ -125,7 +125,7 @@
     {% if group.answered or group.needs_evidence %}
     <tr class="group-foot first" data-block id="group-{{ group.key }}"{% if group.evidence_open %} data-open{% endif %}>
       <td class="data-id"></td><td class="foot-label" title="{% t 'grid.foot.scope' %}">{% t "grid.foot.title" %}</td>
-      <td colspan="2" class="{% if section.editable %}in{% endif %}"><input name="gs-{{ group.key }}" value="{{ group.source }}" maxlength="300" placeholder="{% t 'grid.foot.source_placeholder' %}" aria-label="{% t 'grid.col.source' %}" title="{% t 'grid.evidence.source_help' %}"{% if not section.editable %} disabled{% endif %}></td>
+      <td colspan="{% if after_check %}2{% else %}1{% endif %}" class="{% if section.editable %}in{% endif %}"><input name="gs-{{ group.key }}" value="{{ group.source }}" maxlength="300" placeholder="{% t 'grid.foot.source_placeholder' %}" aria-label="{% t 'grid.col.source' %}" title="{% t 'grid.evidence.source_help' %}"{% if not section.editable %} disabled{% endif %}></td>
       <td colspan="{{ foot_evidence_span }}" class="evidence-cell">
         {% with files=group.evidence %}
         {% if section.editable and group.upload_row and not files %}<label class="file-pick" title="{% t 'grid.evidence.upload_help' %}">{% t "grid.foot.upload" %}<input type="file" name="file" form="ev-{{ group.upload_row.key }}" data-evidence-file aria-label="{% t 'grid.evidence.upload_help' %}"></label>
@@ -139,15 +139,10 @@
         {% else %}<span class="muted">–</span>{% endif %}
         {% endwith %}
       </td>
-      <td class="check-cell"{% if not after_check %} rowspan="2"{% endif %}{% if group.evidence_open %} title="{% t 'grid.check.evidence' %}"{% endif %}><span class="badge {% if group.evidence_open %}warn{% else %}ok{% endif %}">{% if group.evidence_open %}{% t "grid.check.open" %}{% else %}{% t "grid.check.done" %}{% endif %}</span></td>
+      {% if not after_check %}<td class="{% if section.editable %}in{% endif %}"><input name="gr-{{ group.key }}" value="{{ group.reason }}" placeholder="{% t 'grid.foot.explanation_placeholder' %}" aria-label="{% t 'grid.col.explanation' %}" title="{% t 'grid.col.explanation_help' %}"{% if not section.editable %} disabled{% endif %}></td>{% endif %}
+      <td class="check-cell"{% if group.evidence_open %} title="{% t 'grid.check.evidence' %}"{% endif %}><span class="badge {% if group.evidence_open %}warn{% else %}ok{% endif %}">{% if group.evidence_open %}{% t "grid.check.open" %}{% else %}{% t "grid.check.done" %}{% endif %}</span></td>
       {% if after_check %}<td colspan="{{ after_check|length }}" class="{% if section.editable %}in{% endif %}"><input name="gr-{{ group.key }}" value="{{ group.reason }}" placeholder="{% t 'grid.foot.explanation_placeholder' %}" aria-label="{% t 'grid.col.explanation' %}" title="{% t 'grid.col.explanation_help' %}"{% if not section.editable %} disabled{% endif %}></td>{% endif %}
     </tr>
-    {% if not after_check %}
-    <tr class="group-foot last" data-block{% if group.evidence_open %} data-open{% endif %}>
-      <td class="data-id"></td><td class="foot-label foot-sub"><span>{% t "grid.col.explanation" %}</span></td>
-      <td colspan="{{ foot_span }}" class="{% if section.editable %}in{% endif %}"><input name="gr-{{ group.key }}" value="{{ group.reason }}" placeholder="{% t 'grid.foot.explanation_placeholder' %}" aria-label="{% t 'grid.col.explanation' %}" title="{% t 'grid.col.explanation_help' %}"{% if not section.editable %} disabled{% endif %}></td>
-    </tr>
-    {% endif %}
     {% endif %}
     {% endfor %}
     </tbody>
