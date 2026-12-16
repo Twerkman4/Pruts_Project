@@ -597,3 +597,11 @@ Each decision has a date, the choice, and the reason. The owner approved all dec
 - Menu per level: group = the four phases plus a *Sub-holdings* block (only when a DMA scope exists); DMA scope = overview, DMA, data request and its entities; adds-up-only = overview and its entities; entity = only that entity (stage plan). A context card shows the path, the level and the way up.
 - Until the DMA is split per sub-holding (step B), the DMA and data request links of a DMA scope open the pages of the whole group; the overview page says so.
 - The choice is kept in the session, not on the user: no migration and nothing to audit, the same as the period.
+
+## 2026-12-16 · The sub-holding manager role (step 84)
+
+- A new role *Sub-holding manager* is bound to one sub-consolidation with process *DMA scope* (`RoleAssignment.unit`). One check constraint makes the scope exact: group roles have no entity and no unit, entity roles have an entity, the manager has a unit.
+- The manager reads all data of the entities under their unit (`entities_visible_to`), may write review comments there like a reviewer, and may not enter or submit data (read-only, the same as the reviewer). Group pages, other units and the group (top) DMA stay closed.
+- For the DMA of their own unit the manager may view, edit and approve. Reopening an approved DMA stays with the group admin, with a reason in the log. The data request is started by the group admin only.
+- `MaterialityAssessment.period` is now a foreign key with an optional `unit`, so a period can hold the group DMA plus one DMA per DMA scope (step 85 fills these). Code that means the group DMA uses `period.materiality_assessment`, which looks up the row without a unit.
+- A unit cannot leave *DMA scope* while it still has managers, so no role points to a unit without a DMA.

@@ -21,7 +21,7 @@ AuditLogEntry                                 (append-only, hash chain)
 | Entity | A company in the group | group, name, code (optional, step 82), country, local currency, legal identifier, active, ownership share (default 100%), sub-consolidation |
 | ReportingPeriod | The reporting year for the whole group | group, name, start, end, status (draft / open / closed), ESRS version, started from (the previous period it was filled from, step 41) |
 | User | A person who logs in | tenant, email, name, password hash (Argon2), must change password, active, menu and number format preferences, tour done at (step 50) |
-| RoleAssignment | User + role + scope | user, role, group, entity (only for entity roles), valid from, valid until (required for auditor) |
+| RoleAssignment | User + role + scope | user, role, group, entity (only for entity roles), unit (only for the sub-holding manager; a DMA scope of the same group), valid from, valid until (required for auditor) |
 | TOTP device / static device | Authenticator app and recovery codes | from django-otp |
 | EntitySubmission | Submit status per entity, period and theme (step 32). A submitted theme locks its answers; the profile is locked while any theme is submitted | entity, period, theme (E1, E3, ...), status, submitted by/at, reopened by/at, reopen reason |
 | Attachment | Evidence file | tenant, entity, period, linked object, file name, storage key, SHA-256, size, uploaded by/at |
@@ -35,7 +35,7 @@ AuditLogEntry                                 (append-only, hash chain)
 | --- | --- | --- |
 | TopicCatalogue | ESRS 1 Appendix A for one ESRS version (reference data, read-only after release) | name, ESRS version, source, file hash, status |
 | Topic / SubTopic | The topics (E1 to G1) and their 37 sub-topics | code, official name, note, order |
-| MaterialityAssessment | The group's DMA for one period | group, period, catalogue, impact threshold, financial threshold, status (draft / approved), approved by/at, approval record, reopened by/at, reason |
+| MaterialityAssessment | A DMA for one period: the group's (unit empty) or one DMA scope's (unit set; built in step 85) | group, period, unit (optional; at most one group DMA and one DMA per unit per period), catalogue, impact threshold, financial threshold, status (draft / approved), approved by/at, approval record, reopened by/at, reason |
 | SubTopicAssessment | Scores for one sub-topic or entity-specific topic | impact score (1-5), financial score (1-5), justification; "material" is calculated |
 | EntitySpecificTopic | A topic not in the ESRS list | name, description |
 | IRO | An impact, risk or opportunity that supports a score | description, type, actual/potential and positive/negative (impacts only), value chain location, time horizon |
