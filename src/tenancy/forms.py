@@ -2,7 +2,7 @@ from django import forms
 
 from accounts.models import Role
 from core.forms import TextLabelsMixin
-from tenancy.models import ConsolidationApproach, ConsolidationUnit, Entity, PeriodStatus, ReportingGroup, ReportingPeriod
+from tenancy.models import ConsolidationApproach, ConsolidationUnit, Entity, PeriodStatus, ReportingGroup, ReportingPeriod, UnitProcess
 
 
 class EntityForm(TextLabelsMixin, forms.ModelForm):
@@ -10,7 +10,7 @@ class EntityForm(TextLabelsMixin, forms.ModelForm):
 
     class Meta:
         model = Entity
-        fields = ["name", "country", "local_currency", "legal_identifier", "unit", "is_active"]
+        fields = ["name", "code", "country", "local_currency", "legal_identifier", "unit", "is_active"]
 
     def __init__(self, group=None, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -38,10 +38,15 @@ def _country_and_currency(form, country, currency, default_currency=""):
 class UnitForm(TextLabelsMixin, forms.Form):
     text_prefix = "form.unit"
     name = forms.CharField(max_length=200)
+    code = forms.CharField(max_length=20, required=False)
+    process = forms.ChoiceField(choices=UnitProcess.choices, initial=UnitProcess.NONE)
     parent = forms.ModelChoiceField(queryset=ConsolidationUnit.objects.none(), required=False)
 
     def __init__(self, group=None, *args, exclude=None, **kwargs):
         super().__init__(*args, **kwargs)
+        from core.texts import t
+
+        self.fields["process"].choices = [(v, t(f"consolidation.process.{v}")) for v in UnitProcess.values]
         if group is None:
             return
         units = group.units.order_by("name")
@@ -88,7 +93,7 @@ class GroupSettingsForm(TextLabelsMixin, forms.ModelForm):
 
     class Meta:
         model = ReportingGroup
-        fields = ["name", "country", "reporting_currency", "consolidation_approach"]
+        fields = ["name", "code", "country", "reporting_currency", "consolidation_approach"]
 
     def __init__(self, *args, **kwargs):
         from core.texts import t

@@ -4,7 +4,7 @@ Plain-language overview. Every table with customer data is linked to a tenant, d
 
 ```
 Tenant ─┬─ ReportingGroup ─┬─ Entity ──────────── EntitySubmission (per period and theme: in progress / submitted)
-        │                  │    ├─ (parent_entity, not used yet)     Site ── Answer (per question, site, kind)
+        │                  │    ├─ unit (sub-consolidation)          Site ── Answer (per question, site, kind)
         │                  │    └─ EntitySubmission
         │                  ├─ ReportingPeriod                        Attachment (evidence file + hash)
         │                  └─ RoleAssignment ── User
@@ -17,8 +17,8 @@ AuditLogEntry                                 (append-only, hash chain)
 | Table | What it is | Key fields |
 | --- | --- | --- |
 | Tenant | A customer of the tool | name, active |
-| ReportingGroup | The group that reports | tenant, name, country, reporting currency, consolidation approach (default financial control) |
-| Entity | A company in the group | group, name, country, local currency, legal identifier, active, ownership share (default 100%), parent entity (empty) |
+| ReportingGroup | The group that reports | tenant, name, code (optional, step 82), country, reporting currency, consolidation approach (default financial control) |
+| Entity | A company in the group | group, name, code (optional, step 82), country, local currency, legal identifier, active, ownership share (default 100%), sub-consolidation |
 | ReportingPeriod | The reporting year for the whole group | group, name, start, end, status (draft / open / closed), ESRS version, started from (the previous period it was filled from, step 41) |
 | User | A person who logs in | tenant, email, name, password hash (Argon2), must change password, active, menu and number format preferences, tour done at (step 50) |
 | RoleAssignment | User + role + scope | user, role, group, entity (only for entity roles), valid from, valid until (required for auditor) |
@@ -114,8 +114,10 @@ The ESRS datapoints are not stored in the database. They are read from `referenc
 
 ## Consolidation tree and "applies to" (step 09)
 
-- `tenancy.ConsolidationUnit`: group, name (unique per group), optional parent unit. A sub-consolidation holds no data; its figures are the sum of the entities under it. `clean()` refuses a parent from another group and any cycle.
-- `tenancy.Entity.unit`: optional; empty means directly under the group. The old `parent_entity` field stays unused.
+- `tenancy.ConsolidationUnit`: group, name (unique per group), code (optional, unique per group when filled), `process` (`none` or `dma_scope`, step 82), optional parent unit. A sub-consolidation holds no data; its figures are the sum of the entities under it. `clean()` refuses a parent from another group and any cycle.
+- `tenancy.Entity.unit`: optional; empty means directly under the group. The unused `parent_entity` field was removed in step 82.
+- Codes (step 82): `code` on group, unit and entity, for example NL10, NL20, NL01. Unique per group within a kind: a unit and an entity may share a code (the holding with its own data).
+- Process per node (step 82): only a sub-consolidation stores it (`ConsolidationUnit.process`). The group is always the *Group report*; an entity is always *Detailed information only*. A `dma_scope` unit never sits under or above another one (`ConsolidationUnit.clean`). `Entity.dma_node` is the nearest `dma_scope` unit above the entity; it is derived, not stored, so moving an entity moves its DMA context. `tenancy.structure.entities_without_dma_scope` lists active entities with none (warning on the structure screen, only when at least one DMA scope exists). Nothing reads `process` yet for the DMA or the data request.
 - `materiality.SubTopicAssessment`: `applies_to_all` (default true), `applies_to_units` and `applies_to_entities` (many-to-many). Changeable only while the DMA is a draft. The approval record stores `scope` = `{all, units, entities}` per material sub-topic.
 - `datarequests.DataRequest.scopes`: the scopes of the approved DMA, copied at start and at update. A unit is resolved at read time, so an entity moved into the unit later also gets the questions.
 - An entity gets a requested question when it is always needed or one of its reason sub-topics applies to the entity (`datarequests.services.applies_to_entity`). Saving an answer to a question that does not apply is refused; the screen answers 404.

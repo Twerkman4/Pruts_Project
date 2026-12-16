@@ -29,6 +29,7 @@ class ReportingGroup(models.Model):
 
     tenant = models.ForeignKey(Tenant, on_delete=models.PROTECT, related_name="groups")
     name = models.CharField(max_length=200)
+    code = models.CharField(max_length=20, blank=True, help_text="Short code of the top node, for example NL10 (SPEC 5.1, step 82)")
     country = models.CharField(max_length=2, help_text="ISO 3166-1 alpha-2 country code")
     reporting_currency = models.CharField(max_length=3, help_text="ISO 4217 currency code")
     consolidation_approach = models.CharField(
@@ -48,17 +49,42 @@ class ReportingGroup(models.Model):
         return t("consolidation.cons_name", name=self.name)
 
 
+class UnitProcess(models.TextChoices):
+    """What a sub-consolidation does in the tool (SPEC 5.1, step 82). Only the DMA scope is stored: the group is always
+    the group report and an entity is always 'detailed information only'."""
+
+    NONE = "none", "Adds up only"
+    DMA_SCOPE = "dma_scope", "DMA scope"
+
+
 class ConsolidationUnit(models.Model):
     """A sub-consolidation in the group's tree (for example one business line). It holds no data of its own:
     its figures are the sum of the entities under it. A unit can hang under another unit (SPEC 5.1)."""
 
     group = models.ForeignKey(ReportingGroup, on_delete=models.PROTECT, related_name="units")
     name = models.CharField(max_length=200)
+    code = models.CharField(max_length=20, blank=True, help_text="Short code, for example NL20 (SPEC 5.1, step 82)")
+    process = models.CharField(
+        max_length=12, choices=UnitProcess.choices, default=UnitProcess.NONE,
+        help_text="Whether this sub-consolidation holds the DMA scope for the entities under it (SPEC 5.1, step 82)",
+    )
     parent = models.ForeignKey("self", null=True, blank=True, on_delete=models.PROTECT, related_name="children")
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        constraints = [models.UniqueConstraint(fields=["group", "name"], name="unique_unit_name_per_group")]
+        constraints = [
+            models.UniqueConstraint(fields=["group", "name"], name="unique_unit_name_per_group"),
+            models.UniqueConstraint(fields=["group", "code"], condition=~models.Q(code=""), name="unique_unit_code_per_group"),
+        ]
+
+    @property
+    def is_dma_scope(self):
+        return self.process == UnitProcess.DMA_SCOPE
+
+    @property
+    def label(self):
+        """Code and name, for example 'NL20 Group NL Holdco' (step 82)."""
+        return f"{self.code} {self.name}" if self.code else self.name
 
     @property
     def cons_name(self):
@@ -74,6 +100,23 @@ class ConsolidationUnit(models.Model):
                 if self.pk is not None and node.pk == self.pk:
                     raise ValidationError({"parent": t("consolidation.error.cycle")})
                 node = node.parent
+        self._check_one_dma_scope_per_path()
+
+    def _check_one_dma_scope_per_path(self):
+        """A DMA scope never sits under another DMA scope (SPEC 5.1, step 82): each entity has one DMA context.
+        Checked for the unit itself and for every unit below it, so a move cannot create a nested pair either."""
+        above = self.parent_id is not None and any(u.is_dma_scope for u in self.parent.ancestors_and_self())
+        below = False
+        if self.pk is not None:
+            from .structure import descendant_unit_ids
+
+            ids = descendant_unit_ids(self) - {self.pk}
+            below = ConsolidationUnit.objects.filter(pk__in=ids, process=UnitProcess.DMA_SCOPE).exists()
+        if (above and (self.is_dma_scope or below)) or (self.is_dma_scope and below):
+            raise ValidationError({"process" if self.is_dma_scope else "parent": t("consolidation.error.dma_scope_nested")})
+
+    def ancestors_and_self(self):
+        return [self, *self.ancestors()]
 
     def ancestors(self):
         node, out = self.parent, []
@@ -93,6 +136,7 @@ class ConsolidationUnit(models.Model):
 class Entity(models.Model):
     group = models.ForeignKey(ReportingGroup, on_delete=models.PROTECT, related_name="entities")
     name = models.CharField(max_length=200)
+    code = models.CharField(max_length=20, blank=True, help_text="Short code, for example NL01 (SPEC 5.1, step 82)")
     country = models.CharField(max_length=2)
     local_currency = models.CharField(max_length=3)
     legal_identifier = models.CharField(max_length=100, blank=True)
@@ -104,10 +148,6 @@ class Entity(models.Model):
         validators=[MinValueValidator(Decimal("0")), MaxValueValidator(Decimal("100"))],
         help_text="Percentage owned by the group",
     )
-    # Flat structure for now; the field exists so a hierarchy can be added later without a data migration.
-    parent_entity = models.ForeignKey(
-        "self", null=True, blank=True, on_delete=models.PROTECT, related_name="child_entities"
-    )
     unit = models.ForeignKey(ConsolidationUnit, null=True, blank=True, on_delete=models.PROTECT, related_name="entities")
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -115,6 +155,7 @@ class Entity(models.Model):
         verbose_name_plural = "entities"
         constraints = [
             models.UniqueConstraint(fields=["group", "name"], name="unique_entity_name_per_group"),
+            models.UniqueConstraint(fields=["group", "code"], condition=~models.Q(code=""), name="unique_entity_code_per_group"),
             models.CheckConstraint(
                 condition=models.Q(ownership_share__gte=0) & models.Q(ownership_share__lte=100),
                 name="entity_ownership_share_between_0_and_100",
@@ -128,6 +169,17 @@ class Entity(models.Model):
     def units(self):
         """The units this entity sits in, nearest first."""
         return [self.unit, *self.unit.ancestors()] if self.unit_id else []
+
+    @property
+    def label(self):
+        """Code and name, for example 'NL01 Netherlands MU' (step 82)."""
+        return f"{self.code} {self.name}" if self.code else self.name
+
+    @property
+    def dma_node(self):
+        """The sub-consolidation that holds the DMA scope for this entity: the nearest one above it, or None.
+        Derived, never stored, so moving an entity in the tree moves its DMA context (SPEC 5.1, step 82)."""
+        return next((u for u in self.units() if u.is_dma_scope), None)
 
     @property
     def tenant_id(self):

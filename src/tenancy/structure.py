@@ -55,3 +55,22 @@ def tree(group, entities=None):
 
     walk(None, 0)
     return rows
+
+
+def entities_without_dma_scope(group):
+    """Active entities with no DMA scope above them (SPEC 5.1, step 82). Empty as long as no sub-consolidation is a DMA
+    scope: a group that does not use the feature gets no warning. Read only."""
+    from .models import UnitProcess
+
+    units = {u.id: u for u in ConsolidationUnit.objects.filter(group=group)}
+    if not any(u.process == UnitProcess.DMA_SCOPE for u in units.values()):
+        return []
+    out = []
+    for entity in group.entities.filter(is_active=True).order_by("name"):
+        node, covered = units.get(entity.unit_id), False
+        while node is not None and not covered:
+            covered = node.process == UnitProcess.DMA_SCOPE
+            node = units.get(node.parent_id)
+        if not covered:
+            out.append(entity)
+    return out

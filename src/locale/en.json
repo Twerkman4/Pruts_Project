@@ -2687,5 +2687,22 @@
   "grid.method_short.spend_based": "Spend",
   "grid.method_short.average_data": "Average",
   "grid.row_source": "Own source",
-  "grid.row_own_help": "Fill in only when this row differs from the source and explanation at the bottom of the group."
+  "grid.row_own_help": "Fill in only when this row differs from the source and explanation at the bottom of the group.",
+  "entities.col.code": "Code",
+  "consolidation.col.code": "Code",
+  "consolidation.col.process": "Process in the tool",
+  "consolidation.process.group": "Group report",
+  "consolidation.process.entity": "Detailed information only",
+  "consolidation.process.none": "Adds up only",
+  "consolidation.process.dma_scope": "DMA scope",
+  "consolidation.error.dma_scope_nested": "A DMA scope cannot sit under another DMA scope, and cannot have one below it. Each entity has one DMA scope.",
+  "consolidation.warn.without_dma": "These active entities have no DMA scope above them. They get no questions until you move them under a sub-consolidation with the process DMA scope.",
+  "form.entity.code.label": "Code (optional)",
+  "form.entity.code.help": "A short code, for example NL01. It must be unique in the group.",
+  "form.unit.code.label": "Code (optional)",
+  "form.unit.code.help": "A short code, for example NL20. It must be unique among the sub-consolidations.",
+  "form.unit.process.label": "Process in the tool",
+  "form.unit.process.help": "DMA scope: the double materiality assessment and the data request for the entities under it are set here. Adds up only: the node only adds up its entities.",
+  "form.group.code.label": "Code (optional)",
+  "form.group.code.help": "A short code for the top of the group, for example NL10."
 }

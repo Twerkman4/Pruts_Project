@@ -6,17 +6,21 @@
 {% block commands %}<a class="button" href="#add">{% t "consolidation.add_unit" %}</a><a class="button secondary" href="{% url 'tenancy:entity_list' group.id %}">{% t "nav.entities" %}</a>{% endblock %}
 {% block page_help %}<p class="help">{% t "consolidation.help" %}</p>{% endblock %}
 {% block list %}
+{% if without_dma %}<div class="help warn" role="status"><p>{% t "consolidation.warn.without_dma" %}</p><ul>{% for e in without_dma %}<li>{{ e.label }}</li>{% endfor %}</ul></div>
+{% endif %}
 <form novalidate method="post" action="{% url 'tenancy:structure_move' group.id %}" id="drag-move" hidden>{% csrf_token %}<input type="hidden" name="node"><input type="hidden" name="target"></form>
 <p class="helptext">{% t "consolidation.drag_help" %}</p>
 <p class="tree-commands"><button type="button" class="secondary" data-tree-all="open">{% t "consolidation.expand_all" %}</button> <button type="button" class="secondary" data-tree-all="close">{% t "consolidation.collapse_all" %}</button></p>
 <table class="tree entity-tree" data-tree>
-  <thead><tr><th>{% t "consolidation.col.name" %}</th><th>{% t "consolidation.col.type" %}</th><th>{% t "consolidation.col.country" %}</th><th>{% t "consolidation.col.currency" %}</th><th>{% t "consolidation.col.active" %}</th><th></th></tr></thead>
+  <thead><tr><th>{% t "consolidation.col.code" %}</th><th>{% t "consolidation.col.name" %}</th><th>{% t "consolidation.col.type" %}</th><th>{% t "consolidation.col.process" %}</th><th>{% t "consolidation.col.country" %}</th><th>{% t "consolidation.col.currency" %}</th><th>{% t "consolidation.col.active" %}</th><th></th></tr></thead>
   <tbody>
-  <tr class="node" data-key="g" data-drop="g"><td><button type="button" class="tree-toggle" data-toggle="g" aria-expanded="true" aria-label="{% t 'consolidation.toggle' %}">▾</button><span class="tree-icon node-icon">▣</span><strong>{{ group.cons_name }}</strong></td><td>{% t "consolidation.type.group" %}</td><td>{{ group.country }}</td><td>{{ group.reporting_currency }}</td><td></td><td></td></tr>
+  <tr class="node" data-key="g" data-drop="g"><td>{{ group.code }}</td><td><button type="button" class="tree-toggle" data-toggle="g" aria-expanded="true" aria-label="{% t 'consolidation.toggle' %}">▾</button><span class="tree-icon node-icon">▣</span><strong>{{ group.cons_name }}</strong></td><td>{% t "consolidation.type.group" %}</td><td>{% t "consolidation.process.group" %}</td><td>{{ group.country }}</td><td>{{ group.reporting_currency }}</td><td></td><td></td></tr>
   {% for row in rows %}
   <tr class="{% if row.unit %}node{% else %}base{% endif %}" data-key="{{ row.key }}" data-parent="{{ row.parent }}" draggable="true" data-node="{{ row.key }}"{% if row.unit %} data-drop="{{ row.key }}"{% endif %}>
+    <td>{% if row.unit %}{{ row.unit.code }}{% else %}{{ row.entity.code }}{% endif %}</td>
     <td><span class="tree-lines">{{ row.lines }}</span>{% if row.unit %}<button type="button" class="tree-toggle" data-toggle="{{ row.key }}" aria-expanded="true" aria-label="{% t 'consolidation.toggle' %}">▾</button><span class="tree-icon node-icon">▣</span><strong>{{ row.unit.cons_name }}</strong>{% else %}<span class="tree-icon base-icon">▪</span>{{ row.entity.name }}{% if row.holding %} <span class="helptext">{% t "consolidation.holding" %}</span>{% endif %}{% endif %}</td>
     <td>{% if row.unit %}{% t "consolidation.type.unit" %}{% else %}{% t "consolidation.type.entity" %}{% endif %}</td>
+    <td>{% if row.unit %}{% if row.unit.is_dma_scope %}<span class="badge ok">{% t "consolidation.process.dma_scope" %}</span>{% endif %}{% else %}{% t "consolidation.process.entity" %}{% endif %}</td>
     <td>{% if row.entity %}{{ row.entity.country }}{% endif %}</td>
     <td>{% if row.entity %}{{ row.entity.local_currency }}{% endif %}</td>
     <td>{% if row.entity %}{% if row.entity.is_active %}{% t "calc.yes" %}{% else %}{% t "calc.no" %}{% endif %}{% endif %}</td>

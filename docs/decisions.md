@@ -582,3 +582,10 @@ Each decision has a date, the choice, and the reason. The owner approved all dec
 - Waste: column *GHG protocol (inzameling en verwerking)*, unit tonne, location NL. It counts only collection and transport for recycling and for incineration with energy recovery, and the combustion for incineration without energy recovery (Technical Guidance, category 5). Avoided emissions are never loaded; a test checks that no waste factor is negative.
 - Factor codes have at most 50 characters (`EmissionFactor.code`), so incineration with energy recovery is `waste.wte.*` and without it `waste.incineration.*`.
 - Method keys per category are in `scope3.models.DOWNSTREAM_METHODS`; the overview shows their texts from the language file.
+
+## 2026-12-16 · Entity codes and the process per sub-consolidation (step 82)
+
+- Three levels in the tool, stored with as little as possible: the group is the *Group report*, a sub-consolidation is *DMA scope* or *adds up only* (`ConsolidationUnit.process`), an entity is *Detailed information only*. No separate workflow tree: with about 25 entities a field on the node is enough, and an entity never belongs to two profiles.
+- The DMA context of an entity is derived (`Entity.dma_node`), never stored.
+- Codes are optional and unique per group within a kind. They are display only in this step.
+- `Entity.parent_entity` was unused and is removed, so the tree has one definition.
