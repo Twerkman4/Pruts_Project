@@ -632,7 +632,7 @@ table.input-grid td.subtotal-cell .subtotal { display: block; position: relative
 table.input-grid td.subtotal-cell .subtotal-value { display: block; text-align: right; padding-right: 65px; }
 table.input-grid td.subtotal-cell .unit-suffix { font-weight: 400; }
 table.input-grid tr.subtotal-row .subtotal + .subtotal::before { content: none; }
-table.input-grid tr.group-foot > th.foot-label { position: static; background: var(--cell-section); font-weight: 600; text-align: left; padding: 4px 10px; }
+table.input-grid tr.group-foot > td.foot-label { background: #f4f6f9; line-height: 1.2; padding: 4px 10px; }
 table.input-grid tr.group-foot > td { background: #fff; }
 table.input-grid tr.group-foot > td.in { background: var(--cell-input); }
 table.input-grid tr.group-foot.first > * { border-top: 1px solid var(--line-strong); }
@@ -762,3 +762,17 @@ td.unit-cell, table.input-grid td.unit-cell, table.narrative-sheet td.unit-cell,
 table.input-grid table.matrix-block tr.block-quality > td { height: 30px; padding: 0 6px; }
 table.input-grid table.matrix-block tr.block-quality select { width: 100%; }
 table.input-grid .block-help { margin: 0; padding: 6px 10px; border-top: 1px solid var(--cell-line); }
+
+/* Step 75 feedback (option 2a): source, evidence and explanation of a group are one row of the sheet. */
+table.input-grid tr.group-foot.first > * { border-top: 2px solid var(--cell-head); }
+table.input-grid tr.group-foot > td { height: 34px; }
+table.input-grid tr.group-foot > td.foot-label { font-weight: 600; }
+table.input-grid tr.group-foot > td.foot-sub { height: 30px; }
+table.input-grid tr.group-foot > td.evidence-cell { text-align: center; }
+table.input-grid tr.group-foot label.file-pick { display: inline-block; border: 1px solid var(--accent); color: var(--accent); border-radius: 6px; padding: 2px 10px; font-size: 12px; cursor: pointer; background: #fff; }
+table.input-grid tr.group-foot td.evidence-cell { overflow: visible; position: relative; }
+table.input-grid .evidence-list > summary { display: inline-block; cursor: pointer; color: var(--accent); font-size: 12px; list-style: none; border: 1px solid var(--accent); border-radius: 6px; padding: 2px 10px; background: #fff; }
+table.input-grid .evidence-list > summary::-webkit-details-marker { display: none; }
+table.input-grid .evidence-pop { position: absolute; z-index: 6; left: 50%; transform: translateX(-50%); top: 100%; margin-top: 2px; min-width: 260px; background: #fff; border: 1px solid var(--line-strong); border-radius: 8px; box-shadow: 0 6px 18px rgba(0,0,0,.14); padding: 8px 10px; text-align: left; white-space: nowrap; }
+table.input-grid .evidence-pop .evidence-file { display: flex; justify-content: space-between; gap: 12px; align-items: center; padding: 3px 0; margin: 0; }
+table.input-grid .evidence-pop .file-pick.add { margin-top: 6px; }

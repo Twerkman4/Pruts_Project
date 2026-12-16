@@ -496,6 +496,7 @@ def topic_grid(request, entity_id, topic):
         "tail_cells_after_unit": range(2 + (2 if preview else 0) + (1 if previous_period else 0)),
         "after_check": range(2 if preview else 0),
         "foot_span": 3 + (1 if previous_period else 0),
+        "foot_evidence_span": 1 + (1 if previous_period else 0),
         "profile_topic": grid.PROFILE_TOPIC,
         "profile_open": topic != grid.PROFILE_TOPIC and _profile_open(data_request, entity, period),
         "error_count": sum(1 for sec in sections for r in sec.rows if r.error),

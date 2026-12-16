@@ -263,3 +263,32 @@ def test_matrix_data_quality_is_a_cell_of_the_matrix(fx, client_for, request_):
     row = page.split('class="block-quality"')[1].split("</tr>")[0]
     assert 'name="bl-' in row and 'class="in"' in row
     assert 'class="block-details"' not in page
+
+
+def test_group_source_evidence_and_explanation_are_one_row_of_the_sheet(fx, client_for, request_):
+    dr.save_answer(fx.users["user_a"], fx.entities["A"], request_.requested_questions.get(question__key="S1_6"),
+                   value="5", label="measured")  # the block with source and evidence shows once a group has an answer
+    page = client_for(fx.users["user_a"]).get(_url(fx)).content.decode()
+    first = page.split('class="group-foot first"')[1].split("</tr>")[0]
+    assert 'name="gs-' in first and "Source and evidence" in first and "Applies to the whole group" not in first
+    # S1 has no MWh columns, so the explanation sits in a second row of the same block
+    last = page.split('class="group-foot last"')[1].split("</tr>")[0]
+    assert 'name="gr-' in last
+
+
+def test_a_group_can_hold_two_files_and_shows_them_in_a_list(fx, client_for, request_):
+    from django.core.files.uploadedfile import SimpleUploadedFile
+
+    from attachments import services as attachments
+    from datarequests.models import Answer
+
+    answer = Answer.objects.filter(entity=fx.entities["A"], requested_question__question__key="S1_1").first()
+    if answer is None:  # a first answer, so the group has a row to hang files on
+        rq = request_.requested_questions.get(question__key="S1_6")
+        answer = dr.save_answer(fx.users["user_a"], fx.entities["A"], rq, value="5", label="measured")
+    period = answer.requested_question.request.period
+    for name in ("certificate.pdf", "invoice.pdf"):
+        attachments.store_attachment(fx.users["user_a"], fx.entities["A"], SimpleUploadedFile(name, b"%PDF fictional"),
+                                     period=period, linked=answer)
+    page = client_for(fx.users["user_a"]).get(_url(fx)).content.decode()
+    assert "2 files" in page and "certificate.pdf" in page and "invoice.pdf" in page and "Upload another file" in page
