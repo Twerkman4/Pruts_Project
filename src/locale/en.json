@@ -2695,7 +2695,6 @@
   "consolidation.process.entity": "Detailed information only",
   "consolidation.process.none": "Adds up only",
   "consolidation.process.dma_scope": "DMA scope",
-  "consolidation.error.dma_scope_nested": "A DMA scope cannot sit under another DMA scope, and cannot have one below it. Each entity has one DMA scope.",
   "consolidation.warn.without_dma": "These active entities have no DMA scope above them. They get no questions until you move them under a sub-consolidation with the process DMA scope.",
   "form.entity.code.label": "Code (optional)",
   "form.entity.code.help": "A short code, for example NL01. It must be unique in the group.",
@@ -2751,5 +2750,9 @@
   "dma.error.not_a_scope": "Only a sub-consolidation with the process DMA scope has a DMA.",
   "dma.scope.error.outside_unit": "Choose only entities and sub-consolidations of this sub-holding (and those that follow its DMA).",
   "audit.entered_by_subholding_manager": "Entered by the sub-holding manager for the entity.",
-  "access.dma_not_own": "This entity has no DMA of its own. Its DMA is set at a sub-consolidation above it or at the top."
+  "access.dma_not_own": "This entity has no DMA of its own. Its DMA is set at a sub-consolidation above it or at the top.",
+  "form.entity.own_dma.label": "Own DMA",
+  "form.entity.own_dma.help": "This entity has its own double materiality assessment, filled in by its entity manager. It then does not follow the DMA above it.",
+  "consolidation.error.own_dma_has_dma": "This entity already has a DMA. Remove the DMA first, or keep Own DMA.",
+  "consolidation.own_dma": "Own DMA"
 }

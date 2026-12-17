@@ -101,17 +101,29 @@ def scope_covers(group_id, scope, entity) -> bool:
 
 
 def scope_limits(unit):
-    """Ids of the units and entities a sub-holding DMA may point to: the sub-holding, everything under it, and the
-    sub-consolidations that follow it (DMA from) with everything under them."""
-    from tenancy.models import ConsolidationUnit
-    from tenancy.structure import descendant_unit_ids
+    """Ids of the units and entities a sub-holding DMA may point to: what the DMA scope covers (step 85b), that is the
+    sub-holding and everything under it and under the sub-consolidations that follow it, except DMA scopes inside it and
+    entities with their own DMA."""
+    from tenancy.structure import dma_coverage
 
-    roots = [unit, *ConsolidationUnit.objects.filter(group_id=unit.group_id, dma_from=unit)]
-    unit_ids = set()
-    for root in roots:
-        unit_ids |= descendant_unit_ids(root)
-    entity_ids = set(unit.group.entities.filter(unit_id__in=unit_ids).values_list("id", flat=True))
-    return unit_ids, entity_ids
+    return dma_coverage(unit)
+
+
+def covered_scope(assessment):
+    """The default "applies to" of a DMA of one node as plain data: the entities that DMA covers. For the DMA of the
+    group the default stays "all" (step 85b)."""
+    if assessment.entity_id:
+        return {"all": False, "units": [], "entities": [assessment.entity_id]}
+    if assessment.unit_id:
+        unit_ids, entity_ids = scope_limits(assessment.unit)
+        return {"all": False, "units": sorted(unit_ids), "entities": sorted(entity_ids)}
+    return {"all": True, "units": [], "entities": []}
+
+
+def _scope_for_record(assessment, item):
+    """The scope stored in the approval record. A default scope of a sub-holding or entity DMA is written out as the
+    nodes it covers on the day of approval, so the data request never reads "all" for a part of the group (step 85b)."""
+    return covered_scope(assessment) if item.applies_to_all else scope_of(item)
 
 
 def _scope_snapshot(item):
@@ -165,8 +177,8 @@ def _iro_snapshot(iro):
     }
 
 
-def _create_assessment(actor, group, period, unit, catalogue, thresholds=None, with_items=True):
-    assessment = MaterialityAssessment(group=group, period=period, unit=unit, catalogue=catalogue)
+def _create_assessment(actor, group, period, unit, catalogue, thresholds=None, with_items=True, entity=None):
+    assessment = MaterialityAssessment(group=group, period=period, unit=unit, entity=entity, catalogue=catalogue)
     if thresholds:
         assessment.impact_threshold, assessment.financial_threshold = thresholds
     assessment.full_clean()
@@ -181,6 +193,7 @@ def _create_assessment(actor, group, period, unit, catalogue, thresholds=None, w
         new={
             "period": period.name,
             "unit": unit.label if unit else None,
+            "entity": entity.label if entity else None,
             "catalogue": str(catalogue),
             "impact_threshold": assessment.impact_threshold,
             "financial_threshold": assessment.financial_threshold,
@@ -203,8 +216,19 @@ def _ensure_group_row(actor, group, period):
 
 
 @transaction.atomic
-def start_assessment(actor, group, period, unit=None):
-    """Start the DMA of the group, or (step 85) of one DMA scope. With DMA scopes the group has no DMA to fill in."""
+def start_assessment(actor, group, period, unit=None, entity=None):
+    """Start the DMA of the group, of one DMA scope (step 85) or of one entity with its own DMA (step 84b). With DMA scopes
+    or such entities the group has no DMA to fill in."""
+    if entity is not None:
+        if entity.group_id != group.id or not entity.own_dma:
+            raise DMARuleError("dma.error.not_a_scope")
+        require(actor, Action.EDIT_DMA, entity, period)
+        existing = MaterialityAssessment.objects.filter(period=period, entity=entity).first()
+        if existing is not None:
+            return existing
+        group_row = _ensure_group_row(actor, group, period)
+        return _create_assessment(actor, group, period, None, group_row.catalogue,
+                                  (group_row.impact_threshold, group_row.financial_threshold), entity=entity)
     if unit is not None:
         if unit.group_id != group.id:
             raise DMARuleError("dma.scope.error.other_group")
@@ -415,7 +439,7 @@ def approve(actor, assessment):
         "catalogue": {"esrs_version": assessment.catalogue.esrs_version, "file_sha256": assessment.catalogue.file_sha256},
         "results": [
             {"code": r["code"], "impact": r["impact"], "financial": r["financial"], "material": r["material"],
-             **({"scope": scope_of(r["item"])} if r["material"] else {})}
+             **({"scope": _scope_for_record(assessment, r["item"])} if r["material"] else {})}
             for topic in results(assessment)
             for r in topic.items
         ],

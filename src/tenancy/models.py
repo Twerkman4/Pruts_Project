@@ -105,12 +105,12 @@ class ConsolidationUnit(models.Model):
                 if self.pk is not None and node.pk == self.pk:
                     raise ValidationError({"parent": t("consolidation.error.cycle")})
                 node = node.parent
-        self._check_one_dma_scope_per_path()
-        self._check_dma_from()
+        self._check_dma_from()  # step 85b: DMA scopes may sit inside each other, the nearest one applies
 
     def _check_dma_from(self):
-        """DMA from (step 85): only a sub-consolidation that is not a DMA scope itself and has none above it; it points
-        to a DMA scope of the same group that does not hang above it. A DMA scope that others follow keeps its process."""
+        """DMA from (step 85): only a sub-consolidation that is not a DMA scope itself and has none above it (that one
+        applies already); it points to a DMA scope of the same group that does not hang above it. A DMA scope that others
+        follow keeps its process."""
         if self.dma_from_id is not None:
             target = self.dma_from
             if target.group_id != self.group_id:
@@ -123,19 +123,6 @@ class ConsolidationUnit(models.Model):
                 raise ValidationError({"dma_from": t("consolidation.error.dma_from_above")})
         if self.pk is not None and not self.is_dma_scope and self.dma_followers.exists():
             raise ValidationError({"process": t("consolidation.error.process_has_followers")})
-
-    def _check_one_dma_scope_per_path(self):
-        """A DMA scope never sits under another DMA scope (SPEC 5.1, step 82): each entity has one DMA context.
-        Checked for the unit itself and for every unit below it, so a move cannot create a nested pair either."""
-        above = self.parent_id is not None and any(u.is_dma_scope for u in self.parent.ancestors_and_self())
-        below = False
-        if self.pk is not None:
-            from .structure import descendant_unit_ids
-
-            ids = descendant_unit_ids(self) - {self.pk}
-            below = ConsolidationUnit.objects.filter(pk__in=ids, process=UnitProcess.DMA_SCOPE).exists()
-        if (above and (self.is_dma_scope or below)) or (self.is_dma_scope and below):
-            raise ValidationError({"process" if self.is_dma_scope else "parent": t("consolidation.error.dma_scope_nested")})
 
     def ancestors_and_self(self):
         return [self, *self.ancestors()]
@@ -201,14 +188,21 @@ class Entity(models.Model):
 
     @property
     def dma_node(self):
-        """The sub-consolidation that holds the DMA scope for this entity: the nearest one above it, or None.
-        Derived, never stored, so moving an entity in the tree moves its DMA context (SPEC 5.1, step 82)."""
+        """The sub-consolidation whose DMA applies to this entity: the nearest DMA scope above it, else the DMA from of the
+        nearest sub-consolidation above, or None. Derived, never stored, so moving an entity in the tree moves its DMA
+        context (SPEC 5.1, steps 82 and 85). An entity with its own DMA is not covered by it: see `dma_owner`."""
         for unit in self.units():
             if unit.is_dma_scope:
                 return unit
             if unit.dma_from_id is not None:  # step 85: the nearest unit above that follows another DMA scope
                 return unit.dma_from
         return None
+
+    @property
+    def dma_owner(self):
+        """The node whose DMA applies to this entity (step 85b): the entity itself when it has its own DMA, else
+        `dma_node`, else None (the DMA of the top applies)."""
+        return self if self.own_dma else self.dma_node
 
     @property
     def tenant_id(self):

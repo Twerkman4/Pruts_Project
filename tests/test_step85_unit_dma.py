@@ -335,3 +335,121 @@ def test_no_direct_reads_of_the_period_dma():
             if re.search(r"MaterialityAssessment\.objects\.(filter|get)\(period", line) and "unit" not in line and "**owner" not in line:
                 bad.append(f"{path.relative_to(src)}:{number}")
     assert bad == []
+
+
+# Step 85b: a DMA on any node, DMA scopes inside each other ---------------------------------------------------
+
+@pytest.fixture
+def nested(fx, group, scopes):
+    """NL20 (scope) > Inner (scope) > B2; A sits directly in NL20; B gets its own DMA."""
+    from tenancy.models import Entity
+
+    nl20, de20, follower = scopes
+    admin = fx.users["admin"]
+    inner = tenancy_services.create_unit(admin, group, "Inner", nl20, code="NL21", process=UnitProcess.DMA_SCOPE)
+    tenancy_services.update_entity(admin, fx.entities["B"], unit=inner)
+    tenancy_services.update_entity(admin, fx.entities["B"], own_dma=True)
+    return nl20, inner, Entity.objects.get(pk=fx.entities["B"].pk), Entity.objects.get(pk=fx.entities["A"].pk)
+
+
+def test_dma_owner_is_the_nearest_dma(fx, nested):
+    nl20, inner, b, a = nested
+    assert b.dma_owner == b  # own DMA wins
+    assert a.dma_owner == nl20
+    tenancy_services.update_entity(fx.users["admin"], b, own_dma=False)
+    from tenancy.models import Entity
+
+    assert Entity.objects.get(pk=b.pk).dma_owner == inner  # the inner scope is nearer than NL20
+
+
+def test_coverage_leaves_out_inner_scopes_and_own_dma_entities(fx, nested):
+    from tenancy.structure import dma_coverage
+
+    nl20, inner, b, a = nested
+    units, entities = dma_coverage(nl20)
+    assert nl20.id in units and inner.id not in units
+    assert entities == {a.id}  # B has its own DMA, and sits in Inner anyway
+    inner_units, inner_entities = dma_coverage(inner)
+    assert inner.id in inner_units and inner_entities == set()  # B has its own DMA
+
+
+def test_own_dma_cannot_be_removed_while_the_dma_exists(fx, group, period, nested):
+    admin = fx.users["admin"]
+    b = nested[2]
+    row = services.start_assessment(admin, group, period, entity=b)
+    assert row.entity == b and row.unit is None
+    with pytest.raises(ValidationError):
+        tenancy_services.update_entity(admin, b, own_dma=False)
+
+
+def test_entity_dma_start_fill_and_approve_by_its_entity_manager(fx, group, period, nested):
+    em = fx.users["manager_b"]
+    b = nested[2]
+    row = services.start_assessment(em, group, period, entity=b)
+    _fill(em, row)
+    services.approve(em, row)
+    row.refresh_from_db()
+    assert row.is_approved and row.approved_by == em
+    with pytest.raises(AccessDenied):
+        services.reopen(em, row, "no")
+    with pytest.raises(AccessDenied):  # an entity user fills in data, not the DMA
+        services.start_assessment(fx.users["user_b"], group, period, entity=b)
+
+
+def test_applies_to_of_an_entity_dma_is_that_entity(fx, group, period, nested):
+    admin = fx.users["admin"]
+    b = nested[2]
+    row = services.start_assessment(admin, group, period, entity=b)
+    item = row.items.first()
+    with pytest.raises(services.DMARuleError):
+        services.set_scope(admin, item, False, [], [fx.entities["A"]])
+    assert services.covered_scope(row) == {"all": False, "units": [], "entities": [b.id]}
+
+
+def test_approval_record_writes_out_the_covered_nodes(fx, group, period, nested):
+    admin = fx.users["admin"]
+    nl20, inner, b, a = nested
+    row = services.start_assessment(admin, group, period, nl20)
+    _fill(admin, row, impact=5, financial=5)
+    services.approve(admin, row)
+    row.refresh_from_db()
+    scope = row.approval_record["results"][0]["scope"]
+    assert scope["all"] is False and scope["entities"] == [a.id] and inner.id not in scope["units"]
+
+
+def test_outer_manager_cannot_fill_in_the_inner_dma(fx, group, period, nested, sam):
+    nl20, inner, b, a = nested
+    assert decide(sam, Action.VIEW_DMA, inner, period)  # reads
+    assert not decide(sam, Action.EDIT_DMA, inner, period)
+    assert decide(sam, Action.EDIT_DMA, nl20, period)
+
+
+def test_entity_dma_pages(fx, client_for, group, period, nested):
+    b = nested[2]
+    client = client_for(fx.users["manager_b"])
+    assert client.get(reverse("materiality:overview_entity", args=[group.id, b.id])).status_code == 200
+    assert client.post(reverse("materiality:start_entity", args=[group.id, b.id, period.id])).status_code == 302
+    row = MaterialityAssessment.objects.get(period=period, entity=b)
+    page = client.get(reverse("materiality:overview_entity", args=[group.id, b.id])).content.decode()
+    assert b.name in page
+    item = row.items.first()
+    assert client.post(reverse("materiality:item_detail", args=[group.id, item.id]),
+                       {"impact_score": 2, "financial_score": 2, "justification": "Own view."}).status_code == 302
+    assert client.get(reverse("materiality:result_entity", args=[group.id, b.id, period.id])).status_code == 200
+    # another entity's manager and the group page are refused
+    other = client_for(fx.users["manager_a"])
+    assert other.get(reverse("materiality:overview_entity", args=[group.id, b.id])).status_code == 403
+    assert other.get(reverse("materiality:item_detail", args=[group.id, item.id])).status_code == 403
+    assert client.get(reverse("materiality:overview", args=[group.id])).status_code == 403
+
+
+def test_group_page_lists_entities_with_their_own_dma(fx, client_for, group, period, nested):
+    page = client_for(fx.users["admin"]).get(reverse("materiality:overview", args=[group.id])).content.decode()
+    assert nested[2].name in page
+
+
+def test_without_dma_warning_counts_own_dma(fx, group, nested):
+    from tenancy.structure import entities_without_dma_scope
+
+    tenancy_services.update_entity(fx.users["admin"], nested[3], unit=None)  # A leaves every DMA scope
+    assert nested[3] in entities_without_dma_scope(group)

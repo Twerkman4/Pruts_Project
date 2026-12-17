@@ -20,7 +20,7 @@
     <td>{% if row.unit %}{{ row.unit.code }}{% else %}{{ row.entity.code }}{% endif %}</td>
     <td><span class="tree-lines">{{ row.lines }}</span>{% if row.unit %}<button type="button" class="tree-toggle" data-toggle="{{ row.key }}" aria-expanded="true" aria-label="{% t 'consolidation.toggle' %}">▾</button><span class="tree-icon node-icon">▣</span><strong>{{ row.unit.cons_name }}</strong>{% else %}<span class="tree-icon base-icon">▪</span>{{ row.entity.name }}{% if row.holding %} <span class="helptext">{% t "consolidation.holding" %}</span>{% endif %}{% endif %}</td>
     <td>{% if row.unit %}{% t "consolidation.type.unit" %}{% else %}{% t "consolidation.type.entity" %}{% endif %}</td>
-    <td>{% if row.unit %}{% if row.unit.is_dma_scope %}<span class="badge ok">{% t "consolidation.process.dma_scope" %}</span>{% endif %}{% else %}{% t "consolidation.process.entity" %}{% endif %}</td>
+    <td>{% if row.unit %}{% if row.unit.is_dma_scope %}<span class="badge ok">{% t "consolidation.process.dma_scope" %}</span>{% endif %}{% else %}{% t "consolidation.process.entity" %}{% if row.entity.own_dma %} <span class="badge ok">{% t "consolidation.own_dma" %}</span>{% endif %}{% endif %}</td>
     <td>{% if row.entity %}{{ row.entity.country }}{% endif %}</td>
     <td>{% if row.entity %}{{ row.entity.local_currency }}{% endif %}</td>
     <td>{% if row.entity %}{% if row.entity.is_active %}{% t "calc.yes" %}{% else %}{% t "calc.no" %}{% endif %}{% endif %}</td>

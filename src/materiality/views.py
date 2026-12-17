@@ -12,11 +12,11 @@ from core.forms import ReasonForm
 from core.saving import after_save
 from core.texts import t
 from django.http import Http404
-from tenancy.models import ConsolidationUnit, PeriodStatus, ReportingGroup, ReportingPeriod
+from tenancy.models import ConsolidationUnit, Entity, PeriodStatus, ReportingGroup, ReportingPeriod
 
 from . import services
 from .forms import EntitySpecificTopicForm, EvidenceForm, IROForm, ItemForm, ScopeForm, ThresholdForm
-from .models import IRO, SubTopicAssessment, assessment_for, group_assessment, uses_unit_dma
+from .models import IRO, MaterialityAssessment, SubTopicAssessment, assessment_for, group_assessment, uses_unit_dma
 from .services import target_of
 
 
@@ -31,15 +31,29 @@ def _unit_or_404(group, unit_id):
     return None if unit_id is None else get_object_or_404(ConsolidationUnit, pk=unit_id, group=group)
 
 
-def _assessment_or_404(request, group_id, period_id, unit_id=None, action=None):
+def _node_or_404(group, unit_id=None, entity_id=None):
+    """The sub-consolidation or the entity a DMA page is about, or None for the group (steps 85 and 84b)."""
+    if entity_id is not None:
+        return get_object_or_404(Entity, pk=entity_id, group=group)
+    return _unit_or_404(group, unit_id)
+
+
+def _node_of(assessment):
+    return assessment.unit or assessment.entity
+
+
+def _assessment_or_404(request, group_id, period_id, unit_id=None, action=None, entity_id=None):
     """The group, period and DMA of a page. The rights are asked first, about the DMA's own target (the group, or the
     sub-consolidation of a sub-holding DMA), so a missing DMA gives the same answer as one the user may not see."""
     group = get_object_or_404(ReportingGroup, pk=group_id)
-    unit = _unit_or_404(group, unit_id)
+    node = _node_or_404(group, unit_id, entity_id)
     period = get_object_or_404(ReportingPeriod, pk=period_id, group=group)
     if action is not None:
-        require(request.user, action, unit or group, period)
-    assessment = assessment_for(unit, period) if unit else group_assessment(period)
+        require(request.user, action, node or group, period)
+    if isinstance(node, Entity):
+        assessment = MaterialityAssessment.objects.filter(period=period, entity=node).first()
+    else:
+        assessment = assessment_for(node, period) if node else group_assessment(period)
     if assessment is None:
         raise Http404
     return group, period, assessment
@@ -54,10 +68,12 @@ def _rights(user, target, period):
 
 
 def _urls(group, period, unit=None):
-    """The addresses of one DMA page: the group's, or those of one sub-holding."""
+    """The addresses of one DMA page: the group's, or those of one sub-holding or entity (`unit` is either)."""
+    kind = "entity" if isinstance(unit, Entity) else "unit"
+
     def one(name, *args):
         if unit is not None:
-            return reverse(f"materiality:{name}_unit", args=[group.id, unit.id, *args])
+            return reverse(f"materiality:{name}_{kind}", args=[group.id, unit.id, *args])
         return reverse(f"materiality:{name}", args=[group.id, *args])
 
     out = {"overview": one("overview")}
@@ -84,6 +100,14 @@ def unit_overview(request, group_id, unit_id):
     return _overview(request, group, unit, _period(group, request.GET.get("period")))
 
 
+def entity_overview(request, group_id, entity_id):
+    """The DMA of one entity with its own DMA (step 84b)."""
+    group = get_object_or_404(ReportingGroup, pk=group_id)
+    entity = get_object_or_404(Entity, pk=entity_id, group=group)
+    require(request.user, Action.VIEW_DMA, entity)
+    return _overview(request, group, entity, _period(group, request.GET.get("period")))
+
+
 def _units_overview(request, group, period):
     """A group with DMA scopes: the DMA of the group follows from its sub-holdings. Shows the shared thresholds and the
     state of each sub-holding DMA (step 85)."""
@@ -99,6 +123,12 @@ def _units_overview(request, group, period):
             "status": row.status if row else "none",
             "followers": [u.label for u in unit.dma_followers.order_by("name")],
             "url": reverse("materiality:overview_unit", args=[group.id, unit.id]) + (f"?period={period.id}" if period else ""),
+        })
+    for entity in group.entities.filter(own_dma=True).order_by("name"):  # step 84b
+        row = MaterialityAssessment.objects.filter(period=period, entity=entity).first() if period else None
+        rows.append({
+            "unit": entity, "assessment": row, "status": row.status if row else "none", "followers": [],
+            "url": reverse("materiality:overview_entity", args=[group.id, entity.id]) + (f"?period={period.id}" if period else ""),
         })
     context = {"group": group, "period": period, "periods": group.periods.order_by("-start_date"), "rows": rows,
                "group_row": group_row, "urls": _urls(group, period)}
@@ -116,7 +146,12 @@ def _units_overview(request, group, period):
 
 def _overview(request, group, unit, period):
     target = unit or group
-    assessment = (assessment_for(unit, period) if unit else group_assessment(period)) if period else None
+    if not period:
+        assessment = None
+    elif isinstance(unit, Entity):
+        assessment = MaterialityAssessment.objects.filter(period=period, entity=unit).first()
+    else:
+        assessment = assessment_for(unit, period) if unit else group_assessment(period)
     context = {"group": group, "unit": unit, "period": period, "periods": group.periods.order_by("-start_date"),
                "assessment": assessment, "urls": _urls(group, period, unit)}
     if period:
@@ -158,13 +193,16 @@ def _problem_groups(group, rows):
 
 
 @require_POST
-def start(request, group_id, period_id, unit_id=None):
+def start(request, group_id, period_id, unit_id=None, entity_id=None):
     group = get_object_or_404(ReportingGroup, pk=group_id)
-    unit = _unit_or_404(group, unit_id)
+    unit = _node_or_404(group, unit_id, entity_id)
     period = get_object_or_404(ReportingPeriod, pk=period_id, group=group)
     require(request.user, Action.EDIT_DMA, unit or group, period)
     try:
-        services.start_assessment(request.user, group, period, unit)
+        if isinstance(unit, Entity):
+            services.start_assessment(request.user, group, period, entity=unit)
+        else:
+            services.start_assessment(request.user, group, period, unit)
         messages.success(request, t("dma.started"))
     except services.DMARuleError as exc:
         messages.error(request, t(str(exc)))
@@ -172,6 +210,8 @@ def start(request, group_id, period_id, unit_id=None):
 
 
 def _overview_url(group, unit=None):
+    if isinstance(unit, Entity):
+        return reverse("materiality:overview_entity", args=[group.id, unit.id])
     if unit is not None:
         return reverse("materiality:overview_unit", args=[group.id, unit.id])
     return reverse("materiality:overview", args=[group.id])
@@ -182,11 +222,11 @@ def _back(group, period, unit=None):
 
 
 @require_POST
-def thresholds(request, group_id, period_id, unit_id=None):
+def thresholds(request, group_id, period_id, unit_id=None, entity_id=None):
     """The thresholds are one pair for the whole group, so they are set on the group page only (step 85)."""
     group = get_object_or_404(ReportingGroup, pk=group_id)
-    if unit_id is not None:
-        require(request.user, Action.VIEW_DMA, _unit_or_404(group, unit_id))
+    if unit_id is not None or entity_id is not None:
+        require(request.user, Action.VIEW_DMA, _node_or_404(group, unit_id, entity_id))
         raise Http404
     period = get_object_or_404(ReportingPeriod, pk=period_id, group=group)
     require(request.user, Action.EDIT_DMA, group, period)
@@ -241,7 +281,7 @@ def item_detail(request, group_id, item_id):
                 )
                 messages.success(request, t("dma.item_saved"))
                 return after_save(request, reverse("materiality:item_detail", args=[group.id, item.id]),
-                                  f"{_overview_url(group, assessment.unit)}?period={period.id}")
+                                  f"{_overview_url(group, _node_of(assessment))}?period={period.id}")
             except services.DMARuleError as exc:
                 form.add_error(None, t(str(exc)))
     return render(
@@ -249,8 +289,8 @@ def item_detail(request, group_id, item_id):
         "materiality/item_detail.html",
         {
             "group": group,
-            "unit": assessment.unit,
-            "overview_url": _overview_url(group, assessment.unit),
+            "unit": _node_of(assessment),
+            "overview_url": _overview_url(group, _node_of(assessment)),
             "period": period,
             "assessment": assessment,
             "item": item,
@@ -296,8 +336,8 @@ def iro_delete(request, group_id, iro_id):
 
 
 @require_POST
-def entity_specific_add(request, group_id, period_id, unit_id=None):
-    group, period, assessment = _assessment_or_404(request, group_id, period_id, unit_id, Action.EDIT_DMA)
+def entity_specific_add(request, group_id, period_id, unit_id=None, entity_id=None):
+    group, period, assessment = _assessment_or_404(request, group_id, period_id, unit_id, Action.EDIT_DMA, entity_id)
     form = EntitySpecificTopicForm(data=request.POST)
     if form.is_valid():
         try:
@@ -308,12 +348,12 @@ def entity_specific_add(request, group_id, period_id, unit_id=None):
             messages.error(request, t(str(exc)))
     else:
         messages.error(request, t("dma.error.entity_specific_fields"))
-    return _back(group, period, assessment.unit)
+    return _back(group, period, _node_of(assessment))
 
 
 @require_POST
-def evidence_add(request, group_id, period_id, unit_id=None):
-    group, period, assessment = _assessment_or_404(request, group_id, period_id, unit_id, Action.EDIT_DMA)
+def evidence_add(request, group_id, period_id, unit_id=None, entity_id=None):
+    group, period, assessment = _assessment_or_404(request, group_id, period_id, unit_id, Action.EDIT_DMA, entity_id)
     form = EvidenceForm(data=request.POST, files=request.FILES)
     if form.is_valid():
         try:
@@ -323,7 +363,7 @@ def evidence_add(request, group_id, period_id, unit_id=None):
             messages.error(request, t(str(exc)))
     else:
         messages.error(request, t("dma.error.evidence_missing"))
-    return _back(group, period, assessment.unit)
+    return _back(group, period, _node_of(assessment))
 
 
 @require_POST
@@ -331,7 +371,7 @@ def evidence_delete(request, group_id, attachment_id):
     group = get_object_or_404(ReportingGroup, pk=group_id)
     attachment = Attachment.objects.filter(pk=attachment_id, group=group, entity__isnull=True).first()
     linked = attachment_services._linked_object(attachment) if attachment else None
-    unit = getattr(linked, "unit", None)
+    unit = getattr(linked, "unit", None) or getattr(linked, "entity", None)
     require(request.user, Action.EDIT_DMA, unit or group, attachment.period if attachment else None)
     if attachment is None:
         raise Http404
@@ -341,22 +381,22 @@ def evidence_delete(request, group_id, attachment_id):
     return _back(group, period, unit)
 
 
-def _result_assessment(request, group_id, period_id, unit_id=None):
-    return _assessment_or_404(request, group_id, period_id, unit_id, Action.VIEW_DMA)
+def _result_assessment(request, group_id, period_id, unit_id=None, entity_id=None):
+    return _assessment_or_404(request, group_id, period_id, unit_id, Action.VIEW_DMA, entity_id)
 
 
-def result(request, group_id, period_id, unit_id=None):
+def result(request, group_id, period_id, unit_id=None, entity_id=None):
     from . import report
 
-    group, period, assessment = _result_assessment(request, group_id, period_id, unit_id)
+    group, period, assessment = _result_assessment(request, group_id, period_id, unit_id, entity_id)
     topics = report.topics(assessment)
     return render(
         request,
         "materiality/result.html",
         {
             "group": group,
-            "unit": assessment.unit,
-            "urls": _urls(group, period, assessment.unit),
+            "unit": _node_of(assessment),
+            "urls": _urls(group, period, _node_of(assessment)),
             "period": period,
             "assessment": assessment,
             "topics": topics,
@@ -370,7 +410,7 @@ XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 
 
-def _download(request, group_id, period_id, kind, unit_id=None):
+def _download(request, group_id, period_id, kind, unit_id=None, entity_id=None):
     """Excel or Word of the results (step 61). Group roles that may read the DMA; every download is in the audit trail."""
     from django.http import HttpResponse
     from django.utils.text import slugify
@@ -380,7 +420,7 @@ def _download(request, group_id, period_id, kind, unit_id=None):
 
     from . import report
 
-    group, period, assessment = _result_assessment(request, group_id, period_id, unit_id)
+    group, period, assessment = _result_assessment(request, group_id, period_id, unit_id, entity_id)
     content = report.xlsx(assessment) if kind == "xlsx" else report.docx(assessment)
     record(AuditAction.EXPORT, actor=request.user, obj=assessment, new={"export": f"dma_result_{kind}", "period": period.name})
     response = HttpResponse(content, content_type=XLSX if kind == "xlsx" else DOCX)
@@ -388,36 +428,36 @@ def _download(request, group_id, period_id, kind, unit_id=None):
     return response
 
 
-def result_xlsx(request, group_id, period_id, unit_id=None):
-    return _download(request, group_id, period_id, "xlsx", unit_id)
+def result_xlsx(request, group_id, period_id, unit_id=None, entity_id=None):
+    return _download(request, group_id, period_id, "xlsx", unit_id, entity_id)
 
 
-def result_docx(request, group_id, period_id, unit_id=None):
-    return _download(request, group_id, period_id, "docx", unit_id)
+def result_docx(request, group_id, period_id, unit_id=None, entity_id=None):
+    return _download(request, group_id, period_id, "docx", unit_id, entity_id)
 
 
 @require_POST
-def approve(request, group_id, period_id, unit_id=None):
-    group, period, assessment = _assessment_or_404(request, group_id, period_id, unit_id, Action.APPROVE_DMA)
+def approve(request, group_id, period_id, unit_id=None, entity_id=None):
+    group, period, assessment = _assessment_or_404(request, group_id, period_id, unit_id, Action.APPROVE_DMA, entity_id)
     try:
         services.approve(request.user, assessment)
         messages.success(request, t("dma.approved"))
     except services.DMARuleError as exc:
         messages.error(request, t(str(exc)))
-        return redirect(f"{_overview_url(group, assessment.unit)}?period={period.id}&check=1#approval")
-    return _back(group, period, assessment.unit)
+        return redirect(f"{_overview_url(group, _node_of(assessment))}?period={period.id}&check=1#approval")
+    return _back(group, period, _node_of(assessment))
 
 
 @require_POST
-def reopen(request, group_id, period_id, unit_id=None):
-    group, period, assessment = _assessment_or_404(request, group_id, period_id, unit_id, Action.REOPEN_DMA)
+def reopen(request, group_id, period_id, unit_id=None, entity_id=None):
+    group, period, assessment = _assessment_or_404(request, group_id, period_id, unit_id, Action.REOPEN_DMA, entity_id)
     form = ReasonForm(data=request.POST)
     if not form.is_valid():
         messages.error(request, t("submission.error.reason_required"))
-        return _back(group, period, assessment.unit)
+        return _back(group, period, _node_of(assessment))
     services.reopen(request.user, assessment, form.cleaned_data["reason"])
     messages.success(request, t("dma.reopened"))
-    return _back(group, period, assessment.unit)
+    return _back(group, period, _node_of(assessment))
 
 
 def _scope_form(group, item, data=None, assessment=None):
@@ -426,8 +466,8 @@ def _scope_form(group, item, data=None, assessment=None):
         "units": list(item.applies_to_units.all()),
         "entities": list(item.applies_to_entities.all()),
     }
-    unit = (assessment or item.assessment).unit
-    return ScopeForm(group, data=data, initial=initial, unit=unit)
+    chosen = assessment or item.assessment
+    return ScopeForm(group, data=data, initial=initial, unit=chosen.unit, entity=chosen.entity)
 
 
 def _scope_names(group, item):

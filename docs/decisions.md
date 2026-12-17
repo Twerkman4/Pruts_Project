@@ -622,3 +622,12 @@ Each decision has a date, the choice, and the reason. The owner approved all dec
 - The sub-holding manager fills in the data of the entities under the own sub-consolidation, under the same locks as the group admin (step 53), and never submits. The audit reason is *Entered by the sub-holding manager for the entity.*
 - The group DMA is the row without unit and without entity. A group with an entity that has its own DMA counts as a group whose DMA follows from its parts, as with DMA scopes.
 - The screens for an entity DMA, nested DMAs and the rule which DMA applies to an entity follow in step 85b.
+
+## 2026-12-17 · A DMA on any node, nested scopes, which DMA applies (step 85b)
+
+- DMA scopes may now sit inside each other. The rule of step 82 (no scope under a scope) is removed. The nearest DMA applies to an entity: `Entity.dma_owner` is the entity itself when it has its own DMA, else the nearest DMA scope above it, else the *DMA from* of the nearest sub-consolidation above it, else none (the top).
+- `structure.dma_coverage(unit)` gives what a DMA scope covers: everything under it and under the units that follow it, except DMA scopes inside it and entities with their own DMA. "Applies to" of a sub-holding DMA is limited to this set; the DMA of an entity only covers that entity.
+- A default "applies to" of a sub-holding or entity DMA is written out in the approval record as the nodes covered on the day of approval, so the data request and the derived top DMA never read "all" for a part of the group. The group DMA keeps "all".
+- Rights: the manager of an outer DMA scope reads the DMA of an inner one but only its own manager fills it in and approves it.
+- `Entity.own_dma` is set on the entity screen by the group admin; it cannot be removed while the entity has a DMA. The group page lists sub-holdings and entities with their DMA state.
+- Not yet: the menu link to an entity DMA (step 88), the derived top DMA (step 86), the data request per DMA (step 87).

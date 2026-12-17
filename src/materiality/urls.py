@@ -24,6 +24,11 @@ urlpatterns += [
     path(f"<int:group_id>/units/<int:unit_id>/periods/<int:period_id>/{route}", view, name=f"{name}_unit")
     for name, route, view in _PERIOD_PAGES
 ]
+urlpatterns += [path("<int:group_id>/entities/<int:entity_id>/", views.entity_overview, name="overview_entity")]
+urlpatterns += [
+    path(f"<int:group_id>/entities/<int:entity_id>/periods/<int:period_id>/{route}", view, name=f"{name}_entity")
+    for name, route, view in _PERIOD_PAGES
+]
 urlpatterns += [
     path("<int:group_id>/items/<int:item_id>/", views.item_detail, name="item_detail"),
     path("<int:group_id>/items/<int:item_id>/scope/", views.item_scope, name="item_scope"),

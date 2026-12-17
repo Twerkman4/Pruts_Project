@@ -65,7 +65,7 @@ class ScopeForm(TextLabelsMixin, forms.Form):
     units = forms.ModelMultipleChoiceField(queryset=ConsolidationUnit.objects.none(), required=False, widget=forms.CheckboxSelectMultiple)
     entities = forms.ModelMultipleChoiceField(queryset=Entity.objects.none(), required=False, widget=forms.CheckboxSelectMultiple)
 
-    def __init__(self, group=None, *args, unit=None, **kwargs):
+    def __init__(self, group=None, *args, unit=None, entity=None, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["applies_to"].choices = [("all", t("dma.scope.all")), ("selected", t("dma.scope.selected"))]
         if group is not None:
@@ -75,5 +75,7 @@ class ScopeForm(TextLabelsMixin, forms.Form):
 
                 unit_ids, entity_ids = scope_limits(unit)
                 units, entities = units.filter(id__in=unit_ids), entities.filter(id__in=entity_ids)
+            if entity is not None:  # the DMA of one entity only covers that entity (step 84b)
+                units, entities = units.none(), entities.filter(id=entity.id)
             self.fields["units"].queryset = units
             self.fields["entities"].queryset = entities

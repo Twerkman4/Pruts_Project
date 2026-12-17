@@ -10,7 +10,7 @@ class EntityForm(TextLabelsMixin, forms.ModelForm):
 
     class Meta:
         model = Entity
-        fields = ["name", "code", "country", "local_currency", "legal_identifier", "unit", "is_active"]
+        fields = ["name", "code", "country", "local_currency", "legal_identifier", "unit", "is_active", "own_dma"]
 
     def __init__(self, group=None, *args, **kwargs):
         super().__init__(*args, **kwargs)

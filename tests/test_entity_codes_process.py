@@ -58,24 +58,12 @@ def test_dma_node_is_the_nearest_dma_scope_above(fx, structure):
     assert plant.process == UnitProcess.NONE
 
 
-def test_no_dma_scope_inside_another(fx, group, admin, structure):
+def test_dma_scopes_may_sit_inside_each_other(fx, group, admin, structure):
+    """Step 85b: a DMA scope inside another is allowed; the nearest one applies."""
     nl20, de20, plant = structure
-    with pytest.raises(ValidationError):  # new scope under a scope
-        services.update_unit(admin, plant, process=UnitProcess.DMA_SCOPE)
-    with pytest.raises(ValidationError):  # moving a scope under a scope
-        services.update_unit(admin, de20, parent=nl20)
-    top = services.create_unit(admin, group, "Top", code="X1", process=UnitProcess.DMA_SCOPE)
-    with pytest.raises(ValidationError):  # a scope under another scope, by moving the existing one
-        services.update_unit(admin, nl20, parent=top)
-    with pytest.raises(ValidationError):  # a scope above an existing scope, by setting the process
-        services.update_unit(admin, services.create_unit(admin, group, "Above", code="X2"), process=UnitProcess.NONE)
-        services.update_unit(admin, de20, parent=group.units.get(code="X2"))
-        services.update_unit(admin, group.units.get(code="X2"), process=UnitProcess.DMA_SCOPE)
-    # a plain node that holds a scope cannot move under another scope either
-    holder = services.create_unit(admin, group, "Holder")
-    services.update_unit(admin, de20, parent=holder)
-    with pytest.raises(ValidationError):
-        services.update_unit(admin, holder, parent=nl20)
+    services.update_unit(admin, plant, process=UnitProcess.DMA_SCOPE)
+    services.update_unit(admin, de20, parent=nl20)
+    assert group.units.get(pk=de20.pk).parent_id == nl20.id
 
 
 def test_entities_without_dma_scope(fx, group, admin, structure):
@@ -108,14 +96,14 @@ def test_structure_screen_shows_codes_process_and_warning(fx, client_for, group,
     assert "no DMA scope above them" in page
 
 
-def test_unit_form_saves_process_and_refuses_nesting(fx, client_for, group, structure):
+def test_unit_form_saves_process(fx, client_for, group, structure):
     nl20, _, plant = structure
     client = client_for(fx.users["admin"])
     url = reverse("tenancy:unit_edit", args=[group.id, plant.id])
-    bad = client.post(url, {"name": plant.name, "code": "", "process": "dma_scope", "parent": nl20.id})
-    assert bad.status_code == 200 and "cannot sit under another DMA scope" in bad.content.decode()
+    response = client.post(url, {"name": plant.name, "code": "", "process": "dma_scope", "parent": nl20.id})
+    assert response.status_code == 302
     plant.refresh_from_db()
-    assert plant.process == UnitProcess.NONE
+    assert plant.process == UnitProcess.DMA_SCOPE
 
 
 def test_only_the_group_admin_changes_codes_and_process(fx, client_for, group, structure):

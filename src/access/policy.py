@@ -413,15 +413,15 @@ def _decide_unit_dma(action, unit, group_roles, managed, period):
     DMA scope fill it in and approve it; only the group admin reopens it. Group roles read it. Entity roles nothing."""
     if not unit.is_dma_scope:
         return deny("access.dma_not_a_scope")
-    own = manages_unit(managed, unit)
-    if not group_roles and not own:
+    above = manages_unit(managed, unit)  # the manager of this DMA scope or of one around it
+    if not group_roles and not above:
         return deny("access.other_unit")
     if action == Action.VIEW_DMA:
         return ALLOW
     admin = Role.GROUP_ADMIN in group_roles
     if action == Action.REOPEN_DMA and not admin:
         return deny("access.group_admin_required")
-    if not admin and not own:
+    if not admin and unit.pk not in managed:  # step 85b: a DMA scope inside another is filled in by its own manager only
         return deny("access.read_only_role")
     return _dma_period_state(action, period, unit.group_id, unit=unit)
 

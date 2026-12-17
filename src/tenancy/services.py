@@ -7,7 +7,7 @@ from core.texts import t
 
 from .models import ConsolidationUnit, Entity, PeriodStatus, ReportingPeriod, UnitProcess
 
-ENTITY_FIELDS = ["name", "code", "country", "local_currency", "legal_identifier", "is_active", "ownership_share", "unit"]
+ENTITY_FIELDS = ["name", "code", "country", "local_currency", "legal_identifier", "is_active", "ownership_share", "unit", "own_dma"]
 UNIT_FIELDS = ["name", "code", "process", "parent", "dma_from"]
 PERIOD_FIELDS = ["name", "start_date", "end_date", "status", "esrs_version"]
 
@@ -30,6 +30,10 @@ def update_entity(actor, entity, **fields):
         if name not in ENTITY_FIELDS:
             raise ValueError(f"Field {name} cannot be changed here.")
         setattr(entity, name, value)
+    if old["own_dma"] and not entity.own_dma and entity.materiality_assessments.exists():  # step 85b
+        from django.core.exceptions import ValidationError
+
+        raise ValidationError({"own_dma": t("consolidation.error.own_dma_has_dma")})
     entity.full_clean()
     entity.save()
     record(AuditAction.UPDATE, actor=actor, obj=entity, old=old, new=snapshot(entity, ENTITY_FIELDS))
