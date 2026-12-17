@@ -18,7 +18,7 @@ AuditLogEntry                                 (append-only, hash chain)
 | --- | --- | --- |
 | Tenant | A customer of the tool | name, active |
 | ReportingGroup | The group that reports | tenant, name, code (optional, step 82), country, reporting currency, consolidation approach (default financial control) |
-| Entity | A company in the group | group, name, code (optional, step 82), country, local currency, legal identifier, active, ownership share (default 100%), sub-consolidation |
+| Entity | A company in the group | group, name, code (optional, step 82), country, local currency, legal identifier, active, ownership share (default 100%), sub-consolidation, own DMA (step 84b: has a DMA of its own) |
 | ReportingPeriod | The reporting year for the whole group | group, name, start, end, status (draft / open / closed), ESRS version, started from (the previous period it was filled from, step 41) |
 | User | A person who logs in | tenant, email, name, password hash (Argon2), must change password, active, menu and number format preferences, tour done at (step 50) |
 | RoleAssignment | User + role + scope | user, role, group, entity (only for entity roles), unit (only for the sub-holding manager; a DMA scope of the same group), valid from, valid until (required for auditor) |
