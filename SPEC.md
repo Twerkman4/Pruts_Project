@@ -1,6 +1,6 @@
 # SPEC: CSRD-rapportagetool
 
-**Status:** concept v0.88 · **Eigenaar:** Thimo · **Laatst bijgewerkt:** 16 december 2026
+**Status:** concept v0.89 · **Eigenaar:** Thimo · **Laatst bijgewerkt:** 17 december 2026
 **Taal van dit document:** Nederlands (werkdocument). **Taal van de tool:** Engels (zie sectie 2 en 8).
 
 > Dit document is de enige bron van waarheid voor de tool. Wat hier niet staat, bouwen we niet.
@@ -124,6 +124,7 @@ Onderwerpen volgens de ESRS-structuur: ESRS 2 (algemeen), E1 klimaat, E2 vervuil
 
 *Akkoord opdrachtgever, 9 december 2026.*
 
+- **Data per sub-consolidatie (step 87):** er blijft één uitvraag per verslagperiode. De groepsadmin kan per sub-consolidatie een eigen *open-op* datum en een eigen deadline instellen. Voor een entiteit geldt per datum de dichtstbijzijnde sub-consolidatie erboven die de datum invult, anders de deadline van de uitvraag. De *open-op* datum wordt alleen getoond en vergrendelt niets. Alleen de groepsadmin stelt de data in; elke wijziging staat in het logboek. Omdat de top-DMA pas bestaat als alle delen zijn goedgekeurd (5.2), start de uitvraag ook pas dan.
 - De groepsadmin start de uitvraag per verslagperiode, pas nadat de DMA is goedgekeurd. Bij het starten wordt de lijst materiële sub-topics vastgelegd.
 - Elke vraag staat in een vragencatalogus (als data, niet in de code) met: sleutel, niveau (entiteit of locatie), eenheid, of bewijs verplicht is, gekoppelde sub-topics of 'altijd nodig', en de ESRS-disclosure. De koppeling aan sub-topics is een keuze van de tool, geen ESRS-tekst.
 - Een entiteit krijgt een vraag als die altijd nodig is, of als ten minste één gekoppeld sub-topic materieel is **en voor die entiteit geldt** (zie 5.2). Bij het starten legt de uitvraag per sub-topic vast voor welke entiteiten het geldt.
@@ -681,3 +682,4 @@ Alle AI-voorstellen zijn herkenbaar als voorstel en worden gelogd.
 | 2026-12-17 | 0.86 | Sectie 4 (step 84b): sub-holding manager mag invullen (niet indienen); een entiteit kan een eigen DMA hebben, ingevuld en goedgekeurd door haar entiteitsmanager en de groepsadmin. Akkoord 17 december 2026 | Claude + Thimo |
 | 2026-12-17 | 0.87 | Secties 5.1 en 5.2 (step 85b): DMA scopes mogen binnen elkaar hangen; een entiteit kan een eigen DMA hebben (*Own DMA*); de dichtstbijzijnde DMA geldt, met dekking per DMA en vastgelegd in het goedkeurrecord. Akkoord 17 december 2026 | Claude + Thimo |
 | 2026-12-17 | 0.88 | Sectie 5.2 (step 86): afgeleide DMA van de top uit alle goedgekeurde DMA's van delen (hoogste scores, één drempelpaar), goedkeuren door de groepsadmin, vervallen bij heropenen van een deel, IRO's blijven bij de delen, regel *Covers the entities of*. Akkoord 17 december 2026 | Claude + Thimo |
+| 2026-12-17 | 0.89 | Sectie 5.3 (step 87): open-op datum en deadline per sub-consolidatie, dichtstbijzijnde geldt, geen slot, alleen groepsadmin. Akkoord 17 december 2026 | Claude + Thimo |

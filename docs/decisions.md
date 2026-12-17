@@ -641,3 +641,6 @@ Each decision has a date, the choice, and the reason. The owner approved all dec
 - Reopening a DMA of a part sets the approved top back to draft, with the part named in the reason and in the audit trail. Approving again rebuilds the derived rows. Rollover copies only the thresholds of the derived top; it is derived again in the new period.
 - The report shows `Covers the entities of: ...` with the names of the DMAs behind a sub-topic that is not for all entities, in the DMA table, Excel, Word and the statement. The text comes from the stored data.
 - Not yet: the data request per DMA (step 87) and the menu (step 88).
+
+## Step 87: dates per sub-consolidation (17 Dec 2026)
+One data request per period. A `UnitSchedule` row gives a sub-consolidation its own open-on date and deadline; the nearest one above an entity applies, else the request deadline. The open-on date does not lock entry (owner choice), so no rights change. The request can only start after the top DMA is approved, and that needs all part-DMAs approved (step 86).
