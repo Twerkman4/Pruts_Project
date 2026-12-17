@@ -1,6 +1,6 @@
 # SPEC: CSRD-rapportagetool
 
-**Status:** concept v0.85 · **Eigenaar:** Thimo · **Laatst bijgewerkt:** 16 december 2026
+**Status:** concept v0.86 · **Eigenaar:** Thimo · **Laatst bijgewerkt:** 16 december 2026
 **Taal van dit document:** Nederlands (werkdocument). **Taal van de tool:** Engels (zie sectie 2 en 8).
 
 > Dit document is de enige bron van waarheid voor de tool. Wat hier niet staat, bouwen we niet.
@@ -45,7 +45,7 @@ Een eenvoudige webtool waarmee een groep en haar entiteiten samen het CSRD-duurz
 |---|---|---|
 | **Groepsadmin** | Groep | Structuur, gebruikers, materialiteit, definitieve goedkeuring, groepsrapportage, instellingen; sinds step 53 ook entiteitsdata invullen (niet indienen) |
 | **Groepsreviewer** | Groep | Alles in alle entiteiten lezen, opmerkingen plaatsen, niet wijzigen |
-| **Sub-holding manager** | Sub-consolidatie (DMA scope) | Data van de entiteiten onder de eigen sub-holding lezen en opmerkingen plaatsen; de DMA van de eigen sub-holding bekijken, invullen en goedkeuren; niet invullen of indienen (sinds step 84) |
+| **Sub-holding manager** | Sub-consolidatie (DMA scope) | Data van de entiteiten onder de eigen sub-holding lezen, invullen (niet indienen, sinds step 84b) en opmerkingen plaatsen; de DMA van de eigen sub-holding bekijken, invullen en goedkeuren (sinds step 84) |
 | **Entiteitsmanager** | Entiteit | Taken verdelen binnen de eigen entiteit, invoer goedkeuren, indienen bij de groep |
 | **Entiteitsinvuller** | Entiteit | Alleen toegewezen vragen van de eigen entiteit invullen |
 | **Auditor (extern)** | Groep | Alleen lezen + audit trail, tijdelijke toegang |
@@ -56,6 +56,7 @@ Een eenvoudige webtool waarmee een groep en haar entiteiten samen het CSRD-duurz
 - De externe auditor mag de hele groep inzien (alleen lezen) en heeft een einddatum.
 - Eén verslagperiode voor de hele groep.
 - **Sub-holding manager (akkoord opdrachtgever 16 december 2026, step 84):** de rol hoort bij precies één sub-consolidatie met proces *DMA scope* van dezelfde groep. De manager ziet geen groepspagina's, geen andere sub-holdings en niet de DMA van de top. Heropenen van een goedgekeurde DMA en het starten van de datauitvraag (met deadline per sub-holding) blijven bij de groepsadmin. Een sub-consolidatie met managers kan haar proces *DMA scope* niet verliezen.
+- **DMA op elk knooppunt en invullen door de manager (akkoord opdrachtgever 17 december 2026, step 84b):** een entiteit kan een eigen DMA hebben (kenmerk *Own DMA*, door de groepsadmin gezet). Die DMA vullen de entiteitsmanager van die entiteit en de groepsadmin in en keuren ze goed; alleen de groepsadmin heropent, met reden in de log. Groepsrollen en de sub-holding manager boven de entiteit lezen haar; de entiteitsinvuller niet. Een entiteit met een eigen DMA vult alle datavragen in; policies, actions, targets en disclosures blijven bij de top. De sub-holding manager vult de data van de entiteiten onder de eigen sub-consolidatie in, met dezelfde vergrendeling als de groepsadmin (step 53), en dient nooit in; elke wijziging staat in de audit trail met de reden *Entered by the sub-holding manager for the entity.*
 
 **Harde regels:**
 - Een entiteitsgebruiker ziet nooit data van een andere entiteit.
@@ -675,3 +676,4 @@ Alle AI-voorstellen zijn herkenbaar als voorstel en worden gelogd.
 | 2026-12-16 | 0.83 | Sectie 8 (step 83): node in beeld (POV) in de topbar en menu per niveau (groep, DMA scope, optelknooppunt, entiteit) met contextkaart en overzichtspagina per sub-consolidatie; keuze in de sessie; geen wijziging in rechten, data of rekenregels. Akkoord 16 december 2026 | Claude + Thimo |
 | 2026-12-16 | 0.84 | Sectie 4 (step 84): nieuwe rol Sub-holding manager per DMA scope, met rechten (lezen en opmerkingen bij eigen entiteiten, eigen DMA invullen en goedkeuren) en grenzen (geen invoer, geen groepspagina's, geen top-DMA, geen heropenen). Akkoord 16 december 2026 | Claude + Thimo |
 | 2026-12-17 | 0.85 | Sectie 5.2 (step 85): DMA per subholding bij DMA scopes, één drempelpaar voor alle subholdings, veld DMA from, groeps-DMA niet meer met de hand bij DMA scopes (afgeleid in step 86), rollover van alle DMA's. Akkoord 17 december 2026 | Claude + Thimo |
+| 2026-12-17 | 0.86 | Sectie 4 (step 84b): sub-holding manager mag invullen (niet indienen); een entiteit kan een eigen DMA hebben, ingevuld en goedgekeurd door haar entiteitsmanager en de groepsadmin. Akkoord 17 december 2026 | Claude + Thimo |
