@@ -226,7 +226,7 @@ def layout(request):
             base = reverse("submissions:entity_detail", args=[e.id])
             links.append(_link_entity(e, base, path))
             if entity is not None and entity.id == e.id:
-                links += _entity_stage_plan(e, path)
+                links += _entity_stage_plan(e, path, user)
         nav.append({"section": "nav.section.entities", "links": links,
                     "toggle": has_group_role and node.kind == workflow.GROUP, "showing": user.show_entities})
     if "layout_admin_url" in context:  # one link to the administration area (SPEC 8, step 40)
@@ -246,7 +246,7 @@ def _sub_holding_block(group, path):
 def _unit_plan(node, path):
     """The menu of a sub-consolidation in view (SPEC 8, step 83): its own page, for a DMA scope the DMA and the data
     request, and the entities under it. The DMA is the one of this sub-holding (step 85); the data request is still
-    that of the whole group until step 87. The server keeps deciding who may open what."""
+    one request for the whole group, with own dates per sub-holding (step 87). The server keeps deciding who may open what."""
     from core import workflow
 
     unit, group = node.obj, node.group
@@ -272,7 +272,7 @@ _ENTITY_RESULTS = {
 }
 
 
-def _entity_stage_plan(entity, path):
+def _entity_stage_plan(entity, path, user=None):
     """The sidebar of one entity as a stage plan (SPEC 8, step 65): Overview, 1 Profile and sites, one numbered stage per
     theme in ESRS order (the input grid first, then scope 3 and the results of that theme), then Review and submit.
     Read only; every page keeps its own rights."""
@@ -284,6 +284,11 @@ def _entity_stage_plan(entity, path):
     data_request = request_for(period) if period is not None else None
     links = [_link("nav.entity_overview", reverse("submissions:entity_detail", args=[entity.id]), path, sub=True)]
     links[0]["active"] = path == links[0]["url"]
+    if entity.own_dma and user is not None and decide(user, Action.VIEW_DMA, entity):  # step 88: the DMA of this entity
+        dma_url = reverse("materiality:overview_entity", args=[entity.group_id, entity.id])
+        dma_link = _link("nav.entity_dma", dma_url, path, sub=True)
+        dma_link["active"] = path.startswith(dma_url)
+        links.append(dma_link)
     if data_request is not None:
         from core.texts import t
 

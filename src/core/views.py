@@ -113,4 +113,19 @@ def unit_overview(request, unit_id):
     visible = set(entities_visible_to(request.user, unit.group).values_list("id", flat=True))
     entities = [workflow.Node(workflow.ENTITY, e, unit.group) for e in workflow.entities_under(node) if e.id in visible]
     children = [workflow.Node(workflow.UNIT, u, unit.group) for u in unit.children.order_by("name")]
-    return render(request, "core/unit_overview.html", {"unit": unit, "node": node, "entities": entities, "children": children})
+    context = {"unit": unit, "node": node, "entities": entities, "children": children}
+    if node.level == workflow.LEVEL_DMA:  # step 88: where this sub-holding stands (read only)
+        from access.policy import current_period
+        from datarequests.models import UnitSchedule
+        from datarequests.services import request_for
+        from materiality.models import assessment_for
+
+        period = current_period(unit.group)
+        if period is not None:
+            context["dma"] = assessment_for(unit, period)
+            data_request = request_for(period)
+            context["data_request"] = data_request
+            if data_request is not None:
+                own = UnitSchedule.objects.filter(request=data_request, unit=unit).first()
+                context["schedule"] = {"opens_on": own.opens_on if own else None, "deadline": (own.deadline if own and own.deadline else data_request.deadline)}
+    return render(request, "core/unit_overview.html", context)

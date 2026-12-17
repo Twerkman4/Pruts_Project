@@ -644,3 +644,6 @@ Each decision has a date, the choice, and the reason. The owner approved all dec
 
 ## Step 87: dates per sub-consolidation (17 Dec 2026)
 One data request per period. A `UnitSchedule` row gives a sub-consolidation its own open-on date and deadline; the nearest one above an entity applies, else the request deadline. The open-on date does not lock entry (owner choice), so no rights change. The request can only start after the top DMA is approved, and that needs all part-DMAs approved (step 86).
+
+## Step 88: menu and start page (17 Dec 2026)
+No new rights. The entity menu shows the DMA link only when `decide(VIEW_DMA)` allows it; the start page of a DMA scope shows DMA status and dates read only.

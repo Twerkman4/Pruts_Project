@@ -5,6 +5,19 @@
 {% block commands %}{% endblock %}
 {% block page_help %}<p class="help">{% if node.level == "dma_scope" %}{% t "workflow.unit_help.dma_scope" %}{% else %}{% t "workflow.unit_help.adds_up" %}{% endif %}</p>{% endblock %}
 {% block list %}
+{% if node.level == "dma_scope" %}
+<section class="panel">
+  <h2>{% t "workflow.status_title" %}</h2>
+  <p>{% t "nav.dma" %}: {% if dma %}<a href="{% url 'materiality:overview_unit' unit.group_id unit.id %}">{% if dma.is_approved %}{% t "dma.status_approved" %}{% else %}{% t "dma.status_draft" %}{% endif %}</a>{% else %}<a href="{% url 'materiality:overview_unit' unit.group_id unit.id %}">{% t "workflow.dma_not_started" %}</a>{% endif %}</p>
+  {% if data_request %}
+  <p>{% t "nav.data_request" %}: <a href="{% url 'datarequests:overview' unit.group_id %}">{% t "workflow.request_started" %}</a>
+    {% if schedule.opens_on %}· {% t "entity.opens_on" %} <strong>{{ schedule.opens_on|date:"j M Y" }}</strong>{% endif %}
+    · {% t "entity.deadline" %} <strong>{{ schedule.deadline|date:"j M Y" }}</strong></p>
+  {% else %}
+  <p>{% t "nav.data_request" %}: {% t "workflow.request_not_started" %}</p>
+  {% endif %}
+</section>
+{% endif %}
 {% if children %}
 <h2>{% t "workflow.sub_units" %}</h2>
 <table>
