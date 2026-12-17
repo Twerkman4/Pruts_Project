@@ -33,6 +33,7 @@ COPIED = [
 NOT_COPIED = [
     "disclosures.BiodiversityMetric",  # a value of the year
     "datarequests.DataRequest", "datarequests.RequestedQuestion", "datarequests.Answer",  # started again; numbers
+    "datarequests.UnitSchedule",  # dates of the old request; the new request is started again (step 87)
     "datarequests.QuestionResponsible",  # belongs to a requested question of the old request
     "scope3.SpendLine", "scope3.Scope3Submission", "submissions.EntitySubmission",
     "attachments.Attachment", "review.ReviewComment", "review.CommentReply", "review.CommentStatusChange",
