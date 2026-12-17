@@ -133,6 +133,9 @@ def _units_overview(request, group, period):
     context = {"group": group, "period": period, "periods": group.periods.order_by("-start_date"), "rows": rows,
                "group_row": group_row, "urls": _urls(group, period)}
     if period:
+        context.update(_rights(request.user, group, period))
+        context.update({"preview": services.derived_preview(period), "reason_form": ReasonForm(),
+                        "missing": [label for label, a in services.required_parts(group, period) if a is None or not a.is_approved]})
         can_edit = bool(decide(request.user, Action.EDIT_DMA, group, period))
         locked = any(r["status"] == "approved" for r in rows)
         context.update({

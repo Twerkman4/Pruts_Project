@@ -149,6 +149,9 @@ class SubTopicAssessment(models.Model):
     applies_to_entities = models.ManyToManyField(Entity, blank=True, related_name="+")
     updated_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+")
     updated_at = models.DateTimeField(auto_now=True)
+    # Step 86: in the derived DMA of the top, the material items of the DMAs of sub-holdings and entities this row comes
+    # from. Their IROs are the IROs of this row.
+    derived_from = models.ManyToManyField("self", symmetrical=False, blank=True, related_name="derived_into")
 
     class Meta:
         constraints = [

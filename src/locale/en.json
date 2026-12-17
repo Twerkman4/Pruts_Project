@@ -2754,5 +2754,14 @@
   "form.entity.own_dma.label": "Own DMA",
   "form.entity.own_dma.help": "This entity has its own double materiality assessment, filled in by its entity manager. It then does not follow the DMA above it.",
   "consolidation.error.own_dma_has_dma": "This entity already has a DMA. Remove the DMA first, or keep Own DMA.",
-  "consolidation.own_dma": "Own DMA"
+  "consolidation.own_dma": "Own DMA",
+  "dma.derived.justification": "Highest score of the approved DMAs: {parts}.",
+  "dma.derived.expired": "The DMA of {part} was reopened. The DMA of the group follows from it, so its approval ended.",
+  "dma.derived.title": "DMA of the group, derived",
+  "dma.derived.help": "Per sub-topic the tool takes the highest impact score and the highest financial score of the approved DMAs below. The thresholds of the group decide if it is material.",
+  "dma.derived.col.parts": "Scores per DMA (impact, financial)",
+  "dma.derived.waiting": "Waiting for the approval of: {names}.",
+  "dma.derived.approve_help": "All DMAs below are approved. When you approve, the tool stores the derived DMA of the group. Reopening a DMA below ends this approval.",
+  "dma.error.parts_not_approved": "Not all DMAs of the sub-holdings and entities are approved yet.",
+  "dma.report.covers": "Covers the entities of: {names}"
 }

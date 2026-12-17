@@ -41,8 +41,148 @@ def _require(actor, action, assessment):
 
 def _not_derived(assessment):
     """With DMA scopes, the DMA of the group follows from the DMAs of the sub-holdings (step 86): it is not filled in."""
-    if assessment.unit_id is None and assessment.entity_id is None and uses_unit_dma(assessment.group):
+    if is_derived(assessment):
         raise DMARuleError("dma.error.group_is_derived")
+
+
+def is_derived(assessment) -> bool:
+    """The DMA of the top when the group has DMAs of its parts: it follows from them (step 86)."""
+    return assessment.unit_id is None and assessment.entity_id is None and uses_unit_dma(assessment.group)
+
+
+def owner_label(assessment):
+    node = assessment.unit or assessment.entity
+    return node.label if node is not None else assessment.group.name
+
+
+def iros_of(items):
+    """The IROs of these items. An item of the derived top DMA has none of its own: its IROs are those of the material
+    items of the DMAs it comes from (step 86). Ordered like the items."""
+    items = list(items)
+    ids = [i.id for i in items]
+    sources = list(SubTopicAssessment.derived_from.through.objects.filter(from_subtopicassessment_id__in=ids)
+                   .values_list("to_subtopicassessment_id", flat=True))
+    return (IRO.objects.filter(item_id__in=ids + sources)
+            .select_related("item__sub_topic__topic", "item__entity_specific_topic", "item__assessment__unit",
+                            "item__assessment__entity")
+            .order_by("item__sub_topic__topic__order", "item__sub_topic__order", "item_id", "id"))
+
+
+def covers_labels(item):
+    """For a material item of the derived top that is not for all entities: the DMAs it comes from (step 86), for the line
+    'Covers the entities of: ...'. Empty for every other item."""
+    if item.applies_to_all:
+        return []
+    return sorted({owner_label(s.assessment) for s in item.derived_from.select_related("assessment__unit", "assessment__entity",
+                                                                                        "assessment__group")})
+
+
+def node_assessments(period):
+    """Every DMA of a part of the group in this period (sub-holdings and entities), with its owner."""
+    return list(MaterialityAssessment.objects.filter(period=period).exclude(unit__isnull=True, entity__isnull=True)
+                .select_related("unit", "entity", "group").order_by("unit__name", "entity__name"))
+
+
+def required_parts(group, period):
+    """The DMAs that must be approved before the top can be: those of DMA scopes that cover at least one active entity, and
+    those of active entities with their own DMA (step 86). Returns (label, assessment or None) pairs."""
+    from core.workflow import dma_scopes
+    from tenancy.structure import dma_coverage
+
+    out = []
+    rows = {(a.unit_id, a.entity_id): a for a in node_assessments(period)}
+    for unit in dma_scopes(group):
+        _, entity_ids = dma_coverage(unit)
+        if group.entities.filter(id__in=entity_ids, is_active=True).exists():
+            out.append((unit.label, rows.get((unit.id, None))))
+    for entity in group.entities.filter(own_dma=True, is_active=True).order_by("name"):
+        out.append((entity.label, rows.get((None, entity.id))))
+    return out
+
+
+def derived_preview(period):
+    """Per sub-topic: the scores in every DMA of a part, the highest scores and the outcome with the shared thresholds.
+    Read only; the same rule as the approval (step 86)."""
+    group_row = group_assessment(period)
+    parts = node_assessments(period)
+    if group_row is None or not parts:
+        return []
+    by_code = {}
+    for part in parts:
+        for item in part.items.select_related("sub_topic__topic").filter(sub_topic__isnull=False):
+            by_code.setdefault(item.sub_topic_id, {"sub_topic": item.sub_topic, "parts": []})["parts"].append({
+                "label": owner_label(part), "approved": part.is_approved, "impact": item.impact_score,
+                "financial": item.financial_score, "material": item_is_material(item, part)})
+    out = []
+    for entry in sorted(by_code.values(), key=lambda e: (e["sub_topic"].topic.order, e["sub_topic"].order)):
+        approved = [p for p in entry["parts"] if p["approved"] and p["impact"] is not None]
+        impact = max((p["impact"] for p in approved), default=None)
+        financial = max((p["financial"] for p in approved), default=None)
+        out.append({**entry, "impact": impact, "financial": financial,
+                    "material": is_material(impact, financial, group_row.impact_threshold, group_row.financial_threshold)})
+    return out
+
+
+def _derive(actor, group_row):
+    """Fill the DMA of the top from the approved DMAs of the parts (step 86, SPEC 5.2). Deterministic: per sub-topic the
+    highest impact score and the highest financial score; "applies to" is, per entity, the DMA that applies to it, plus
+    the entities without a DMA of their own (they follow the top); the IROs stay with the parts (derived_from)."""
+    from tenancy.models import Entity
+
+    period, group = group_row.period, group_row.group
+    missing = [label for label, a in required_parts(group, period) if a is None or not a.is_approved]
+    if missing:
+        raise DMARuleError("dma.error.parts_not_approved")
+    parts = [a for a in node_assessments(period) if a.is_approved]
+    if not parts:
+        raise DMARuleError("dma.error.parts_not_approved")
+    following_top = {e.id for e in Entity.objects.filter(group=group).select_related("unit") if e.dma_owner is None}
+    all_ids = set(group.entities.values_list("id", flat=True))
+    # remove an earlier derivation (after a reopen); the derived rows have no IROs of their own
+    old = list(group_row.items.all())
+    for item in old:
+        item.derived_from.clear()
+    est_ids = [i.entity_specific_topic_id for i in old if i.entity_specific_topic_id]
+    SubTopicAssessment.objects.filter(pk__in=[i.pk for i in old]).delete()
+    EntitySpecificTopic.objects.filter(pk__in=est_ids).delete()
+
+    def scope_ids(part, item):
+        record_ = {r["code"]: r for r in (part.approval_record or {}).get("results", [])}
+        return scope_entity_ids(group, record_.get(item.code, {}).get("scope"))
+
+    def save(item, sources, impact, financial, entities):
+        names = ", ".join(f"{owner_label(p)} ({i.impact_score}, {i.financial_score})" for p, i in sources)
+        item.impact_score, item.financial_score = impact, financial
+        item.justification = t("dma.derived.justification", parts=names)
+        covered = set(entities) | following_top if item_is_material(item, group_row) else set()
+        item.applies_to_all = not covered or covered >= all_ids
+        item.updated_by = actor
+        item.save()
+        if not item.applies_to_all:
+            item.applies_to_entities.set(sorted(covered))
+        item.derived_from.set([i.pk for p, i in sources if item_is_material(i, p)])
+
+    sub_topics = SubTopic.objects.filter(topic__catalogue=group_row.catalogue)
+    part_items = {p.pk: {i.sub_topic_id: i for i in p.items.filter(sub_topic__isnull=False)} for p in parts}
+    for sub_topic in sub_topics:
+        sources = [(p, part_items[p.pk][sub_topic.id]) for p in parts if sub_topic.id in part_items[p.pk]]
+        if not sources:
+            continue
+        entities = set()
+        for p, i in sources:
+            if item_is_material(i, p):
+                entities |= scope_ids(p, i)
+        save(SubTopicAssessment(assessment=group_row, sub_topic=sub_topic), sources,
+             max(i.impact_score for _, i in sources), max(i.financial_score for _, i in sources), entities)
+    for p in parts:  # entity-specific topics of a part come over one by one, named with their part
+        for i in p.items.filter(entity_specific_topic__isnull=False).select_related("entity_specific_topic"):
+            topic = EntitySpecificTopic.objects.create(assessment=group_row, name=f"{owner_label(p)}: {i.entity_specific_topic.name}"[:200],
+                                                       description=i.entity_specific_topic.description)
+            save(SubTopicAssessment(assessment=group_row, entity_specific_topic=topic), [(p, i)], i.impact_score, i.financial_score,
+                 scope_ids(p, i) if item_is_material(i, p) else set())
+
+
+
 
 
 def _check_score(value, key):
@@ -427,8 +567,9 @@ def matrix(assessment):
 @transaction.atomic
 def approve(actor, assessment):
     _require(actor, Action.APPROVE_DMA, assessment)
-    _not_derived(assessment)
     assessment = MaterialityAssessment.objects.select_for_update().get(pk=assessment.pk)
+    if is_derived(assessment):
+        _derive(actor, assessment)
     incomplete = [item.code for item in assessment.items.select_related("sub_topic") if not item.is_complete]
     if incomplete:
         raise DMARuleError("dma.error.incomplete")
@@ -466,4 +607,12 @@ def reopen(actor, assessment, reason):
     assessment.reopen_reason = reason
     assessment.save(update_fields=["status", "reopened_by", "reopened_at", "reopen_reason"])
     record(AuditAction.REOPEN, actor=actor, obj=assessment, old={"status": "approved"}, new={"status": "draft"}, reason=reason)
+    if assessment.unit_id or assessment.entity_id:  # step 86: the DMA of the top follows from this one, so it expires
+        top = MaterialityAssessment.objects.select_for_update().filter(
+            period=assessment.period, unit__isnull=True, entity__isnull=True, status=AssessmentStatus.APPROVED).first()
+        if top is not None:
+            note = t("dma.derived.expired", part=owner_label(assessment))
+            top.status, top.reopened_by, top.reopened_at, top.reopen_reason = AssessmentStatus.DRAFT, actor, timezone.now(), note
+            top.save(update_fields=["status", "reopened_by", "reopened_at", "reopen_reason"])
+            record(AuditAction.REOPEN, actor=actor, obj=top, old={"status": "approved"}, new={"status": "draft"}, reason=note)
     return assessment

@@ -126,6 +126,10 @@ class _Copier:
         assessment = self.save(MaterialityAssessment.objects.get(pk=old.pk), period=self.target, catalogue=catalogue,
                                status="draft", approved_by=None, approved_at=None, approval_record=None, reopened_by=None,
                                reopened_at=None, reopen_reason="")
+        from materiality.services import is_derived
+
+        if is_derived(old):  # the top of a group with DMAs of its parts is derived again (step 86): only its thresholds
+            return
         for item in old.items.select_related("sub_topic__topic", "entity_specific_topic").order_by("id"):
             if item.sub_topic_id:
                 sub = new_subs.get((item.sub_topic.topic.code, item.sub_topic.code))

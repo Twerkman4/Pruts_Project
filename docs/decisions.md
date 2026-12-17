@@ -631,3 +631,13 @@ Each decision has a date, the choice, and the reason. The owner approved all dec
 - Rights: the manager of an outer DMA scope reads the DMA of an inner one but only its own manager fills it in and approves it.
 - `Entity.own_dma` is set on the entity screen by the group admin; it cannot be removed while the entity has a DMA. The group page lists sub-holdings and entities with their DMA state.
 - Not yet: the menu link to an entity DMA (step 88), the derived top DMA (step 86), the data request per DMA (step 87).
+
+## 2026-12-17 · The derived DMA of the top (step 86)
+
+- In a group with at least one DMA scope or an entity with its own DMA, the DMA of the top (the row without unit and entity) is not filled in by hand. The group admin approves it once every needed DMA is approved: each DMA scope that covers an active entity, and each active entity with its own DMA. A DMA without active entities does not block.
+- On approval the tool stores the derived DMA: per sub-topic the highest impact score and the highest financial score of the approved DMAs, judged with the one pair of thresholds of the group. The justification is a fixed line from the language file that lists the scores per DMA. Entity-specific topics of a part come over as their own rows, named with the part.
+- "Applies to" of a derived sub-topic is, per entity, the DMA that applies to it (taken from the stored scope of each approved DMA), plus the entities without a DMA of their own, which follow the top. When it is not all entities, the row is kept as a list of entities.
+- The IROs stay with the part. A derived item has no IROs of its own but a link `derived_from` to the material items it comes from; `materiality.services.iros_of` is the one way to read the IROs of any item, used by ESRS 2, the disclosures per topic, the report and the Word statement.
+- Reopening a DMA of a part sets the approved top back to draft, with the part named in the reason and in the audit trail. Approving again rebuilds the derived rows. Rollover copies only the thresholds of the derived top; it is derived again in the new period.
+- The report shows `Covers the entities of: ...` with the names of the DMAs behind a sub-topic that is not for all entities, in the DMA table, Excel, Word and the statement. The text comes from the stored data.
+- Not yet: the data request per DMA (step 87) and the menu (step 88).

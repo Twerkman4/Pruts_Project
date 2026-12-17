@@ -55,7 +55,7 @@
     <td>{% if r.side %}{% t "dma.report.side."|add:r.side %}{% else %}–{% endif %}</td>
     <td>{% if r.conclusion == "material" %}<span class="badge ok">{% t "dma.report.conclusion.material" %}</span>{% elif r.conclusion == "not_material" %}{% t "dma.report.conclusion.not_material" %}{% else %}<span class="badge">{% t "dma.report.conclusion.not_assessed" %}</span>{% endif %}</td>
     <td class="num">{{ r.count_impact }}</td><td class="num">{{ r.count_risk }}</td><td class="num">{{ r.count_opportunity }}</td>
-    <td>{% if r.material %}{% if r.applies_to_all %}{% t "dma.scope.all" %}{% else %}{% t "dma.report.applies_selected" %}{% endif %}{% else %}–{% endif %}</td>
+    <td>{% if r.material %}{% if r.applies_to_all %}{% t "dma.scope.all" %}{% elif r.covers %}{% t "dma.report.covers" names=r.covers|join:", " %}{% else %}{% t "dma.report.applies_selected" %}{% endif %}{% else %}–{% endif %}</td>
   </tr>
   {% endfor %}
   </tbody>

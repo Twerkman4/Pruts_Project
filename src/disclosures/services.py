@@ -76,7 +76,9 @@ def topic_status(period, topic=TOPIC) -> TopicStatus:
         return TopicStatus(True, True, [], [])
     items = list(assessment.items.filter(sub_topic__topic__code=topic).select_related("sub_topic"))
     material_items = [i for i in items if item_is_material(i, assessment)]
-    iros = list(IRO.objects.filter(item__in=material_items).select_related("item__sub_topic").order_by("item__sub_topic__order", "id"))
+    from materiality.services import iros_of
+
+    iros = list(iros_of(material_items))  # step 86: for the derived top, the IROs of its parts
     return TopicStatus(True, bool(material_items), [i.sub_topic for i in material_items], iros)
 
 
