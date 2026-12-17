@@ -332,6 +332,6 @@ def test_no_direct_reads_of_the_period_dma():
         if "migrations" in path.parts or path.parts[-2] == "materiality":
             continue
         for number, line in enumerate(path.read_text().splitlines(), 1):
-            if re.search(r"MaterialityAssessment\.objects\.(filter|get)\(period", line) and "unit" not in line:
+            if re.search(r"MaterialityAssessment\.objects\.(filter|get)\(period", line) and "unit" not in line and "**owner" not in line:
                 bad.append(f"{path.relative_to(src)}:{number}")
     assert bad == []

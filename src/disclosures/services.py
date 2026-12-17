@@ -69,7 +69,7 @@ def topic_status(period, topic=TOPIC) -> TopicStatus:
     """Is the topic material in the approved DMA of this period? Which of its sub-topics and IROs are there?"""
     from materiality.services import item_is_material
 
-    assessment = MaterialityAssessment.objects.filter(period=period, unit__isnull=True).first()
+    assessment = MaterialityAssessment.objects.filter(period=period, unit__isnull=True, entity__isnull=True).first()
     if assessment is None or assessment.status != AssessmentStatus.APPROVED:
         return TopicStatus(False, False, [], [])
     if topic == structure.GENERAL:  # ESRS 2 always applies once the DMA is approved (SPEC 5.12)

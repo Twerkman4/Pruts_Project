@@ -614,3 +614,11 @@ Each decision has a date, the choice, and the reason. The owner approved all dec
 - Rights are asked about the DMA's own target (`services.target_of`): the sub-consolidation for a sub-holding DMA, else the group. "Applies to" of a sub-holding DMA only reaches its own entities and those of the sub-consolidations that follow it.
 - Readers that mean the group DMA use `group_assessment(period)` or filter on `unit` empty; a test searches the code for direct reads. Rollover copies every DMA of the period.
 - Not yet: the derived group DMA and the group readers in unit mode (step 86), the data request per sub-holding (step 87). Until then a group with DMA scopes shows "DMA not approved" in the group flow.
+
+## 2026-12-17 · A DMA on any node, and the sub-holding manager fills in (step 84b)
+
+- Owner decision of 17 December 2026: any node can have its own DMA, also a bottom entity. Such an entity fills in all data questions, as every entity does; policies, actions, targets and disclosures stay at the top.
+- `Entity.own_dma` and `MaterialityAssessment.entity` (never together with `unit`). The DMA of an entity is filled in and approved by its entity manager and the group admin; only the group admin reopens. Group roles and a sub-holding manager above the entity read it; the entity user does not.
+- The sub-holding manager fills in the data of the entities under the own sub-consolidation, under the same locks as the group admin (step 53), and never submits. The audit reason is *Entered by the sub-holding manager for the entity.*
+- The group DMA is the row without unit and without entity. A group with an entity that has its own DMA counts as a group whose DMA follows from its parts, as with DMA scopes.
+- The screens for an entity DMA, nested DMAs and the rule which DMA applies to an entity follow in step 85b.

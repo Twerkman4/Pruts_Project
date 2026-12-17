@@ -35,7 +35,7 @@ AuditLogEntry                                 (append-only, hash chain)
 | --- | --- | --- |
 | TopicCatalogue | ESRS 1 Appendix A for one ESRS version (reference data, read-only after release) | name, ESRS version, source, file hash, status |
 | Topic / SubTopic | The topics (E1 to G1) and their 37 sub-topics | code, official name, note, order |
-| MaterialityAssessment | A DMA for one period: the group's (unit empty) or one DMA scope's (unit set; built in step 85) | group, period, unit (optional; at most one group DMA and one DMA per unit per period), catalogue, impact threshold, financial threshold, status (draft / approved), approved by/at, approval record, reopened by/at, reason |
+| MaterialityAssessment | A DMA for one period: the group's (unit and entity empty), one DMA scope's (unit set; step 85) or one entity's (entity set; step 84b) | group, period, unit or entity (optional, never both; at most one group DMA and one DMA per unit or entity per period), catalogue, impact threshold, financial threshold, status (draft / approved), approved by/at, approval record, reopened by/at, reason |
 | SubTopicAssessment | Scores for one sub-topic or entity-specific topic | impact score (1-5), financial score (1-5), justification; "material" is calculated |
 | EntitySpecificTopic | A topic not in the ESRS list | name, description |
 | IRO | An impact, risk or opportunity that supports a score | description, type, actual/potential and positive/negative (impacts only), value chain location, time horizon |

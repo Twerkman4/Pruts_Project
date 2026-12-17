@@ -86,7 +86,7 @@ def _group_bar(group, path):
     if period is not None:
         from datarequests.services import request_for
 
-        done["dma"] = MaterialityAssessment.objects.filter(period=period, unit__isnull=True, status=AssessmentStatus.APPROVED).exists()
+        done["dma"] = MaterialityAssessment.objects.filter(period=period, unit__isnull=True, entity__isnull=True, status=AssessmentStatus.APPROVED).exists()
         if request_for(period) is not None:
             active = list(group.entities.filter(is_active=True))
             submitted = sum(1 for e in active if is_fully_submitted(e, period))

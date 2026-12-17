@@ -2424,7 +2424,7 @@
   "blocked.first.first_questions": "answer the first questions on the overview page of the topic.",
   "blocked.go_questions": "Go to the first questions",
   "audit.entered_by_group_admin": "Entered by the group admin for the entity.",
-  "grid.admin_fills_in": "You fill this in for the entity as group admin. The audit trail shows that the group admin entered it. Only the entity manager can submit.",
+  "grid.admin_fills_in": "You fill this in for the entity as group admin or sub-holding manager. The audit trail shows who entered it and in which role. Only the entity manager can submit.",
   "grid.col.explanation": "Explanation",
   "grid.col.explanation_help": "Explain the value in a few words. Needed for estimated and not applicable. Optional for measured.",
   "calc.explanation": "Explanation of the entity:",
@@ -2725,7 +2725,7 @@
   "access.dma_not_a_scope": "This sub-consolidation has no DMA of its own. Its DMA is set at the sub-consolidation with the process DMA scope.",
   "consolidation.error.process_has_managers": "This sub-consolidation has a sub-holding manager. Remove that role first, then change the process.",
   "roles.level.unit": "Sub-consolidation",
-  "roles.may.subholding_manager": "Fills in and approves the DMA of the own sub-consolidation (DMA scope). Reads the data of the entities in it and places comments. Cannot fill in or submit entity data, cannot reopen the DMA, cannot start the data request.",
+  "roles.may.subholding_manager": "Fills in and approves the DMA of the own sub-consolidation (DMA scope). Reads and fills in the data of the entities in it and places comments. Cannot submit entity data, cannot reopen the DMA, cannot start the data request.",
   "form.unit.dma_from.label": "DMA from (optional)",
   "form.unit.dma_from.help": "Only for a sub-consolidation that is not a DMA scope. Choose the DMA scope whose DMA the entities under this node follow.",
   "consolidation.error.dma_from_other_group": "Choose a DMA scope of this group.",
@@ -2749,5 +2749,7 @@
   "dma.error.group_is_derived": "The DMA of this group follows from the DMAs of its sub-holdings. It cannot be filled in or approved here.",
   "dma.error.thresholds_locked": "A sub-holding DMA is approved. Reopen it before you change the thresholds.",
   "dma.error.not_a_scope": "Only a sub-consolidation with the process DMA scope has a DMA.",
-  "dma.scope.error.outside_unit": "Choose only entities and sub-consolidations of this sub-holding (and those that follow its DMA)."
+  "dma.scope.error.outside_unit": "Choose only entities and sub-consolidations of this sub-holding (and those that follow its DMA).",
+  "audit.entered_by_subholding_manager": "Entered by the sub-holding manager for the entity.",
+  "access.dma_not_own": "This entity has no DMA of its own. Its DMA is set at a sub-consolidation above it or at the top."
 }

@@ -193,7 +193,7 @@ class Statement:
     def _assessment(self):
         from materiality.models import AssessmentStatus, MaterialityAssessment
 
-        assessment = MaterialityAssessment.objects.filter(period=self.period, unit__isnull=True).first()
+        assessment = MaterialityAssessment.objects.filter(period=self.period, unit__isnull=True, entity__isnull=True).first()
         return assessment if assessment is not None and assessment.status == AssessmentStatus.APPROVED else None
 
     def _dma_table(self, doc):

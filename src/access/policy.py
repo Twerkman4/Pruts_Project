@@ -117,12 +117,16 @@ def active_roles(user, group: ReportingGroup):
 
 
 def entered_for_entity_note(user, entity: Entity) -> str:
-    """Step 53 (SPEC 4): the reason text of an audit entry when a group admin changes entity data without being one of
-    the entity's own people. Empty for the entity's own people."""
+    """Step 53 (SPEC 4): the reason text of an audit entry when a group admin, or since step 84b a sub-holding manager,
+    changes entity data without being one of the entity's own people. Empty for the entity's own people."""
     from core.texts import t
 
-    own = RoleAssignment.objects.active().filter(user=user, group=entity.group, entity=entity, role__in=ENTITY_ROLES)
-    return "" if own.exists() else t("audit.entered_by_group_admin")
+    roles = list(RoleAssignment.objects.active().filter(user=user, group=entity.group))
+    if any(a.entity_id == entity.id and a.role in ENTITY_ROLES for a in roles):
+        return ""
+    if any(a.role == Role.GROUP_ADMIN for a in roles):
+        return t("audit.entered_by_group_admin")
+    return t("audit.entered_by_subholding_manager")  # step 84b: the only other role that may fill in
 
 
 # The period the user chose in the top bar, per group, for the current request (SPEC 8: one context for all
@@ -235,6 +239,8 @@ def decide(user, action: Action, target, period: ReportingPeriod | None = None, 
         raise TypeError(f"Action {action} does not take a sub-consolidation as target.")
     if action == Action.VIEW_UNIT:
         raise TypeError("VIEW_UNIT needs a sub-consolidation as target.")
+    if entity is not None and action in DMA_ACTIONS:  # step 84b: the DMA of an entity with its own DMA
+        return _decide_entity_dma(action, entity, group_roles, entity_roles, managed, period)
 
     # Group-level actions.
     if action == Action.VIEW_GROUP:
@@ -281,12 +287,13 @@ def decide(user, action: Action, target, period: ReportingPeriod | None = None, 
 
     # EDIT and SUBMIT (energy questions or scope 3 amounts): people of this entity, only while the period is open and
     # not locked. Step 53: the group admin may also fill in (not submit) under the same lock (SPEC 4).
-    admin_fills_in = Role.GROUP_ADMIN in group_roles and action in {Action.EDIT_ENTITY_DATA, Action.EDIT_SCOPE3}
+    # Step 84b: the sub-holding manager may fill in for the entities under the own sub-consolidation too, never submit.
+    admin_fills_in = (Role.GROUP_ADMIN in group_roles or manager) and action in {Action.EDIT_ENTITY_DATA, Action.EDIT_SCOPE3}
     if not entity_roles and not admin_fills_in:
         if group_roles & {Role.GROUP_REVIEWER, Role.AUDITOR} and not group_roles & {Role.GROUP_ADMIN}:
             return deny("access.read_only_role")
-        if manager:  # step 84: the sub-holding manager reads and comments, but never fills in or submits
-            return deny("access.read_only_role")
+        if manager:  # step 84b: the sub-holding manager fills in, but never submits
+            return deny("access.entity_manager_required")
         return deny("access.other_entity")
     if not entity.is_active:
         return deny("access.entity_inactive")
@@ -342,7 +349,7 @@ def _decide_dma(action, group, group_roles, period):
         return deny("access.dma_period_closed")
     from materiality.models import AssessmentStatus, MaterialityAssessment
 
-    status = MaterialityAssessment.objects.filter(period=period, unit__isnull=True).values_list("status", flat=True).first()
+    status = MaterialityAssessment.objects.filter(period=period, unit__isnull=True, entity__isnull=True).values_list("status", flat=True).first()
     approved = status == AssessmentStatus.APPROVED
     if action in {Action.EDIT_DMA, Action.APPROVE_DMA}:
         return deny("access.dma_approved") if approved else ALLOW
@@ -362,6 +369,45 @@ def manages_entity(managed, entity) -> bool:
     return bool(managed) and any(u.pk in managed for u in entity.units())
 
 
+def _decide_entity_dma(action, entity, group_roles, entity_roles, managed, period):
+    """The DMA of an entity with its own DMA (step 84b, SPEC 4 and 5.2): the group admin and the entity manager of that
+    entity fill it in and approve it; only the group admin reopens it. Group roles and the sub-holding manager above
+    the entity read it. Other entity roles nothing."""
+    if not entity.own_dma:
+        return deny("access.dma_not_own")
+    is_entity_manager = Role.ENTITY_MANAGER in entity_roles
+    if not group_roles and not is_entity_manager and not manages_entity(managed, entity):
+        return deny("access.other_entity")
+    if action == Action.VIEW_DMA:
+        return ALLOW
+    admin = Role.GROUP_ADMIN in group_roles
+    if action == Action.REOPEN_DMA and not admin:
+        return deny("access.group_admin_required")
+    if not admin and not is_entity_manager:
+        return deny("access.read_only_role")
+    return _dma_period_state(action, period, entity.group_id, entity=entity)
+
+
+def _dma_period_state(action, period, group_id, **owner):
+    """The period and lock checks of a DMA of one node (a sub-consolidation or an entity)."""
+    if period is None:
+        return deny("access.dma_no_period")
+    if period.group_id != group_id:
+        return deny("access.period_other_group")
+    if period.status == PeriodStatus.CLOSED:
+        return deny("access.dma_period_closed")
+    from materiality.models import AssessmentStatus, MaterialityAssessment
+
+    # owner = the unit or the entity whose DMA this is
+    status = MaterialityAssessment.objects.filter(period=period, **owner).values_list("status", flat=True).first()
+    approved = status == AssessmentStatus.APPROVED
+    if action in {Action.EDIT_DMA, Action.APPROVE_DMA}:
+        return deny("access.dma_approved") if approved else ALLOW
+    if action == Action.REOPEN_DMA:
+        return ALLOW if approved else deny("access.dma_not_approved")
+    raise ValueError(f"Unknown DMA action {action}")
+
+
 def _decide_unit_dma(action, unit, group_roles, managed, period):
     """The DMA of one sub-consolidation (step 84, SPEC 4 and 5.2): the group admin and the sub-holding manager of this
     DMA scope fill it in and approve it; only the group admin reopens it. Group roles read it. Entity roles nothing."""
@@ -377,21 +423,7 @@ def _decide_unit_dma(action, unit, group_roles, managed, period):
         return deny("access.group_admin_required")
     if not admin and not own:
         return deny("access.read_only_role")
-    if period is None:
-        return deny("access.dma_no_period")
-    if period.group_id != unit.group_id:
-        return deny("access.period_other_group")
-    if period.status == PeriodStatus.CLOSED:
-        return deny("access.dma_period_closed")
-    from materiality.models import AssessmentStatus, MaterialityAssessment
-
-    status = MaterialityAssessment.objects.filter(period=period, unit=unit).values_list("status", flat=True).first()
-    approved = status == AssessmentStatus.APPROVED
-    if action in {Action.EDIT_DMA, Action.APPROVE_DMA}:
-        return deny("access.dma_approved") if approved else ALLOW
-    if action == Action.REOPEN_DMA:
-        return ALLOW if approved else deny("access.dma_not_approved")
-    raise ValueError(f"Unknown DMA action {action}")
+    return _dma_period_state(action, period, unit.group_id, unit=unit)
 
 
 def _decide_disclosure(action, group_roles, period, topic="E1"):

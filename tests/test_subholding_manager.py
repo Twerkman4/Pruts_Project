@@ -9,7 +9,7 @@ from django.core.exceptions import ValidationError
 from django.urls import reverse
 from django_otp.plugins.otp_totp.models import TOTPDevice
 
-from access.policy import Action, decide, entities_visible_to
+from access.policy import Action, decide, entered_for_entity_note, entities_visible_to
 from accounts import services as account_services
 from accounts.models import Role, RoleAssignment, User
 from audit.models import AuditAction, AuditLogEntry
@@ -109,9 +109,12 @@ def test_entity_rights(fx, sam):
     a, b = fx.entities["A"], fx.entities["B"]
     assert decide(sam, Action.VIEW_ENTITY_DATA, a)
     assert not decide(sam, Action.VIEW_ENTITY_DATA, b)
-    for action in (Action.EDIT_ENTITY_DATA, Action.SUBMIT_ENTITY, Action.REOPEN_ENTITY, Action.EDIT_SCOPE3, Action.SUBMIT_SCOPE3):
+    for action in (Action.EDIT_ENTITY_DATA, Action.EDIT_SCOPE3):  # step 84b: fills in for the own entities
+        assert decide(sam, action, a), action
+        assert not decide(sam, action, b), action
+    for action in (Action.SUBMIT_ENTITY, Action.REOPEN_ENTITY, Action.SUBMIT_SCOPE3):
         assert not decide(sam, action, a), action
-    assert decide(sam, Action.EDIT_ENTITY_DATA, a).reason == "access.read_only_role"
+    assert decide(sam, Action.SUBMIT_ENTITY, a).reason == "access.entity_manager_required"
     for action in (Action.COMMENT, Action.CLOSE_COMMENT, Action.REPLY_COMMENT):
         assert decide(sam, action, a), action
         assert not decide(sam, action, b), action
@@ -186,12 +189,19 @@ def _get(client, url):
     return client.get(url).status_code
 
 
-def test_own_entity_pages_open_read_only(fx, client_for, sam):
+def test_own_entity_pages_open_and_can_be_filled_in(fx, client_for, sam):
+    from datarequests.models import Site
+
     client = client_for(sam)
     a = fx.entities["A"]
     assert _get(client, reverse("submissions:entity_detail", args=[a.id])) == 200
     assert _get(client, reverse("review:entity", args=[a.id])) == 200
-    assert client.post(reverse("datarequests:site_add", args=[a.id]), {"name": "X", "site_type": "office", "country": "NL"}).status_code == 403
+    assert client.post(reverse("datarequests:site_add", args=[a.id]), {"name": "X", "site_type": "office", "country": "NL"}).status_code == 302
+    assert Site.objects.filter(entity=a, name="X").exists()
+    assert entered_for_entity_note(sam, a) == "Entered by the sub-holding manager for the entity."
+    assert entered_for_entity_note(fx.users["admin"], a) == "Entered by the group admin for the entity."
+    assert entered_for_entity_note(fx.users["manager_a"], a) == ""
+    assert client.post(reverse("datarequests:site_add", args=[fx.entities["B"].id]), {"name": "Y", "site_type": "office", "country": "NL"}).status_code == 403
     assert client.post(reverse("submissions:submit", args=[a.id, "E1"])).status_code == 403
 
 
@@ -236,3 +246,62 @@ def test_home_and_settings_show_the_role_without_group_menu_options(fx, client_f
     assert "Sub-holding manager" in home and fx.entities["B"].name not in home
     settings = client.get(reverse("accounts:settings")).content.decode()
     assert "Sub-holding manager" in settings and "NL20 Group NL Holdco" in settings
+
+
+# Step 84b: the DMA of an entity with its own DMA -------------------------------------------------------------
+
+@pytest.fixture
+def own(fx, scopes):
+    """Entity A (under NL20) gets its own DMA."""
+    a = fx.entities["A"]
+    a.own_dma = True
+    a.save(update_fields=["own_dma"])
+    return a
+
+
+def test_entity_dma_rights(fx, period, sam, own):
+    admin, em, eu = fx.users["admin"], fx.users["manager_a"], fx.users["user_a"]
+    for action in (Action.VIEW_DMA, Action.EDIT_DMA, Action.APPROVE_DMA):
+        assert decide(admin, action, own, period), action
+        assert decide(em, action, own, period), action
+    assert decide(sam, Action.VIEW_DMA, own, period)  # the sub-holding manager above reads it
+    assert not decide(sam, Action.EDIT_DMA, own, period)
+    assert not decide(eu, Action.VIEW_DMA, own, period)  # the entity user fills in data, not the DMA
+    assert not decide(fx.users["manager_b"], Action.VIEW_DMA, own, period)
+    assert decide(fx.users["reviewer"], Action.VIEW_DMA, own, period)
+    assert not decide(fx.users["reviewer"], Action.EDIT_DMA, own, period)
+    assert not decide(admin, Action.REOPEN_DMA, own, period).allowed  # not approved yet
+
+
+def test_entity_dma_approved_lock_and_reopen(fx, group, period, own):
+    em, admin = fx.users["manager_a"], fx.users["admin"]
+    MaterialityAssessment.objects.create(group=group, period=period, entity=own, catalogue_id=_catalogue_id(),
+                                         status=AssessmentStatus.APPROVED)
+    assert decide(em, Action.EDIT_DMA, own, period).reason == "access.dma_approved"
+    assert decide(em, Action.REOPEN_DMA, own, period).reason == "access.group_admin_required"
+    assert decide(admin, Action.REOPEN_DMA, own, period)
+
+
+def test_entity_without_own_dma_has_no_dma_rights(fx, period, scopes):
+    assert decide(fx.users["admin"], Action.VIEW_DMA, fx.entities["A"], period).reason == "access.dma_not_own"
+
+
+def test_entity_dma_row_rules(fx, group, period, scopes, own):
+    with pytest.raises(ValidationError):  # not both
+        MaterialityAssessment(group=group, period=period, entity=own, unit=scopes[0], catalogue_id=_catalogue_id()).full_clean()
+    with pytest.raises(ValidationError):  # only with own DMA
+        MaterialityAssessment(group=group, period=period, entity=fx.entities["B"], catalogue_id=_catalogue_id()).full_clean()
+
+
+def test_entity_dma_does_not_count_as_group_dma(fx, group, period, own):
+    from materiality.models import group_assessment, uses_unit_dma
+
+    MaterialityAssessment.objects.create(group=group, period=period, entity=own, catalogue_id=_catalogue_id())
+    assert group_assessment(period) is None and period.materiality_assessment is None
+    assert uses_unit_dma(group)
+
+
+def _catalogue_id():
+    from materiality.models import TopicCatalogue
+
+    return TopicCatalogue.objects.filter(status="released").values_list("id", flat=True).first()

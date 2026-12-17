@@ -76,6 +76,8 @@ class MaterialityAssessment(models.Model):
     # Step 84: empty = the DMA of the group (as before); filled = the DMA of one sub-consolidation that is a DMA scope.
     # Only the access rules read it in step 84; the screens per sub-holding come in step 85.
     unit = models.ForeignKey(ConsolidationUnit, null=True, blank=True, on_delete=models.PROTECT, related_name="materiality_assessments")
+    # Step 84b: filled = the DMA of one entity with its own DMA. Never together with unit.
+    entity = models.ForeignKey(Entity, null=True, blank=True, on_delete=models.PROTECT, related_name="materiality_assessments")
     catalogue = models.ForeignKey(TopicCatalogue, on_delete=models.PROTECT, related_name="+")
     impact_threshold = models.PositiveSmallIntegerField(default=3, validators=SCORE_VALIDATORS)
     financial_threshold = models.PositiveSmallIntegerField(default=3, validators=SCORE_VALIDATORS)
@@ -90,8 +92,12 @@ class MaterialityAssessment(models.Model):
 
     class Meta:
         constraints = [
-            models.UniqueConstraint(fields=["period"], condition=models.Q(unit__isnull=True), name="one_group_dma_per_period"),
+            models.UniqueConstraint(fields=["period"], condition=models.Q(unit__isnull=True, entity__isnull=True),
+                                    name="one_group_dma_per_period"),
             models.UniqueConstraint(fields=["period", "unit"], condition=models.Q(unit__isnull=False), name="one_dma_per_unit_and_period"),
+            models.UniqueConstraint(fields=["period", "entity"], condition=models.Q(entity__isnull=False),
+                                    name="one_dma_per_entity_and_period"),
+            models.CheckConstraint(condition=models.Q(unit__isnull=True) | models.Q(entity__isnull=True), name="dma_of_unit_or_entity_not_both"),
             models.CheckConstraint(condition=models.Q(impact_threshold__gte=1, impact_threshold__lte=5), name="impact_threshold_1_to_5"),
             models.CheckConstraint(
                 condition=models.Q(financial_threshold__gte=1, financial_threshold__lte=5), name="financial_threshold_1_to_5"
@@ -105,9 +111,14 @@ class MaterialityAssessment(models.Model):
     def clean(self):
         if self.period_id and self.group_id and self.period.group_id != self.group_id:
             raise ValidationError("The period belongs to another group.")
+        if self.unit_id and self.entity_id:
+            raise ValidationError("A DMA belongs to a sub-consolidation or to an entity, not both.")
+        if self.entity_id and (self.entity.group_id != self.group_id or not self.entity.own_dma):
+            raise ValidationError("Only an entity of this group with its own DMA has a DMA.")
 
     def __str__(self):
-        return f"DMA {self.unit.label if self.unit_id else self.group} {self.period}"
+        owner = self.unit.label if self.unit_id else self.entity.label if self.entity_id else self.group
+        return f"DMA {owner} {self.period}"
 
 
 class EntitySpecificTopic(models.Model):
@@ -240,7 +251,7 @@ class IRO(models.Model):
 def group_assessment(period):
     """The DMA of the group for a period (the top of the tree), or None. Without DMA scopes it is filled in by hand; with
     DMA scopes it only carries the shared thresholds until it is derived (step 85, 86)."""
-    return MaterialityAssessment.objects.filter(period=period, unit__isnull=True).first()
+    return MaterialityAssessment.objects.filter(period=period, unit__isnull=True, entity__isnull=True).first()
 
 
 def assessment_for(unit, period):
@@ -249,7 +260,8 @@ def assessment_for(unit, period):
 
 
 def uses_unit_dma(group) -> bool:
-    """True when the group has at least one DMA scope: then each DMA scope has its own DMA (SPEC 5.2, step 85)."""
+    """True when the group has at least one DMA scope or entity with its own DMA: then the DMA of the group follows from
+    those (SPEC 5.2, steps 85 and 84b)."""
     from tenancy.models import UnitProcess
 
-    return group.units.filter(process=UnitProcess.DMA_SCOPE).exists()
+    return group.units.filter(process=UnitProcess.DMA_SCOPE).exists() or group.entities.filter(own_dma=True).exists()

@@ -30,8 +30,9 @@ class DMARuleError(ValueError):
 
 
 def target_of(assessment):
-    """Who the access rules are asked about: the sub-consolidation for the DMA of a DMA scope, else the group (step 85)."""
-    return assessment.unit if assessment.unit_id else assessment.group
+    """Who the access rules are asked about: the sub-consolidation of a DMA scope, the entity with its own DMA (step 84b),
+    else the group (step 85)."""
+    return assessment.unit if assessment.unit_id else assessment.entity if assessment.entity_id else assessment.group
 
 
 def _require(actor, action, assessment):
@@ -40,7 +41,7 @@ def _require(actor, action, assessment):
 
 def _not_derived(assessment):
     """With DMA scopes, the DMA of the group follows from the DMAs of the sub-holdings (step 86): it is not filled in."""
-    if assessment.unit_id is None and uses_unit_dma(assessment.group):
+    if assessment.unit_id is None and assessment.entity_id is None and uses_unit_dma(assessment.group):
         raise DMARuleError("dma.error.group_is_derived")
 
 
@@ -132,6 +133,9 @@ def set_scope(actor, item, applies_to_all, units=(), entities=()):
     units, entities = list(units), list(entities)
     if any(u.group_id != assessment.group_id for u in units) or any(e.group_id != assessment.group_id for e in entities):
         raise DMARuleError("dma.scope.error.other_group")
+    if assessment.entity_id:  # the DMA of one entity only covers that entity (step 84b)
+        if units or any(e.id != assessment.entity_id for e in entities):
+            raise DMARuleError("dma.scope.error.outside_unit")
     if assessment.unit_id:  # the DMA of a sub-holding only covers the entities of that sub-holding (and those following it)
         allowed_units, allowed_entities = scope_limits(assessment.unit)
         if any(u.id not in allowed_units for u in units) or any(e.id not in allowed_entities for e in entities):
@@ -229,7 +233,7 @@ def start_assessment(actor, group, period, unit=None):
 def set_thresholds(actor, assessment, impact_threshold, financial_threshold):
     """One pair of thresholds for the whole group (step 85). They belong to the DMA of the group; a sub-holding DMA gets
     the same pair, and they cannot change while one of those is approved."""
-    if assessment.unit_id:
+    if assessment.unit_id or assessment.entity_id:
         raise DMARuleError("dma.unit.thresholds_group")
     _require(actor, Action.EDIT_DMA, assessment)
     _check_score(impact_threshold, "dma.error.threshold_range")
@@ -237,7 +241,8 @@ def set_thresholds(actor, assessment, impact_threshold, financial_threshold):
     if impact_threshold is None or financial_threshold is None:
         raise DMARuleError("dma.error.threshold_range")
     assessment = MaterialityAssessment.objects.select_for_update().get(pk=assessment.pk)
-    unit_rows = list(MaterialityAssessment.objects.select_for_update().filter(period=assessment.period, unit__isnull=False))
+    unit_rows = list(MaterialityAssessment.objects.select_for_update().filter(period=assessment.period)
+                     .exclude(pk=assessment.pk))  # every DMA of a sub-holding or an entity
     if any(u.is_approved for u in unit_rows):
         raise DMARuleError("dma.error.thresholds_locked")
     old = {"impact_threshold": assessment.impact_threshold, "financial_threshold": assessment.financial_threshold}

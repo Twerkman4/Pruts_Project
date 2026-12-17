@@ -171,6 +171,8 @@ class Entity(models.Model):
         help_text="Percentage owned by the group",
     )
     unit = models.ForeignKey(ConsolidationUnit, null=True, blank=True, on_delete=models.PROTECT, related_name="entities")
+    # Step 84b: the entity has a DMA of its own (SPEC 5.1, 5.2). Set by the group admin; the screens follow in step 85b.
+    own_dma = models.BooleanField(default=False, help_text="This entity has its own DMA (SPEC 5.2, step 84b)")
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -244,7 +246,7 @@ class ReportingPeriod(models.Model):
     @property
     def materiality_assessment(self):
         """The DMA of the group for this period (the one without a sub-consolidation, step 84), or None."""
-        return self.materiality_assessments.filter(unit__isnull=True).first()
+        return self.materiality_assessments.filter(unit__isnull=True, entity__isnull=True).first()
 
     def previous(self):
         """The period of the group that ends last before this one starts (SPEC 5.11)."""

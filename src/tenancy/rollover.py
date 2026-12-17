@@ -138,7 +138,7 @@ class _Copier:
                 sub = None
                 est = self.save(item.entity_specific_topic, assessment=assessment)
             self._item(item, assessment, sub, est)
-        if old.items.exists() or old.unit_id is not None:  # an empty group row (thresholds only) stays empty
+        if old.items.exists() or old.unit_id is not None or old.entity_id is not None:  # an empty group row (thresholds only) stays empty
             for s in new_subs.values():  # sub-topics that are new in the standard of the new period start empty
                 SubTopicAssessment.objects.get_or_create(assessment=assessment, sub_topic=s)
 
