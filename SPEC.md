@@ -1,6 +1,6 @@
 # SPEC: CSRD-rapportagetool
 
-**Status:** concept v0.89 · **Eigenaar:** Thimo · **Laatst bijgewerkt:** 17 december 2026
+**Status:** concept v0.90 · **Eigenaar:** Thimo · **Laatst bijgewerkt:** 18 december 2026
 **Taal van dit document:** Nederlands (werkdocument). **Taal van de tool:** Engels (zie sectie 2 en 8).
 
 > Dit document is de enige bron van waarheid voor de tool. Wat hier niet staat, bouwen we niet.
@@ -464,6 +464,8 @@ Alle AI-voorstellen zijn herkenbaar als voorstel en worden gelogd.
 
 ## 8. Niet-functionele eisen
 
+- **Menu en startpagina per niveau (step 88):** het menu van een entiteit met eigen DMA bevat de link *DMA of this entity*, alleen voor wie die DMA mag zien. De startpagina van een sub-holding met een DMA toont de status van die DMA, of de uitvraag is gestart, en de open-op datum en deadline van de sub-holding. Alleen lezen; de server beslist wie wat opent.
+
 - **Techniek:** Python/Django met PostgreSQL (akkoord opdrachtgever, 9 december 2026).
 - **Klanten:** het datamodel heeft een tenant-laag, zodat de tool later aan andere bedrijven kan worden aangeboden zonder herbouw.
 - **Sessies (besluit opdrachtgever 14 december 2026, na de beveiligingsaudit):** elke gebruiker logt uiterlijk 8 uur na het inloggen opnieuw in, ook als die actief is geweest; de server dwingt dit af, niet alleen de browser. Elke pagina vraagt een ingelogde gebruiker, behalve het inlogscherm.
@@ -683,3 +685,4 @@ Alle AI-voorstellen zijn herkenbaar als voorstel en worden gelogd.
 | 2026-12-17 | 0.87 | Secties 5.1 en 5.2 (step 85b): DMA scopes mogen binnen elkaar hangen; een entiteit kan een eigen DMA hebben (*Own DMA*); de dichtstbijzijnde DMA geldt, met dekking per DMA en vastgelegd in het goedkeurrecord. Akkoord 17 december 2026 | Claude + Thimo |
 | 2026-12-17 | 0.88 | Sectie 5.2 (step 86): afgeleide DMA van de top uit alle goedgekeurde DMA's van delen (hoogste scores, één drempelpaar), goedkeuren door de groepsadmin, vervallen bij heropenen van een deel, IRO's blijven bij de delen, regel *Covers the entities of*. Akkoord 17 december 2026 | Claude + Thimo |
 | 2026-12-17 | 0.89 | Sectie 5.3 (step 87): open-op datum en deadline per sub-consolidatie, dichtstbijzijnde geldt, geen slot, alleen groepsadmin. Akkoord 17 december 2026 | Claude + Thimo |
+| 2026-12-18 | 0.90 | Sectie 8 (step 88): menulink naar de DMA van een entiteit met eigen DMA en startpagina van een sub-holding met DMA-status en datums. Akkoord 18 december 2026 | Claude + Thimo |
