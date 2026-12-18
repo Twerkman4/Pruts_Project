@@ -632,7 +632,7 @@ table.input-grid td.subtotal-cell .subtotal { display: block; position: relative
 table.input-grid td.subtotal-cell .subtotal-value { display: block; text-align: right; padding-right: 65px; }
 table.input-grid td.subtotal-cell .unit-suffix { font-weight: 400; }
 table.input-grid tr.subtotal-row .subtotal + .subtotal::before { content: none; }
-table.input-grid tr.group-foot > th.foot-label { position: static; background: var(--panel); font-weight: 600; text-align: left; padding: 4px 10px; }
+table.input-grid tr.group-foot > td.foot-label { background: #f4f6f9; line-height: 1.2; padding: 4px 10px; }
 table.input-grid tr.group-foot > td { background: #fff; }
 table.input-grid tr.group-foot > td.in { background: var(--cell-input); }
 table.input-grid tr.group-foot.first > * { border-top: 1px solid var(--line-strong); }
@@ -657,3 +657,139 @@ table.input-grid tr.total > td, table.input-grid tr.total > th { background: var
 .menu-panel button.pov-option.depth-6 { padding-left: 98px; }
 .menu-panel button.pov-option.depth-7 { padding-left: 112px; }
 .menu-panel button.pov-option.depth-8 { padding-left: 126px; }
+
+/* Step 75: one consistent layout (owner's request, 15 December 2026).
+   a. Column headers are centred everywhere; cells keep their own alignment (text left, numbers right). Section and
+      group rows are not column headers and stay left. */
+thead th, thead th.num, table.figures thead th:not(:first-child),
+tr:not(:has(> td)):not(.section):not(.group-row):not(.group-head) > th:not([scope="row"]) { text-align: center; }
+/* b. A separate Unit column: the unit is never inside the value cell. */
+table.input-grid col.c-id { width: 10%; }
+table.input-grid col.c-question { width: 36%; }
+table.input-grid col.c-value { width: 18%; }
+table.input-grid col.c-unit { width: 10%; }
+table.input-grid.has-extra col.c-question { width: 28%; }
+table.input-grid.has-extra col.c-value { width: 14%; }
+table.input-grid.has-extra col.c-unit { width: 8%; }
+table.input-grid.has-extra.has-previous col.c-question { width: 20%; }
+table.input-grid td.value-cell > input[name^="v-"] { padding-right: 6px; }
+table.input-grid td.unit-cell { color: var(--muted); font-size: 12px; white-space: normal; line-height: 1.25; }
+table.input-grid td.subtotal-cell .subtotal-value, table.input-grid td.unit-cell .subtotal-unit { display: block; height: 28px; line-height: 28px; padding-right: 0; }
+table.input-grid td.subtotal-cell { padding: 0 8px; }
+/* c. A matrix is part of the sheet, not a table inside a table: no frame, no indent, the same Data ID column. */
+table.input-grid td.matrix-holder { padding: 0; background: var(--panel); }
+table.input-grid .matrix-title { margin: 0; border-radius: 0; padding: 6px 10px; background: var(--cell-section); color: var(--ink); }
+table.input-grid .matrix-title .helptext { color: var(--muted); }
+table.input-grid table.matrix-block { width: 100%; border: 0; border-radius: 0; table-layout: fixed; }
+table.input-grid table.matrix-block > * > tr > * { border-radius: 0 !important; }
+table.input-grid table.matrix-block tr > :first-child { width: 10%; }
+table.input-grid table.matrix-block tr > :nth-child(2) { width: 18%; }
+table.input-grid table.matrix-block td.value-cell { width: auto; }
+table.input-grid table.matrix-block tr.matrix-text-line td { height: 28px; }
+table.input-grid table.matrix-block tr.matrix-text-line td.detail-label { color: var(--muted); font-size: 12px; padding-left: 28px; }
+table.input-grid table.matrix-block tr.matrix-text-line td.text-cell input { font-size: 12px; height: 24px; width: 100%; }
+table.input-grid .block-details { margin: 0; padding: 8px 10px; border-top: 1px solid var(--cell-line); }
+/* d. The help of a row opens as a side panel on the right; the grid gets narrower and does not move. Two headings,
+      in the font and line of a pop-up: a navy heading, the example under a dashed line. */
+body.help-open main.content { padding-right: 404px; }
+table.input-grid tr.help-row > td.help-panel, table.input-grid .help-row.help-panel, .help-panel {
+  position: fixed; right: 0; top: var(--topbar-h); bottom: 0; width: 380px; height: auto; z-index: 40; overflow-y: auto;
+  background: #fff !important; border: 0; border-left: 1px solid var(--line-strong); box-shadow: -6px 0 18px rgba(20, 30, 50, .12);
+  padding: 16px 20px; margin: 0; border-radius: 0; font-size: 13px; line-height: 1.45; }
+table.input-grid tr.help-row { height: 0; }
+.help-panel .grid-help { display: block; position: relative; }
+.help-panel .help-close { position: absolute; right: -6px; top: -6px; background: none; border: 0; font-size: 22px; line-height: 1; color: var(--muted); cursor: pointer; padding: 4px 8px; }
+.help-panel .help-panel-title { font-size: 15px; font-weight: 600; margin: 0 28px 2px 0; }
+.help-panel .help-panel-meta { color: var(--muted); font-size: 12px; margin: 0 0 12px; }
+.help-panel h4 { margin: 0 0 6px; font-size: 13px; color: var(--cell-head); }
+.help-panel p { margin: 0 0 8px; }
+.help-panel .help-example { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--cell-line); }
+.help-panel .help-panel-section { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--cell-line); }
+.help-panel .explanation-field { display: block; font-weight: 600; margin: 6px 0; }
+.help-panel .explanation-field input { display: block; width: 100%; max-width: none; margin-top: 2px; background: var(--cell-input); border: 1px solid var(--cell-line); height: 28px; padding: 3px 6px; font-weight: 400; }
+.help-panel .help-panel-more { margin-top: 14px; font-size: 12px; }
+table.input-grid tr.help-active > td.data-id, table.input-grid tr.help-active > td.question-cell { background: var(--accent-soft); }
+/* e. Policies, actions and targets: the form in titled blocks; a datapoint code is a small grey tag. */
+.dp-tag { display: inline-block; font-size: 11px; color: var(--muted); background: var(--cell-calc); border: 1px solid var(--cell-line); border-radius: 3px; padding: 0 4px; margin-left: 4px; white-space: nowrap; }
+.item-form .form-block { margin-bottom: 16px; }
+.item-form .form-block-title, .panel > h2:first-child { margin: -4px 0 12px; }
+.item-form .form-actions { margin: 0 0 24px; }
+td.row-actions { white-space: nowrap; width: 1%; }
+td.row-actions .inline-form { display: inline; margin-left: 8px; }
+td.empty-row { color: var(--muted); }
+/* f. Scope 3 and every sheet with inputs outside the entity grid: yellow input cells, inputs without own frame. */
+table.input-sheet td.in { background: var(--cell-input); padding: 0; }
+table.input-sheet td.in > input, table.input-sheet td.in > select, table.input-sheet td.in > textarea { min-width: 0; box-sizing: border-box;
+  width: 100%; border: 0; background: transparent; padding: 6px 8px; min-height: 32px; font: inherit; border-radius: 0; box-shadow: none; }
+table.input-sheet td.in > textarea { min-height: 34px; resize: vertical; display: block; }
+table.input-sheet td.in > .helptext { display: block; padding: 0 8px 4px; }
+table.input-sheet td.muted-cell { color: var(--muted); font-size: 12px; }
+table.input-sheet tr.add-row > td { border-top: 1px solid var(--line-strong); }
+table.scope3-categories td:first-child { width: 24%; }
+table.scope3-categories td:nth-child(2) { width: 24%; }
+table.scope3-categories td:nth-child(3) { width: 16%; }
+table.scope3-categories td:nth-child(5) { width: 14%; }
+td.center { text-align: center; }
+table.scope3-spend td:first-child { width: 24%; }
+table.scope3-spend td:nth-child(2) { width: 12%; }
+table.scope3-spend td:nth-child(4) { width: 14%; }
+table.scope3-spend td:nth-child(5) { width: 1%; }
+.form-actions.flush, #scope3-group .form-actions { padding-left: 0; margin-left: 0; }
+/* f. Scope 3 of an entity: full width; status and the rules above the table; headings are not cut off. */
+.scope3-status-bar { display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: baseline; }
+.scope3-status-bar details { flex-basis: 100%; }
+table.scope3-grid { table-layout: fixed; }
+table.scope3-grid thead th { white-space: normal; line-height: 1.25; }
+table.scope3-grid col.s3-cat { width: 20%; } table.scope3-grid col.s3-amount { width: 12%; }
+table.scope3-grid col.s3-cur { width: 7%; } table.scope3-grid col.s3-country { width: 8%; }
+table.scope3-grid col.s3-desc { width: 17%; } table.scope3-grid col.s3-quality { width: 13%; }
+table.scope3-grid col.s3-reason { width: 15%; } table.scope3-grid col.s3-comments { width: 8%; }
+table.scope3-grid td.in { background: var(--cell-input); }
+table.scope3-grid td input, table.scope3-grid td select { width: 100%; }
+.scope3-after { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
+/* g. Group screens in the grid style: one row per datapoint, yellow answer cells, unit, not applicable and reason. */
+table.narrative-sheet { table-layout: fixed; }
+table.narrative-sheet col.n-id { width: 12%; } table.narrative-sheet col.n-dp { width: 26%; }
+table.narrative-sheet col.n-answer { width: 36%; } table.narrative-sheet col.n-unit { width: 6%; }
+table.narrative-sheet col.n-na { width: 8%; } table.narrative-sheet col.n-reason { width: 12%; }
+table.narrative-sheet td { vertical-align: top; }
+table.narrative-sheet td.data-id { color: var(--muted); font-size: 12px; word-break: break-all; }
+table.narrative-sheet .dp-name { display: block; font-weight: 600; }
+table.narrative-sheet tr.dp-head > td { background: var(--cell-section); }
+table.narrative-sheet .dp-meta { display: block; color: var(--muted); font-size: 11.5px; margin-top: 2px; }
+table.narrative-sheet td.na-cell { text-align: center; }
+table.narrative-sheet td.unit-cell { color: var(--muted); font-size: 12px; }
+table.narrative-sheet td.in.error { box-shadow: inset 0 0 0 2px var(--status-locked); }
+table.narrative-sheet td.in > textarea { min-height: 64px; }
+table.narrative-sheet td.in > ul.errorlist { margin: 0; padding: 2px 8px; }
+table.list-sheet { table-layout: fixed; }
+table.input-sheet td.in > input.num { text-align: right; font-variant-numeric: tabular-nums; }
+col.w6 { width: 6%; } col.w8 { width: 8%; } col.w10 { width: 10%; } col.w12 { width: 12%; } col.w14 { width: 14%; }
+col.w16 { width: 16%; } col.w18 { width: 18%; } col.w20 { width: 20%; } col.w22 { width: 22%; } col.w24 { width: 24%; }
+col.w26 { width: 26%; } col.w30 { width: 30%; } col.w34 { width: 34%; } col.w40 { width: 40%; }
+
+/* Step 75 feedback: the column header repeated above the rows that follow a matrix */
+table.input-grid tr.col-head-row th { position: static; background: var(--cell-head); color: var(--cell-head-ink); text-align: center; white-space: nowrap; }
+details > summary .legal-source { font-weight: 400; color: var(--muted, #5b6573); }
+
+/* Step 75 feedback: one header colour (the matrix header had a lighter one, so its lines vanished) and a centred unit. */
+td.unit-cell, table.input-grid td.unit-cell, table.narrative-sheet td.unit-cell, table.input-grid table.matrix-block td.unit-cell { text-align: center; }
+
+/* Step 75 feedback: the data quality of a matrix block is a cell of the matrix, not a form line under it. */
+table.input-grid table.matrix-block tr.block-quality > td { height: 30px; padding: 0 6px; }
+table.input-grid table.matrix-block tr.block-quality select { width: 100%; }
+table.input-grid .block-help { margin: 0; padding: 6px 10px; border-top: 1px solid var(--cell-line); }
+
+/* Step 75 feedback (option 2a): source, evidence and explanation of a group are one row of the sheet. */
+table.input-grid tr.group-foot.first > * { border-top: 2px solid var(--cell-head); }
+table.input-grid tr.group-foot > td { height: 34px; }
+table.input-grid tr.group-foot > td.foot-label { font-weight: 600; }
+table.input-grid tr.group-foot > td.foot-sub { height: 30px; }
+table.input-grid tr.group-foot > td.evidence-cell { text-align: center; }
+table.input-grid tr.group-foot label.file-pick { display: inline-block; border: 1px solid var(--accent); color: var(--accent); border-radius: 6px; padding: 2px 10px; font-size: 12px; cursor: pointer; background: #fff; }
+table.input-grid tr.group-foot td.evidence-cell { overflow: visible; position: relative; }
+table.input-grid .evidence-list > summary { display: inline-block; cursor: pointer; color: var(--accent); font-size: 12px; list-style: none; border: 1px solid var(--accent); border-radius: 6px; padding: 2px 10px; background: #fff; }
+table.input-grid .evidence-list > summary::-webkit-details-marker { display: none; }
+table.input-grid .evidence-pop { position: absolute; z-index: 6; left: 50%; transform: translateX(-50%); top: 100%; margin-top: 2px; min-width: 260px; background: #fff; border: 1px solid var(--line-strong); border-radius: 8px; box-shadow: 0 6px 18px rgba(0,0,0,.14); padding: 8px 10px; text-align: left; white-space: nowrap; }
+table.input-grid .evidence-pop .evidence-file { display: flex; justify-content: space-between; gap: 12px; align-items: center; padding: 3px 0; margin: 0; }
+table.input-grid .evidence-pop .file-pick.add { margin-top: 6px; }

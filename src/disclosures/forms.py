@@ -90,12 +90,20 @@ class NarrativeForm(forms.Form):
                 self.initial[f"{prefix}__value"] = initial
                 self.initial[f"{prefix}__na"] = answer.not_applicable if answer else False
                 self.initial[f"{prefix}__reason"] = answer.not_applicable_reason if answer else ""
-                parts.append({"part": part, "fields": [f"{prefix}__value", f"{prefix}__na", f"{prefix}__reason"]})
+                # Step 75: the grid shows the part label and the unit in their own columns.
+                parts.append({"part": part, "fields": [f"{prefix}__value", f"{prefix}__na", f"{prefix}__reason"],
+                              "label": label if (part or len(structure.parts_of(ask, section)) > 1) else "", "unit": _unit(kind)})
             self.rows.append({"ask": ask, "dp": dp, "kind": ask.kind, "parts": parts})
 
     def bound_rows(self):
         for row in self.rows:
-            yield {**row, "parts": [{**p, "bound": [self[name] for name in p["fields"]]} for p in row["parts"]]}
+            parts = []
+            for p in row["parts"]:
+                bound = [self[name] for name in p["fields"]]
+                extra = {"value": bound[0], "na": bound[1], "reason": bound[2]} if len(bound) == 3 and p["fields"][0].endswith("__value") else {}
+                parts.append({**p, "bound": bound, **extra})
+            single = len(parts) == 1 and not parts[0].get("label") and row["kind"] != structure.CLASSIFICATION
+            yield {**row, "parts": parts, "single": single}
 
     def read_rows(self):
         """The saved answers as values to read, for the document-like view of an approved section (step 62): choice
@@ -139,12 +147,28 @@ class _LinkedForm(TextLabelsMixin, forms.ModelForm):
                 self.fields.pop(name, None)
         if self.topic != "E3":
             self.fields.pop("related_to_water_stress", None)  # ESRS E3-2 paragraph 13: water only
-        for name, datapoint_id in self.datapoints().items():
-            if name in self.fields:
-                field = self.fields[name]
-                field.help_text = f"{field.help_text} [{datapoint_id}]".strip()
+        # Step 75: the datapoint code is shown as a small tag after the help text, not inside the text.
+        self.datapoint_ids = {name: dp for name, dp in self.datapoints().items() if name in self.fields}
+        for name, field in self.fields.items():
+            field.datapoint_id = self.datapoint_ids.get(name, "")
 
     climate_fields = ()  # E1 only (E1 paragraphs 22 and 24): removed from the form for E2 to E5
+    blocks = ()  # step 75: (text key of the block title, field names), in screen order
+
+    def field_blocks(self):
+        """The visible fields in titled blocks (step 75). A field that no block names goes into the first block."""
+        named = {n for _, names in self.blocks for n in names}
+        out = []
+        for i, (title, names) in enumerate(self.blocks):
+            fields = [self[n] for n in names if n in self.fields]
+            if i == 0:
+                fields += [self[n] for n in self.fields if n not in named and n not in self.link_fields]
+            if fields:
+                out.append({"title": title, "fields": fields})
+        links = [self[n] for n in self.link_fields if n in self.fields]
+        if links:
+            out.append({"title": "disclosures.block.links", "fields": links})
+        return out
 
     def datapoints(self):
         return {}
@@ -159,6 +183,7 @@ class _LinkedForm(TextLabelsMixin, forms.ModelForm):
 class PolicyForm(_LinkedForm):
     text_prefix = "form.disclosures_policy"
     link_fields = ("sub_topics", "iros")
+    blocks = (("disclosures.block.policy", ["name", "key_contents", "scope", "third_party_standards", "stakeholder_interests"]),)
 
     class Meta:
         model = Policy
@@ -180,6 +205,12 @@ class ActionForm(_LinkedForm):
     text_prefix = "form.disclosures_action"
     link_fields = ("policies", "iros")
     climate_fields = ("kind", "decarbonisation_lever", "achieved_reduction_tco2e", "expected_reduction_tco2e")
+    blocks = (
+        ("disclosures.block.action", ["name", "kind", "description", "timeframe", "scope", "expected_outcomes", "related_to_water_stress"]),
+        ("disclosures.block.climate", ["decarbonisation_lever", "achieved_reduction_tco2e", "expected_reduction_tco2e"]),
+        ("disclosures.block.money", ["resources_type", "preconditions", "resources_amount_eur", "resources_line_item",
+                                     "future_resources_min_eur", "future_resources_max_eur"]),
+    )
 
     class Meta:
         model = Action
@@ -212,6 +243,13 @@ class TargetForm(_LinkedForm):
         "is_ghg_target", "covers_scope1", "covers_scope2", "covers_scope3", "scope2_method", "share_scope1", "share_scope2",
         "share_scope3", "diverges_from_inventory", "coverage_scope1", "coverage_scope2", "coverage_scope3", "gases_covered",
         "statement_1_5", "framework_and_pathway", "future_developments",
+    )
+    blocks = (
+        ("disclosures.block.target", ["name", "relation_to_policies", "metric_kind", "unit", "intensity_denominator", "scope_description",
+                                      "milestones_description", "methodology", "required_by_law", "scenarios", "science_based"]),
+        ("disclosures.block.ghg", ["is_ghg_target", "covers_scope1", "covers_scope2", "covers_scope3", "scope2_method", "share_scope1",
+                                   "share_scope2", "share_scope3", "diverges_from_inventory", "coverage_scope1", "coverage_scope2",
+                                   "coverage_scope3", "gases_covered", "statement_1_5", "framework_and_pathway", "future_developments"]),
     )
 
     class Meta:

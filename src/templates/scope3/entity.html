@@ -10,28 +10,43 @@
 {% elif not has_data_request %}
   <div class="panel">{% t "scope3.no_data_request" %}</div>
 {% else %}
-<div class="detail">
-<div class="main">
+<div class="panel scope3-status-bar">
+  <span>{% t "entity.period" %} <strong>{{ period.name }}</strong></span>
+  <span>{% t "entity.status" %}
+    {% if submission.is_locked %}<span class="badge locked">{% t "entity.status_submitted" %}</span> {{ submission.submitted_by.full_name }} · {{ submission.submitted_at|date:"j M Y H:i" }}
+    {% else %}<span class="badge">{% t "entity.status_in_progress" %}</span>{% endif %}</span>
+  <details class="scope-explain">
+    <summary>{% t "scope3.rules_title" %}</summary>
+    <ul>
+      <li>{% t "scope3.rule.third_party" %}</li>
+      <li>{% t "scope3.rule.no_intercompany" %}</li>
+      <li>{% t "scope3.rule.no_vat" %}</li>
+      <li>{% t "scope3.rule.no_energy" %}</li>
+      <li>{% t "scope3.rule.year" %}</li>
+    </ul>
+  </details>
+</div>
 <form novalidate method="post" id="grid" data-paste data-columns="a,c,k,d,l,r" data-unsaved="{% t 'grid.unsaved' %}" data-paste-done="{% t 'grid.paste.done' %}" data-paste-skipped="{% t 'grid.paste.skipped' %}" data-paste-unknown="{% t 'grid.paste.unknown' %}">{% csrf_token %}
 <section class="panel">
 <h2>{% t "scope3.lines_title" %}</h2>
 {% if can_edit %}<p class="helptext">{% t "scope3.grid_help" %}</p>{% else %}<p class="helptext">{% t "grid.read_only" %}</p>{% endif %}
 <p class="paste-message" role="status" hidden></p>
 {% if error_count %}<p class="grid-error-summary" role="alert"><span class="badge warn">{% t "grid.error_summary" count=error_count %}</span></p>{% endif %}
-<table class="input-grid">
+<table class="input-grid scope3-grid">
+  <colgroup><col class="s3-cat"><col class="s3-amount"><col class="s3-cur"><col class="s3-country"><col class="s3-desc"><col class="s3-quality"><col class="s3-reason"><col class="s3-comments"></colgroup>
   <thead><tr><th>{% t "scope3.col.spend_category" %}</th><th>{% t "scope3.col.amount" %}</th><th>{% t "scope3.col.currency" %}</th><th>{% t "scope3.col.country" %}</th><th>{% t "scope3.col.description" %}</th><th>{% t "calc.col.quality" %}</th><th title="{% t 'grid.col.explanation_help' %}">{% t "grid.col.explanation" %}</th><th>{% t "review.col.comments" %}</th></tr></thead>
   <tbody>
   {% for g in groups %}{% for row in g.rows %}
   <tr{% if row.line %} id="line-{{ row.line.id }}"{% endif %} data-row{% if row.error %} class="error"{% endif %}{% if forloop.first %} data-first{% endif %}>
     <td>{% if forloop.first %}<strong>{{ g.spend_category.name }}</strong><br><span class="helptext">{% t "scope3.category_short" number=g.spend_category.scope3_number %}{% if g.spend_category.requires_description %} · {% t "scope3.requires_description" %}{% endif %}</span>{% if previous_period %}<br><span class="helptext previous">{% t "scope3.previous" period=previous_period.name %} {% for currency, amount in g.previous %}{{ amount }} {{ currency }}{% if not forloop.last %}; {% endif %}{% empty %}–{% endfor %}</span>{% endif %}{% elif row.is_new %}<span class="helptext">{% t "scope3.extra_line" %}</span>{% endif %}
       {% if row.error %}<br><span class="badge warn">{% t row.error %}</span>{% endif %}</td>
-    <td><input name="a-{{ row.key }}" value="{{ row.amount }}" inputmode="decimal" size="15" aria-label="{% t 'scope3.col.amount' %}"{% if not can_edit %} disabled{% endif %}></td>
-    <td><input name="c-{{ row.key }}" value="{{ row.currency }}" size="4" aria-label="{% t 'scope3.col.currency' %}"{% if not can_edit %} disabled{% endif %}></td>
-    <td><input name="k-{{ row.key }}" value="{{ row.country }}" size="4" aria-label="{% t 'scope3.col.country' %}"{% if not can_edit %} disabled{% endif %}></td>
-    <td><input name="d-{{ row.key }}" value="{{ row.description }}" size="22" aria-label="{% t 'scope3.col.description' %}"{% if not can_edit %} disabled{% endif %}></td>
-    <td><select name="l-{{ row.key }}" aria-label="{% t 'calc.col.quality' %}"{% if not can_edit %} disabled{% endif %}>
+    <td{% if can_edit %} class="in"{% endif %}><input name="a-{{ row.key }}" value="{{ row.amount }}" inputmode="decimal" size="15" aria-label="{% t 'scope3.col.amount' %}"{% if not can_edit %} disabled{% endif %}></td>
+    <td{% if can_edit %} class="in"{% endif %}><input name="c-{{ row.key }}" value="{{ row.currency }}" size="4" aria-label="{% t 'scope3.col.currency' %}"{% if not can_edit %} disabled{% endif %}></td>
+    <td{% if can_edit %} class="in"{% endif %}><input name="k-{{ row.key }}" value="{{ row.country }}" size="4" aria-label="{% t 'scope3.col.country' %}"{% if not can_edit %} disabled{% endif %}></td>
+    <td{% if can_edit %} class="in"{% endif %}><input name="d-{{ row.key }}" value="{{ row.description }}" size="22" aria-label="{% t 'scope3.col.description' %}"{% if not can_edit %} disabled{% endif %}></td>
+    <td{% if can_edit %} class="in"{% endif %}><select name="l-{{ row.key }}" aria-label="{% t 'calc.col.quality' %}"{% if not can_edit %} disabled{% endif %}>
       {% for l in labels %}<option value="{{ l }}"{% if row.label == l %} selected{% endif %}>{% t "scope3.label."|add:l %}</option>{% endfor %}</select></td>
-    <td><input name="r-{{ row.key }}" value="{{ row.reason }}" size="18" aria-label="{% t 'grid.col.explanation' %}" title="{% t 'grid.col.explanation_help' %}"{% if not can_edit %} disabled{% endif %}></td>
+    <td{% if can_edit %} class="in"{% endif %}><input name="r-{{ row.key }}" value="{{ row.reason }}" size="18" aria-label="{% t 'grid.col.explanation' %}" title="{% t 'grid.col.explanation_help' %}"{% if not can_edit %} disabled{% endif %}></td>
     <td>{% if row.line %}{% with n=row.open_comments target=row.review_target %}{% include "review/badge.html" %}{% endwith %}{% endif %}</td>
   </tr>
   {% endfor %}{% empty %}<tr><td colspan="8">{% t "scope3.no_spend_categories_entity" %}</td></tr>{% endfor %}
@@ -41,27 +56,7 @@
 {% if can_edit %}<p>{% include "patterns/save_buttons.html" %}</p>{% endif %}
 </section>
 </form>
-
-</div>
-<aside class="side">
-<div class="panel">
-  <p>{% t "entity.period" %} <strong>{{ period.name }}</strong></p>
-  <p>{% t "entity.status" %}
-    {% if submission.is_locked %}<span class="badge locked">{% t "entity.status_submitted" %}</span> {{ submission.submitted_by.full_name }} · {{ submission.submitted_at|date:"j M Y H:i" }}
-    {% else %}<span class="badge">{% t "entity.status_in_progress" %}</span>{% endif %}
-  </p>
-</div>
-
-<div class="panel">
-  <h2>{% t "scope3.rules_title" %}</h2>
-  <ul>
-    <li>{% t "scope3.rule.third_party" %}</li>
-    <li>{% t "scope3.rule.no_intercompany" %}</li>
-    <li>{% t "scope3.rule.no_vat" %}</li>
-    <li>{% t "scope3.rule.no_energy" %}</li>
-    <li>{% t "scope3.rule.year" %}</li>
-  </ul>
-</div>
+<div class="scope3-after">
 
 {% if can_submit %}
 <form novalidate method="post" action="{% url 'scope3:submit' entity.id %}" class="panel">{% csrf_token %}
@@ -77,7 +72,6 @@
   <button type="submit">{% t "scope3.reopen" %}</button>
 </form>
 {% endif %}
-</aside>
 </div>
 {% endif %}
 {% endblock %}

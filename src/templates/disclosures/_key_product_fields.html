@@ -1,11 +1,13 @@
-<p><label>{% t "products.col.name" %}<br><input type="text" name="name" value="{{ p.name|default:'' }}" maxlength="100"></label></p>
-<p><label>{% t "products.col.durability" %}<br><textarea name="durability" rows="2" maxlength="2000">{{ p.durability|default:'' }}</textarea></label></p>
-<p><label>{% t "products.col.repairability" %}<br><textarea name="repairability" rows="2" maxlength="2000">{{ p.repairability|default:'' }}</textarea></label></p>
-<p class="inline-form">
-  <label>{% t "products.col.product_weight" %} <input type="text" name="product_weight" value="{% if p %}{{ p.product_weight|num }}{% endif %}" size="10"></label>
-  <label>{% t "products.col.product_recyclable_weight" %} <input type="text" name="product_recyclable_weight" value="{% if p %}{{ p.product_recyclable_weight|num }}{% endif %}" size="10"></label>
-</p>
-<p class="inline-form">
-  <label>{% t "products.col.packaging_weight" %} <input type="text" name="packaging_weight" value="{% if p and p.packaging_weight is not None %}{{ p.packaging_weight|num }}{% endif %}" size="10"></label>
-  <label>{% t "products.col.packaging_recyclable_weight" %} <input type="text" name="packaging_recyclable_weight" value="{% if p and p.packaging_recyclable_weight is not None %}{{ p.packaging_recyclable_weight|num }}{% endif %}" size="10"></label>
-</p>
+<table class="sheet input-sheet list-sheet product-sheet">
+  <colgroup><col class="w30"><col><col class="w10"></colgroup>
+  <thead><tr><th>{% t "products.col.field" %}</th><th>{% t "disclosures.col.answer" %}</th><th>{% t "grid.col.unit" %}</th></tr></thead>
+  <tbody>
+  <tr><td>{% t "products.col.name" %}</td><td class="in"><input type="text" form="{{ form_id }}" name="name" value="{{ p.name|default:'' }}" maxlength="100" aria-label="{% t 'products.col.name' %}"></td><td></td></tr>
+  <tr><td>{% t "products.col.durability" %}</td><td class="in"><textarea form="{{ form_id }}" name="durability" rows="2" maxlength="2000" aria-label="{% t 'products.col.durability' %}">{{ p.durability|default:'' }}</textarea></td><td></td></tr>
+  <tr><td>{% t "products.col.repairability" %}</td><td class="in"><textarea form="{{ form_id }}" name="repairability" rows="2" maxlength="2000" aria-label="{% t 'products.col.repairability' %}">{{ p.repairability|default:'' }}</textarea></td><td></td></tr>
+  <tr><td>{% t "products.field.product_weight" %}</td><td class="in"><input type="text" form="{{ form_id }}" name="product_weight" class="num" value="{% if p %}{{ p.product_weight|num }}{% endif %}" aria-label="{% t 'products.col.product_weight' %}"></td><td class="unit-cell">{% t "unit.kg" %}</td></tr>
+  <tr class="part"><td>{% t "products.field.product_recyclable_weight" %}</td><td class="in"><input type="text" form="{{ form_id }}" name="product_recyclable_weight" class="num" value="{% if p %}{{ p.product_recyclable_weight|num }}{% endif %}" aria-label="{% t 'products.col.product_recyclable_weight' %}"></td><td class="unit-cell">{% t "unit.kg" %}</td></tr>
+  <tr><td>{% t "products.field.packaging_weight" %}</td><td class="in"><input type="text" form="{{ form_id }}" name="packaging_weight" class="num" value="{% if p and p.packaging_weight is not None %}{{ p.packaging_weight|num }}{% endif %}" aria-label="{% t 'products.col.packaging_weight' %}"></td><td class="unit-cell">{% t "unit.kg" %}</td></tr>
+  <tr class="part"><td>{% t "products.field.packaging_recyclable_weight" %}</td><td class="in"><input type="text" form="{{ form_id }}" name="packaging_recyclable_weight" class="num" value="{% if p and p.packaging_recyclable_weight is not None %}{{ p.packaging_recyclable_weight|num }}{% endif %}" aria-label="{% t 'products.col.packaging_recyclable_weight' %}"></td><td class="unit-cell">{% t "unit.kg" %}</td></tr>
+  </tbody>
+</table>

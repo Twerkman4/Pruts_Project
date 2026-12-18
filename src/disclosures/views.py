@@ -140,6 +140,29 @@ def start(request, group_id, period_id, topic="E1"):
 @require_POST
 def switch(request, group_id, period_id, topic="E1"):
     group, period, section = _section_or_404(request, group_id, period_id, Do.EDIT_DISCLOSURE, topic=topic)
+    if "switch" not in request.POST:
+        # Step 75h: one Save for every question of the topic; only changed answers are saved, all or nothing.
+        from django.db import transaction
+
+        try:
+            with transaction.atomic():
+                for name in structure.switches_for(topic):
+                    key = f"value-{name}"
+                    if key not in request.POST:
+                        continue
+                    raw = request.POST.get(key)
+                    if raw not in ("", "yes", "no"):
+                        raise services.DisclosureError("disclosures.error.invalid")
+                    value = {"yes": True, "no": False}.get(raw)
+                    if value != getattr(section, name):
+                        services.set_switch(request.user, section, name, value)
+                        section.refresh_from_db()
+        except services.DisclosureError as exc:
+            _error(request, exc)
+            return redirect(_overview_url(group, period, topic))
+        messages.success(request, t("disclosures.saved"))
+        return after_save(request, _overview_url(group, period, topic) + "#questions",
+                          reverse("administration:home", args=[group.id]))
     form = SwitchForm(data=request.POST)
     if form.is_valid():
         value = {"yes": True, "no": False}.get(form.cleaned_data["value"])
@@ -415,6 +438,15 @@ def item_list(request, group_id, period_id, kind, topic="E1"):
         items = [{"obj": x, "progress": services.progress(x, period)} for x in items]
     else:
         items = [{"obj": x} for x in items]
+    for i in items:  # step 75: what each item is linked to, in one short line
+        obj, links = i["obj"], []
+        if hasattr(obj, "sub_topics"):
+            links += [s.code for s in obj.sub_topics.all()]
+        if hasattr(obj, "policies") and obj.policies.exists():
+            links.append(t("disclosures.linked_policies", count=obj.policies.count()))
+        if obj.iros.exists():
+            links.append(t("disclosures.linked_iros", count=obj.iros.count()))
+        i["links"] = links
     paragraph_keys = structure.ITEM_PARAGRAPHS[topic][kind]
     return render(
         request,
@@ -439,6 +471,9 @@ def no_items(request, group_id, period_id, kind, topic="E1"):
         try:
             services.set_no_items_reason(request.user, section, kind, form.cleaned_data["reason"])
             messages.success(request, t("disclosures.saved"))
+            # Step 75: Save and Save and close, as on every edit screen (SPEC 8).
+            return after_save(request, reverse("disclosures:items", args=[group.id, topic, period.id, kind]) + "#no-items",
+                              reverse("disclosures:overview", args=[group.id, topic]) + f"?period={period.id}")
         except services.DisclosureError as exc:
             _error(request, exc)
     return redirect("disclosures:items", group_id=group.id, period_id=period.id, topic=topic, kind=kind)
@@ -455,7 +490,9 @@ def item_edit(request, group_id, period_id, kind, item_id=None, topic="E1"):
     if request.method == "POST" or instance is None:
         require(request.user, Do.EDIT_DISCLOSURE, group, period, topic=topic)
     status = services.topic_status(period, topic)
-    form = spec["form"](request.POST or None, instance=instance, section=section, status=status)
+    # Step 75: the add row of the list page passes the name, so the form opens with it filled in.
+    initial = {"name": request.GET.get("name", "").strip()[:200]} if instance is None and request.method == "GET" else None
+    form = spec["form"](request.POST or None, instance=instance, section=section, status=status, initial=initial)
     if request.method == "POST" and form.is_valid():
         try:
             saved = services.save_item(request.user, section, spec["model"], form.values(), form.links(), instance=instance)
@@ -575,14 +612,38 @@ def water_stress(request, group_id, period_id, topic="E3"):
         require(request.user, Do.EDIT_DISCLOSURE, group, period, topic=topic)
         from datarequests.models import Site
 
-        site = get_object_or_404(Site, pk=request.POST.get("site"), entity__group=group)
-        in_area = {"yes": True, "no": False}.get(request.POST.get("in_area"))
+        if "site" in request.POST:  # one site (kept for older forms and the API of step 23)
+            site = get_object_or_404(Site, pk=request.POST.get("site"), entity__group=group)
+            in_area = {"yes": True, "no": False}.get(request.POST.get("in_area"))
+            try:
+                services.set_water_stress(request.user, section, site, in_area, request.POST.get("basis", ""))
+                messages.success(request, t("disclosures.saved"))
+            except services.DisclosureError as exc:
+                _error(request, exc)
+            return redirect("disclosures:water_stress", group_id=group.id, period_id=period.id, topic=topic)
+        # Step 75: one Save for every site; only changed rows are saved, all or nothing.
+        from django.db import transaction
+
         try:
-            services.set_water_stress(request.user, section, site, in_area, request.POST.get("basis", ""))
+            with transaction.atomic():
+                for site, mark in services.water_stress_sites(section):
+                    key = f"in_area-{site.id}"
+                    if key not in request.POST:
+                        continue
+                    in_area = {"yes": True, "no": False}.get(request.POST.get(key))
+                    basis = request.POST.get(f"basis-{site.id}", "").strip()
+                    old_in_area = None if mark is None else mark.in_area
+                    old_basis = "" if mark is None else (mark.basis or "")
+                    if in_area is None and mark is None and not basis:
+                        continue
+                    if in_area != old_in_area or basis != old_basis:
+                        services.set_water_stress(request.user, section, site, in_area, basis)
             messages.success(request, t("disclosures.saved"))
         except services.DisclosureError as exc:
             _error(request, exc)
-        return redirect("disclosures:water_stress", group_id=group.id, period_id=period.id, topic=topic)
+            return redirect("disclosures:water_stress", group_id=group.id, period_id=period.id, topic=topic)
+        return after_save(request, reverse("disclosures:water_stress", args=[group.id, topic, period.id]),
+                          reverse("disclosures:overview", args=[group.id, topic]) + f"?period={period.id}")
     rows = [{"site": site, "mark": mark} for site, mark in services.water_stress_sites(section)]
     return render(request, "disclosures/water_stress.html", {
         "group": group, "period": period, "section": section, "rows": rows,

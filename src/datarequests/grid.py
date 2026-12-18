@@ -162,6 +162,14 @@ class MatrixLine:
     def is_open(self):
         return any(r.is_open for r in self.cells)
 
+    @property
+    def unit(self):
+        return self.cells[0].unit if self.cells else ""
+
+    @property
+    def has_text(self):
+        return any(r.has_text for r in self.cells)
+
 
 @dataclass
 class Matrix:
@@ -170,6 +178,11 @@ class Matrix:
     rows: list
 
     is_matrix = True
+
+    @property
+    def span(self):
+        """Number of value columns, for the cell of the block's data quality (step 75)."""
+        return len(self.columns)
 
     @property
     def first(self):
@@ -205,7 +218,14 @@ class Matrix:
         return [MatrixLine(part=p, cells=[cells[c] for c in self.columns if c in cells]) for p, cells in by_part.items()]
 
     @property
+    def mixed_units(self):
+        """Step 75: lines with different units (S1-15 gross pay and paid hours) never add up into one total."""
+        return len({r.unit for r in self.rows}) > 1
+
+    @property
     def column_totals(self):
+        if self.mixed_units:
+            return []
         out = []
         for column in self.columns:
             found = _exact_sum([r for r in self.rows if r.kind.split(".")[0] == column])
@@ -214,6 +234,8 @@ class Matrix:
 
     @property
     def total(self):
+        if self.mixed_units:
+            return None
         found = _exact_sum(self.rows)
         return None if found is None else _value_text(found)
 
@@ -334,6 +356,11 @@ class Group:
                 out.append(Matrix(rows=[row]))
                 continue
             out.append(row)
+        # Step 75: the column header (Data ID, Question, Value, Unit, ...) repeats right above the first row after a
+        # matrix, so it sits directly above the rows it names.
+        for before, item in zip(out, out[1:]):
+            if not isinstance(item, Matrix):
+                item.head_before = isinstance(before, Matrix)
         return out
 
     @property

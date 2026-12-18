@@ -7,7 +7,7 @@
 <table>
   <thead><tr><th>{% t "catalogue.col.key" %}</th><th>{% t "catalogue.col.question" %}</th><th>{% t "catalogue.col.level" %}</th><th>{% t "catalogue.col.unit" %}</th><th>{% t "catalogue.col.references" %}</th></tr></thead>
   <tbody>
-  {% for q in questions %}<tr><td><code>{{ q.key }}</code></td><td>{% t "q."|add:q.key|add:".title" %}</td><td>{{ q.level }}</td><td>{{ q.unit }}</td><td>{{ q.esrs_references|join:", " }}</td></tr>{% endfor %}
+  {% for q in questions %}<tr><td><code>{{ q.key }}</code></td><td>{% with key="q."|add:q.key|add:".title" %}{% if key|has_text %}{% t key %}{% else %}<span class="muted">{% t "catalogue.no_title" %}</span>{% endif %}{% endwith %}</td><td>{{ q.level }}</td><td>{{ q.unit }}</td><td>{{ q.esrs_references|join:", " }}</td></tr>{% endfor %}
   </tbody>
 </table>
 {% endblock %}

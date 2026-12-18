@@ -32,24 +32,43 @@
 {% else %}
 <form novalidate method="post" id="narrative-form" data-warn-unsaved>{% csrf_token %}
   {{ form.non_field_errors }}
-  {% for row in rows %}
-  <section class="panel datapoint">
-    <div class="datapoint-head"><h2>{{ row.dp.name }}</h2>{% if row.omitted %}<span class="badge warn">{% t "phase_in.badge_omitted" %}</span>{% endif %}</div>
-    <p class="helptext">{{ row.dp.id }} · {{ row.dp.dr }} {% t "disclosures.paragraph" %} {{ row.dp.paragraph }}{% if row.dp.related_guidance %} · {{ row.dp.related_guidance }}{% endif %}{% if row.ask.optional %} · {% t "disclosures.optional" %}{% endif %}</p>
-    {% if row.phase_in %}<p class="helptext">{% t "disclosures.phase_in" %} {% for k, v in row.phase_in.items %}{% t "disclosures.phase_in_column."|add:k %} {{ v }}{% if not forloop.last %} · {% endif %}{% endfor %}</p>{% endif %}
-    {% if row.kind == "classification" %}<p class="helptext">{% t "disclosures.narrative.classification_help" %}</p>{% endif %}
-    {% if row.ask.per_country %}<p class="helptext">{% t "disclosures.narrative.social_protection_help" %}</p>{% endif %}
+  <table class="sheet input-sheet narrative-sheet">
+    <colgroup><col class="n-id"><col class="n-dp"><col class="n-answer"><col class="n-unit"><col class="n-na"><col class="n-reason"></colgroup>
+    <thead><tr><th>{% t "grid.col.data_id" %}</th><th>{% t "disclosures.col.datapoint" %}</th><th>{% t "disclosures.col.answer" %}</th><th>{% t "grid.col.unit" %}</th><th>{% t "disclosures.answer.not_applicable" %}</th><th>{% t "disclosures.answer.reason" %}</th></tr></thead>
+    <tbody>
+    {% for row in rows %}
+    {% with single=row.single %}
+    <tr class="{% if single %}dp-row{% else %}dp-head{% endif %}">
+      <td class="data-id">{{ row.dp.id }}</td>
+      <td class="dp-cell"{% if not single %} colspan="5"{% endif %}><span class="dp-name">{{ row.dp.name }}</span>{% if row.omitted %} <span class="badge warn">{% t "phase_in.badge_omitted" %}</span>{% endif %}
+        <span class="dp-meta">{{ row.dp.dr }} {% t "disclosures.paragraph" %} {{ row.dp.paragraph }}{% if row.dp.related_guidance %} · {{ row.dp.related_guidance }}{% endif %}{% if row.ask.optional %} · {% t "disclosures.optional" %}{% endif %}{% if row.phase_in %} · {% t "disclosures.phase_in" %} {% for k, v in row.phase_in.items %}{% t "disclosures.phase_in_column."|add:k %} {{ v }}{% if not forloop.last %}, {% endif %}{% endfor %}{% endif %}</span>
+        {% if row.kind == "classification" %}<span class="dp-meta">{% t "disclosures.narrative.classification_help" %}</span>{% endif %}
+        {% if row.ask.per_country %}<span class="dp-meta">{% t "disclosures.narrative.social_protection_help" %}</span>{% endif %}</td>
+      {% if single %}{% with part=row.parts.0 %}
+      <td class="in{% if part.value.errors %} error{% endif %}">{{ part.value }}{{ part.value.errors }}</td>
+      <td class="unit-cell">{{ part.unit }}</td>
+      <td class="na-cell">{{ part.na }}</td>
+      <td class="in">{{ part.reason }}{{ part.reason.errors }}</td>
+      {% endwith %}{% endif %}
+    </tr>
+    {% if not single %}
     {% for part in row.parts %}
-      {% for field in part.bound %}
-        <div class="field-row{% if field.errors %} has-error{% endif %}">
-          <label for="{{ field.id_for_label }}">{{ field.label }}</label>
-          <div class="field">{{ field }}{{ field.errors }}</div>
-        </div>
-      {% empty %}<p>{% t "disclosures.narrative.no_risks" %}</p>
-      {% endfor %}
+      {% if row.kind == "classification" %}
+        {% for field in part.bound %}
+        <tr class="part"><td class="data-id"></td><td>{{ field.label }}</td><td class="in">{{ field }}{{ field.errors }}</td><td></td><td></td><td></td></tr>
+        {% empty %}<tr class="part"><td class="data-id"></td><td colspan="5" class="empty-row">{% t "disclosures.narrative.no_risks" %}</td></tr>
+        {% endfor %}
+      {% else %}
+        <tr class="part"><td class="data-id"></td><td>{{ part.label }}</td>
+          <td class="in{% if part.value.errors %} error{% endif %}">{{ part.value }}{{ part.value.errors }}</td>
+          <td class="unit-cell">{{ part.unit }}</td><td class="na-cell">{{ part.na }}</td><td class="in">{{ part.reason }}{{ part.reason.errors }}</td></tr>
+      {% endif %}
     {% endfor %}
-  </section>
-  {% endfor %}
+    {% endif %}
+    {% endwith %}
+    {% endfor %}
+    </tbody>
+  </table>
   <div class="form-actions flush-left">{% include "patterns/save_buttons.html" %}</div>
 </form>
 {% endif %}

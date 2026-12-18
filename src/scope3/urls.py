@@ -7,6 +7,7 @@ app_name = "scope3"
 urlpatterns = [
     path("group/<int:group_id>/", views.overview, name="overview"),
     path("group/<int:group_id>/category/<int:number>/", views.category_status, name="category_status"),
+    path("group/<int:group_id>/save/", views.group_save, name="group_save"),
     path("group/<int:group_id>/spend-categories/add/", views.spend_category_add, name="spend_category_add"),
     path("group/<int:group_id>/spend-categories/proposal/", views.load_proposal, name="load_proposal"),
     path("spend-category/<int:sc_id>/rename/", views.spend_category_rename, name="spend_category_rename"),

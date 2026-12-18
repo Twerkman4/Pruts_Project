@@ -82,7 +82,7 @@ def test_one_source_covers_the_whole_group_in_the_completeness_check(fx, answere
 def test_one_file_covers_the_whole_group(fx, client_for, answered):  # noqa: F811
     group = _group_missing_evidence(answered, fx)
     page = client_for(fx.users["user_a"]).get(_url(fx)).content.decode()
-    details = page.split(f'id="group-{group.key}"')[1].split('class="group-foot last"')[0]
+    details = page.split(f'id="group-{group.key}"')[1].split("</tr>")[0]
     assert f'form="ev-{group.upload_row.key}"' in details
     response = client_for(fx.users["user_a"]).post(reverse("datarequests:evidence_add", args=[group.upload_row.answer.id]),
                                                    {"file": SimpleUploadedFile("statement.pdf", b"%PDF fictional")})

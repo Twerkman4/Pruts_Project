@@ -2,12 +2,14 @@
 
 from django.contrib import messages
 from django.http import Http404
+from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.views.decorators.http import require_POST
 
 from access.policy import Action, current_period, decide, entered_for_entity_note, require
 from core.forms import ReasonForm
-from core.saving import wants_close
+from core.saving import after_save, wants_close
 from core.texts import t
 from datarequests.services import request_for
 from factors.models import EeioSector
@@ -42,7 +44,7 @@ def overview(request, group_id):
     if period:
         rows = []
         for c in services.categories(period):
-            rows.append({"c": c, "form": CategoryStatusForm(number=c.number, initial={"status": c.status, "reason": c.reason})})
+            rows.append({"c": c, "form": CategoryStatusForm(number=c.number, prefix=f"c{c.number}", initial={"status": c.status, "reason": c.reason})})
         spend_categories = [
             {"sc": sc, "sector": sectors.get(sc.sector_code), "rename_form": RenameForm(initial={"name": sc.name}, prefix=f"sc{sc.id}")}
             for sc in group.spend_categories.all()
@@ -59,7 +61,7 @@ def overview(request, group_id):
             {
                 "categories": rows,
                 "spend_categories": spend_categories,
-                "add_form": SpendCategoryForm(),
+                "add_form": SpendCategoryForm(prefix="add", auto_id="add_%s", form_id="add-spend-category"),
                 "progress": progress,
                 "has_data_request": request_for(period) is not None,
             }
@@ -87,10 +89,53 @@ def category_status(request, group_id, number):
 
 
 @require_POST
+def group_save(request, group_id):
+    """Step 75: one Save for the whole page: the status and reason of every scope 3 category and the names of the
+    spend categories. Only changed rows are saved, with the same service and audit trail as before; if one row is
+    wrong, nothing is saved."""
+    group = get_object_or_404(ReportingGroup, pk=group_id)
+    require(request.user, Action.MANAGE_SCOPE3, group)
+    period = current_period(group)
+    if period is None:
+        raise Http404
+    current = {c.number: c for c in services.categories(period)}
+    reported = False
+    try:
+        with transaction.atomic():
+            for number, c in current.items():
+                form = CategoryStatusForm(data=request.POST, number=number, prefix=f"c{number}")
+                if f"c{number}-status" not in request.POST:
+                    continue
+                if not form.is_valid():
+                    raise services.Scope3Error("scope3.error.status_not_allowed")
+                status, reason = form.cleaned_data["status"], (form.cleaned_data["reason"] or "").strip()
+                if status != c.status or reason != (c.reason or ""):
+                    try:
+                        services.set_category_status(request.user, period, number, status, reason)
+                    except services.Scope3Error as exc:
+                        messages.error(request, t("scope3.error.in_category", number=number, error=t(str(exc))))
+                        reported = True
+                        raise
+            for sc in group.spend_categories.all():
+                name = (request.POST.get(f"sc{sc.id}-name") or "").strip()
+                if f"sc{sc.id}-name" in request.POST and name != sc.name:
+                    if not name:
+                        raise services.Scope3Error("scope3.error.name_required")
+                    services.rename_spend_category(request.user, sc, name)
+        messages.success(request, t("scope3.status_saved"))
+    except services.Scope3Error as exc:
+        if not reported:
+            _error(request, exc)
+        return _group_url(group)
+    return after_save(request, reverse("scope3:overview", args=[group.id]),
+                      reverse("disclosures:overview", args=[group.id, "E1"]))
+
+
+@require_POST
 def spend_category_add(request, group_id):
     group = get_object_or_404(ReportingGroup, pk=group_id)
     require(request.user, Action.MANAGE_SCOPE3, group)
-    form = SpendCategoryForm(data=request.POST)
+    form = SpendCategoryForm(data=request.POST, prefix="add") if "add-name" in request.POST else SpendCategoryForm(data=request.POST)
     if not form.is_valid():
         messages.error(request, t("scope3.error.spend_category_form"))
         return _group_url(group)
