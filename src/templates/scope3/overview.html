@@ -2,7 +2,7 @@
 {% block title %}{% t "scope3.title" %}{% endblock %}
 {% block breadcrumbs %}<span class="sep">/</span><span>{% t "nav.section.e1" %}</span><span class="sep">/</span><span>{% t "scope3.title" %}</span>{% endblock %}
 {% block page_title %}{% t "scope3.title" %}{% endblock %}
-{% block commands %}{% endblock %}
+{% block commands %}{% if can_manage and period %}{% include "patterns/save_buttons.html" with form_id="scope3-group" %}{% endif %}{% endblock %}
 {% block page_help %}<p class="help">{% t "scope3.help" %}</p>{% endblock %}
 {% block work %}
 {% if not period %}
@@ -10,65 +10,68 @@
 {% else %}
 {% if not has_data_request %}{% url 'datarequests:overview' group.id as request_url %}{% include "patterns/blocked.html" with reason="blocked.reason.request" first="blocked.first.request" url=request_url button="blocked.go_request" %}{% endif %}
 
+{% if can_manage %}<form novalidate method="post" action="{% url 'scope3:group_save' group.id %}" id="scope3-group" data-warn-unsaved>{% csrf_token %}{% endif %}
 <h2>{% t "scope3.categories_title" %}</h2>
 <p class="helptext">{% t "scope3.categories_help" %}</p>
-<table>
-  <thead><tr><th>{% t "scope3.col.category" %}</th><th>{% t "scope3.col.method" %}</th><th>{% t "entity.col.status" %}</th><th>{% t "scope3.col.reason" %}</th>{% if can_manage %}<th>{% t "scope3.col.change" %}</th>{% endif %}</tr></thead>
+<table class="sheet input-sheet scope3-categories">
+  <thead><tr><th>{% t "scope3.col.category" %}</th><th>{% t "scope3.col.method" %}</th><th>{% t "entity.col.status" %}</th><th>{% t "scope3.col.reason" %}</th><th>{% t "scope3.col.last_change" %}</th></tr></thead>
+  <tbody>
   {% for row in categories %}{% with n=row.c.number|stringformat:"d" %}
   <tr>
     <td>{{ n }}. {% t "scope3.category."|add:n %}</td>
-    <td>{% t "scope3.method."|add:row.c.method %}</td>
+    <td class="muted-cell">{% t "scope3.method."|add:row.c.method %}</td>
+    {% if can_manage %}
+    <td class="in">{{ row.form.status }}</td>
+    <td class="in">{{ row.form.reason }}</td>
+    {% else %}
     <td>{% t "scope3.status."|add:row.c.status %}</td>
-    <td>{{ row.c.reason }}{% if row.c.updated_by %}<br><span class="helptext">{{ row.c.updated_by.full_name }} · {{ row.c.updated_at|date:"j M Y H:i" }}</span>{% endif %}</td>
-    {% if can_manage %}<td>
-      <form novalidate method="post" action="{% url 'scope3:category_status' group.id row.c.number %}">{% csrf_token %}
-        {% with form=row.form %}{% include "form_fields.html" %}{% endwith %}
-        <button type="submit">{% t "scope3.save" %}</button>
-      </form>
-    </td>{% endif %}
+    <td>{{ row.c.reason }}</td>
+    {% endif %}
+    <td class="muted-cell">{% if row.c.updated_by %}{{ row.c.updated_by.full_name }} · {{ row.c.updated_at|date:"j M Y H:i" }}{% else %}–{% endif %}</td>
   </tr>
   {% endwith %}{% endfor %}
+  </tbody>
 </table>
+<p class="helptext">{% t "scope3.reason_help" %}</p>
 
 <h2>{% t "scope3.spend_categories_title" %}</h2>
-<p class="helptext">{% t "scope3.spend_categories_help" %}</p>
-<p class="helptext">{% t "scope3.blocked_help" %}</p>
-{% if can_manage %}
-<form novalidate method="post" action="{% url 'scope3:load_proposal' group.id %}" class="panel">{% csrf_token %}
-  <p>{% t "scope3.proposal_help" %}</p>
-  <button type="submit">{% t "scope3.load_proposal" %}</button>
-</form>
-{% endif %}
-<table>
+<p class="helptext">{% t "scope3.spend_categories_help" %} {% t "scope3.blocked_help" %}</p>
+<table class="sheet input-sheet scope3-spend">
   <thead><tr><th>{% t "scope3.col.spend_category" %}</th><th>{% t "scope3.col.category" %}</th><th>{% t "scope3.col.sector" %}</th><th>{% t "entity.col.status" %}</th>{% if can_manage %}<th>{% t "scope3.col.change" %}</th>{% endif %}</tr></thead>
+  <tbody>
   {% for row in spend_categories %}
   <tr>
-    <td>{{ row.sc.name }}</td>
-    <td>{{ row.sc.scope3_number }}</td>
-    <td>{{ row.sc.sector_code }} {{ row.sector.name }}{% if row.sector.description %}<br><span class="helptext">{{ row.sector.description|truncatewords:30 }}</span>{% endif %}</td>
+    {% if can_manage %}<td class="in"><input name="sc{{ row.sc.id }}-name" value="{{ row.sc.name }}" maxlength="100" aria-label="{% t 'scope3.col.spend_category' %}"></td>{% else %}<td>{{ row.sc.name }}</td>{% endif %}
+    <td class="center">{{ row.sc.scope3_number }}</td>
+    <td>{{ row.sc.sector_code }} {{ row.sector.name }}</td>
     <td>{% if row.sc.is_active %}<span class="badge ok">{% t "scope3.active" %}</span>{% else %}<span class="badge">{% t "scope3.inactive" %}</span>{% endif %}
-      {% if row.sc.requires_description %}<br><span class="helptext">{% t "scope3.requires_description" %}</span>{% endif %}</td>
-    {% if can_manage %}<td>
-      <form novalidate method="post" action="{% url 'scope3:spend_category_rename' row.sc.id %}">{% csrf_token %}
-        {% with form=row.rename_form %}{% include "form_fields.html" %}{% endwith %}
-        <button type="submit">{% t "scope3.rename" %}</button>
-      </form>
-      <form novalidate method="post" action="{% url 'scope3:spend_category_toggle' row.sc.id %}">{% csrf_token %}
-        <button type="submit">{% if row.sc.is_active %}{% t "scope3.turn_off" %}{% else %}{% t "scope3.turn_on" %}{% endif %}</button>
-      </form>
-      <form novalidate method="post" action="{% url 'scope3:spend_category_description' row.sc.id %}">{% csrf_token %}
-        <button type="submit" class="secondary">{% if row.sc.requires_description %}{% t "scope3.description_off" %}{% else %}{% t "scope3.description_on" %}{% endif %}</button>
-      </form>
+      {% if row.sc.requires_description %} <span class="badge">{% t "scope3.requires_description_short" %}</span>{% endif %}</td>
+    {% if can_manage %}<td class="row-actions">
+      <button type="submit" form="sc-toggle-{{ row.sc.id }}" class="secondary small">{% if row.sc.is_active %}{% t "scope3.turn_off" %}{% else %}{% t "scope3.turn_on" %}{% endif %}</button>
+      <button type="submit" form="sc-desc-{{ row.sc.id }}" class="secondary small">{% if row.sc.requires_description %}{% t "scope3.description_off" %}{% else %}{% t "scope3.description_on" %}{% endif %}</button>
     </td>{% endif %}
   </tr>
-  {% empty %}<tr><td colspan="5">{% t "scope3.no_spend_categories" %}</td></tr>{% endfor %}
+  {% empty %}<tr><td colspan="5" class="empty-row">{% t "scope3.no_spend_categories" %}</td></tr>{% endfor %}
+  {% if can_manage %}
+  <tr class="add-row">
+    <td class="in">{{ add_form.name }}</td>
+    <td class="in">{{ add_form.scope3_number }}</td>
+    <td class="in">{{ add_form.sector_code }}<span class="helptext">{% t "form.spend_category.sector_code.help" %}</span></td>
+    <td></td>
+    <td class="row-actions"><button type="submit" form="add-spend-category" class="small">{% t "scope3.add" %}</button></td>
+  </tr>
+  {% endif %}
+  </tbody>
 </table>
-{% if can_manage %}
-<form novalidate method="post" action="{% url 'scope3:spend_category_add' group.id %}" class="panel">{% csrf_token %}
-  <h2>{% t "scope3.add_spend_category" %}</h2>
-  {% with form=add_form %}{% include "form_fields.html" %}{% endwith %}
-  <button type="submit">{% t "scope3.add" %}</button>
+{% if can_manage %}<p><button type="submit" form="load-proposal" class="secondary small">{% t "scope3.load_proposal" %}</button> <span class="helptext">{% t "scope3.proposal_help" %}</span></p>
+<div class="form-actions">{% include "patterns/save_buttons.html" %}</div>
 </form>
+<form novalidate method="post" action="{% url 'scope3:spend_category_add' group.id %}" id="add-spend-category" hidden>{% csrf_token %}</form>
+<form novalidate method="post" action="{% url 'scope3:load_proposal' group.id %}" id="load-proposal" hidden>{% csrf_token %}</form>
+{% for row in spend_categories %}
+<form novalidate method="post" action="{% url 'scope3:spend_category_toggle' row.sc.id %}" id="sc-toggle-{{ row.sc.id }}" hidden>{% csrf_token %}</form>
+<form novalidate method="post" action="{% url 'scope3:spend_category_description' row.sc.id %}" id="sc-desc-{{ row.sc.id }}" hidden>{% csrf_token %}</form>
+{% endfor %}
 {% endif %}
 
 <h2>{% t "scope3.progress_title" %}</h2>

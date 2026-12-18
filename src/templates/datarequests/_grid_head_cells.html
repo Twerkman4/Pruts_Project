@@ -1,0 +1,4 @@
+<th>{% t "grid.col.data_id" %}</th><th>{% t "grid.col.question" %}</th><th class="num">{% t "grid.col.value" %}</th><th>{% t "grid.col.unit" %}</th>
+      {% if previous_period %}<th class="num" title="{% t 'grid.col.previous_help' %}">{% t "grid.col.previous" period=previous_period.name %}</th>{% endif %}
+      <th data-tour="evidence">{% t "grid.col.quality" %}</th><th>{% t "grid.col.check" %}</th>
+      {% if preview %}<th class="num">{% t "calc.col.mwh" %}</th><th class="num">{% t "grid.col.tonnes" %}</th>{% endif %}

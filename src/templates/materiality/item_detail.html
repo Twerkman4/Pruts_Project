@@ -104,7 +104,7 @@
     {% if can_edit %}
     <form novalidate method="post" action="{% url 'materiality:item_scope' group.id item.id %}">{% csrf_token %}
       {% with form=scope_form %}{% include "form_fields.html" %}{% endwith %}
-      <button type="submit" class="secondary">{% t "action.save" %}</button>
+      <div class="form-actions">{% include "patterns/save_buttons.html" %}</div>
     </form>
     {% endif %}
   {% else %}

@@ -48,7 +48,7 @@ def test_totals_and_group_fields_keep_every_column(fx, client_for, answered):  #
     page = _page(fx, client_for)
     subtotal = page.split('class="subtotal-row total"')[1].split("</tr>")[0]
     assert "colspan" not in subtotal and 'class="subtotal-value"' in subtotal
-    assert page.count('class="group-foot first"') == page.count('class="group-foot last"') >= 1
+    assert page.count('class="group-foot first"') >= 1  # step 75: one row of the sheet (a second row only without MWh columns)
 
 
 def test_other_entity_still_cannot_open_the_grid(fx, client_for, answered):  # noqa: F811

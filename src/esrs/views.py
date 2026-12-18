@@ -52,7 +52,9 @@ def phase_in_column(request, group_id):
         messages.success(request, t("phase_in.column_saved"))
     except services.EsrsError as exc:
         messages.error(request, t(str(exc)))
-    return redirect("esrs:overview", group_id=group.id)
+        return redirect("esrs:overview", group_id=group.id)
+    # Step 75h: Save is the main button, with Save and close next to it.
+    return after_save(request, reverse("esrs:overview", args=[group.id]), reverse("administration:home", args=[group.id]))
 
 
 def topic(request, group_id, code):

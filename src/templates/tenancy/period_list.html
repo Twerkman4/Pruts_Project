@@ -2,24 +2,24 @@
 {% block title %}{% t "periods.title" %}{% endblock %}
 {% block breadcrumbs %}<span class="sep">/</span><span>{% t "nav.section.admin" %}</span><span class="sep">/</span><span>{% t "periods.title" %}</span>{% endblock %}
 {% block page_title %}{% t "periods.title" %}{% endblock %}
-{% block commands %}<a class="button" href="#add">{% t "periods.add" %}</a>{% endblock %}
+{% block commands %}{% if periods %}{% include "patterns/save_buttons.html" with form_id="period-status-form" %}{% endif %}<a class="button secondary" href="#add">{% t "periods.add" %}</a>{% endblock %}
 {% block page_help %}<p class="help">{% t "periods.help" %}</p>{% endblock %}
 {% block list %}
-<table>
-  <thead><tr><th>{% t "periods.col.name" %}</th><th>{% t "periods.col.dates" %}</th><th>{% t "periods.col.esrs" %}</th><th>{% t "periods.col.status" %}</th><th></th></tr></thead>
+<form novalidate method="post" id="period-status-form" action="{% url 'tenancy:period_status_all' group.id %}">{% csrf_token %}</form>
+<table class="input-sheet">
+  <thead><tr><th>{% t "periods.col.name" %}</th><th>{% t "periods.col.dates" %}</th><th>{% t "periods.col.esrs" %}</th><th>{% t "periods.col.status" %}</th><th>{% t "periods.col.new_status" %}</th><th>{% t "periods.col.actions" %}</th></tr></thead>
   <tbody>
   {% for p in periods %}
   <tr><td>{{ p.name }}</td><td>{{ p.start_date|date:"j M Y" }} – {{ p.end_date|date:"j M Y" }}</td><td>{{ p.esrs_version }}{% if p.started_from %}<br><span class="muted">{% t "periods.started_from" source=p.started_from.name %}</span>{% endif %}</td>
       <td><span class="badge {{ p.status|badge_class:'period' }}">{% t "period_status."|add:p.status %}</span></td>
-      <td><form novalidate method="post" action="{% url 'tenancy:period_status' group.id p.id %}" class="inline-form">{% csrf_token %}
-          <select name="status">{% for value, label in status_form.fields.status.choices %}<option value="{{ value }}" {% if value == p.status %}selected{% endif %}>{% t "period_status."|add:value %}</option>{% endfor %}</select>
-          <button class="secondary">{% t "action.save" %}</button></form>
-          {% if p.can_start_from_previous %}<form novalidate method="post" action="{% url 'tenancy:period_start_from_previous' group.id p.id %}" class="inline-form">{% csrf_token %}
+      <td class="in"><select name="status-{{ p.id }}" form="period-status-form" aria-label="{% t "periods.col.status" %}">{% for value, label in status_form.fields.status.choices %}<option value="{{ value }}" {% if value == p.status %}selected{% endif %}>{% t "period_status."|add:value %}</option>{% endfor %}</select></td>
+      <td>          {% if p.can_start_from_previous %}<form novalidate method="post" action="{% url 'tenancy:period_start_from_previous' group.id p.id %}" class="inline-form">{% csrf_token %}
           <button class="secondary">{% t "rollover.button" source=p.previous_period.name %}</button></form>
           <p class="help">{% t "rollover.help" source=p.previous_period.name %}</p>{% endif %}</td></tr>
-  {% empty %}<tr><td colspan="5">{% t "periods.none" %}</td></tr>{% endfor %}
+  {% empty %}<tr><td colspan="6">{% t "periods.none" %}</td></tr>{% endfor %}
   </tbody>
 </table>
+{% if periods %}<div class="form-actions flush-left">{% include "patterns/save_buttons.html" with form_id="period-status-form" %}</div>{% endif %}
 {% endblock %}
 {% block after_list %}
 <section class="panel" id="add">

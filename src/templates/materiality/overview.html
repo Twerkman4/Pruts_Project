@@ -107,7 +107,7 @@
   <p class="panel-title">{% t "dma.thresholds_title" %}</p>
   <p class="helptext">{% t "dma.thresholds_help" %}</p>
   {% with form=threshold_form %}{% include "form_fields.html" %}{% endwith %}
-  <button type="submit">{% t "action.save" %}</button>
+  <div class="form-actions">{% include "patterns/save_buttons.html" %}</div>
 </form>
 {% endif %}
 </aside>

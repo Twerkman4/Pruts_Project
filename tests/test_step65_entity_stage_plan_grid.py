@@ -48,9 +48,10 @@ def test_theme_grid_has_no_profile_block_and_no_for_or_unit_column(fx, client_fo
     for column in ["Data ID", "Question", "Value", "Data quality", "Check"]:  # step 68; step 71 moved source down
         assert f">{column}<" in head, column
     assert ">Source<" not in head and ">Evidence<" not in head
-    assert ">For<" not in head and ">Unit<" not in head
+    assert ">For<" not in head
+    assert ">Unit<" in head  # step 75: the unit has its own column again, never inside the value cell
     assert "NACE code of the site" not in page
-    assert 'class="unit-suffix"' in page  # the unit sits next to the value
+    assert 'class="unit-cell"' in page  # step 75: the unit sits in its own column next to the value
 
 
 def test_theme_grid_groups_questions_in_accordions_with_progress(fx, client_for, answered):  # noqa: F811

@@ -126,9 +126,10 @@ def test_grid_has_help_texts_and_open_counts(fx, client_for, answered):
     page = client_for(fx.users["user_a"]).get(_grid_url(fx)).content.decode()
     from core.texts import t
 
-    for text in [t("q.E1_1.what"), t("q.E1_1.why"), t("q.E1_1.where"), t("q.E1_1.example"), "Show only open rows",
-                 'class="help-row"', "data-unsaved="]:
+    # Step 75: the grid panel shows two headings (what and example); why and where stay on the detail screen.
+    for text in [t("q.E1_1.what"), t("q.E1_1.example"), "Show only open rows", 'class="help-row"', "data-unsaved="]:
         assert text in page, text
+    assert t("q.E1_1.why") not in page
     sections = grid.build(answered, fx.entities["A"], "E1")
     assert f"{sections[0].open_count} open" in page
 
