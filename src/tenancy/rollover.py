@@ -33,6 +33,7 @@ COPIED = [
 NOT_COPIED = [
     "disclosures.BiodiversityMetric",  # a value of the year
     "datarequests.DataRequest", "datarequests.RequestedQuestion", "datarequests.Answer",  # started again; numbers
+    "datarequests.UnitSchedule",  # dates of the old request; the new request is started again (step 87)
     "datarequests.QuestionResponsible",  # belongs to a requested question of the old request
     "scope3.SpendLine", "scope3.Scope3Submission", "submissions.EntitySubmission",
     "attachments.Attachment", "review.ReviewComment", "review.CommentReply", "review.CommentStatusChange",
@@ -108,18 +109,28 @@ class _Copier:
         from materiality.catalogue import catalogue_for
         from materiality.models import MaterialityAssessment, SubTopic, SubTopicAssessment
 
-        old = MaterialityAssessment.objects.filter(period=self.source).first()
+        olds = list(MaterialityAssessment.objects.filter(period=self.source).order_by("id"))  # all of them: the group row and every unit row
         self.iros, self.sub_topics = {}, {}
-        if old is None:
+        if not olds:
             return
         catalogue = catalogue_for(self.target)
         if catalogue is None:
             self.result.skipped.append("DMA")
             return
         new_subs = {(s.topic.code, s.code): s for s in SubTopic.objects.filter(topic__catalogue=catalogue).select_related("topic")}
+        for old in olds:
+            self._dma_one(old, catalogue, new_subs)
+
+    def _dma_one(self, old, catalogue, new_subs):
+        from materiality.models import MaterialityAssessment, SubTopicAssessment
+
         assessment = self.save(MaterialityAssessment.objects.get(pk=old.pk), period=self.target, catalogue=catalogue,
                                status="draft", approved_by=None, approved_at=None, approval_record=None, reopened_by=None,
                                reopened_at=None, reopen_reason="")
+        from materiality.services import is_derived
+
+        if is_derived(old):  # the top of a group with DMAs of its parts is derived again (step 86): only its thresholds
+            return
         for item in old.items.select_related("sub_topic__topic", "entity_specific_topic").order_by("id"):
             if item.sub_topic_id:
                 sub = new_subs.get((item.sub_topic.topic.code, item.sub_topic.code))
@@ -132,8 +143,9 @@ class _Copier:
                 sub = None
                 est = self.save(item.entity_specific_topic, assessment=assessment)
             self._item(item, assessment, sub, est)
-        for s in new_subs.values():  # sub-topics that are new in the standard of the new period start empty
-            SubTopicAssessment.objects.get_or_create(assessment=assessment, sub_topic=s)
+        if old.items.exists() or old.unit_id is not None or old.entity_id is not None:  # an empty group row (thresholds only) stays empty
+            for s in new_subs.values():  # sub-topics that are new in the standard of the new period start empty
+                SubTopicAssessment.objects.get_or_create(assessment=assessment, sub_topic=s)
 
     def _item(self, item, assessment, sub, est):
         from materiality.models import SubTopicAssessment

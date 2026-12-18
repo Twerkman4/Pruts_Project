@@ -7,6 +7,7 @@ app_name = "datarequests"
 urlpatterns = [
     path("group/<int:group_id>/", views.overview, name="overview"),
     path("group/<int:group_id>/start/", views.start, name="start"),
+    path("group/<int:group_id>/schedule/", views.schedule_save, name="schedule_save"),
     path("group/<int:group_id>/update/", views.update, name="update"),
     path("entity/<int:entity_id>/question/<int:rq_id>/", views.question, name="question"),
     path("entity/<int:entity_id>/question/<int:rq_id>/site/<int:site_id>/", views.question, name="question_site"),

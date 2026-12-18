@@ -1,0 +1,84 @@
+{% extends "patterns/workbench.html" %}
+{% block title %}{% t "dma.title" %}{% endblock %}
+{% block breadcrumbs %}<span class="sep">/</span><span>{% t "nav.section.esrs2" %}</span><span class="sep">/</span><span>{% t "dma.title" %}</span>{% endblock %}
+{% block page_title %}{% t "dma.title" %}{% endblock %}
+{% block commands %}{% if group_row.is_approved %}<a class="button" href="{{ urls.result }}">{% t "dma.show_result" %}</a>{% endif %}{% endblock %}
+{% block page_help %}<p class="help">{% t "dma.unit.group_derived" %}</p>{% endblock %}
+{% block work %}
+{% if not period %}
+  <div class="panel">{% t "dma.no_period" %}</div>
+{% else %}
+<div class="detail">
+<div class="main">
+<section class="panel">
+  <p class="panel-title">{% t "dma.unit.list_title" %}</p>
+  <table>
+    <thead><tr><th>{% t "consolidation.col.code" %}</th><th>{% t "consolidation.col.name" %}</th><th>{% t "dma.unit.col.status" %}</th><th></th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+    <tr>
+      <td>{{ r.unit.code }}</td>
+      <td>{{ r.unit.name }}{% if r.followers %}<br><span class="helptext">{% t "dma.unit.followers" names=r.followers|join:", " %}</span>{% endif %}</td>
+      <td>{% if r.status == "approved" %}<span class="badge locked">{% t "dma.unit.status.approved" %}</span>{% elif r.status == "draft" %}<span class="badge">{% t "dma.unit.status.draft" %}</span>{% else %}{% t "dma.unit.status.none" %}{% endif %}</td>
+      <td class="row-actions"><a href="{{ r.url }}">{% t "dma.unit.open" %}</a></td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% if preview %}
+<section class="panel">
+  <p class="panel-title">{% t "dma.derived.title" %}</p>
+  <p class="helptext">{% t "dma.derived.help" %}</p>
+  <table>
+    <thead><tr><th>{% t "dma.col.code" %}</th><th>{% t "dma.col.sub_topic" %}</th><th>{% t "dma.derived.col.parts" %}</th><th>{% t "dma.col.impact" %}</th><th>{% t "dma.col.financial" %}</th><th>{% t "dma.col.result" %}</th></tr></thead>
+    <tbody>
+    {% for p in preview %}
+    <tr>
+      <td>{{ p.sub_topic.code }}</td>
+      <td>{{ p.sub_topic.name }}</td>
+      <td>{% for part in p.parts %}{{ part.label }} ({{ part.impact|default_if_none:"–" }}, {{ part.financial|default_if_none:"–" }}){% if not part.approved %} <span class="helptext">{% t "dma.unit.status.draft" %}</span>{% endif %}{% if not forloop.last %}<br>{% endif %}{% endfor %}</td>
+      <td class="num">{{ p.impact|default_if_none:"–" }}</td>
+      <td class="num">{{ p.financial|default_if_none:"–" }}</td>
+      <td>{% if p.material %}<span class="badge ok">{% t "dma.material" %}</span>{% elif p.material is None %}–{% else %}{% t "dma.not_material" %}{% endif %}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endif %}
+</div>
+<aside class="side">
+<section class="panel">
+  <p>{% if group_row.is_approved %}<span class="badge locked">{% t "dma.status_approved" %}</span>
+      {% t "dma.approved_by" name=group_row.approved_by.full_name date=group_row.approved_at|date:"j M Y" %}
+    {% else %}<span class="badge">{% t "dma.status_draft" %}</span>{% endif %}</p>
+  {% if missing %}<p class="helptext">{% t "dma.derived.waiting" names=missing|join:", " %}</p>{% endif %}
+</section>
+{% if can_approve and group_row and not missing %}
+<form novalidate method="post" action="{{ urls.approve }}" class="panel" id="approval">{% csrf_token %}
+  <p>{% t "dma.derived.approve_help" %}</p>
+  <button type="submit">{% t "dma.approve" %}</button>
+</form>
+{% endif %}
+{% if can_reopen %}
+<form novalidate method="post" action="{{ urls.reopen }}" class="panel">{% csrf_token %}
+  <p>{% t "dma.reopen_help" %}</p>
+  {% with form=reason_form %}{% include "form_fields.html" %}{% endwith %}
+  <button type="submit">{% t "dma.reopen" %}</button>
+</form>
+{% endif %}
+{% if can_edit %}
+<form novalidate method="post" action="{{ urls.thresholds }}" class="panel">{% csrf_token %}
+  <p class="panel-title">{% t "dma.unit.thresholds_title" %}</p>
+  <p class="helptext">{% if thresholds_locked %}{% t "dma.unit.thresholds_locked" %}{% else %}{% t "dma.thresholds_help" %}{% endif %}</p>
+  {% with form=threshold_form %}{% include "form_fields.html" %}{% endwith %}
+  {% if not thresholds_locked %}<button type="submit">{% t "action.save" %}</button>{% endif %}
+</form>
+{% else %}
+<section class="panel"><p class="helptext">{% t "dma.thresholds_now" impact=threshold_form.initial.impact_threshold financial=threshold_form.initial.financial_threshold %}</p></section>
+{% endif %}
+</aside>
+</div>
+{% endif %}
+{% endblock %}

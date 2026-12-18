@@ -65,9 +65,17 @@ class ScopeForm(TextLabelsMixin, forms.Form):
     units = forms.ModelMultipleChoiceField(queryset=ConsolidationUnit.objects.none(), required=False, widget=forms.CheckboxSelectMultiple)
     entities = forms.ModelMultipleChoiceField(queryset=Entity.objects.none(), required=False, widget=forms.CheckboxSelectMultiple)
 
-    def __init__(self, group=None, *args, **kwargs):
+    def __init__(self, group=None, *args, unit=None, entity=None, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["applies_to"].choices = [("all", t("dma.scope.all")), ("selected", t("dma.scope.selected"))]
         if group is not None:
-            self.fields["units"].queryset = group.units.order_by("name")
-            self.fields["entities"].queryset = group.entities.filter(is_active=True).order_by("name")
+            units, entities = group.units.order_by("name"), group.entities.filter(is_active=True).order_by("name")
+            if unit is not None:  # the DMA of a sub-holding only reaches the entities of that sub-holding (step 85)
+                from .services import scope_limits
+
+                unit_ids, entity_ids = scope_limits(unit)
+                units, entities = units.filter(id__in=unit_ids), entities.filter(id__in=entity_ids)
+            if entity is not None:  # the DMA of one entity only covers that entity (step 84b)
+                units, entities = units.none(), entities.filter(id=entity.id)
+            self.fields["units"].queryset = units
+            self.fields["entities"].queryset = entities

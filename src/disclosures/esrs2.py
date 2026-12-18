@@ -21,7 +21,7 @@ class Derived:
 
 
 def _approved_assessment(period):
-    assessment = MaterialityAssessment.objects.filter(period=period).first()
+    assessment = MaterialityAssessment.objects.filter(period=period, unit__isnull=True, entity__isnull=True).first()
     return assessment if assessment is not None and assessment.status == AssessmentStatus.APPROVED else None
 
 
@@ -46,8 +46,9 @@ def _material_iros(period, assessment):
 
     items = [i for i in assessment.items.select_related("sub_topic__topic", "entity_specific_topic")
              if item_is_material(i, assessment)]
-    return list(IRO.objects.filter(item__in=items).select_related("item__sub_topic__topic", "item__entity_specific_topic")
-                .order_by("item__sub_topic__order", "item_id", "id"))
+    from materiality.services import iros_of
+
+    return list(iros_of(items))  # step 86: for the derived top, the IROs of its parts
 
 
 def reported_requirements(period):

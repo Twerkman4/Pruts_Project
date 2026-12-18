@@ -29,6 +29,29 @@
   {% endif %}
 </div>
 
+{% if schedule_rows %}
+<section class="panel">
+<h2>{% t "datarequest.schedule_title" %}</h2>
+<p class="helptext">{% t "datarequest.schedule_help" %}</p>
+{% if can_manage %}<form novalidate method="post" action="{% url 'datarequests:schedule_save' group.id %}">{% csrf_token %}{% endif %}
+<table>
+  <thead><tr><th>{% t "datarequest.col.unit" %}</th><th>{% t "datarequest.col.opens_on" %}</th><th>{% t "datarequest.col.deadline" %}</th></tr></thead>
+  {% for row in schedule_rows %}
+  <tr>
+    <td>{{ row.unit.cons_name }}</td>
+    {% if can_manage %}
+    <td class="input-cell"><input type="date" name="opens-{{ row.unit.id }}" value="{{ row.own.opens_on|date:'Y-m-d' }}" aria-label="{% t 'datarequest.col.opens_on' %}"></td>
+    <td class="input-cell"><input type="date" name="deadline-{{ row.unit.id }}" value="{{ row.own.deadline|date:'Y-m-d' }}" aria-label="{% t 'datarequest.col.deadline' %}"></td>
+    {% else %}
+    <td>{{ row.own.opens_on|date:"j M Y"|default:"–" }}</td><td>{{ row.own.deadline|date:"j M Y"|default:"–" }}</td>
+    {% endif %}
+  </tr>
+  {% endfor %}
+</table>
+{% if can_manage %}<button type="submit">{% t "action.save" %}</button></form>{% endif %}
+</section>
+{% endif %}
+
 <section class="panel">
 <h2>{% t "datarequest.progress_title" %}</h2>
 <p>{% t "entity.deadline" %} <strong>{{ data_request.deadline|date:"j M Y" }}</strong> · {% t deadline.key days=deadline.days %}</p>

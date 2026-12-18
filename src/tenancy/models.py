@@ -29,6 +29,7 @@ class ReportingGroup(models.Model):
 
     tenant = models.ForeignKey(Tenant, on_delete=models.PROTECT, related_name="groups")
     name = models.CharField(max_length=200)
+    code = models.CharField(max_length=20, blank=True, help_text="Short code of the top node, for example NL10 (SPEC 5.1, step 82)")
     country = models.CharField(max_length=2, help_text="ISO 3166-1 alpha-2 country code")
     reporting_currency = models.CharField(max_length=3, help_text="ISO 4217 currency code")
     consolidation_approach = models.CharField(
@@ -48,17 +49,47 @@ class ReportingGroup(models.Model):
         return t("consolidation.cons_name", name=self.name)
 
 
+class UnitProcess(models.TextChoices):
+    """What a sub-consolidation does in the tool (SPEC 5.1, step 82). Only the DMA scope is stored: the group is always
+    the group report and an entity is always 'detailed information only'."""
+
+    NONE = "none", "Adds up only"
+    DMA_SCOPE = "dma_scope", "DMA scope"
+
+
 class ConsolidationUnit(models.Model):
     """A sub-consolidation in the group's tree (for example one business line). It holds no data of its own:
     its figures are the sum of the entities under it. A unit can hang under another unit (SPEC 5.1)."""
 
     group = models.ForeignKey(ReportingGroup, on_delete=models.PROTECT, related_name="units")
     name = models.CharField(max_length=200)
+    code = models.CharField(max_length=20, blank=True, help_text="Short code, for example NL20 (SPEC 5.1, step 82)")
+    process = models.CharField(
+        max_length=12, choices=UnitProcess.choices, default=UnitProcess.NONE,
+        help_text="Whether this sub-consolidation holds the DMA scope for the entities under it (SPEC 5.1, step 82)",
+    )
     parent = models.ForeignKey("self", null=True, blank=True, on_delete=models.PROTECT, related_name="children")
+    # Step 85: a sub-consolidation without its own DMA follows the DMA of a DMA scope elsewhere in the tree.
+    dma_from = models.ForeignKey(
+        "self", null=True, blank=True, on_delete=models.PROTECT, related_name="dma_followers",
+        help_text="The DMA scope whose DMA this sub-consolidation follows (SPEC 5.2, step 85)",
+    )
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        constraints = [models.UniqueConstraint(fields=["group", "name"], name="unique_unit_name_per_group")]
+        constraints = [
+            models.UniqueConstraint(fields=["group", "name"], name="unique_unit_name_per_group"),
+            models.UniqueConstraint(fields=["group", "code"], condition=~models.Q(code=""), name="unique_unit_code_per_group"),
+        ]
+
+    @property
+    def is_dma_scope(self):
+        return self.process == UnitProcess.DMA_SCOPE
+
+    @property
+    def label(self):
+        """Code and name, for example 'NL20 Group NL Holdco' (step 82)."""
+        return f"{self.code} {self.name}" if self.code else self.name
 
     @property
     def cons_name(self):
@@ -74,6 +105,27 @@ class ConsolidationUnit(models.Model):
                 if self.pk is not None and node.pk == self.pk:
                     raise ValidationError({"parent": t("consolidation.error.cycle")})
                 node = node.parent
+        self._check_dma_from()  # step 85b: DMA scopes may sit inside each other, the nearest one applies
+
+    def _check_dma_from(self):
+        """DMA from (step 85): only a sub-consolidation that is not a DMA scope itself and has none above it (that one
+        applies already); it points to a DMA scope of the same group that does not hang above it. A DMA scope that others
+        follow keeps its process."""
+        if self.dma_from_id is not None:
+            target = self.dma_from
+            if target.group_id != self.group_id:
+                raise ValidationError({"dma_from": t("consolidation.error.dma_from_other_group")})
+            if not target.is_dma_scope:
+                raise ValidationError({"dma_from": t("consolidation.error.dma_from_not_scope")})
+            if self.is_dma_scope or (self.parent_id is not None and any(u.is_dma_scope for u in self.parent.ancestors_and_self())):
+                raise ValidationError({"dma_from": t("consolidation.error.dma_from_has_scope")})
+            if target.pk in {u.pk for u in self.ancestors()}:
+                raise ValidationError({"dma_from": t("consolidation.error.dma_from_above")})
+        if self.pk is not None and not self.is_dma_scope and self.dma_followers.exists():
+            raise ValidationError({"process": t("consolidation.error.process_has_followers")})
+
+    def ancestors_and_self(self):
+        return [self, *self.ancestors()]
 
     def ancestors(self):
         node, out = self.parent, []
@@ -93,6 +145,7 @@ class ConsolidationUnit(models.Model):
 class Entity(models.Model):
     group = models.ForeignKey(ReportingGroup, on_delete=models.PROTECT, related_name="entities")
     name = models.CharField(max_length=200)
+    code = models.CharField(max_length=20, blank=True, help_text="Short code, for example NL01 (SPEC 5.1, step 82)")
     country = models.CharField(max_length=2)
     local_currency = models.CharField(max_length=3)
     legal_identifier = models.CharField(max_length=100, blank=True)
@@ -104,17 +157,16 @@ class Entity(models.Model):
         validators=[MinValueValidator(Decimal("0")), MaxValueValidator(Decimal("100"))],
         help_text="Percentage owned by the group",
     )
-    # Flat structure for now; the field exists so a hierarchy can be added later without a data migration.
-    parent_entity = models.ForeignKey(
-        "self", null=True, blank=True, on_delete=models.PROTECT, related_name="child_entities"
-    )
     unit = models.ForeignKey(ConsolidationUnit, null=True, blank=True, on_delete=models.PROTECT, related_name="entities")
+    # Step 84b: the entity has a DMA of its own (SPEC 5.1, 5.2). Set by the group admin; the screens follow in step 85b.
+    own_dma = models.BooleanField(default=False, help_text="This entity has its own DMA (SPEC 5.2, step 84b)")
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         verbose_name_plural = "entities"
         constraints = [
             models.UniqueConstraint(fields=["group", "name"], name="unique_entity_name_per_group"),
+            models.UniqueConstraint(fields=["group", "code"], condition=~models.Q(code=""), name="unique_entity_code_per_group"),
             models.CheckConstraint(
                 condition=models.Q(ownership_share__gte=0) & models.Q(ownership_share__lte=100),
                 name="entity_ownership_share_between_0_and_100",
@@ -128,6 +180,29 @@ class Entity(models.Model):
     def units(self):
         """The units this entity sits in, nearest first."""
         return [self.unit, *self.unit.ancestors()] if self.unit_id else []
+
+    @property
+    def label(self):
+        """Code and name, for example 'NL01 Netherlands MU' (step 82)."""
+        return f"{self.code} {self.name}" if self.code else self.name
+
+    @property
+    def dma_node(self):
+        """The sub-consolidation whose DMA applies to this entity: the nearest DMA scope above it, else the DMA from of the
+        nearest sub-consolidation above, or None. Derived, never stored, so moving an entity in the tree moves its DMA
+        context (SPEC 5.1, steps 82 and 85). An entity with its own DMA is not covered by it: see `dma_owner`."""
+        for unit in self.units():
+            if unit.is_dma_scope:
+                return unit
+            if unit.dma_from_id is not None:  # step 85: the nearest unit above that follows another DMA scope
+                return unit.dma_from
+        return None
+
+    @property
+    def dma_owner(self):
+        """The node whose DMA applies to this entity (step 85b): the entity itself when it has its own DMA, else
+        `dma_node`, else None (the DMA of the top applies)."""
+        return self if self.own_dma else self.dma_node
 
     @property
     def tenant_id(self):
@@ -161,6 +236,11 @@ class ReportingPeriod(models.Model):
             models.UniqueConstraint(fields=["group", "name"], name="unique_period_name_per_group"),
             models.CheckConstraint(condition=models.Q(end_date__gt=models.F("start_date")), name="period_end_after_start"),
         ]
+
+    @property
+    def materiality_assessment(self):
+        """The DMA of the group for this period (the one without a sub-consolidation, step 84), or None."""
+        return self.materiality_assessments.filter(unit__isnull=True, entity__isnull=True).first()
 
     def previous(self):
         """The period of the group that ends last before this one starts (SPEC 5.11)."""

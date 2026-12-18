@@ -6,13 +6,13 @@
 {% block page_help %}<p class="help">{% t "entities.help" %}</p>{% endblock %}
 {% block list %}
 <table>
-  <thead><tr><th>{% t "entities.col.name" %}</th><th>{% t "entities.col.country" %}</th><th>{% t "entities.col.currency" %}</th><th>{% t "entities.col.unit" %}</th><th>{% t "entities.col.status" %}</th><th></th></tr></thead>
+  <thead><tr><th>{% t "entities.col.code" %}</th><th>{% t "entities.col.name" %}</th><th>{% t "entities.col.country" %}</th><th>{% t "entities.col.currency" %}</th><th>{% t "entities.col.unit" %}</th><th>{% t "entities.col.status" %}</th><th></th></tr></thead>
   <tbody>
   {% for e in entities %}
-  <tr><td>{{ e.name }}</td><td>{{ e.country }}</td><td>{{ e.local_currency }}</td><td>{% if e.unit %}{{ e.unit.name }}{% else %}–{% endif %}</td>
+  <tr><td>{{ e.code }}</td><td>{{ e.name }}</td><td>{{ e.country }}</td><td>{{ e.local_currency }}</td><td>{% if e.unit %}{{ e.unit.name }}{% else %}–{% endif %}</td>
       <td>{% if e.is_active %}<span class="badge ok">{% t "entities.active" %}</span>{% else %}<span class="badge">{% t "entities.inactive" %}</span>{% endif %}</td>
       <td><a href="{% url 'tenancy:entity_edit' group.id e.id %}">{% t "action.edit" %}</a></td></tr>
-  {% empty %}<tr><td colspan="6">{% t "entities.none" %}</td></tr>{% endfor %}
+  {% empty %}<tr><td colspan="7">{% t "entities.none" %}</td></tr>{% endfor %}
   </tbody>
 </table>
 {% endblock %}

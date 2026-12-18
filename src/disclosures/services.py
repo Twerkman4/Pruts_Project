@@ -69,14 +69,16 @@ def topic_status(period, topic=TOPIC) -> TopicStatus:
     """Is the topic material in the approved DMA of this period? Which of its sub-topics and IROs are there?"""
     from materiality.services import item_is_material
 
-    assessment = MaterialityAssessment.objects.filter(period=period).first()
+    assessment = MaterialityAssessment.objects.filter(period=period, unit__isnull=True, entity__isnull=True).first()
     if assessment is None or assessment.status != AssessmentStatus.APPROVED:
         return TopicStatus(False, False, [], [])
     if topic == structure.GENERAL:  # ESRS 2 always applies once the DMA is approved (SPEC 5.12)
         return TopicStatus(True, True, [], [])
     items = list(assessment.items.filter(sub_topic__topic__code=topic).select_related("sub_topic"))
     material_items = [i for i in items if item_is_material(i, assessment)]
-    iros = list(IRO.objects.filter(item__in=material_items).select_related("item__sub_topic").order_by("item__sub_topic__order", "id"))
+    from materiality.services import iros_of
+
+    iros = list(iros_of(material_items))  # step 86: for the derived top, the IROs of its parts
     return TopicStatus(True, bool(material_items), [i.sub_topic for i in material_items], iros)
 
 

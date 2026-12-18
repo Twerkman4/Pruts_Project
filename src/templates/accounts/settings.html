@@ -94,7 +94,7 @@
     <thead><tr><th>{% t "home.col.role" %}</th><th>{% t "home.col.scope" %}</th><th>{% t "home.col.valid_until" %}</th></tr></thead>
     <tbody>
     {% for a in roles %}
-    <tr><td>{% t "role."|add:a.role %}</td><td>{% if a.entity %}{{ a.entity.name }}{% else %}{{ a.group.name }}{% endif %}</td><td>{% if a.valid_until %}{{ a.valid_until|date:"j M Y" }}{% else %}{% t "home.no_end_date" %}{% endif %}</td></tr>
+    <tr><td>{% t "role."|add:a.role %}</td><td>{% if a.entity %}{{ a.entity.name }}{% elif a.unit %}{{ a.unit.label }}{% else %}{{ a.group.name }}{% endif %}</td><td>{% if a.valid_until %}{{ a.valid_until|date:"j M Y" }}{% else %}{% t "home.no_end_date" %}{% endif %}</td></tr>
     {% endfor %}
     </tbody>
   </table>

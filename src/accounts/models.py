@@ -3,7 +3,7 @@ from django.core.exceptions import ValidationError
 from django.db import models
 from django.utils import timezone
 
-from tenancy.models import Entity, ReportingGroup, Tenant
+from tenancy.models import ConsolidationUnit, Entity, ReportingGroup, Tenant
 
 
 class UserManager(BaseUserManager):
@@ -50,10 +50,13 @@ class Role(models.TextChoices):
     AUDITOR = "auditor", "External auditor"
     ENTITY_MANAGER = "entity_manager", "Entity manager"
     ENTITY_USER = "entity_user", "Entity user"
+    SUBHOLDING_MANAGER = "subholding_manager", "Sub-holding manager"
 
 
 GROUP_ROLES = {Role.GROUP_ADMIN, Role.GROUP_REVIEWER, Role.AUDITOR}
 ENTITY_ROLES = {Role.ENTITY_MANAGER, Role.ENTITY_USER}
+# Step 84 (SPEC 4): responsible for one sub-consolidation that is a DMA scope. Neither a group role nor an entity role.
+SUBHOLDING_ROLES = {Role.SUBHOLDING_MANAGER}
 
 
 class RoleAssignmentQuerySet(models.QuerySet):
@@ -71,6 +74,8 @@ class RoleAssignment(models.Model):
     role = models.CharField(max_length=20, choices=Role.choices)
     group = models.ForeignKey(ReportingGroup, on_delete=models.PROTECT, related_name="role_assignments")
     entity = models.ForeignKey(Entity, null=True, blank=True, on_delete=models.PROTECT, related_name="role_assignments")
+    unit = models.ForeignKey(ConsolidationUnit, null=True, blank=True, on_delete=models.PROTECT, related_name="role_assignments",
+                             help_text="Only for the sub-holding manager: the DMA scope this role is for (step 84)")
     valid_from = models.DateField(default=timezone.localdate)
     valid_until = models.DateField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -80,10 +85,11 @@ class RoleAssignment(models.Model):
     class Meta:
         constraints = [
             models.CheckConstraint(
-                name="group_roles_have_no_entity_entity_roles_have_one",
+                name="role_scope_group_entity_or_unit",
                 condition=(
-                    models.Q(role__in=["group_admin", "group_reviewer", "auditor"], entity__isnull=True)
-                    | models.Q(role__in=["entity_manager", "entity_user"], entity__isnull=False)
+                    models.Q(role__in=["group_admin", "group_reviewer", "auditor"], entity__isnull=True, unit__isnull=True)
+                    | models.Q(role__in=["entity_manager", "entity_user"], entity__isnull=False, unit__isnull=True)
+                    | models.Q(role="subholding_manager", entity__isnull=True, unit__isnull=False)
                 ),
             ),
             models.CheckConstraint(
@@ -91,16 +97,24 @@ class RoleAssignment(models.Model):
                 condition=~models.Q(role="auditor") | models.Q(valid_until__isnull=False),
             ),
             models.UniqueConstraint(fields=["user", "role", "group", "entity"], name="unique_role_assignment"),
+            models.UniqueConstraint(fields=["user", "role", "unit"], condition=models.Q(unit__isnull=False), name="unique_unit_role_assignment"),
         ]
 
     def clean(self):
         if self.role in ENTITY_ROLES and self.entity_id and self.entity.group_id != self.group_id:
             raise ValidationError("The entity does not belong to this group.")
+        if self.role in SUBHOLDING_ROLES:
+            if not self.unit_id:
+                raise ValidationError("A sub-holding manager needs a sub-consolidation.")
+            if self.unit.group_id != self.group_id:
+                raise ValidationError("The sub-consolidation does not belong to this group.")
+            if not self.unit.is_dma_scope:
+                raise ValidationError("A sub-holding manager is only possible for a sub-consolidation that is a DMA scope.")
         if self.group_id and self.user_id and self.group.tenant_id != self.user.tenant_id:
             raise ValidationError("The user and the group belong to different tenants.")
         if self.valid_until and self.valid_until < self.valid_from:
             raise ValidationError("The end date is before the start date.")
 
     def __str__(self):
-        scope = self.entity or self.group
+        scope = self.entity or self.unit or self.group
         return f"{self.user} - {self.role} - {scope}"

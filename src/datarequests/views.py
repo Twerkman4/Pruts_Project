@@ -39,7 +39,7 @@ def overview(request, group_id):
     data_request = services.request_for(period)
     from materiality.models import MaterialityAssessment
 
-    assessment = MaterialityAssessment.objects.filter(period=period).first() if period else None
+    assessment = MaterialityAssessment.objects.filter(period=period, unit__isnull=True, entity__isnull=True).first() if period else None
     context = {
         "group": group,
         "period": period,
@@ -79,8 +79,10 @@ def overview(request, group_id):
         themes.sort(key=grid.topic_order)
         for row in progress:
             row["columns"] = [(theme, row["cells"].get(theme)) for theme in themes]
+        own = {s.unit_id: s for s in data_request.schedules.all()}
+        schedule_rows = [{"unit": u, "own": own.get(u.id)} for u in units]
         context.update({
-            "themes": themes, "units": units, "unit_id": unit_id,
+            "themes": themes, "units": units, "unit_id": unit_id, "schedule_rows": schedule_rows,
             "deadline": submissions.days_to_deadline(data_request.deadline, timezone.localdate()),
         })
         requested = []
@@ -113,6 +115,32 @@ def start(request, group_id):
             messages.success(request, t("datarequest.started"))
         except services.DataRequestError as exc:
             messages.error(request, t(str(exc)))
+    return _group_url(group)
+
+
+@require_POST
+def schedule_save(request, group_id):
+    """One form for all sub-consolidations: fields opens-<id> and deadline-<id>. Only changed rows are saved."""
+    from django.db import transaction
+    from django.utils.dateparse import parse_date
+
+    group = get_object_or_404(ReportingGroup, pk=group_id)
+    require(request.user, Action.MANAGE_DATA_REQUEST, group)
+    data_request = services.current_request(group)
+    if data_request is None:
+        raise Http404
+    try:
+        with transaction.atomic():
+            for unit in group.units.all():
+                opens_on = request.POST.get(f"opens-{unit.id}", "").strip()
+                deadline = request.POST.get(f"deadline-{unit.id}", "").strip()
+                opens_date, deadline_date = parse_date(opens_on) if opens_on else None, parse_date(deadline) if deadline else None
+                if (opens_on and opens_date is None) or (deadline and deadline_date is None):
+                    raise services.DataRequestError("datarequest.error.date_invalid")
+                services.set_schedule(request.user, data_request, unit, opens_date, deadline_date)
+        messages.success(request, t("datarequest.schedule_saved"))
+    except services.DataRequestError as exc:
+        messages.error(request, t(str(exc)))
     return _group_url(group)
 
 

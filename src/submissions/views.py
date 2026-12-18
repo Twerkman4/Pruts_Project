@@ -49,7 +49,8 @@ def entity_detail(request, entity_id):
     next_step = services.next_step(progress, scope3_needed, scope3_submitted) if data_request else None
     if next_step and next_step["theme"]:
         next_step["theme_name"] = t(f"grid.topic.{next_step['theme']}")
-    deadline = services.days_to_deadline(data_request.deadline, timezone.localdate()) if data_request else None
+    schedule = request_services.schedule_for(data_request, entity) if data_request else None
+    deadline = services.days_to_deadline(schedule["deadline"], timezone.localdate()) if data_request else None
     context = {
         "entity": entity,
         "period": period,
@@ -58,6 +59,7 @@ def entity_detail(request, entity_id):
         "profile": profile,
         "next_step": next_step,
         "deadline": deadline,
+        "schedule": schedule,
         "scope3_needed": scope3_needed if data_request else False,
         "scope3_submitted": scope3_submitted if data_request else False,
         "names": request_services.responsibles(data_request, entity) if data_request else {},

@@ -122,6 +122,8 @@ class Statement:
         for code in self.topics:
             topic = topics[code]
             doc.add_heading(f'{topic["standard"]} {topic["title"]}', level=1)
+            for line in self._covers_lines(code):  # step 86: a sub-topic that holds for part of the group only
+                doc.add_paragraph(line).italic = True
             for dr in topic["disclosure_requirements"]:
                 if code == structure.GENERAL and dr["code"] not in structure.ESRS2_DRS:
                     continue
@@ -193,8 +195,19 @@ class Statement:
     def _assessment(self):
         from materiality.models import AssessmentStatus, MaterialityAssessment
 
-        assessment = MaterialityAssessment.objects.filter(period=self.period).first()
+        assessment = MaterialityAssessment.objects.filter(period=self.period, unit__isnull=True, entity__isnull=True).first()
         return assessment if assessment is not None and assessment.status == AssessmentStatus.APPROVED else None
+
+    def _covers_lines(self, code):
+        """For each material sub-topic of this topic that is not for all entities: 'Covers the entities of: ...' (SPEC 5.2,
+        step 86), from the stored DMA data, never typed by hand."""
+        from materiality import report
+
+        assessment = self._assessment()
+        if assessment is None or code == structure.GENERAL:
+            return []
+        return [f"{r.code} {r.name}: {t('dma.report.covers', names=', '.join(r.covers))}"
+                for r in report.rows(assessment) if r.topic_code == code and r.material and r.covers]
 
     def _dma_table(self, doc):
         """IRO-1: the results of the approved double materiality assessment as a table (step 61)."""

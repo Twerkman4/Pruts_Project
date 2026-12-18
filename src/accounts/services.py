@@ -40,13 +40,13 @@ def create_user(actor, group, email, full_name):
 
 
 @transaction.atomic
-def assign_role(actor, user, role, group, entity=None, valid_from=None, valid_until=None):
+def assign_role(actor, user, role, group, entity=None, valid_from=None, valid_until=None, unit=None):
     require(actor, Action.MANAGE_USERS, group)
     if not can_manage_roles_of(user, group):
         from access.policy import AccessDenied, deny
 
         raise AccessDenied(deny("access.user_other_group"))
-    assignment = RoleAssignment(user=user, role=role, group=group, entity=entity, valid_until=valid_until)
+    assignment = RoleAssignment(user=user, role=role, group=group, entity=entity, unit=unit, valid_until=valid_until)
     if valid_from:
         assignment.valid_from = valid_from
     assignment.full_clean()
@@ -60,6 +60,7 @@ def assign_role(actor, user, role, group, entity=None, valid_from=None, valid_un
             "role": role,
             "group": group.id,
             "entity": entity.id if entity else None,
+            "unit": unit.id if unit else None,
             "valid_from": assignment.valid_from,
             "valid_until": valid_until,
         },

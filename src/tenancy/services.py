@@ -5,10 +5,10 @@ from audit.models import AuditAction
 from audit.services import record, snapshot
 from core.texts import t
 
-from .models import ConsolidationUnit, Entity, PeriodStatus, ReportingPeriod
+from .models import ConsolidationUnit, Entity, PeriodStatus, ReportingPeriod, UnitProcess
 
-ENTITY_FIELDS = ["name", "country", "local_currency", "legal_identifier", "is_active", "ownership_share", "parent_entity", "unit"]
-UNIT_FIELDS = ["name", "parent"]
+ENTITY_FIELDS = ["name", "code", "country", "local_currency", "legal_identifier", "is_active", "ownership_share", "unit", "own_dma"]
+UNIT_FIELDS = ["name", "code", "process", "parent", "dma_from"]
 PERIOD_FIELDS = ["name", "start_date", "end_date", "status", "esrs_version"]
 
 
@@ -30,6 +30,10 @@ def update_entity(actor, entity, **fields):
         if name not in ENTITY_FIELDS:
             raise ValueError(f"Field {name} cannot be changed here.")
         setattr(entity, name, value)
+    if old["own_dma"] and not entity.own_dma and entity.materiality_assessments.exists():  # step 85b
+        from django.core.exceptions import ValidationError
+
+        raise ValidationError({"own_dma": t("consolidation.error.own_dma_has_dma")})
     entity.full_clean()
     entity.save()
     record(AuditAction.UPDATE, actor=actor, obj=entity, old=old, new=snapshot(entity, ENTITY_FIELDS))
@@ -72,9 +76,10 @@ def set_period_status(actor, period, status):
 # Consolidation tree (SPEC 5.1) ------------------------------------------------------------------------
 
 @transaction.atomic
-def create_unit(actor, group, name, parent=None):
+def create_unit(actor, group, name, parent=None, code="", process=UnitProcess.NONE, dma_from=None):
     require(actor, Action.MANAGE_ENTITIES, group)
-    unit = ConsolidationUnit(group=group, name=(name or "").strip(), parent=parent)
+    unit = ConsolidationUnit(group=group, name=(name or "").strip(), parent=parent, code=(code or "").strip(), process=process,
+                              dma_from=dma_from)
     unit.full_clean()
     unit.save()
     record(AuditAction.CREATE, actor=actor, obj=unit, new=snapshot(unit, UNIT_FIELDS))
@@ -89,7 +94,11 @@ def update_unit(actor, unit, **fields):
     for name, value in fields.items():
         if name not in UNIT_FIELDS:
             raise ValueError(f"Field {name} cannot be changed here.")
-        setattr(unit, name, value.strip() if name == "name" else value)
+        setattr(unit, name, value.strip() if name in ("name", "code") else value)
+    if old["process"] == UnitProcess.DMA_SCOPE and unit.process != UnitProcess.DMA_SCOPE and unit.role_assignments.exists():
+        from django.core.exceptions import ValidationError
+
+        raise ValidationError({"process": t("consolidation.error.process_has_managers")})  # step 84
     unit.full_clean()
     unit.save()
     record(AuditAction.UPDATE, actor=actor, obj=unit, old=old, new=snapshot(unit, UNIT_FIELDS))
@@ -125,7 +134,7 @@ def move_in_structure(actor, group, node: str, target: str):
     raise invalid
 
 
-GROUP_FIELDS = ["name", "country", "reporting_currency", "consolidation_approach"]
+GROUP_FIELDS = ["name", "code", "country", "reporting_currency", "consolidation_approach"]
 
 
 @transaction.atomic

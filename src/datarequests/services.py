@@ -27,6 +27,7 @@ from .models import (
     RequestedQuestion,
     Site,
     SiteType,
+    UnitSchedule,
 )
 
 NACE_PATTERN = re.compile(r"^[A-U]?\d{2}(\.\d{1,2})?$")
@@ -95,7 +96,7 @@ def current_catalogue():
 def _approved_assessment(period):
     from materiality.models import MaterialityAssessment
 
-    assessment = MaterialityAssessment.objects.filter(period=period).first()
+    assessment = MaterialityAssessment.objects.filter(period=period, unit__isnull=True, entity__isnull=True).first()
     if assessment is None or not assessment.is_approved:
         raise DataRequestError("datarequest.error.dma_not_approved")
     return assessment
@@ -137,6 +138,56 @@ def start_request(actor, group, period, deadline):
         new={"period": period.name, "deadline": deadline, "material_sub_topics": codes, "scopes": request.scopes, "questions": added},
     )
     return request
+
+
+# Schedule per sub-consolidation (step 87) ---------------------------------------------------------
+
+def _unit_chain(entity):
+    """The units above an entity, nearest first."""
+    out, unit = [], entity.unit
+    while unit is not None:
+        out.append(unit)
+        unit = unit.parent
+    return out
+
+
+def schedule_for(request, entity) -> dict:
+    """The open-on date and deadline that apply to an entity: per field the nearest sub-consolidation above it that
+    sets it, else the deadline of the request (and no open-on date)."""
+    rows = {s.unit_id: s for s in request.schedules.all()}
+    opens_on, deadline = None, None
+    for unit in _unit_chain(entity):
+        row = rows.get(unit.id)
+        if row is None:
+            continue
+        opens_on = opens_on or row.opens_on
+        deadline = deadline or row.deadline
+    return {"opens_on": opens_on, "deadline": deadline or request.deadline}
+
+
+@transaction.atomic
+def set_schedule(actor, request, unit, opens_on, deadline):
+    """Only the group admin sets dates (SPEC 4). Empty dates remove the own schedule of the unit."""
+    require(actor, Action.MANAGE_DATA_REQUEST, request.group)
+    if unit.group_id != request.group_id:
+        raise DataRequestError("datarequest.error.unit_other_group")
+    if opens_on and deadline and opens_on > deadline:
+        raise DataRequestError("datarequest.error.opens_after_deadline")
+    row = request.schedules.filter(unit=unit).first()
+    old = {"opens_on": row.opens_on, "deadline": row.deadline} if row else {"opens_on": None, "deadline": None}
+    new = {"opens_on": opens_on, "deadline": deadline}
+    if old == new:
+        return row
+    if not opens_on and not deadline:
+        row.delete()
+        row = None
+    elif row is None:
+        row = UnitSchedule.objects.create(request=request, unit=unit, opens_on=opens_on, deadline=deadline)
+    else:
+        row.opens_on, row.deadline = opens_on, deadline
+        row.save(update_fields=["opens_on", "deadline"])
+    record(AuditAction.UPDATE, actor=actor, obj=unit, old=old, new=new, reason="Data request schedule of the sub-consolidation.")
+    return row
 
 
 def needs_update(request) -> bool:

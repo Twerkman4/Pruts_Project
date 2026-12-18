@@ -583,6 +583,71 @@ Each decision has a date, the choice, and the reason. The owner approved all dec
 - Factor codes have at most 50 characters (`EmissionFactor.code`), so incineration with energy recovery is `waste.wte.*` and without it `waste.incineration.*`.
 - Method keys per category are in `scope3.models.DOWNSTREAM_METHODS`; the overview shows their texts from the language file.
 
+## 2026-12-16 · Entity codes and the process per sub-consolidation (step 82)
+
+- Three levels in the tool, stored with as little as possible: the group is the *Group report*, a sub-consolidation is *DMA scope* or *adds up only* (`ConsolidationUnit.process`), an entity is *Detailed information only*. No separate workflow tree: with about 25 entities a field on the node is enough, and an entity never belongs to two profiles.
+- The DMA context of an entity is derived (`Entity.dma_node`), never stored.
+- Codes are optional and unique per group within a kind. They are display only in this step.
+- `Entity.parent_entity` was unused and is removed, so the tree has one definition.
+
+## 2026-12-16 · Node in view and the menu per level (step 83)
+
+- The node in view (POV) is the group, a sub-consolidation or an entity. A page with a node in its address (an entity page, a sub-consolidation overview) wins; otherwise the choice of the user, kept in the session like the period; otherwise the group. An entity chosen in the selector opens its own page, so on a group page the menu stays that of the group.
+- The choice only changes what is shown. `core.views.select_pov` refuses nodes of other groups (404) and, for entity roles, everything except their own entities (403). The sub-consolidation overview needs the right to view the group.
+- Menu per level: group = the four phases plus a *Sub-holdings* block (only when a DMA scope exists); DMA scope = overview, DMA, data request and its entities; adds-up-only = overview and its entities; entity = only that entity (stage plan). A context card shows the path, the level and the way up.
+- Until the DMA is split per sub-holding (step B), the DMA and data request links of a DMA scope open the pages of the whole group; the overview page says so.
+- The choice is kept in the session, not on the user: no migration and nothing to audit, the same as the period.
+
+## 2026-12-16 · The sub-holding manager role (step 84)
+
+- A new role *Sub-holding manager* is bound to one sub-consolidation with process *DMA scope* (`RoleAssignment.unit`). One check constraint makes the scope exact: group roles have no entity and no unit, entity roles have an entity, the manager has a unit.
+- The manager reads all data of the entities under their unit (`entities_visible_to`), may write review comments there like a reviewer, and may not enter or submit data (read-only, the same as the reviewer). Group pages, other units and the group (top) DMA stay closed.
+- For the DMA of their own unit the manager may view, edit and approve. Reopening an approved DMA stays with the group admin, with a reason in the log. The data request is started by the group admin only.
+- `MaterialityAssessment.period` is now a foreign key with an optional `unit`, so a period can hold the group DMA plus one DMA per DMA scope (step 85 fills these). Code that means the group DMA uses `period.materiality_assessment`, which looks up the row without a unit.
+- A unit cannot leave *DMA scope* while it still has managers, so no role points to a unit without a DMA.
+
+## 2026-12-16 · The DMA per sub-holding (step 85)
+
+- With at least one DMA scope in the group, each DMA scope has its own `MaterialityAssessment` (`unit` set). The DMA of the group (`unit` empty) is then not filled in or approved by hand: it only holds the shared thresholds until step 86 derives it. Without DMA scopes nothing changes.
+- One pair of thresholds for all sub-holdings, stored on the group row and copied to every sub-holding row. They cannot change while a sub-holding DMA is approved. Each DMA keeps reading its own row, so scoring code is unchanged.
+- `ConsolidationUnit.dma_from`: a sub-consolidation that is not a DMA scope can follow a DMA scope elsewhere in the tree. `Entity.dma_node` is the nearest DMA scope above, else the `dma_from` of the nearest unit above. A followed scope keeps its process.
+- Rights are asked about the DMA's own target (`services.target_of`): the sub-consolidation for a sub-holding DMA, else the group. "Applies to" of a sub-holding DMA only reaches its own entities and those of the sub-consolidations that follow it.
+- Readers that mean the group DMA use `group_assessment(period)` or filter on `unit` empty; a test searches the code for direct reads. Rollover copies every DMA of the period.
+- Not yet: the derived group DMA and the group readers in unit mode (step 86), the data request per sub-holding (step 87). Until then a group with DMA scopes shows "DMA not approved" in the group flow.
+
+## 2026-12-17 · A DMA on any node, and the sub-holding manager fills in (step 84b)
+
+- Owner decision of 17 December 2026: any node can have its own DMA, also a bottom entity. Such an entity fills in all data questions, as every entity does; policies, actions, targets and disclosures stay at the top.
+- `Entity.own_dma` and `MaterialityAssessment.entity` (never together with `unit`). The DMA of an entity is filled in and approved by its entity manager and the group admin; only the group admin reopens. Group roles and a sub-holding manager above the entity read it; the entity user does not.
+- The sub-holding manager fills in the data of the entities under the own sub-consolidation, under the same locks as the group admin (step 53), and never submits. The audit reason is *Entered by the sub-holding manager for the entity.*
+- The group DMA is the row without unit and without entity. A group with an entity that has its own DMA counts as a group whose DMA follows from its parts, as with DMA scopes.
+- The screens for an entity DMA, nested DMAs and the rule which DMA applies to an entity follow in step 85b.
+
+## 2026-12-17 · A DMA on any node, nested scopes, which DMA applies (step 85b)
+
+- DMA scopes may now sit inside each other. The rule of step 82 (no scope under a scope) is removed. The nearest DMA applies to an entity: `Entity.dma_owner` is the entity itself when it has its own DMA, else the nearest DMA scope above it, else the *DMA from* of the nearest sub-consolidation above it, else none (the top).
+- `structure.dma_coverage(unit)` gives what a DMA scope covers: everything under it and under the units that follow it, except DMA scopes inside it and entities with their own DMA. "Applies to" of a sub-holding DMA is limited to this set; the DMA of an entity only covers that entity.
+- A default "applies to" of a sub-holding or entity DMA is written out in the approval record as the nodes covered on the day of approval, so the data request and the derived top DMA never read "all" for a part of the group. The group DMA keeps "all".
+- Rights: the manager of an outer DMA scope reads the DMA of an inner one but only its own manager fills it in and approves it.
+- `Entity.own_dma` is set on the entity screen by the group admin; it cannot be removed while the entity has a DMA. The group page lists sub-holdings and entities with their DMA state.
+- Not yet: the menu link to an entity DMA (step 88), the derived top DMA (step 86), the data request per DMA (step 87).
+
+## 2026-12-17 · The derived DMA of the top (step 86)
+
+- In a group with at least one DMA scope or an entity with its own DMA, the DMA of the top (the row without unit and entity) is not filled in by hand. The group admin approves it once every needed DMA is approved: each DMA scope that covers an active entity, and each active entity with its own DMA. A DMA without active entities does not block.
+- On approval the tool stores the derived DMA: per sub-topic the highest impact score and the highest financial score of the approved DMAs, judged with the one pair of thresholds of the group. The justification is a fixed line from the language file that lists the scores per DMA. Entity-specific topics of a part come over as their own rows, named with the part.
+- "Applies to" of a derived sub-topic is, per entity, the DMA that applies to it (taken from the stored scope of each approved DMA), plus the entities without a DMA of their own, which follow the top. When it is not all entities, the row is kept as a list of entities.
+- The IROs stay with the part. A derived item has no IROs of its own but a link `derived_from` to the material items it comes from; `materiality.services.iros_of` is the one way to read the IROs of any item, used by ESRS 2, the disclosures per topic, the report and the Word statement.
+- Reopening a DMA of a part sets the approved top back to draft, with the part named in the reason and in the audit trail. Approving again rebuilds the derived rows. Rollover copies only the thresholds of the derived top; it is derived again in the new period.
+- The report shows `Covers the entities of: ...` with the names of the DMAs behind a sub-topic that is not for all entities, in the DMA table, Excel, Word and the statement. The text comes from the stored data.
+- Not yet: the data request per DMA (step 87) and the menu (step 88).
+
+## Step 87: dates per sub-consolidation (17 Dec 2026)
+One data request per period. A `UnitSchedule` row gives a sub-consolidation its own open-on date and deadline; the nearest one above an entity applies, else the request deadline. The open-on date does not lock entry (owner choice), so no rights change. The request can only start after the top DMA is approved, and that needs all part-DMAs approved (step 86).
+
+## Step 88: menu and start page (17 Dec 2026)
+No new rights. The entity menu shows the DMA link only when `decide(VIEW_DMA)` allows it; the start page of a DMA scope shows DMA status and dates read only.
+
 ## 2026-12-15 · Consistent layout of every input screen (step 75)
 
 - Unit in its own column everywhere (`grid.col.unit`, `td.unit-cell`); the value cell holds only the input. Subtotals put the number under *Value* and the unit under *Unit* (`tail_cells_after_unit`).

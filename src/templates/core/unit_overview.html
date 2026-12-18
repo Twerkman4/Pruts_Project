@@ -1,0 +1,34 @@
+{% extends "patterns/list.html" %}
+{% block title %}{{ node.cons_label }}{% endblock %}
+{% block breadcrumbs %}<span class="sep">/</span><span>{{ node.cons_label }}</span>{% endblock %}
+{% block page_title %}{{ node.cons_label }} <span class="chip">{% t "workflow.level."|add:node.level %}</span>{% endblock %}
+{% block commands %}{% endblock %}
+{% block page_help %}<p class="help">{% if node.level == "dma_scope" %}{% t "workflow.unit_help.dma_scope" %}{% else %}{% t "workflow.unit_help.adds_up" %}{% endif %}</p>{% endblock %}
+{% block list %}
+{% if node.level == "dma_scope" %}
+<section class="panel">
+  <h2>{% t "workflow.status_title" %}</h2>
+  <p>{% t "nav.dma" %}: {% if dma %}<a href="{% url 'materiality:overview_unit' unit.group_id unit.id %}">{% if dma.is_approved %}{% t "dma.status_approved" %}{% else %}{% t "dma.status_draft" %}{% endif %}</a>{% else %}<a href="{% url 'materiality:overview_unit' unit.group_id unit.id %}">{% t "workflow.dma_not_started" %}</a>{% endif %}</p>
+  {% if data_request %}
+  <p>{% t "nav.data_request" %}: <a href="{% url 'datarequests:overview' unit.group_id %}">{% t "workflow.request_started" %}</a>
+    {% if schedule.opens_on %}· {% t "entity.opens_on" %} <strong>{{ schedule.opens_on|date:"j M Y" }}</strong>{% endif %}
+    · {% t "entity.deadline" %} <strong>{{ schedule.deadline|date:"j M Y" }}</strong></p>
+  {% else %}
+  <p>{% t "nav.data_request" %}: {% t "workflow.request_not_started" %}</p>
+  {% endif %}
+</section>
+{% endif %}
+{% if children %}
+<h2>{% t "workflow.sub_units" %}</h2>
+<table>
+  <thead><tr><th>{% t "consolidation.col.name" %}</th><th>{% t "consolidation.col.process" %}</th></tr></thead>
+  <tbody>{% for c in children %}<tr><td><a href="{{ c.url }}">{{ c.cons_label }}</a></td><td>{% t "workflow.level."|add:c.level %}</td></tr>{% endfor %}</tbody>
+</table>
+{% endif %}
+<h2>{% t "workflow.entities_in" name=node.cons_label %}</h2>
+<table>
+  <thead><tr><th>{% t "consolidation.col.code" %}</th><th>{% t "consolidation.col.name" %}</th><th>{% t "consolidation.col.country" %}</th><th>{% t "consolidation.col.active" %}</th></tr></thead>
+  <tbody>{% for e in entities %}<tr><td>{{ e.obj.code }}</td><td><a href="{{ e.url }}">{{ e.obj.name }}</a></td><td>{{ e.obj.country }}</td><td>{% if e.obj.is_active %}{% t "calc.yes" %}{% else %}{% t "calc.no" %}{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="4">{% t "consolidation.no_entities" %}</td></tr>{% endfor %}</tbody>
+</table>
+{% endblock %}

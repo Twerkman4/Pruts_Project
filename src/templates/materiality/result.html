@@ -1,12 +1,12 @@
 {% extends "patterns/workbench.html" %}
 {% block title %}{% t "dma.result.title" %}{% endblock %}
-{% block breadcrumbs %}<span class="sep">/</span><span>{% t "nav.section.esrs2" %}</span><span class="sep">/</span><a href="{% url 'materiality:overview' group.id %}?period={{ period.id }}">{% t "dma.title" %}</a><span class="sep">/</span><span>{% t "dma.result.title" %}</span>{% endblock %}
+{% block breadcrumbs %}<span class="sep">/</span><span>{% t "nav.section.esrs2" %}</span><span class="sep">/</span><a href="{{ urls.overview }}?period={{ period.id }}">{% t "dma.title" %}</a><span class="sep">/</span><span>{% t "dma.result.title" %}</span>{% endblock %}
 {% block page_title %}{% t "dma.result.title" %} · {{ period.name }}{% endblock %}
 {% block commands %}
-<a class="button secondary" href="{% url 'materiality:result_xlsx' group.id period.id %}">{% t "dma.export.download_xlsx" %}</a>
-<a class="button secondary" href="{% url 'materiality:result_docx' group.id period.id %}">{% t "dma.export.download_docx" %}</a>
+<a class="button secondary" href="{{ urls.result_xlsx }}">{% t "dma.export.download_xlsx" %}</a>
+<a class="button secondary" href="{{ urls.result_docx }}">{% t "dma.export.download_docx" %}</a>
 <span class="spacer"></span>
-<a class="button secondary" href="{% url 'materiality:overview' group.id %}?period={{ period.id }}">{% t "nav.back" %}</a>
+<a class="button secondary" href="{{ urls.overview }}?period={{ period.id }}">{% t "nav.back" %}</a>
 {% endblock %}
 {% block page_help %}<p class="help">{% t "dma.result.help" %}</p>{% endblock %}
 {% block work %}
@@ -55,7 +55,7 @@
     <td>{% if r.side %}{% t "dma.report.side."|add:r.side %}{% else %}–{% endif %}</td>
     <td>{% if r.conclusion == "material" %}<span class="badge ok">{% t "dma.report.conclusion.material" %}</span>{% elif r.conclusion == "not_material" %}{% t "dma.report.conclusion.not_material" %}{% else %}<span class="badge">{% t "dma.report.conclusion.not_assessed" %}</span>{% endif %}</td>
     <td class="num">{{ r.count_impact }}</td><td class="num">{{ r.count_risk }}</td><td class="num">{{ r.count_opportunity }}</td>
-    <td>{% if r.material %}{% if r.applies_to_all %}{% t "dma.scope.all" %}{% else %}{% t "dma.report.applies_selected" %}{% endif %}{% else %}–{% endif %}</td>
+    <td>{% if r.material %}{% if r.applies_to_all %}{% t "dma.scope.all" %}{% elif r.covers %}{% t "dma.report.covers" names=r.covers|join:", " %}{% else %}{% t "dma.report.applies_selected" %}{% endif %}{% else %}–{% endif %}</td>
   </tr>
   {% endfor %}
   </tbody>

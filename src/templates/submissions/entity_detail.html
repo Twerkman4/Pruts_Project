@@ -16,7 +16,7 @@
 <section class="panel next-step" id="next-step" data-tour="progress">
   <p class="panel-title">{% t "entity.next.title" %}</p>
   <p class="next-step-text">{% if next_step.theme %}<a href="{% if next_step.key == 'entity.next.submit' %}#theme-{{ next_step.theme }}{% else %}{% url 'datarequests:topic' entity.id next_step.theme %}{% endif %}">{% t next_step.key theme=next_step.theme_name count=next_step.open %}</a>{% elif next_step.key == "entity.next.scope3" %}<a href="{% url 'scope3:entity' entity.id %}">{% t next_step.key %}</a>{% else %}{% t next_step.key %}{% endif %}</p>
-  <p>{% t "entity.deadline" %} <strong>{{ data_request.deadline|date:"j M Y" }}</strong> · {% t deadline.key days=deadline.days %}</p>
+  <p>{% if schedule.opens_on %}{% t "entity.opens_on" %} <strong>{{ schedule.opens_on|date:"j M Y" }}</strong> · {% endif %}{% t "entity.deadline" %} <strong>{{ schedule.deadline|date:"j M Y" }}</strong> · {% t deadline.key days=deadline.days %}</p>
 </section>
 {% endif %}
 <p class="helptext">{% t "entity.questions_help" %} {% t "entity.themes_help" %}</p>
@@ -42,7 +42,7 @@
     {% include "status_badge.html" with status=lifecycle %}
   </p>
   <p class="helptext">{% t "status.help" %}</p>
-  {% if data_request %}<p>{% t "entity.deadline" %} <strong>{{ data_request.deadline|date:"j M Y" }}</strong></p>{% endif %}
+  {% if data_request %}<p>{% t "entity.deadline" %} <strong>{{ schedule.deadline|date:"j M Y" }}</strong></p>{% endif %}
   {% if data_request %}<p><a href="{% url 'calculations:entity' entity.id %}">{% t "entity.results_link" %}</a></p>{% endif %}
   {% if data_request %}<p><a href="{% url 'scope3:entity' entity.id %}">{% t "entity.scope3_link" %}</a></p>{% endif %}
   <p><a href="{% url 'review:entity' entity.id %}">{% t "entity.review_link" count=review_open %}</a></p>

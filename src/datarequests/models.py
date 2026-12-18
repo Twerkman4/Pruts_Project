@@ -119,6 +119,22 @@ class DataRequest(models.Model):
         return f"Data request {self.group} {self.period}"
 
 
+class UnitSchedule(models.Model):
+    """Step 87: an own open-on date and deadline for the entities under one sub-consolidation (SPEC 5.3).
+    The open-on date is shown only; it does not lock anything. The nearest schedule above an entity applies."""
+
+    request = models.ForeignKey(DataRequest, on_delete=models.CASCADE, related_name="schedules")
+    unit = models.ForeignKey("tenancy.ConsolidationUnit", on_delete=models.PROTECT, related_name="+")
+    opens_on = models.DateField(null=True, blank=True)
+    deadline = models.DateField(null=True, blank=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["request", "unit"], name="one_schedule_per_unit_and_request")]
+
+    def __str__(self):
+        return f"Schedule {self.unit} in {self.request}"
+
+
 class RequestedQuestion(models.Model):
     request = models.ForeignKey(DataRequest, on_delete=models.PROTECT, related_name="requested_questions")
     question = models.ForeignKey(Question, on_delete=models.PROTECT, related_name="+")

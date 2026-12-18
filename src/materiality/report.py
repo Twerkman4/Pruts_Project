@@ -27,6 +27,7 @@ class Row:
     complete: bool
     iros: list = field(default_factory=list)
     applies_to_all: bool = True
+    covers: list = field(default_factory=list)  # step 86: the DMAs a sub-topic of the derived top comes from
 
     def count(self, iro_type):
         return sum(1 for i in self.iros if i.iro_type == iro_type)
@@ -66,7 +67,8 @@ def rows(assessment) -> list[Row]:
             out.append(Row(item=item, topic_code=topic.code, topic_name=topic.name, code=r["code"], name=r["name"],
                            impact=r["impact"], financial=r["financial"],
                            material=services.item_is_material(item, assessment), side=side(r["impact"], r["financial"], assessment),
-                           complete=r["complete"], iros=list(item.iros.all()), applies_to_all=item.applies_to_all))
+                           complete=r["complete"], iros=list(services.iros_of([item])), applies_to_all=item.applies_to_all,
+                           covers=services.covers_labels(item)))
     return out
 
 
@@ -101,7 +103,8 @@ def _row_values(r):
     iros = t("dma.report.iro_counts", impacts=r.count("impact"), risks=r.count("risk"), opportunities=r.count("opportunity"))
     return [r.topic_code, r.code, r.name, r.impact, r.financial, t(f"dma.report.side.{r.side or 'not_scored'}"),
             t(f"dma.report.conclusion.{r.conclusion}"), iros,
-            t("dma.scope.all") if r.applies_to_all else t("dma.report.applies_selected")]
+            t("dma.scope.all") if r.applies_to_all else
+            t("dma.report.covers", names=", ".join(r.covers)) if r.covers else t("dma.report.applies_selected")]
 
 
 # Excel --------------------------------------------------------------------------------------------------------------

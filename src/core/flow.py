@@ -55,7 +55,7 @@ def period_facts(group, period) -> PeriodFacts:
     from materiality.models import AssessmentStatus, MaterialityAssessment
     from submissions.services import submitted_themes, themes
 
-    dma_approved = MaterialityAssessment.objects.filter(period=period, status=AssessmentStatus.APPROVED).exists()
+    dma_approved = MaterialityAssessment.objects.filter(period=period, unit__isnull=True, entity__isnull=True, status=AssessmentStatus.APPROVED).exists()
     request = request_for(period)
     entities = list(group.entities.filter(is_active=True)) if request is not None else []
     return PeriodFacts(

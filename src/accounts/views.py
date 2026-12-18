@@ -98,12 +98,12 @@ def settings_view(request):
     """My settings (step 51): profile, display, security and help in one place. Changes nothing by itself."""
     from django_otp.plugins.otp_totp.models import TOTPDevice
 
-    from accounts.models import ENTITY_ROLES, RoleAssignment
+    from accounts.models import GROUP_ROLES, RoleAssignment
 
     roles = RoleAssignment.objects.active().filter(user=request.user).select_related("group", "entity").order_by("group__name", "role")
     return render(request, "accounts/settings.html", {
         "roles": roles,
-        "has_group_role": any(a.role not in ENTITY_ROLES for a in roles),
+        "has_group_role": any(a.role in GROUP_ROLES for a in roles),
         "device": TOTPDevice.objects.filter(user=request.user, confirmed=True).first(),
         "codes_left": services.recovery_codes_left(request.user),
         "codes_form": ConfirmPasswordForm(request.user),
